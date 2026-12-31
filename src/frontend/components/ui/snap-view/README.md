@@ -31,7 +31,7 @@ openSnapView(plotView, { path, projectSlug })
 | Region | Holds | Opened with |
 |---|---|---|
 | Navigator (left sidebar) | the mode's list | `enterMode`, `toggleMode` |
-| Stage (middle, over the chat) | one large view, a `CenterCard` like a session's diff: it slides in and back, its content stays until it is gone. A kind with `isCanvas` is no card: it is the background of the middle, without a bar, and runs on beneath the sidebars (`canvasFrame`) | `showStage` |
+| Stage (middle, over the chat) | one large view, a `CenterCard` like a session's diff: it slides in and back, its content stays until it is gone. A kind with `isBarless` has no bar there, except on touch | `showStage` |
 | Inspector (side panel) | details of what was picked | `showContent` |
 
 - `scope` decides where its button is: `app` in the sidebar's head (memory, zettelkasten), `project` in the project's strip (factory, findings), `settings` in the settings menu (scheduled tasks), `composer` has none: the repo name in a session's composer opens it (repo map)

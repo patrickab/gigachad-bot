@@ -3,7 +3,6 @@
 "use client"
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { motion, useReducedMotion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { SIDE_CARD_INSET_PX, SidePanel } from "./SidePanel"
 
@@ -28,15 +27,8 @@ export function useLaidOver(isOver: boolean, isOpen: boolean): { isLaidOver: boo
   return { isLaidOver, onShut: () => setLaidOver(false) }
 }
 
-interface CenterViewProps {
-  label: string
-  isOpen: boolean
-  onShut: () => void
-  children: ReactNode
-}
-
 /** `children` over the surface before it, a sibling with `CENTER_SURFACE_CLASS`. Unmount it on `onShut`, not when it closes. */
-export function CenterCard({ label, isOpen, onShut, children }: CenterViewProps) {
+export function CenterCard({ label, isOpen, onShut, children }: { label: string; isOpen: boolean; onShut: () => void; children: ReactNode }) {
   const card = useRef<HTMLElement>(null)
   const [centerWidth, setCenterWidth] = useState(0)
   useLayoutEffect(() => {
@@ -58,26 +50,4 @@ export function CenterCard({ label, isOpen, onShut, children }: CenterViewProps)
       {children}
     </SidePanel>
   )
-}
-
-const CANVAS_FADE_S = 0.2
-
-/** Like `CenterCard` for an endless drawing: no card, it fades in over the free middle and runs on beneath the sidebars. */
-export function CenterCanvas({ label, isOpen, onShut, children }: CenterViewProps) {
-  const reduceMotion = useReducedMotion()
-  return (
-    <motion.aside aria-label={label} data-center-canvas inert={!isOpen} style={{ inset: `${SIDE_CARD_INSET_PX.top}px ${SIDE_CARD_INSET_PX.side}px ${SIDE_CARD_INSET_PX.bottom}px` }}
-      // Isolated: its z-indices stay under the sidebar cards
-      className={cn("absolute isolate flex flex-col", isOpen && [COVERS_CENTER_CLASS, "slides-over-center"])}
-      initial={{ opacity: 0 }} animate={{ opacity: isOpen ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : CANVAS_FADE_S }}
-      onAnimationComplete={() => { if (!isOpen) onShut() }}>
-      {children}
-    </motion.aside>
-  )
-}
-
-/** What a drawing in `region` spreads over: the whole app while it is the background of the middle, else its own box. */
-export function canvasFrame(region: Element): Element {
-  const isBackground = region.closest("[data-center-canvas]") !== null
-  return (isBackground && region.closest("[data-canvas-frame]")) || region
 }

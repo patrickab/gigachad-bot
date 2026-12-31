@@ -4,7 +4,7 @@
 import { useEffect, type ReactNode } from "react"
 import { ArrowLeft, PictureInPicture2 } from "lucide-react"
 import { BARLESS_CLASS } from "@/components/ui/center"
-import { CENTER_SURFACE_CLASS, CenterCanvas, CenterCard } from "@/components/ui/CenterCard"
+import { CENTER_SURFACE_CLASS, CenterCard } from "@/components/ui/CenterCard"
 import { useTabId } from "@/contexts/TabContext"
 import { useStore } from "@/hooks/useStore"
 import { cn } from "@/lib/utils"
@@ -19,8 +19,7 @@ function StageView({ view }: { view: OpenView }) {
   const kind = snapViewKind(view.kind)
   if (!kind) return null
   return <>
-    {/* A bar would cut across an endless drawing: Escape closes it */}
-    <div className={cn(kind.isCanvas && BARLESS_CLASS)}>
+    <div className={cn(kind.isBarless && BARLESS_CLASS)}>
       <SnapBar view={view} kind={kind} onPress={drag} leading={<BarButton icon={ArrowLeft} label="Back to the chat" onClick={() => closeView(view.id)} />}>
         <BarButton icon={PictureInPicture2} label={`Float ${kind.noun}`} onClick={() => floatView(view.id)} />
       </SnapBar>
@@ -36,15 +35,14 @@ export function Stage({ children }: { children: ReactNode }) {
   const open = useStore(openViews, (views) => views.find(isOfTab))
   const leaving = useStore(leavingStages, (views) => views.find(isOfTab))
   const view = open ?? leaving
-  const Center = view && snapViewKind(view.kind)?.isCanvas ? CenterCanvas : CenterCard
   useEffect(() => tabId === null ? undefined : holdLeavingStages(tabId), [tabId])
   return <>
     {/* Not `hidden`: the chat keeps its size and scroll position */}
     <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", CENTER_SURFACE_CLASS)} inert={open !== undefined}>{children}</div>
     {view && (
-      <Center label="Stage" isOpen={open !== undefined} onShut={() => { if (tabId !== null) endLeavingStage(tabId) }}>
+      <CenterCard label="Stage" isOpen={open !== undefined} onShut={() => { if (tabId !== null) endLeavingStage(tabId) }}>
         <StageView key={view.id} view={view} />
-      </Center>
+      </CenterCard>
     )}
   </>
 }

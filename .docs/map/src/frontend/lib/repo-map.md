@@ -22,6 +22,7 @@
 
 - [`packages/memory-store/ts/repo_map/notes/`](../../../packages/memory-store/ts/repo_map/notes.md)
 - [`packages/memory-store/ts/repo_map/visualize/`](../../../packages/memory-store/ts/repo_map/visualize.md)
+- [`src/frontend/lib/`](../lib.md)
 
 ## Imported by
 
@@ -46,7 +47,7 @@
 | [`TreeEntry`](repo-map/sidebar-lib.ts.md#interface-TreeEntry) | interface | ×2 | ×2 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:5-11` |
 | [`ancestorIds`](repo-map/nodes.ts.md#interface-ancestorIds) | function | ×2 | ×3 | The directories above `id`, outermost first; [] for the root. | `src/frontend/lib/repo-map/nodes.ts:21-25` |
 | [`buildTree`](repo-map/sidebar-lib.ts.md#interface-buildTree) | function | ×2 | ×2 | Answers the root; throws for a graph without one or with a node whose directory is missing. | `src/frontend/lib/repo-map/sidebar-lib.ts:20-33` |
-| [`mountCanvas`](repo-map/canvas.ts.md#interface-mountCanvas) | function | ×2 | ×2 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:172-1107` |
+| [`mountCanvas`](repo-map/canvas.ts.md#interface-mountCanvas) | function | ×2 | ×2 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:169-1074` |
 | [`prepareSearch`](repo-map/palette-lib.ts.md#interface-prepareSearch) | function | ×2 | ×3 |  | `src/frontend/lib/repo-map/palette-lib.ts:67-69` |
 | [`rankEntries`](repo-map/palette-lib.ts.md#interface-rankEntries) | function | ×2 | ×2 | Best first; none for a query without words. | `src/frontend/lib/repo-map/palette-lib.ts:72-82` |
 | [`DirectoryPage`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-DirectoryPage) | re-export | ×1 | ×0 | from packages/memory-store/ts/repo_map/visualize/types.ts | `src/frontend/lib/repo-map/types.ts:4` |
@@ -149,10 +150,10 @@ export function buildTree(graph: MapGraph): TreeEntry
 
 Answers the root; throws for a graph without one or with a node whose directory is missing.
 
-**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:172-1107` · function · ×2 files · ×2 uses
+**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:169-1074` · function · ×2 files · ×2 uses
 
 ```ts
-export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = () => region, hasFitKey = false }: CanvasOptions = {}): () => void
+export function mountCanvas(region: HTMLElement, app: CanvasHost, { hasFitKey = false }: CanvasOptions = {}): () => void
 ```
 
 Draws the map into `region`, which needs a position. Returns what removes it again.

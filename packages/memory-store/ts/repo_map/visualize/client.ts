@@ -127,7 +127,7 @@ function start(): void {
   app = createExplorerApp();
   mountShell(app);
   mountSidebar($("#sidebar"), app);
-  mountCanvas($("#canvas"), app, { frameOf: () => document.body, hasFitKey: true });
+  mountCanvas($("#canvas"), app, { hasFitKey: true });
   mountWiki($("#wiki"), app);
   mountPalette($("#palette"), app);
   app.subscribe(handleEvent);

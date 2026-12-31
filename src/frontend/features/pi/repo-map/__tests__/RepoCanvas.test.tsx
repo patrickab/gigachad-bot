@@ -1,6 +1,6 @@
-// Tests which selections move the camera of the map's drawing: all but its own.
+// Tests what the map's drawing hears: whose selections move its camera, and changes of the app's colors.
 import { expect, it, vi } from "vitest"
-import { render } from "@testing-library/react"
+import { render, waitFor } from "@testing-library/react"
 import type { ExplorerEvent, MapGraph, SelectionSource } from "@/lib/domain/repoMap"
 
 interface Host { subscribe: (listener: (event: ExplorerEvent) => void) => () => void; select: (id: string | null, source: SelectionSource) => void }
@@ -23,4 +23,13 @@ it("does not take a selection from elsewhere for the canvas's own after a click 
   host.select("picked-in-canvas.ts", "canvas")
   rerender(canvas("picked-in-canvas.ts"))
   expect(sources).toEqual(["tree", "canvas"])
+})
+
+it("redraws in the colors of another custom theme", async () => {
+  render(<RepoCanvas graph={GRAPH} selectedId={null} isShown onSelect={() => {}} />)
+  const events: string[] = []
+  ;(mounted.host as Host).subscribe((event) => events.push(event.kind))
+  document.documentElement.dataset.palette = "another"
+  await waitFor(() => expect(events).toEqual(["theme"]))
+  delete document.documentElement.dataset.palette
 })

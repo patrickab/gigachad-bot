@@ -43,6 +43,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 ## Imported by
 
 - [`factory/`](factory.md)
+- [`packages/memory-store/apps/repo-map-explorer/page/`](packages/memory-store/apps/repo-map-explorer/page.md)
 - [`packages/memory-store/ts/repo_map/visualize/`](packages/memory-store/ts/repo_map/visualize.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/`](packages/memory-store/ts/repo_map/visualize/client.md)
 - [`perf/`](perf.md)
@@ -70,6 +71,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`FedFolders`](src/lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview keeps what it is fed. | `src/lib/previews/preview_plans.py:60-90` |
 | [`FileRoots`](src/lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×1 | ×1 |  | `src/lib/host_files/file_roots.py:69-292` |
 | [`GitError`](src/lib/foundation/git.py.md#interface-GitError) | class | ×1 | ×1 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
+| [`OWN_WHEEL_ATTRIBUTE`](src/frontend/lib/wheelGestures.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×1 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the zoom of a desktop app alone. | `src/frontend/lib/wheelGestures.ts:5` |
 | [`PostgresDataStore`](src/lib/storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×1 | ×1 | One user's files. Every write and delete is logged for the user's devices. | `src/lib/storage/postgres_data_store.py:28-336` |
 | [`PostgresFileRootRepository`](src/lib/host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 |  | `src/lib/host_files/file_roots_repository.py:40-90` |
 | [`PostgresProjectRenamer`](src/lib/content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×1 | Renames projects of one user. | `src/lib/content/project_rename.py:235-314` |
@@ -93,7 +95,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`install_stand_in`](src/lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Put a stand-in before the factory's CLI *command* that shows and lets change only what *scope* allows. | `src/lib/previews/preview_plans.py:234-267` |
 | [`machine_settings`](src/lib/foundation/machine_settings.py.md#interface-machine_settings) | function | ×1 | ×1 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
-| [`mountCanvas`](src/frontend/lib/repo-map/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:172-1107` |
+| [`mountCanvas`](src/frontend/lib/repo-map/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:169-1074` |
 | [`parentId`](src/frontend/lib/repo-map/nodes.ts.md#interface-parentId) | function | ×1 | ×1 | The id of the directory directly holding `id` (a node id or a path); null for the root. | `src/frontend/lib/repo-map/nodes.ts:13-18` |
 | [`prepareSearch`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-prepareSearch) | function | ×1 | ×2 |  | `src/frontend/lib/repo-map/palette-lib.ts:67-69` |
 | [`rankEntries`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-rankEntries) | function | ×1 | ×1 | Best first; none for a query without words. | `src/frontend/lib/repo-map/palette-lib.ts:72-82` |
@@ -246,6 +248,14 @@ class GitError(RuntimeError)
 ```
 
 A git command failed, with git's own message (or the timeout/OS error).
+
+**`OWN_WHEEL_ATTRIBUTE`** · `src/frontend/lib/wheelGestures.ts:5` · constant · ×1 files · ×1 uses
+
+```ts
+export const OWN_WHEEL_ATTRIBUTE
+```
+
+Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the zoom of a desktop app alone.
 
 **`PostgresDataStore`** · `src/lib/storage/postgres_data_store.py:28-336` · class · ×1 files · ×1 uses
 
@@ -434,10 +444,10 @@ def machine_settings() -> MachineSettings
 
 Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`.
 
-**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:172-1107` · function · ×1 files · ×1 uses
+**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:169-1074` · function · ×1 files · ×1 uses
 
 ```ts
-export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = () => region, hasFitKey = false }: CanvasOptions = {}): () => void
+export function mountCanvas(region: HTMLElement, app: CanvasHost, { hasFitKey = false }: CanvasOptions = {}): () => void
 ```
 
 Draws the map into `region`, which needs a position. Returns what removes it again.

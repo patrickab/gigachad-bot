@@ -27,11 +27,11 @@ The middle of a tab: a view opened on its stage slides over the chat, which stay
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Stage`](#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:33-50` |
+| [`Stage`](#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:32-48` |
 
 <a id="interface-Stage"></a>
 
-**`Stage`** · `src/frontend/components/ui/snap-view/Stage.tsx:33-50` · function · ×1 files · ×2 uses
+**`Stage`** · `src/frontend/components/ui/snap-view/Stage.tsx:32-48` · function · ×1 files · ×2 uses
 
 ```tsx
 export function Stage({ children }: { children: ReactNode })

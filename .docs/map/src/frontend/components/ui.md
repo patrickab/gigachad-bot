@@ -320,10 +320,10 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`BARLESS_CLASS`](ui/center.ts.md#interface-BARLESS_CLASS) | constant | ×1 | ×2 | Hides a bar of such a view. Touch keeps it: it has no key to close the view with. | `src/frontend/components/ui/center.ts:40` |
 | [`BARRIER_PAD`](ui/top-bar/TopBarFit.tsx.md#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:36` |
 | [`BarButton`](ui/snap-view/SnapBar.tsx.md#interface-BarButton) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/SnapBar.tsx:11-17` |
-| [`CENTER_SURFACE_CLASS`](ui/CenterCard.tsx.md#interface-CENTER_SURFACE_CLASS) | constant | ×1 | ×1 | For the surface a card may cover, the card directly follows it. | `src/frontend/components/ui/CenterCard.tsx:11` |
+| [`CENTER_SURFACE_CLASS`](ui/CenterCard.tsx.md#interface-CENTER_SURFACE_CLASS) | constant | ×1 | ×1 | For the surface a card may cover, the card directly follows it. | `src/frontend/components/ui/CenterCard.tsx:10` |
 | [`COMPOSER_CARD_CLASS`](ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/Composer.tsx:16` |
 | [`COMPOSER_ICON_BUTTON`](ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | re-export | ×1 | ×1 | from src/frontend/components/ui/ComposerMicButton.tsx | `src/frontend/components/ui/Composer.tsx:10` |
-| [`COVERS_CENTER_CLASS`](ui/CenterCard.tsx.md#interface-COVERS_CENTER_CLASS) | constant | ×1 | ×1 | Hides the surface before it. | `src/frontend/components/ui/CenterCard.tsx:13` |
+| [`COVERS_CENTER_CLASS`](ui/CenterCard.tsx.md#interface-COVERS_CENTER_CLASS) | constant | ×1 | ×1 | Hides the surface before it. | `src/frontend/components/ui/CenterCard.tsx:12` |
 | [`CardMeta`](ui/ContainerCard.tsx.md#interface-CardMeta) | function | ×1 | ×1 | Renders nothing without a stage and a trailing text. | `src/frontend/components/ui/ContainerCard.tsx:10-23` |
 | [`ComposerEditor`](ui/ComposerEditor.tsx.md#interface-ComposerEditor) | constant | ×1 | ×1 | A markdown editor for a composer's draft that grows with its text. Changed props keep caret and undo history. | `src/frontend/components/ui/ComposerEditor.tsx:62-147` |
 | [`ComposerSendButton`](ui/Composer.tsx.md#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names… | `src/frontend/components/ui/Composer.tsx:78-98` |
@@ -342,7 +342,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`ModeKeys`](ui/snap-view/ModeKeys.tsx.md#interface-ModeKeys) | function | ×1 | ×1 | `repoInFront` names the checkout of the project in front when no session tells it. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:37-73` |
 | [`NOTEBOOK_PAGE`](ui/pages.ts.md#interface-NOTEBOOK_PAGE) | constant | ×1 | ×1 | The notebook's page: Neovim's, its cells scroll inside it. | `src/frontend/components/ui/pages.ts:10` |
 | [`NO_TOP_BAR_FIT`](ui/top-bar/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:14` |
-| [`OVER_CENTER_CLASS`](ui/CenterCard.tsx.md#interface-OVER_CENTER_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/CenterCard.tsx:14` |
+| [`OVER_CENTER_CLASS`](ui/CenterCard.tsx.md#interface-OVER_CENTER_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/CenterCard.tsx:13` |
 | [`OpenItemProvider`](ui/snap-view/SnapContent.tsx.md#interface-OpenItemProvider) | constant | ×1 | ×2 | Lets `useOpenItem` work in views that fill a tab. | `src/frontend/components/ui/snap-view/SnapContent.tsx:150` |
 | [`PAGE_CLASS`](ui/top-bar/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:40` |
 | [`PAGE_GUTTER`](ui/top-bar/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:38` |
@@ -361,7 +361,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`SnapControls`](ui/snap-view/SnapContent.tsx.md#interface-SnapControls) | function | ×1 | ×1 | Where a frame's bar shows the controls of view `id`. | `src/frontend/components/ui/snap-view/SnapContent.tsx:126-138` |
 | [`SnapParams`](ui/snap-view/openViews.ts.md#interface-SnapParams) | interface | ×1 | ×2 | What a view shows; one kind shows the same `path` of the same project only once. | `src/frontend/components/ui/snap-view/openViews.ts:10-17` |
 | [`SnapWindows`](ui/snap-view/SnapWindows.tsx.md#interface-SnapWindows) | function | ×1 | ×1 | Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDocked` hears of a view docked… | `src/frontend/components/ui/snap-view/SnapWindows.tsx:201-242` |
-| [`Stage`](ui/snap-view/Stage.tsx.md#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:33-50` |
+| [`Stage`](ui/snap-view/Stage.tsx.md#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:32-48` |
 | [`StatusCard`](ui/ListRow.tsx.md#interface-StatusCard) | function | ×1 | ×4 | The card around a `StatusCardHead` and what belongs below it. | `src/frontend/components/ui/ListRow.tsx:73-75` |
 | [`SubmitKey`](ui/ComposerEditor.tsx.md#interface-SubmitKey) | type | ×1 | ×2 | The key that submitted the draft. | `src/frontend/components/ui/ComposerEditor.tsx:40` |
 | [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TreeGuides.tsx:21` |
@@ -373,8 +373,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:138-149` |
 | [`WindowHeader`](ui/FloatingWindow.tsx.md#interface-WindowHeader) | function | ×1 | ×1 | The header of a floating window, for content that decides itself what it shows. Outside a window it has no close button. | `src/frontend/components/ui/FloatingWindow.tsx:68-70` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Icon of one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
-| [`canvasFrame`](ui/CenterCard.tsx.md#interface-canvasFrame) | function | ×1 | ×1 | What a drawing in `region` spreads over: the whole app while it is the background of the middle, else its own box. | `src/frontend/components/ui/CenterCard.tsx:80-83` |
-| [`centerCardClass`](ui/CenterCard.tsx.md#interface-centerCardClass) | function | ×1 | ×1 | Place of a card that is or was over the center, and what it does to the surface beneath. | `src/frontend/components/ui/CenterCard.tsx:17-21` |
+| [`centerCardClass`](ui/CenterCard.tsx.md#interface-centerCardClass) | function | ×1 | ×1 | Place of a card that is or was over the center, and what it does to the surface beneath. | `src/frontend/components/ui/CenterCard.tsx:16-20` |
 | [`closePagesOverCompanion`](ui/snap-view/sidebarTools.ts.md#interface-closePagesOverCompanion) | function | ×1 | ×1 | Close what was opened from the mode over its companion. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:178-188` |
 | [`closeViewsOfTab`](ui/snap-view/openViews.ts.md#interface-closeViewsOfTab) | function | ×1 | ×1 | For a tab the user closes: closes the views docked in it and its own one. | `src/frontend/components/ui/snap-view/openViews.ts:285-288` |
 | [`continueListOrBreakLine`](ui/composerEditor/markdownEditing.ts.md#interface-continueListOrBreakLine) | function | ×1 | ×1 | Starts the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:40-42` |
@@ -404,7 +403,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`useColumnWidth`](ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×1 | ×1 | The width shared by every `[data-chat-column]` box, at most that of its parent. `startResize` goes on an edge's… | `src/frontend/components/ui/columnResize.tsx:18-43` |
 | [`useFrontContent`](ui/snap-view/content.ts.md#interface-useFrontContent) | function | ×1 | ×1 | The view of one of `kinds` that came to the front last, one on screen before a covered one; null without any. | `src/frontend/components/ui/snap-view/content.ts:38-45` |
 | [`useIsInSidebar`](ui/snap-view/sidebarTools.ts.md#interface-useIsInSidebar) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:95-97` |
-| [`useLaidOver`](ui/CenterCard.tsx.md#interface-useLaidOver) | function | ×1 | ×1 | Whether a card lies over the center: until it slid off, so that the surface beneath is not laid out anew on the way.… | `src/frontend/components/ui/CenterCard.tsx:24-29` |
+| [`useLaidOver`](ui/CenterCard.tsx.md#interface-useLaidOver) | function | ×1 | ×1 | Whether a card lies over the center: until it slid off, so that the surface beneath is not laid out anew on the way.… | `src/frontend/components/ui/CenterCard.tsx:23-28` |
 | [`useModeRepo`](ui/snap-view/sidebarTools.ts.md#interface-useModeRepo) | function | ×1 | ×1 | The checkout the tool `kind` in the sidebar was opened for, null when it follows the session in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:82-84` |
 | [`useOffersSidebar`](ui/SidebarTakeover.tsx.md#interface-useOffersSidebar) | function | ×1 | ×1 | Makes the sidebar claimable while the calling component, which draws it, is mounted. | `src/frontend/components/ui/SidebarTakeover.tsx:53-58` |
 | [`useReportCovered`](ui/snap-view/content.ts.md#interface-useReportCovered) | function | ×1 | ×1 | Reports from a side panel whether something covers the view `id` docked in it. | `src/frontend/components/ui/snap-view/content.ts:48-54` |
@@ -1763,7 +1762,7 @@ export const BARRIER_PAD
 export function BarButton({ icon: Icon, label, onClick, isPressed }: { icon: LucideIcon; label: string; onClick: () => void; isPressed?: boolean })
 ```
 
-**`CENTER_SURFACE_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:11` · constant · ×1 files · ×1 uses
+**`CENTER_SURFACE_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:10` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const CENTER_SURFACE_CLASS
@@ -1781,7 +1780,7 @@ export const COMPOSER_CARD_CLASS
 
 Defined in [`src/frontend/components/ui/ComposerMicButton.tsx`](ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON)
 
-**`COVERS_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:13` · constant · ×1 files · ×1 uses
+**`COVERS_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:12` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const COVERS_CENTER_CLASS
@@ -1933,7 +1932,7 @@ The notebook's page: Neovim's, its cells scroll inside it.
 export const NO_TOP_BAR_FIT: TopBarFit
 ```
 
-**`OVER_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:14` · constant · ×1 files · ×1 uses
+**`OVER_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:13` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const OVER_CENTER_CLASS
@@ -2082,7 +2081,7 @@ export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar, onDocke
 
 Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDocked` hears of a view docked there or in the sidebar.
 
-**`Stage`** · `src/frontend/components/ui/snap-view/Stage.tsx:33-50` · function · ×1 files · ×2 uses
+**`Stage`** · `src/frontend/components/ui/snap-view/Stage.tsx:32-48` · function · ×1 files · ×2 uses
 
 ```tsx
 export function Stage({ children }: { children: ReactNode })
@@ -2195,15 +2194,7 @@ export function WorktreesIcon({ className }: { className?: string })
 
 Icon of one node branching into three, drawn like lucide icons.
 
-**`canvasFrame`** · `src/frontend/components/ui/CenterCard.tsx:80-83` · function · ×1 files · ×1 uses
-
-```tsx
-export function canvasFrame(region: Element): Element
-```
-
-What a drawing in `region` spreads over: the whole app while it is the background of the middle, else its own box.
-
-**`centerCardClass`** · `src/frontend/components/ui/CenterCard.tsx:17-21` · function · ×1 files · ×1 uses
+**`centerCardClass`** · `src/frontend/components/ui/CenterCard.tsx:16-20` · function · ×1 files · ×1 uses
 
 ```tsx
 export function centerCardClass({ isOver, isLaidOver, isOpen }: { isOver: boolean; isLaidOver: boolean; isOpen: boolean }): string
@@ -2440,7 +2431,7 @@ The view of one of `kinds` that came to the front last, one on screen before a c
 export function useIsInSidebar(id: string): boolean
 ```
 
-**`useLaidOver`** · `src/frontend/components/ui/CenterCard.tsx:24-29` · function · ×1 files · ×1 uses
+**`useLaidOver`** · `src/frontend/components/ui/CenterCard.tsx:23-28` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLaidOver(isOver: boolean, isOpen: boolean): { isLaidOver: boolean; onShut: () => void }

@@ -6,11 +6,13 @@ import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRe
 import { Handle, Position, ReactFlow, getBezierPath, type Edge, type EdgeProps, type Node, type NodeProps, type ReactFlowInstance } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
 import { Cpu, Maximize, Monitor, type LucideIcon } from "lucide-react"
-import { MAX_ZOOM, MIN_ZOOM } from "@/components/diagram/useSurfaceCamera"
+import { MAX_ZOOM, MIN_ZOOM, zoomedAt } from "@/components/diagram/useSurfaceCamera"
 import { IconButton } from "@/components/ui/IconButton"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useElementSize } from "@/hooks/useElementSize"
+import { useWheelGestures } from "@/hooks/useWheelGestures"
 import type { MachineStatus } from "@/lib/client"
+import type { Point } from "@/lib/domain/edgeRouting"
 import { cn } from "@/lib/utils"
 
 export interface NetworkMachine {
@@ -147,6 +149,19 @@ export function NetworkMap({ machines, selectedId, onSelect }: {
   // A machine that joined or left, or a box of another size, is framed again; new figures and a selection leave the view alone.
   const count = machines.length
   useEffect(() => { if (count > 0 && width > 0 && height > 0) fit() }, [fit, count, width, height])
+
+  const panBy = useCallback((delta: Point) => {
+    if (!flow) return
+    const { x, y, zoom } = flow.getViewport()
+    void flow.setViewport({ x: x - delta.x, y: y - delta.y, zoom })
+  }, [flow])
+  const zoomBy = useCallback((factor: number, anchor: Point) => {
+    if (!flow) return
+    const viewport = flow.getViewport()
+    const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, viewport.zoom * factor))
+    void flow.setViewport(zoomedAt(viewport, zoom, anchor))
+  }, [flow])
+  useWheelGestures(boxRef, { isEnabled: flow !== null, onPan: panBy, onZoom: zoomBy })
 
   return (
     <div ref={boxRef} role="group" aria-label="Network" className="relative h-full w-full">

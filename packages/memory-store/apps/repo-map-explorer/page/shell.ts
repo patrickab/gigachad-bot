@@ -1,5 +1,6 @@
 // The script the app runs at the start of every page its window shows: applies the stored zoom and changes it with
-// Ctrl+= / Ctrl+- / Ctrl+0 and Ctrl+wheel. On a page the app does not trust it does nothing.
+// Ctrl+= / Ctrl+- / Ctrl+0 and Ctrl+wheel, except over the canvas, which zooms itself. On a page the app does not trust it does nothing.
+import { OWN_WHEEL_ATTRIBUTE } from "frontend/wheelGestures";
 import { zoomForKey, zoomForWheel, zoomFromStored } from "./zoom.ts";
 
 interface TauriInternals {
@@ -23,7 +24,8 @@ async function installZoom(app: TauriInternals): Promise<void> {
   };
   // Capture phase, so that the page never sees a zoom key
   window.addEventListener("keydown", (event) => changeZoom(event, zoomForKey(event, zoom)), true);
-  window.addEventListener("wheel", (event) => changeZoom(event, zoomForWheel(event, zoom)), {
+  const isOverOwnZoom = ({ target }: Event): boolean => target instanceof Element && target.closest(`[${OWN_WHEEL_ATTRIBUTE}]`) !== null;
+  window.addEventListener("wheel", (event) => changeZoom(event, isOverOwnZoom(event) ? null : zoomForWheel(event, zoom)), {
     capture: true,
     passive: false,
   });

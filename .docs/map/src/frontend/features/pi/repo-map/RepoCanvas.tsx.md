@@ -8,8 +8,8 @@ The drawing of a repository's map: files and directories as nested circles with 
 
 ## Imports
 
-- [`src/frontend/components/ui/CenterCard.tsx`](../../../components/ui/CenterCard.tsx.md)
 - [`src/frontend/features/pi/repo-map/repoCanvas.css`](repoCanvas.css.md)
+- [`src/frontend/hooks/usePaletteKey.ts`](../../../hooks/usePaletteKey.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../../hooks/useThemeName.ts.md)
 - [`src/frontend/lib/domain/repoMap.ts`](../../../lib/domain/repoMap.ts.md)
 - [`src/frontend/lib/repo-map/canvas.ts`](../../../lib/repo-map/canvas.ts.md)

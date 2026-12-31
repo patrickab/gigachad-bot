@@ -2,6 +2,7 @@
 // Creating it also opens external links in the system browser, applies the page zoom and updates the app.
 import { closeWebNotification, notifyThroughWebApi, pickFilesThroughInput } from "./browser"
 import type { Platform } from "./index"
+import { OWN_WHEEL_ATTRIBUTE } from "../wheelGestures"
 
 /** The part of `window.__TAURI_INTERNALS__` this platform calls. */
 export interface TauriInternals {
@@ -24,8 +25,6 @@ export const ZOOM_STORAGE_KEY = "page-zoom"
 export const DEFAULT_ZOOM = 1.25
 const ZOOM_STEP = 0.1
 const ZOOM_RANGE = [0.5, 3] as const
-/** Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone. */
-export const OWN_WHEEL_ATTRIBUTE = "data-own-wheel"
 
 const WEB_PROTOCOLS = ["http:", "https:"]
 const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i

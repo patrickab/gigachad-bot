@@ -29,3 +29,7 @@ At app start the page script looks for a stored address. Without one it shows th
 | [`main.ts`](page/main.ts.md)       | Script of the explorer app's start page: asks for the server address, stores it and opens the explorer. |
 | [`shell.ts`](page/shell.ts.md)     | Script the explorer app runs in every page it shows, giving the window its zoom keys and Ctrl+wheel zoom. |
 | [`zoom.ts`](page/zoom.ts.md)       | Decides which page zoom a key press or Ctrl+wheel step asks for in the explorer desktop app. |
+
+## Imports from
+
+- [`src/frontend/lib/`](../../../../src/frontend/lib.md)

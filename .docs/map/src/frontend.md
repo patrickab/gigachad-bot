@@ -68,6 +68,7 @@ A page in `app/` gives an address its screen; before the first request the page 
 
 ## Imported by
 
+- [`packages/memory-store/apps/repo-map-explorer/page/`](../packages/memory-store/apps/repo-map-explorer/page.md)
 - [`packages/memory-store/ts/repo_map/visualize/`](../packages/memory-store/ts/repo_map/visualize.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/`](../packages/memory-store/ts/repo_map/visualize/client.md)
 
@@ -82,6 +83,7 @@ A page in `app/` gives an address its screen; before the first request the page 
 | [`STATE_LABELS`](frontend/lib/repo-map/nodes.ts.md#interface-STATE_LABELS) | constant | ×3 | ×4 |  | `src/frontend/lib/repo-map/nodes.ts:37-42` |
 | [`directoryId`](frontend/lib/repo-map/nodes.ts.md#interface-directoryId) | function | ×3 | ×10 |  | `src/frontend/lib/repo-map/nodes.ts:8-10` |
 | [`STATE_ORDER`](frontend/lib/repo-map/nodes.ts.md#interface-STATE_ORDER) | constant | ×2 | ×4 | What needs attention first. | `src/frontend/lib/repo-map/nodes.ts:28` |
+| [`OWN_WHEEL_ATTRIBUTE`](frontend/lib/wheelGestures.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×1 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the zoom of a desktop app alone. | `src/frontend/lib/wheelGestures.ts:5` |
 | [`PreparedEntry`](frontend/lib/repo-map/palette-lib.ts.md#interface-PreparedEntry) | interface | ×1 | ×3 | An entry with what every query compares, so that it is computed once. | `src/frontend/lib/repo-map/palette-lib.ts:31-41` |
 | [`STATE_COLORS`](frontend/lib/repo-map/nodes.ts.md#interface-STATE_COLORS) | constant | ×1 | ×1 |  | `src/frontend/lib/repo-map/nodes.ts:30-35` |
 | [`SearchResult`](frontend/lib/repo-map/palette-lib.ts.md#interface-SearchResult) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/palette-lib.ts:20-28` |
@@ -89,7 +91,7 @@ A page in `app/` gives an address its screen; before the first request the page 
 | [`TreeRow`](frontend/lib/repo-map/sidebar-lib.ts.md#interface-TreeRow) | interface | ×1 | ×5 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:13-17` |
 | [`ancestorIds`](frontend/lib/repo-map/nodes.ts.md#interface-ancestorIds) | function | ×1 | ×2 | The directories above `id`, outermost first; [] for the root. | `src/frontend/lib/repo-map/nodes.ts:21-25` |
 | [`buildTree`](frontend/lib/repo-map/sidebar-lib.ts.md#interface-buildTree) | function | ×1 | ×1 | Answers the root; throws for a graph without one or with a node whose directory is missing. | `src/frontend/lib/repo-map/sidebar-lib.ts:20-33` |
-| [`mountCanvas`](frontend/lib/repo-map/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:172-1107` |
+| [`mountCanvas`](frontend/lib/repo-map/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:169-1074` |
 | [`parentId`](frontend/lib/repo-map/nodes.ts.md#interface-parentId) | function | ×1 | ×1 | The id of the directory directly holding `id` (a node id or a path); null for the root. | `src/frontend/lib/repo-map/nodes.ts:13-18` |
 | [`prepareSearch`](frontend/lib/repo-map/palette-lib.ts.md#interface-prepareSearch) | function | ×1 | ×2 |  | `src/frontend/lib/repo-map/palette-lib.ts:67-69` |
 | [`rankEntries`](frontend/lib/repo-map/palette-lib.ts.md#interface-rankEntries) | function | ×1 | ×1 | Best first; none for a query without words. | `src/frontend/lib/repo-map/palette-lib.ts:72-82` |
@@ -146,6 +148,14 @@ export const STATE_ORDER: readonly FileState[]
 
 What needs attention first.
 
+**`OWN_WHEEL_ATTRIBUTE`** · `src/frontend/lib/wheelGestures.ts:5` · constant · ×1 files · ×1 uses
+
+```ts
+export const OWN_WHEEL_ATTRIBUTE
+```
+
+Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the zoom of a desktop app alone.
+
 **`PreparedEntry`** · `src/frontend/lib/repo-map/palette-lib.ts:31-41` · interface · ×1 files · ×3 uses
 
 ```ts
@@ -194,10 +204,10 @@ export function buildTree(graph: MapGraph): TreeEntry
 
 Answers the root; throws for a graph without one or with a node whose directory is missing.
 
-**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:172-1107` · function · ×1 files · ×1 uses
+**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:169-1074` · function · ×1 files · ×1 uses
 
 ```ts
-export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = () => region, hasFitKey = false }: CanvasOptions = {}): () => void
+export function mountCanvas(region: HTMLElement, app: CanvasHost, { hasFitKey = false }: CanvasOptions = {}): () => void
 ```
 
 Draws the map into `region`, which needs a position. Returns what removes it again.

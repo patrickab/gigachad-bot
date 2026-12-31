@@ -2337,6 +2337,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── themeTransition.ts                Plays the animated colour change when the theme switches, one switch at a time for the whole page
 │   │   │   ├── toolCalls.ts                      Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps
 │   │   │   ├── utils.ts                          Small helpers used across the interface: class names, keyboard checks, error texts, short readouts and base64 data
+│   │   │   ├── wheelGestures.ts                  The wheel of every surface that pans and zooms: a mouse wheel zooms, a trackpad pans. Free of React and of path…
 │   │   │   └── workbenchLead.ts                  Writes the opening lines that tell a document chat's agent which file it is about, and when to add them
 │   │   ├── mathjax.d.ts                          Lets TypeScript accept the import of MathJax's prebuilt SVG bundle, which is declared here without types.
 │   │   ├── next.config.mjs                       Build and dev-server configuration of the web frontend, exported as static files without a Node server.

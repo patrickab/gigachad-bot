@@ -510,8 +510,9 @@ def test_a_change_of_the_explorers_zoom_or_styles_runs_the_frontend_tests_that_r
     assert re.search(r"^-- packages/memory-store$", steps["packages"], re.M)
 
 
-def test_a_change_of_a_frontend_module_the_explorer_imports_checks_its_package(selected_steps) -> None:
-    steps = selected_steps("src/frontend/lib/repo-map/canvas-lib.ts", "--changed")
+@pytest.mark.parametrize("module", ["repo-map/canvas-lib.ts", "wheelGestures.ts"])
+def test_a_change_of_a_frontend_module_the_explorer_imports_checks_its_package(selected_steps, module) -> None:
+    steps = selected_steps(f"src/frontend/lib/{module}", "--changed")
 
     assert set(steps) == {"lint", "types", "frontend", "packages"}
     assert re.search(r"^-- packages/memory-store$", steps["packages"], re.M)

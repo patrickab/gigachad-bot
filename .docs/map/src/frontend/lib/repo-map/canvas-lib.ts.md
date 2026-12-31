@@ -24,7 +24,7 @@ The map canvas's computations, free of DOM: the layout as nested circles, which 
 | [`ImportAdjacency`](#interface-ImportAdjacency) | interface | ×1 | ×2 | By node index. | `src/frontend/lib/repo-map/canvas-lib.ts:392-395` |
 | [`IndexEdge`](#interface-IndexEdge) | interface | ×1 | ×2 |  | `src/frontend/lib/repo-map/canvas-lib.ts:65-68` |
 | [`LabelBox`](#interface-LabelBox) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/canvas-lib.ts:485-493` |
-| [`LayoutNode`](#interface-LayoutNode) | interface | ×1 | ×6 |  | `src/frontend/lib/repo-map/canvas-lib.ts:38-52` |
+| [`LayoutNode`](#interface-LayoutNode) | interface | ×1 | ×7 |  | `src/frontend/lib/repo-map/canvas-lib.ts:38-52` |
 | [`NeighbourDirection`](#interface-NeighbourDirection) | type | ×1 | ×1 | "imports": the origin depends on it; "importedBy": it depends on the origin; "both": reached either way. | `src/frontend/lib/repo-map/canvas-lib.ts:408` |
 | [`Neighbourhood`](#interface-Neighbourhood) | interface | ×1 | ×4 |  | `src/frontend/lib/repo-map/canvas-lib.ts:422-428` |
 | [`OpeningOrder`](#interface-OpeningOrder) | interface | ×1 | ×3 | The directories in the order they open while zooming in. | `src/frontend/lib/repo-map/canvas-lib.ts:341-345` |
@@ -89,7 +89,7 @@ export interface LabelBox
 
 <a id="interface-LayoutNode"></a>
 
-**`LayoutNode`** · `src/frontend/lib/repo-map/canvas-lib.ts:38-52` · interface · ×1 files · ×6 uses
+**`LayoutNode`** · `src/frontend/lib/repo-map/canvas-lib.ts:38-52` · interface · ×1 files · ×7 uses
 
 ```ts
 export interface LayoutNode

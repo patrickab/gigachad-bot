@@ -21,8 +21,8 @@ export interface SnapViewKind {
   tabItem?: (params: SnapParams) => WorkspaceItem
   /** False when `path` is no file, so moved and deleted files never match it. */
   showsFile?: boolean
-  /** An endless drawing: over the middle it is no card but the background itself, which runs on beneath the sidebars (`canvasFrame`). */
-  isCanvas?: boolean
+  /** On the stage it has no bar, Escape closes it. A touch device keeps the bar. */
+  isBarless?: boolean
   /** Makes the view a mode: it opens in the left sidebar and closes together with what was opened from it. */
   sidebarTool?: SidebarTool
 }

@@ -348,7 +348,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×176 | ×489 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×176 | ×488 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×77 | ×102 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×49 | ×67 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×19 | ×19 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
@@ -367,7 +367,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×176 files · ×489 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×176 files · ×488 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

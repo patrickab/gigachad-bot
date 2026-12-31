@@ -116,6 +116,23 @@ it("shows the notes as a graph that opens them", async () => {
   expect(screen.queryByRole("region", { name: "databases" })).toBeNull()
 })
 
+it("moves the graph of notes with two fingers and zooms it with a pinch", async () => {
+  // The picture is drawn at half size, so 10 px on screen are 20 of its units
+  const screenMatrix = { a: 0.5, inverse: () => ({}) }
+  vi.stubGlobal("DOMPoint", class { matrixTransform() { return { x: 0, y: 0 } } })
+  render(<Overview />)
+  await screen.findByRole("region", { name: "databases" })
+  fireEvent.click(screen.getByRole("button", { name: "Show graph" }))
+  const graph = screen.getByRole("group", { name: "Graph of notes" })
+  Object.assign(graph, { getScreenCTM: () => screenMatrix, viewBox: { baseVal: { x: 0, y: 0, width: 800, height: 600 } } })
+  const drawing = graph.querySelector("g")!
+  fireEvent.wheel(graph, { deltaX: 10, deltaY: 5 })
+  expect(drawing.getAttribute("transform")).toBe("translate(-20,-10) scale(1)")
+  fireEvent.wheel(graph, { deltaY: -10, ctrlKey: true })
+  expect(drawing.getAttribute("transform")).toMatch(/scale\(1\.1/)
+  vi.unstubAllGlobals()
+})
+
 it("connects two notes once, and only notes that exist", () => {
   expect(linkPairs([entry("b", "B", false, "", ["a", "b", "gone"]), entry("a", "A", false, "", ["b"])])).toEqual([["a", "b"]])
 })

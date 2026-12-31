@@ -32,6 +32,7 @@ genai-host, the app's local service for models and agents, takes model calls fro
 
 ## Imports from
 
+- [`src/frontend/lib/`](src/frontend/lib.md)
 - [`src/frontend/lib/repo-map/`](src/frontend/lib/repo-map.md)
 
 ## Imported by

@@ -25,3 +25,4 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/apps/repo-map-explorer/page/zoom.ts`](zoom.ts.md)
+- [`src/frontend/lib/wheelGestures.ts`](../../../../../src/frontend/lib/wheelGestures.ts.md)

@@ -81,7 +81,6 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 - [`src/frontend/lib/client/`](lib/client.md)
 - [`src/frontend/lib/domain/`](lib/domain.md)
 - [`src/frontend/lib/perf/`](lib/perf.md)
-- [`src/frontend/lib/platform/`](lib/platform.md)
 
 ## Imported by
 
@@ -165,6 +164,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×8 | ×8 | `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:47-49` |
 | [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the page, the app tab and the view itself… | `src/frontend/hooks/useFactoryRead.ts:25-43` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×6 | ×6 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
+| [`usePaletteKey`](hooks/usePaletteKey.ts.md#interface-usePaletteKey) | function | ×6 | ×7 | A key that changes with the custom theme, once its colors rest rather than on every step of a slider. | `src/frontend/hooks/usePaletteKey.ts:13-15` |
 | [`usePlainKeys`](hooks/usePlainKeys.ts.md#interface-usePlainKeys) | function | ×6 | ×6 | Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to… | `src/frontend/hooks/usePlainKeys.ts:19-31` |
 | [`useRefreshed`](hooks/useRefreshed.ts.md#interface-useRefreshed) | function | ×6 | ×7 | Polls `read` while `active`. A failure keeps the earlier value of the same `key`; `error` is null once a read succeeds. | `src/frontend/hooks/useRefreshed.ts:20-31` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×6 | ×7 | Throws `message` when used outside the provider. | `src/frontend/hooks/useRequiredContext.ts:7-11` |
@@ -174,7 +174,6 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useFileOpening`](hooks/useFileOpening.ts.md#interface-useFileOpening) | function | ×5 | ×6 |  | `src/frontend/hooks/useFileOpening.ts:7-12` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes: absolute paths on disk or… | `src/frontend/hooks/useFollowFiles.ts:14-33` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×5 | ×5 | Call `onOutside` on a press outside `ref` while `active`. | `src/frontend/hooks/useOutsidePress.ts:8-16` |
-| [`usePaletteKey`](hooks/usePaletteKey.ts.md#interface-usePaletteKey) | function | ×5 | ×6 | A key that changes with the custom theme, once its colors rest rather than on every step of a slider. | `src/frontend/hooks/usePaletteKey.ts:13-15` |
 | [`usePreviewModels`](hooks/usePreviewModels.ts.md#interface-usePreviewModels) | function | ×5 | ×5 | Outside a preview, shows and picks models unchanged. | `src/frontend/hooks/usePreviewModels.ts:21-37` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 |  | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 | [`RUNNING_FALLBACK_MS`](hooks/useFactoryNotices.ts.md#interface-RUNNING_FALLBACK_MS) | constant | ×4 | ×4 | The slow repeat of views of running work: a killed runner writes nothing, so no notice tells that its work stopped. | `src/frontend/hooks/useFactoryNotices.ts:10` |
@@ -193,6 +192,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×3 | ×3 | `resource`'s value, undefined until loaded, and why its startup read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:40-44` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×4 | The value is null when missing or `key` is null, and is kept in sync across components and tabs. Setting null removes… | `src/frontend/hooks/useStoredString.ts:27-33` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Rewrites the camera on a resize of the frame in `ref` and on a change of `hostScale`. | `src/frontend/hooks/useViewportReframe.ts:22-56` |
+| [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×3 | ×3 | `listenToWheelGestures` while the surface is mounted. The callbacks must be stable: a new one starts a new gesture. | `src/frontend/hooks/useWheelGestures.ts:6-11` |
 | [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×4 |  | `src/frontend/hooks/useDocumentChat.ts:30-49` |
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:12-15` |
 | [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×2 | ×2 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:45-51` |
@@ -220,7 +220,6 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useSmoothText`](hooks/useSmoothText.ts.md#interface-useSmoothText) | function | ×1 | ×1 | `text`, growing steadily while it streams in. It shows at once when first seen, when very long, when it changed other… | `src/frontend/hooks/useSmoothText.ts:17-30` |
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictates until toggled off, then appends the transcript to `text`. Meanwhile `preview` streams it and `text` stays… | `src/frontend/hooks/useSpeechInput.ts:158-280` |
 | [`useTopLayer`](hooks/useTopLayer.ts.md#interface-useTopLayer) | function | ×1 | ×1 | Keep a menu its own classes place in `anchorRef` above everything while `open`. | `src/frontend/hooks/useTopLayer.ts:47-52` |
-| [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×1 | ×1 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:34-78` |
 | [`writeStoredString`](hooks/useStoredString.ts.md#interface-writeStoredString) | function | ×1 | ×1 | Null removes the key. Readers in this tab see the change. | `src/frontend/hooks/useStoredString.ts:20-24` |
 
 **`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×43 files · ×73 uses
@@ -366,6 +365,14 @@ export function usePageVisible(): boolean
 
 Whether the page is visible: not in a background browser tab or a minimized window.
 
+**`usePaletteKey`** · `src/frontend/hooks/usePaletteKey.ts:13-15` · function · ×6 files · ×7 uses
+
+```ts
+export function usePaletteKey(): string
+```
+
+A key that changes with the custom theme, once its colors rest rather than on every step of a slider.
+
 **`usePlainKeys`** · `src/frontend/hooks/usePlainKeys.ts:19-31` · function · ×6 files · ×6 uses
 
 ```ts
@@ -442,14 +449,6 @@ export function useOutsidePress(
 ```
 
 Call `onOutside` on a press outside `ref` while `active`.
-
-**`usePaletteKey`** · `src/frontend/hooks/usePaletteKey.ts:13-15` · function · ×5 files · ×6 uses
-
-```ts
-export function usePaletteKey(): string
-```
-
-A key that changes with the custom theme, once its colors rest rather than on every step of a slider.
 
 **`usePreviewModels`** · `src/frontend/hooks/usePreviewModels.ts:21-37` · function · ×5 files · ×5 uses
 
@@ -603,6 +602,14 @@ export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostSca
 ```
 
 Rewrites the camera on a resize of the frame in `ref` and on a change of `hostScale`.
+
+**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:6-11` · function · ×3 files · ×3 uses
+
+```ts
+export function useWheelGestures(boxRef: RefObject<HTMLElement | SVGSVGElement | null>, { isEnabled = true, isZoomOnly, ignoreTarget, onPan, onZoom }: WheelGestures & { isEnabled?: boolean })
+```
+
+`listenToWheelGestures` while the surface is mounted. The callbacks must be stable: a new one starts a new gesture.
 
 **`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:30-49` · interface · ×2 files · ×4 uses
 
@@ -831,22 +838,6 @@ export function useTopLayer(anchorRef: RefObject<HTMLElement | null>, menuRef: R
 ```
 
 Keep a menu its own classes place in `anchorRef` above everything while `open`.
-
-**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:34-78` · function · ×1 files · ×1 uses
-
-```ts
-export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnabled = true, isZoomOnly = false, ignoreTarget, onPan, onZoom }: {
-  isEnabled?: boolean
-  /** Leaves a wheel without ctrl to the page around the surface. */
-  isZoomOnly?: boolean
-  /** A wheel over such a target belongs to something nested. */
-  ignoreTarget?: (target: Element) => boolean
-  onPan: (delta: Point) => void
-  onZoom: (factor: number, anchor: Point) => void
-})
-```
-
-Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks must be stable: a new one starts a new gesture.
 
 **`writeStoredString`** · `src/frontend/hooks/useStoredString.ts:20-24` · function · ×1 files · ×1 uses
 

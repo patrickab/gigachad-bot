@@ -25,6 +25,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/zettelkasten/noteLinks.ts`](noteLinks.ts.md)
+- [`src/frontend/hooks/useWheelGestures.ts`](../../hooks/useWheelGestures.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -36,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NoteGraph`](#interface-NoteGraph) | function | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteGraph.tsx:100-159` |
+| [`NoteGraph`](#interface-NoteGraph) | function | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteGraph.tsx:101-175` |
 
 <a id="interface-NoteGraph"></a>
 
-**`NoteGraph`** · `src/frontend/features/zettelkasten/NoteGraph.tsx:100-159` · function · ×1 files · ×1 uses
+**`NoteGraph`** · `src/frontend/features/zettelkasten/NoteGraph.tsx:101-175` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry[]; onOpen: (name: string, title?: string) => void })

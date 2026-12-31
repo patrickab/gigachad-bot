@@ -35,7 +35,7 @@ What the app and the repo-map explorer share of a map's nodes: ids, states and t
 | [`ROOT_ID`](#interface-ROOT_ID) | constant | ×5 | ×9 |  | `src/frontend/lib/repo-map/nodes.ts:6` |
 | [`escapeHtml`](#interface-escapeHtml) | function | ×5 | ×35 | Safe as HTML text and as a quoted attribute value. | `src/frontend/lib/repo-map/nodes.ts:53-55` |
 | [`STATE_COLORS`](#interface-STATE_COLORS) | constant | ×4 | ×7 |  | `src/frontend/lib/repo-map/nodes.ts:30-35` |
-| [`STATE_ORDER`](#interface-STATE_ORDER) | constant | ×4 | ×9 | What needs attention first. | `src/frontend/lib/repo-map/nodes.ts:28` |
+| [`STATE_ORDER`](#interface-STATE_ORDER) | constant | ×4 | ×7 | What needs attention first. | `src/frontend/lib/repo-map/nodes.ts:28` |
 | [`directoryId`](#interface-directoryId) | function | ×4 | ×14 |  | `src/frontend/lib/repo-map/nodes.ts:8-10` |
 | [`parentId`](#interface-parentId) | function | ×3 | ×3 | The id of the directory directly holding `id` (a node id or a path); null for the root. | `src/frontend/lib/repo-map/nodes.ts:13-18` |
 | [`ancestorIds`](#interface-ancestorIds) | function | ×2 | ×3 | The directories above `id`, outermost first; [] for the root. | `src/frontend/lib/repo-map/nodes.ts:21-25` |
@@ -77,7 +77,7 @@ export const STATE_COLORS: Readonly<Record<FileState, string>>
 
 <a id="interface-STATE_ORDER"></a>
 
-**`STATE_ORDER`** · `src/frontend/lib/repo-map/nodes.ts:28` · constant · ×4 files · ×9 uses
+**`STATE_ORDER`** · `src/frontend/lib/repo-map/nodes.ts:28` · constant · ×4 files · ×7 uses
 
 ```ts
 export const STATE_ORDER: readonly FileState[]

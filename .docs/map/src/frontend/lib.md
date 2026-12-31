@@ -66,6 +66,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`themeTransition.ts`](lib/themeTransition.ts.md) | Plays the animated colour change when the theme switches, one switch at a time for the whole page |
 | [`toolCalls.ts`](lib/toolCalls.ts.md)             | Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps |
 | [`utils.ts`](lib/utils.ts.md)                     | Small helpers used across the interface: class names, keyboard checks, error texts, short readouts and base64 data |
+| [`wheelGestures.ts`](lib/wheelGestures.ts.md)     | The wheel of every surface that pans and zooms: a mouse wheel zooms, a trackpad pans. Free of React and of path… |
 | [`workbenchLead.ts`](lib/workbenchLead.ts.md)     | Writes the opening lines that tell a document chat's agent which file it is about, and when to add them |
 
 ## Imports from
@@ -79,6 +80,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 ## Imported by
 
+- [`packages/memory-store/apps/repo-map-explorer/page/`](../../packages/memory-store/apps/repo-map-explorer/page.md)
 - [`packages/memory-store/ts/repo_map/visualize/`](../../packages/memory-store/ts/repo_map/visualize.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/`](../../packages/memory-store/ts/repo_map/visualize/client.md)
 - [`src/frontend/`](../frontend.md)
@@ -154,7 +156,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×176 | ×489 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×176 | ×488 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×76 | ×100 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×52 | ×87 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×49 | ×67 |  | `src/frontend/lib/utils.ts:21-23` |
@@ -694,7 +696,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`markWorkbenchChatInformed`](lib/client/api/workbench.ts.md#interface-markWorkbenchChatInformed) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:9` |
 | [`markZettelkastenNoteRead`](lib/client/api/zettelkasten.ts.md#interface-markZettelkastenNoteRead) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/zettelkasten.ts:19-21` |
 | [`markZettelkastenNoteRead`](lib/client/api/zettelkasten.ts.md#interface-markZettelkastenNoteRead) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:9` |
-| [`mountCanvas`](lib/repo-map/canvas.ts.md#interface-mountCanvas) | function | ×2 | ×2 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:172-1107` |
+| [`mountCanvas`](lib/repo-map/canvas.ts.md#interface-mountCanvas) | function | ×2 | ×2 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:169-1074` |
 | [`nestedCallDepths`](lib/domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:522-526` |
 | [`nestedCallState`](lib/domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:516-519` |
 | [`newestWidgets`](lib/domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:440-443` |
@@ -924,7 +926,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`NestedToolCall`](lib/domain/threads.ts.md#interface-NestedToolCall) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`NoticeAction`](lib/domain/threads.ts.md#interface-NoticeAction) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`NoticeAction`](lib/domain/threads.ts.md#interface-NoticeAction) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:30` |
-| [`OWN_WHEEL_ATTRIBUTE`](lib/platform/desktop.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×2 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone. | `src/frontend/lib/platform/desktop.ts:28` |
+| [`OWN_WHEEL_ATTRIBUTE`](lib/wheelGestures.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×1 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the zoom of a desktop app alone. | `src/frontend/lib/wheelGestures.ts:5` |
 | [`OpenedWorkbenchChat`](lib/client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×1 | ×6 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:59-66` |
 | [`OpenedWorkbenchChat`](lib/client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | re-export | ×1 | ×6 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:9` |
 | [`OrchestrationOverhead`](lib/factory-answers/answers.ts.md#interface-OrchestrationOverhead) | type | ×1 | ×2 | Rows of roles orchestrator, architect and scout against all rows of the scope; `firstTask`: ms from a wave's start to… | `src/frontend/lib/factory-answers/answers.ts:1026-1029` |
@@ -1031,6 +1033,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`VaultAccessEntry`](lib/client/api/vaultAccess.ts.md#interface-VaultAccessEntry) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/vaultAccess.ts | `src/frontend/lib/client/index.ts:9` |
 | [`WaveTable`](lib/factory-answers/answers.ts.md#interface-WaveTable) | interface | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:907-919` |
 | [`WaveTableRow`](lib/factory-answers/answers.ts.md#interface-WaveTableRow) | interface | ×1 | ×5 | One agent of a wave. | `src/frontend/lib/factory-answers/answers.ts:870-890` |
+| [`WheelGestures`](lib/wheelGestures.ts.md#interface-WheelGestures) | interface | ×1 | ×1 |  | `src/frontend/lib/wheelGestures.ts:34-43` |
 | [`WorkAction`](lib/factory-answers/generated-answers.ts.md#interface-WorkAction) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`WorkAction`](lib/factory-answers/generated-answers.ts.md#interface-WorkAction) | type | ×1 | ×2 | What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no… | `src/frontend/lib/factory-answers/generated-answers.ts:214` |
 | [`WorkLink`](lib/factory-answers/generated-answers.ts.md#interface-WorkLink) | re-export | ×1 | ×1 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
@@ -1296,6 +1299,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`listDecided`](lib/client/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | The factory's decisions of the session `origin`, newest first. | `src/frontend/lib/client/api/decisions.ts:6-9` |
 | [`listDecided`](lib/client/api/decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:9` |
 | [`listenForReaderScroll`](lib/readerScroll.ts.md#interface-listenForReaderScroll) | function | ×1 | ×1 | Call `listener` before each `scrollForReader` of `scroller`, in place of a former listener. Returns the release. | `src/frontend/lib/readerScroll.ts:7-12` |
+| [`listenToWheelGestures`](lib/wheelGestures.ts.md#interface-listenToWheelGestures) | function | ×1 | ×1 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. Returns what ends… | `src/frontend/lib/wheelGestures.ts:46-78` |
 | [`loadBackendConfigAtStart`](lib/client/state/resources.ts.md#interface-loadBackendConfigAtStart) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
 | [`loadBackendConfigAtStart`](lib/client/state/resources.ts.md#interface-loadBackendConfigAtStart) | function | ×1 | ×1 | Load the config for a page without a `SettingsProvider`, again until it is read; a refused login (401, 403) is not… | `src/frontend/lib/client/state/resources.ts:37-66` |
 | [`loadLatexTemplates`](lib/client/api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/client/api/latex.ts:53-55` |
@@ -1608,7 +1612,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`zettelkastenNotes`](lib/client/api/zettelkasten.ts.md#interface-zettelkastenNotes) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:9` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×176 files · ×489 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×176 files · ×488 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -5143,10 +5147,10 @@ export async function markZettelkastenNoteRead(name: string): Promise<void>
 
 Defined in [`src/frontend/lib/client/api/zettelkasten.ts`](lib/client/api/zettelkasten.ts.md#interface-markZettelkastenNoteRead)
 
-**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:172-1107` · function · ×2 files · ×2 uses
+**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:169-1074` · function · ×2 files · ×2 uses
 
 ```ts
-export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = () => region, hasFitKey = false }: CanvasOptions = {}): () => void
+export function mountCanvas(region: HTMLElement, app: CanvasHost, { hasFitKey = false }: CanvasOptions = {}): () => void
 ```
 
 Draws the map into `region`, which needs a position. Returns what removes it again.
@@ -6680,13 +6684,13 @@ Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#inter
 export type NoticeAction
 ```
 
-**`OWN_WHEEL_ATTRIBUTE`** · `src/frontend/lib/platform/desktop.ts:28` · constant · ×1 files · ×2 uses
+**`OWN_WHEEL_ATTRIBUTE`** · `src/frontend/lib/wheelGestures.ts:5` · constant · ×1 files · ×1 uses
 
 ```ts
 export const OWN_WHEEL_ATTRIBUTE
 ```
 
-Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone.
+Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the zoom of a desktop app alone.
 
 **`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:59-66` · interface · ×1 files · ×6 uses
 
@@ -7347,6 +7351,12 @@ export interface WaveTableRow
 ```
 
 One agent of a wave.
+
+**`WheelGestures`** · `src/frontend/lib/wheelGestures.ts:34-43` · interface · ×1 files · ×1 uses
+
+```ts
+export interface WheelGestures
+```
 
 **`WorkAction`** · `src/frontend/lib/factory-answers/answers.ts:16` · re-export · ×1 files · ×2 uses
 
@@ -8964,6 +8974,14 @@ export function listenForReaderScroll(scroller: Element, listener: () => void): 
 ```
 
 Call `listener` before each `scrollForReader` of `scroller`, in place of a former listener. Returns the release.
+
+**`listenToWheelGestures`** · `src/frontend/lib/wheelGestures.ts:46-78` · function · ×1 files · ×1 uses
+
+```ts
+export function listenToWheelGestures(box: Element & GlobalEventHandlers, { isZoomOnly = false, ignoreTarget, onPan, onZoom }: WheelGestures): () => void
+```
+
+Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. Returns what ends it.
 
 **`loadBackendConfigAtStart`** · `src/frontend/lib/client/index.ts:26` · re-export · ×1 files · ×1 uses
 

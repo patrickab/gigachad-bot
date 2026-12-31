@@ -49,7 +49,7 @@ const graphView = defineSnapView({
   icon: FolderTree,
   useTitle: ({ path }) => baseName(entryOf(path)[0]),
   render: ({ id, path }) => <Graph viewId={id} repo={entryOf(path)[0]} />,
-  isCanvas: true,
+  isBarless: true,
   showsFile: false,
 })
 

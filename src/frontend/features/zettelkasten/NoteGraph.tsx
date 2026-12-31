@@ -2,11 +2,12 @@
 // React draws the resting picture; while something moves, positions are written straight into the SVG.
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { drag } from "d3-drag"
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from "d3-force"
 import { select } from "d3-selection"
-import { zoom } from "d3-zoom"
+import { zoom, zoomTransform, type ZoomBehavior } from "d3-zoom"
+import { useWheelGestures } from "@/hooks/useWheelGestures"
 import type { ZettelkastenEntry } from "@/lib/client"
 import { cn } from "@/lib/utils"
 import { linkPairs } from "./noteLinks"
@@ -100,6 +101,7 @@ function followDrags(canvas: SVGGElement, places: ReadonlyMap<string, Point>, pa
 export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry[]; onOpen: (name: string, title?: string) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const canvas = useRef<SVGGElement>(null)
+  const camera = useRef<ZoomBehavior<SVGSVGElement, unknown>>(null)
   const [focused, setFocused] = useState<string | null>(null)
   // The notes are read again every few seconds: only another set of notes or links may move the picture
   const shape = JSON.stringify([notes.map(({ name }) => name).sort(), linkPairs(notes).sort()])
@@ -113,9 +115,23 @@ export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry
     if (!svg.current) return
     const behaviour = zoom<SVGSVGElement, unknown>().scaleExtent([0.5, 8])
       .on("zoom", ({ transform }) => canvas.current?.setAttribute("transform", String(transform)))
-    const surface = select(svg.current).call(behaviour).on("dblclick.zoom", null)
+    camera.current = behaviour
+    // The wheel is `useWheelGestures`'
+    const surface = select(svg.current).call(behaviour).on("dblclick.zoom", null).on("wheel.zoom", null)
     return () => void surface.on(".zoom", null)
   }, [])
+  const panBy = useCallback((delta: Point) => {
+    const surface = svg.current!
+    const pixelsPerUnit = surface.getScreenCTM()!.a * zoomTransform(surface).k
+    camera.current!.translateBy(select(surface), -delta.x / pixelsPerUnit, -delta.y / pixelsPerUnit)
+  }, [])
+  const zoomBy = useCallback((factor: number, anchor: Point) => {
+    const surface = svg.current!
+    const { left, top } = surface.getBoundingClientRect()
+    const { x, y } = new DOMPoint(left + anchor.x, top + anchor.y).matrixTransform(surface.getScreenCTM()!.inverse())
+    camera.current!.scaleBy(select(surface), factor, [x, y])
+  }, [])
+  useWheelGestures(svg, { onPan: panBy, onZoom: zoomBy })
 
   useEffect(() => (canvas.current ? followDrags(canvas.current, places, pairs) : undefined), [places, pairs])
 

@@ -61,7 +61,7 @@ function framedViewport(nodes: readonly Node[], box: ViewportSize, framing: Diag
 }
 
 /** The viewport at another zoom that keeps what lies at `anchor`, a point of the box, in place. */
-function zoomedAt(viewport: Viewport, zoom: number, anchor: Point): Viewport {
+export function zoomedAt(viewport: Viewport, zoom: number, anchor: Point): Viewport {
   const ratio = zoom / viewport.zoom
   return { x: anchor.x - (anchor.x - viewport.x) * ratio, y: anchor.y - (anchor.y - viewport.y) * ratio, zoom }
 }

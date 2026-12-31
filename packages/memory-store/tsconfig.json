@@ -12,7 +12,10 @@
       "bun"
     ],
     "allowImportingTsExtensions": true,
-    "paths": { "frontend/repo-map/*": ["../../src/frontend/lib/repo-map/*"] }
+    "paths": {
+      "frontend/repo-map/*": ["../../src/frontend/lib/repo-map/*"],
+      "frontend/wheelGestures": ["../../src/frontend/lib/wheelGestures.ts"]
+    }
   },
   "include": [
     "ts/**/*.ts",

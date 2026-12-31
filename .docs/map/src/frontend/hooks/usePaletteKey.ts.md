@@ -19,16 +19,17 @@ Provides:
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../features/conversation/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/editor/terminalSlot.ts`](../features/editor/terminalSlot.ts.md)
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](../features/notebook/NotebookEditor.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoCanvas.tsx`](../features/pi/repo-map/RepoCanvas.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePaletteKey`](#interface-usePaletteKey) | function | ×5 | ×6 | A key that changes with the custom theme, once its colors rest rather than on every step of a slider. | `src/frontend/hooks/usePaletteKey.ts:13-15` |
+| [`usePaletteKey`](#interface-usePaletteKey) | function | ×6 | ×7 | A key that changes with the custom theme, once its colors rest rather than on every step of a slider. | `src/frontend/hooks/usePaletteKey.ts:13-15` |
 
 <a id="interface-usePaletteKey"></a>
 
-**`usePaletteKey`** · `src/frontend/hooks/usePaletteKey.ts:13-15` · function · ×5 files · ×6 uses
+**`usePaletteKey`** · `src/frontend/hooks/usePaletteKey.ts:13-15` · function · ×6 files · ×7 uses
 
 ```ts
 export function usePaletteKey(): string

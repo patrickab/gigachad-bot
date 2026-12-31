@@ -95,7 +95,7 @@
 #     top of src/frontend, src/frontend/packages/ and the map explorer's stylesheet
 #   - `lint`: eslint on the changed frontend files, all of them for the paths that run every frontend test and for a path no
 #     rule knows
-#   - `packages`: the packages it touches, memory-store also for src/frontend/lib/repo-map/, which its explorer imports, all of
+#   - `packages`: the packages it touches, memory-store also for src/frontend/lib/repo-map/ and lib/wheelGestures.ts, which its explorer imports, all of
 #     them for a path no rule knows
 #   - python, genai-host, openapi, c4 and desktop run whole
 #   - A suite whose bun or vitest configuration loads a changed file before the tests runs in full, whatever package the file
@@ -479,6 +479,7 @@ EXPLORER_ZOOM=packages/memory-store/apps/repo-map-explorer/page/zoom.ts
 EXPLORER_STYLES=packages/memory-store/ts/repo_map/visualize/styles.css
 # The browser modules of the repo map, which the explorer imports from the frontend
 EXPLORER_MODULES=src/frontend/lib/repo-map/
+EXPLORER_GESTURES=src/frontend/lib/wheelGestures.ts
 
 # Sets `reached_steps` to the steps a change of path $1 reaches. A path no rule knows reaches every step but desktop.
 set_reached_steps() {
@@ -494,7 +495,7 @@ set_reached_steps() {
         src/frontend/components/content/HtmlFrame.tsx) reached_steps="lint types frontend python" ;;
         # src/lib/assistant/tests/test_chat_tools.py reads these cases too.
         src/frontend/features/chat/__tests__/attachedFilesCases.json) reached_steps="lint types frontend python" ;;
-        "$EXPLORER_MODULES"*) reached_steps="lint types frontend packages" ;;
+        "$EXPLORER_MODULES"*|"$EXPLORER_GESTURES") reached_steps="lint types frontend packages" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
         # tests/test_prompt_store.py reads the tools a chat offers.
         genai-host/src/tools/chatTools.ts) reached_steps="types genai-host openapi python" ;;
@@ -555,7 +556,7 @@ reached_package_dirs() {
         [[ ! -d $dir ]] || printf '%s/\n' "$dir"
     done < <({
         grep -oE '^packages/[^/]+' <<<"$paths" || true
-        ! grep -q "^$EXPLORER_MODULES" <<<"$paths" || echo packages/memory-store
+        ! grep -qE "^($EXPLORER_MODULES|$EXPLORER_GESTURES$)" <<<"$paths" || echo packages/memory-store
         ! grep -q '^agents/' <<<"$paths" || echo packages/agent-factory
         ! grep -qE '^perf/.*\.(ts|json)$' <<<"$paths" || grep -l '"perf": "workspace:' packages/*/package.json | sed 's|/package.json$||'
         ! grep -qE '^agents/(.*\.ts|package\.json)$' <<<"$paths" ||

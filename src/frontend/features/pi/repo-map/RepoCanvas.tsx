@@ -2,7 +2,7 @@
 "use client"
 
 import { useEffect, useEffectEvent, useRef, type CSSProperties } from "react"
-import { canvasFrame } from "@/components/ui/CenterCard"
+import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
 import { STATE_COLORS, STATE_ORDER } from "@/lib/repo-map/nodes"
 import { mountCanvas } from "@/lib/repo-map/canvas"
@@ -62,19 +62,19 @@ export function RepoCanvas({ graph, selectedId, isShown, onSelect }: RepoCanvasP
   const region = useRef<HTMLDivElement>(null)
   const feed = useRef<CanvasFeed>(null)
   const theme = useThemeName()
+  const palette = usePaletteKey()
   const select = useEffectEvent(onSelect)
 
   useEffect(() => {
     const canvasFeed = new CanvasFeed()
     canvasFeed.onSelect = (id) => select(id)
     feed.current = canvasFeed
-    const box = region.current!
-    return mountCanvas(box, canvasFeed, { frameOf: () => canvasFrame(box) })
+    return mountCanvas(region.current!, canvasFeed)
   }, [])
   // Before the graph, so that the first camera frames the selection
   useEffect(() => { if (isShown) feed.current?.showSelection(selectedId) }, [selectedId, isShown])
   useEffect(() => feed.current?.showGraph(graph), [graph])
-  useEffect(() => feed.current?.send({ kind: "theme" }), [theme])
+  useEffect(() => feed.current?.send({ kind: "theme" }), [theme, palette])
 
   return <div ref={region} role="group" aria-label={`Graph of ${graph.repository}`} style={STATE_VARIABLES} className={`repo-canvas min-h-0 flex-1 ${STATE_CLASSES}`} />
 }

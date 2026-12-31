@@ -13,3 +13,7 @@ The explorer itself is a web page that a repo-map server delivers. The app adds 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
 | [`repo-map-explorer/`](apps/repo-map-explorer.md) | Linux desktop app that shows the repository map explorer of a chosen server in a window of its own. |
+
+## Imports from
+
+- [`src/frontend/lib/`](../../src/frontend/lib.md)

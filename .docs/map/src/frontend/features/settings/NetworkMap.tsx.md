@@ -31,7 +31,9 @@ Facts:
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/hooks/useElementSize.ts`](../../hooks/useElementSize.ts.md)
+- [`src/frontend/hooks/useWheelGestures.ts`](../../hooks/useWheelGestures.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/edgeRouting.ts`](../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -42,13 +44,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NetworkMachine`](#interface-NetworkMachine) | interface | ×1 | ×1 |  | `src/frontend/features/settings/NetworkMap.tsx:16-25` |
-| [`NetworkMap`](#interface-NetworkMap) | function | ×1 | ×1 |  | `src/frontend/features/settings/NetworkMap.tsx:123-165` |
-| [`placeMachines`](#interface-placeMachines) | function | ×0 | ×0 | Columns of workhorses, this host and other hosts, each centred; an empty column takes no room. | `src/frontend/features/settings/NetworkMap.tsx:109-121` |
+| [`NetworkMachine`](#interface-NetworkMachine) | interface | ×1 | ×1 |  | `src/frontend/features/settings/NetworkMap.tsx:18-27` |
+| [`NetworkMap`](#interface-NetworkMap) | function | ×1 | ×1 |  | `src/frontend/features/settings/NetworkMap.tsx:125-180` |
+| [`placeMachines`](#interface-placeMachines) | function | ×0 | ×0 | Columns of workhorses, this host and other hosts, each centred; an empty column takes no room. | `src/frontend/features/settings/NetworkMap.tsx:111-123` |
 
 <a id="interface-NetworkMachine"></a>
 
-**`NetworkMachine`** · `src/frontend/features/settings/NetworkMap.tsx:16-25` · interface · ×1 files · ×1 uses
+**`NetworkMachine`** · `src/frontend/features/settings/NetworkMap.tsx:18-27` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface NetworkMachine
@@ -56,7 +58,7 @@ export interface NetworkMachine
 
 <a id="interface-NetworkMap"></a>
 
-**`NetworkMap`** · `src/frontend/features/settings/NetworkMap.tsx:123-165` · function · ×1 files · ×1 uses
+**`NetworkMap`** · `src/frontend/features/settings/NetworkMap.tsx:125-180` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NetworkMap({ machines, selectedId, onSelect }: {
@@ -68,7 +70,7 @@ export function NetworkMap({ machines, selectedId, onSelect }: {
 
 <a id="interface-placeMachines"></a>
 
-**`placeMachines`** · `src/frontend/features/settings/NetworkMap.tsx:109-121` · function · ×0 files · ×0 uses
+**`placeMachines`** · `src/frontend/features/settings/NetworkMap.tsx:111-123` · function · ×0 files · ×0 uses
 
 ```tsx
 export function placeMachines(machines: readonly NetworkMachine[]): Map<string, { x: number; y: number }>

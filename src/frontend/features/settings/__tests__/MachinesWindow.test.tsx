@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 const api = vi.hoisted(() => ({ fetchHosts: vi.fn(), fetchMachines: vi.fn(), fetchMachineStatuses: vi.fn(), saveMachines: vi.fn() }))
 vi.mock("@/lib/client", () => api)
 
+import { OWN_WHEEL_ATTRIBUTE } from "@/lib/wheelGestures"
 import { MachinesWindow } from "../MachinesWindow"
 import { placeMachines, type NetworkMachine } from "../NetworkMap"
 
@@ -68,6 +69,19 @@ describe("MachinesWindow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add machine" }))
     await select(/^me@lab/)
     expect(screen.getByRole("button", { name: "Remove me@lab" })).toBeTruthy()
+  })
+
+  it("moves the map of the machines with two fingers and zooms it with a pinch", async () => {
+    const { container } = render(<MachinesWindow onClose={() => {}} />)
+    await screen.findByRole("button", { name: /^cube/ })
+    const map = screen.getByRole("group", { name: "Network" })
+    await waitFor(() => expect(map.hasAttribute(OWN_WHEEL_ATTRIBUTE)).toBe(true))
+    const camera = () => /translate\((.+)px, ?(.+)px\) scale\((.+)\)/.exec((container.ownerDocument.querySelector(".react-flow__viewport") as HTMLElement).style.transform)!.slice(1).map(Number)
+    const [x, y, zoom] = camera()
+    fireEvent.wheel(map, { deltaX: 10, deltaY: 5 })
+    await waitFor(() => expect(camera()).toEqual([x - 10, y - 5, zoom]))
+    fireEvent.wheel(map, { deltaY: 10, ctrlKey: true })
+    await waitFor(() => expect(camera()[2]).toBeLessThan(zoom))
   })
 
   it("places workhorses left and other hosts right of this host", () => {

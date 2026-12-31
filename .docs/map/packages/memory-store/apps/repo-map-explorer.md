@@ -32,3 +32,7 @@ The explorer, a web page for browsing repository maps, is delivered by a repo-ma
 | [`build.rs`](repo-map-explorer/build.rs.md)               | Build step of the explorer desktop app: embeds its configuration and declares the commands pages may call. |
 | [`mise.toml`](repo-map-explorer/mise.toml.md)             | Toolchain versions and the build-and-install command of the explorer desktop app. |
 | [`tauri.conf.json`](repo-map-explorer/tauri.conf.json.md) | Tauri configuration of the explorer desktop app: identity, page bundle, content security and packaging. |
+
+## Imports from
+
+- [`src/frontend/lib/`](../../../src/frontend/lib.md)

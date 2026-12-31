@@ -2,6 +2,24 @@
 
 # 2026-12-31
 
+## feat(ui): map graph in its card, two fingers pan every canvas
+
+*Interactive session*
+
+- Two fingers on the touchpad now move every canvas: the repo map, the graph of your notes and the network map joined the diagrams and drawings
+- A pinch or a mouse wheel zooms at the pointer
+- The repo map moves smoothly on high-resolution screens: about 20 ms per frame where it took up to 117 ms
+- The repo map's graph lies in the rounded card in the middle again, instead of running behind the sidebars
+
+<details><summary>What changed</summary>
+
+- One wheel gesture in `src/frontend/lib/wheelGestures.ts`, shared by the app and repo-map's own page
+- Import lines and directory circles are drawn one by one instead of as huge translucent shapes
+- Ctrl+wheel over the repo map zooms the map, no longer the page
+- The map's drawing follows a change of the custom theme
+
+</details>
+
 ## fix(ui): build the open decisions after an incremental type check
 
 *Interactive session*

@@ -37,6 +37,7 @@ Agents work through the commands `memory-store` and `repo-map` or through tools 
 
 ## Imports from
 
+- [`src/frontend/lib/`](../src/frontend/lib.md)
 - [`src/frontend/lib/repo-map/`](../src/frontend/lib/repo-map.md)
 
 ## Imported by

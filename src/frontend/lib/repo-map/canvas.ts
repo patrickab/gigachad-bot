@@ -26,6 +26,7 @@ import {
   withAlpha,
 } from "./canvas-lib";
 import { $, insertHtml } from "./dom";
+import { listenToWheelGestures } from "../wheelGestures";
 
 /** A directory opens once its circle has this radius on screen. */
 const OPEN_RADIUS_PX = 170;
@@ -47,8 +48,6 @@ const FIT_PADDING_PX = 28;
 /** Zooming out stops at this share of the fitted scale. */
 const MIN_SCALE_OF_FIT = 0.4;
 const MAX_SCALE = 40;
-const WHEEL_ZOOM_PER_PIXEL = 0.0015;
-const WHEEL_LINE_PIXELS = 16;
 /** A press that moves farther than this is a drag, not a click. */
 const CLICK_TOLERANCE_PX = 4;
 const HIT_PADDING_PX = 3;
@@ -61,7 +60,7 @@ const FOCUS_SHARE_OF_VIEW = 0.42;
 const FOCUS_MIN_FILE_RADIUS_PX = 6;
 /** Smaller circles are drawn as squares: much cheaper and no visible difference. */
 const TINY_RADIUS_PX = 1.5;
-/** Lines up to `thinMax` are drawn at `base` in one path. */
+/** Lines up to `thinMax` are drawn at `base`. */
 const EDGE_WIDTH_PX = { base: 0.6, perDoubling: 0.5, max: 3.5, thinMax: 1.2, highlightedMin: 1.6 };
 const ARROW = { lengthPx: 6, minEdgeLengthPx: 24, outlinePx: 1.4 };
 const RING_WIDTH_PX = { directory: 1.2, folded: 1.2, neighbour: 1.6, selected: 2.4 };
@@ -162,14 +161,12 @@ export interface CanvasHost {
 }
 
 export interface CanvasOptions {
-  /** An element around the region that may lie partly under panels: the drawing spreads over it, controls and camera keep to the region. */
-  frameOf?: () => Element;
   /** The F key fits the map into view, for a page that has no other use for the key. */
   hasFitKey?: boolean;
 }
 
 /** Draws the map into `region`, which needs a position. Returns what removes it again. */
-export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = () => region, hasFitKey = false }: CanvasOptions = {}): () => void {
+export function mountCanvas(region: HTMLElement, app: CanvasHost, { hasFitKey = false }: CanvasOptions = {}): () => void {
   let surface: HTMLCanvasElement;
   let context: CanvasRenderingContext2D;
   let themeColors: ThemeColors;
@@ -193,14 +190,8 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
   let animation: CameraAnimation | null = null;
   let isFitPending = false;
   let isInitialPlacementPending = false;
-  /** The region: the free part of the drawing, which the camera frames into. */
   let viewWidth = 0;
   let viewHeight = 0;
-  /** The whole drawing in its own pixels, and where the region's centre lies in it. */
-  let surfaceWidth = 0;
-  let surfaceHeight = 0;
-  let centreX = 0;
-  let centreY = 0;
 
   const hiddenStates = new Set<FileState>();
   let areImportsShown = true;
@@ -523,23 +514,23 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
   }
 
   function zoomAround(screenX: number, screenY: number, factor: number): void {
-    const anchorX = camera.x + (screenX - centreX) / camera.scale;
-    const anchorY = camera.y + (screenY - centreY) / camera.scale;
+    const anchorX = camera.x + (screenX - viewWidth / 2) / camera.scale;
+    const anchorY = camera.y + (screenY - viewHeight / 2) / camera.scale;
     const scale = clampScale(camera.scale * factor);
     camera = {
-      x: anchorX - (screenX - centreX) / scale,
-      y: anchorY - (screenY - centreY) / scale,
+      x: anchorX - (screenX - viewWidth / 2) / scale,
+      y: anchorY - (screenY - viewHeight / 2) / scale,
       scale,
     };
     requestFrame();
   }
 
   function toScreenX(worldX: number): number {
-    return (worldX - camera.x) * camera.scale + centreX;
+    return (worldX - camera.x) * camera.scale + viewWidth / 2;
   }
 
   function toScreenY(worldY: number): number {
-    return (worldY - camera.y) * camera.scale + centreY;
+    return (worldY - camera.y) * camera.scale + viewHeight / 2;
   }
 
   function bindControls(): void {
@@ -640,17 +631,18 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
     surface.addEventListener("pointerup", (event) => release(event, true));
     surface.addEventListener("pointercancel", (event) => release(event, false));
     surface.addEventListener("pointerleave", () => setHovered(-1));
-    surface.addEventListener("wheel", wheel, { passive: false });
+    listenToWheelGestures(surface, { onPan: panBy, onZoom: zoomBy });
   }
 
-  function wheel(event: WheelEvent): void {
-    // Left to the browser's page zoom
-    if (event.ctrlKey) return;
-    event.preventDefault();
+  function panBy(delta: { x: number; y: number }): void {
     animation = null;
-    const deltaPixels = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * WHEEL_LINE_PIXELS : event.deltaY;
-    const bounds = surface.getBoundingClientRect();
-    zoomAround(event.clientX - bounds.left, event.clientY - bounds.top, Math.exp(-deltaPixels * WHEEL_ZOOM_PER_PIXEL));
+    camera = { ...camera, x: camera.x + delta.x / camera.scale, y: camera.y + delta.y / camera.scale };
+    requestFrame();
+  }
+
+  function zoomBy(factor: number, anchor: { x: number; y: number }): void {
+    animation = null;
+    zoomAround(anchor.x, anchor.y, factor);
   }
 
   function isTextField(target: EventTarget | null): boolean {
@@ -690,8 +682,8 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
     const drawn = highlight?.view === view ? highlight : view;
     const label = drawnLabels.find((box) => screenX >= box.left && screenX <= box.left + box.width && screenY >= box.top && screenY <= box.top + box.height);
     if (label) return label.index;
-    const worldX = camera.x + (screenX - centreX) / camera.scale;
-    const worldY = camera.y + (screenY - centreY) / camera.scale;
+    const worldX = camera.x + (screenX - viewWidth / 2) / camera.scale;
+    const worldY = camera.y + (screenY - viewHeight / 2) / camera.scale;
     const padding = HIT_PADDING_PX / camera.scale;
     const distanceTo = (node: LayoutNode): number => Math.hypot(node.x - worldX, node.y - worldY);
     const nodes = layout.nodes;
@@ -718,24 +710,11 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
     };
   }
 
-  function spreadSurfaceOverFrame(): void {
-    const regionBox = region.getBoundingClientRect();
-    const frameBox = frameOf().getBoundingClientRect();
-    const left = regionBox.left - frameBox.left;
-    const top = regionBox.top - frameBox.top;
-    surfaceWidth = frameBox.width;
-    surfaceHeight = frameBox.height;
-    centreX = left + viewWidth / 2;
-    centreY = top + viewHeight / 2;
-    Object.assign(surface.style, { left: `${-left}px`, top: `${-top}px`, width: `${surfaceWidth}px`, height: `${surfaceHeight}px` });
-    surface.width = Math.round(surfaceWidth * devicePixelRatio);
-    surface.height = Math.round(surfaceHeight * devicePixelRatio);
-  }
-
   function fitSurfaceToRegion(): void {
     viewWidth = region.clientWidth;
     viewHeight = region.clientHeight;
-    spreadSurfaceOverFrame();
+    surface.width = Math.round(viewWidth * devicePixelRatio);
+    surface.height = Math.round(viewHeight * devicePixelRatio);
     if (isFitPending && viewWidth > 0) {
       isFitPending = false;
       fitCamera(false);
@@ -760,8 +739,8 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
     advanceAnimation(now);
     if (animation !== null) requestFrame();
     context.setTransform(1, 0, 0, 1, 0, 0);
-    // See-through: the page's own background runs on beneath
-    context.clearRect(0, 0, surface.width, surface.height);
+    context.fillStyle = themeColors.background;
+    context.fillRect(0, 0, surface.width, surface.height);
     drawnLabels = [];
     if (layout === null || viewWidth === 0) return;
     const folded = currentView(layout);
@@ -770,7 +749,7 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
     const pixelRatio = devicePixelRatio;
     context.setTransform(
       pixelRatio * camera.scale, 0, 0, pixelRatio * camera.scale,
-      pixelRatio * (centreX - camera.x * camera.scale), pixelRatio * (centreY - camera.y * camera.scale),
+      pixelRatio * (viewWidth / 2 - camera.x * camera.scale), pixelRatio * (viewHeight / 2 - camera.y * camera.scale),
     );
     const visible = visibleWorldBounds();
     const isVisible = (node: LayoutNode): boolean => circleIntersects(node, visible);
@@ -817,19 +796,16 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
   }
 
   function visibleWorldBounds(): WorldBounds {
-    return {
-      left: camera.x - centreX / camera.scale,
-      right: camera.x + (surfaceWidth - centreX) / camera.scale,
-      top: camera.y - centreY / camera.scale,
-      bottom: camera.y + (surfaceHeight - centreY) / camera.scale,
-    };
+    const halfWidth = viewWidth / 2 / camera.scale;
+    const halfHeight = viewHeight / 2 / camera.scale;
+    return { left: camera.x - halfWidth, right: camera.x + halfWidth, top: camera.y - halfHeight, bottom: camera.y + halfHeight };
   }
 
   function circleIntersects(node: LayoutNode, bounds: WorldBounds): boolean {
     return node.x + node.radius >= bounds.left && node.x - node.radius <= bounds.right && node.y + node.radius >= bounds.top && node.y - node.radius <= bounds.bottom;
   }
 
-  /** One path per state, because filling it once is far cheaper than per circle. */
+  /** For the many small discs of files: filling one path per state is far cheaper than each disc. */
   function pathsByState(): Record<FileState, Path2D> {
     return { stale: new Path2D(), check: new Path2D(), unexplored: new Path2D(), current: new Path2D() };
   }
@@ -844,36 +820,34 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
     path.arc(node.x, node.y, node.radius, 0, 2 * Math.PI);
   }
 
+  /** For directories, which are few and large: one path of many large circles is slow on a high-resolution screen. */
+  function circlePath(node: LayoutNode): Path2D {
+    const path = new Path2D();
+    addCircle(path, node);
+    return path;
+  }
+
   function drawOpenDirectories(currentLayout: CanvasLayout, indices: readonly number[]): void {
-    // One path per nesting level: overlapping discs of one path would not add up to show the depth
-    const discsByDepth = new Map<number, Path2D>();
-    const rings = pathsByState();
-    for (const index of indices) {
-      const node = currentLayout.nodes[index]!;
-      const disc = discsByDepth.get(node.depth) ?? new Path2D();
-      discsByDepth.set(node.depth, disc);
-      addCircle(disc, node);
-      addCircle(rings[node.state], node);
-    }
+    const nodes = indices.map((index) => currentLayout.nodes[index]!);
     context.fillStyle = themeColors.clusterFill;
-    for (const disc of discsByDepth.values()) context.fill(disc);
+    for (const node of nodes) context.fill(circlePath(node));
     context.lineWidth = RING_WIDTH_PX.directory / camera.scale;
-    for (const state of STATE_ORDER) {
-      if (hiddenStates.has(state)) continue;
-      context.strokeStyle = withAlpha(STATE_COLORS[state], OPEN_RING_ALPHA);
-      context.stroke(rings[state]);
+    for (const node of nodes) {
+      if (hiddenStates.has(node.state)) continue;
+      context.strokeStyle = withAlpha(STATE_COLORS[node.state], OPEN_RING_ALPHA);
+      context.stroke(circlePath(node));
     }
   }
 
   function drawFoldedDirectories(currentLayout: CanvasLayout, indices: readonly number[]): void {
-    const discs = pathsByState();
-    for (const index of indices) addCircle(discs[currentLayout.nodes[index]!.state], currentLayout.nodes[index]!);
     context.lineWidth = RING_WIDTH_PX.folded / camera.scale;
-    for (const state of STATE_ORDER) {
-      context.fillStyle = withAlpha(STATE_COLORS[state], FOLDED_ALPHA.fill);
-      context.fill(discs[state]);
-      context.strokeStyle = withAlpha(STATE_COLORS[state], FOLDED_ALPHA.ring);
-      context.stroke(discs[state]);
+    for (const index of indices) {
+      const node = currentLayout.nodes[index]!;
+      const disc = circlePath(node);
+      context.fillStyle = withAlpha(STATE_COLORS[node.state], FOLDED_ALPHA.fill);
+      context.fill(disc);
+      context.strokeStyle = withAlpha(STATE_COLORS[node.state], FOLDED_ALPHA.ring);
+      context.stroke(disc);
     }
   }
 
@@ -900,7 +874,6 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
   }
 
   function drawEdges(currentLayout: CanvasLayout, edges: readonly AggregatedEdge[], visible: WorldBounds, style: EdgeStyle): void {
-    const thinLines = new Path2D();
     const arrows = new Path2D();
     const { color, budget, isHighlighted } = style;
     context.strokeStyle = color;
@@ -915,18 +888,12 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
       if (isOffView) continue;
       drawnCount += 1;
       const widthPx = isHighlighted ? Math.max(EDGE_WIDTH_PX.highlightedMin, edgeWidthPx(edge.count)) : edgeWidthPx(edge.count);
-      if (widthPx <= EDGE_WIDTH_PX.thinMax) {
-        addEdge(thinLines, arrows, source, target);
-        continue;
-      }
-      // Stroked on its own: one wide translucent path of many crossing lines is far slower
-      const wideLine = new Path2D();
-      addEdge(wideLine, arrows, source, target);
-      context.lineWidth = widthPx / camera.scale;
-      context.stroke(wideLine);
+      context.lineWidth = (widthPx <= EDGE_WIDTH_PX.thinMax ? EDGE_WIDTH_PX.base : widthPx) / camera.scale;
+      // Stroked on its own: one translucent path of many crossing lines takes over 100 ms a frame on a high-resolution screen
+      const line = new Path2D();
+      addEdge(line, arrows, source, target);
+      context.stroke(line);
     }
-    context.lineWidth = EDGE_WIDTH_PX.base / camera.scale;
-    context.stroke(thinLines);
     if (style.hasOpenArrows) {
       context.lineWidth = ARROW.outlinePx / camera.scale;
       context.stroke(arrows);
@@ -1080,7 +1047,7 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = ()
         `</div>` +
         `</div>` +
         `<div class="canvas-overlay"><div class="canvas-legend"></div>` +
-        `<div class="canvas-hint">Drag to pan · Scroll to zoom${hasFitKey ? " · F to fit" : ""} · Click a node to read</div></div>`,
+        `<div class="canvas-hint">Drag or two fingers to pan · Wheel or pinch to zoom${hasFitKey ? " · F to fit" : ""} · Click a node to read</div></div>`,
     );
     surface = $(".canvas-surface", region) as HTMLCanvasElement;
     context = surface.getContext("2d")!;
