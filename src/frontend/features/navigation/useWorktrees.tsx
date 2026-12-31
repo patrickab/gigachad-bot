@@ -37,6 +37,8 @@ type RemovalStep = "force" | "branch" | "unmerged"
 interface Removal {
   mount: string
   worktree: Worktree
+  /** The worktrees listed before it when its removal began, which mark its place once a list lacks it. */
+  precedingPaths: string[]
   /** null while git works. */
   step: RemovalStep | null
   error: string
@@ -51,6 +53,15 @@ const QUESTIONS: Record<RemovalStep, (branch: string) => string> = {
 // Never empty, as `describeError` can be: a removal without an error text reads as still running
 const errorText = (error: unknown) => errorMessage(error, String(error))
 const isConflict = (error: unknown) => error instanceof ApiError && error.status === 409
+
+const holds = (worktrees: Worktree[], path: string) => worktrees.some((worktree) => worktree.path === path)
+
+/** `worktrees` with the one of `removal` at its place, which a list read during the removal may lack. */
+function keepRemoved(worktrees: Worktree[], { worktree, precedingPaths }: Removal): Worktree[] {
+  if (holds(worktrees, worktree.path)) return worktrees
+  const index = worktrees.findLastIndex(({ path }) => precedingPaths.includes(path)) + 1
+  return [...worktrees.slice(0, index), worktree, ...worktrees.slice(index)]
+}
 
 /** `3 changed ↑2 ↓1`: uncommitted files, then commits ahead of and behind the base branch. */
 function worktreeStatus(worktree: Worktree): string | undefined {
@@ -81,6 +92,10 @@ export function useWorktrees(mounts: string[], isShown: (mount: string) => boole
   const lists = Object.fromEntries(mounts.map((mount) => [mount, loaded[keyOf(mount)] ?? shownLists[mount]]))
   if (mounts.some((mount) => lists[mount] !== shownLists[mount])) setShownLists(lists)
   const [removal, setRemoval] = useState<Removal | null>(null)
+  // Until a list lacks it: its folder no longer exists, though the shown list may still hold it
+  const [removedWorktree, setRemovedWorktree] = useState<{ mount: string; path: string } | null>(null)
+  const listAfterRemoval = removedWorktree && lists[removedWorktree.mount]
+  if (listAfterRemoval && !holds(listAfterRemoval.worktrees, removedWorktree.path)) setRemovedWorktree(null)
   const [defaultError, setDefaultError] = useState<{ mount: string; error: string } | null>(null)
 
   const setActive = (mount: string, path: string | null) => updateActive((latest) => {
@@ -120,13 +135,17 @@ export function useWorktrees(mounts: string[], isShown: (mount: string) => boole
   }
 
   const removed = (current: Removal) => {
-    if (active[current.mount] === current.worktree.path) setActive(current.mount, null)
-    if (current.worktree.branch) setRemoval({ ...current, step: "branch", error: "" })
-    else finish()
+    const { mount, worktree } = current
+    setRemovedWorktree({ mount, path: worktree.path })
+    if (active[mount] === worktree.path) setActive(mount, null)
+    if (!worktree.branch) return finish()
+    setRemoval({ ...current, step: "branch", error: "" })
+    revalidateMounts()
   }
 
-  const startRemoval = async (mount: string, worktree: Worktree) => {
-    const current: Removal = { mount, worktree, step: null, error: "" }
+  const startRemoval = async (mount: string, worktree: Worktree, listed: Worktree[]) => {
+    const precedingPaths = listed.slice(0, listed.indexOf(worktree)).map(({ path }) => path)
+    const current: Removal = { mount, worktree, precedingPaths, step: null, error: "" }
     setRemoval(current)
     try {
       await removeWorktree(mount, worktree.path)
@@ -174,19 +193,23 @@ export function useWorktrees(mounts: string[], isShown: (mount: string) => boole
     const current = shown(mount)
     const base = list.default_base
     const defaultBranch = list.default_branch
-    const defaultCheckout = list.worktrees.find((worktree) => worktree.branch === defaultBranch)
+    const mountRemoval = removal?.mount === mount ? removal : null
+    const worktrees = mountRemoval ? keepRemoved(list.worktrees, mountRemoval) : list.worktrees
+    const defaultCheckout = worktrees.find((worktree) => worktree.branch === defaultBranch)
+    const isInRemoval = (worktree: Worktree) => worktree.path === mountRemoval?.worktree.path
+    const isRemoved = (worktree: Worktree) => worktree.path === removedWorktree?.path || !list.worktrees.includes(worktree)
     // The worktrees of agents are left out: there are so many that they would bury the user's own
-    const listed = list.worktrees.filter((worktree) =>
-      worktree.is_main || worktree === defaultCheckout || worktree.path === current?.path || mounts.includes(worktree.path))
+    const listed = worktrees.filter((worktree) =>
+      worktree.is_main || worktree === defaultCheckout || worktree.path === current?.path || mounts.includes(worktree.path) || isInRemoval(worktree))
     const children: FileTreeItem<string>[] = listed
       .sort((left, right) => Number(right === defaultCheckout) - Number(left === defaultCheckout) || Number(right.is_main) - Number(left.is_main))
       .map((worktree) => ({
         id: `worktree:${worktree.path}`, label: worktree.branch ?? baseName(worktree.path), type: "element",
         badge: worktreeStatus(worktree),
         isActive: worktree.path === current?.path,
-        onSelect: () => setActive(mount, worktree.is_main ? null : worktree.path),
-        onDelete: worktree.is_main || removal ? undefined : () => void startRemoval(mount, worktree),
-        detail: removal?.worktree.path === worktree.path ? removalDetail(removal) : undefined,
+        onSelect: isRemoved(worktree) ? undefined : () => setActive(mount, worktree.is_main ? null : worktree.path),
+        onDelete: worktree.is_main || removal || isRemoved(worktree) ? undefined : () => void startRemoval(mount, worktree, worktrees),
+        detail: mountRemoval && isInRemoval(worktree) ? removalDetail(mountRemoval) : undefined,
       }))
     if (defaultBranch && !defaultCheckout) children.unshift({
       id: `default-worktree:${mount}`, label: defaultBranch, type: "element",

@@ -1,12 +1,17 @@
-// The worktree chosen per mount: remembered over a reload, why a mount's worktrees could not be read, and which lists are read again.
+// The worktree chosen per mount: remembered over a reload, why a mount's worktrees could not be read, which lists are read again,
+// and the questions after removing one.
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, render, renderHook, screen } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { FileTree } from "@/components/ui/file-tree/FileTree"
 import { useCodeMounts } from "@/features/navigation/useCodeMounts"
 import { useWorktrees } from "@/features/navigation/useWorktrees"
+import { ApiError, revalidateMounts } from "@/lib/client"
 import type { ProjectListItem } from "@/lib/domain/projects"
 
-const api = vi.hoisted(() => ({ fetchWorktrees: vi.fn(), fileRootTree: vi.fn(), fetchRootDiffFiles: vi.fn(async () => ({ files: [] })) }))
+const api = vi.hoisted(() => ({
+  fetchWorktrees: vi.fn(), fileRootTree: vi.fn(), fetchRootDiffFiles: vi.fn(async () => ({ files: [] })),
+  removeWorktree: vi.fn(), deleteWorktreeBranch: vi.fn(),
+}))
 const front = vi.hoisted(() => ({ tabId: "first" }))
 const watch = vi.hoisted(() => ({ report: null as ((checkout: string) => void) | null }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
@@ -28,6 +33,8 @@ vi.mock("@/features/threads/sessionCheckouts", () => ({ usePiRepositories: () =>
 beforeEach(() => {
   localStorage.clear()
   api.fetchWorktrees.mockReset()
+  api.removeWorktree.mockReset()
+  api.deleteWorktreeBranch.mockReset()
   front.tabId = "first"
 })
 
@@ -39,8 +46,8 @@ function firstActiveWorktrees(stored: Record<string, string>): string[] {
   return renders[0]
 }
 
-function MountRow({ mount }: { mount: string }) {
-  const folder = useWorktrees([mount], () => true).folder(mount)
+function MountRow({ mount, otherMounts = [] }: { mount: string; otherMounts?: string[] }) {
+  const folder = useWorktrees([mount, ...otherMounts], () => true).folder(mount)
   const controller = { isExpanded: () => true, toggleBranch: () => {}, expand: () => {}, set: () => {} }
   return <FileTree label="Mounts" controller={controller}
     items={[{ id: mount, label: "repo", type: "folder", sections: folder ? [folder] : [], children: [] }]} />
@@ -125,4 +132,98 @@ describe("useWorktrees", () => {
     render(<MountRow mount="/repo" />)
     expect(await screen.findByRole("alert")).toHaveTextContent("git is not installed")
   })
+})
+
+const BRANCH_QUESTION = "Delete branch feature?"
+const rowNames = () => ["main", "feature", "last"].filter((name) => screen.queryByRole("button", { name }))
+  .sort((left, right) => screen.getByRole("button", { name: left }).compareDocumentPosition(screen.getByRole("button", { name: right })) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+const click = (name: string) => act(async () => { fireEvent.click(screen.getByRole("button", { name })) })
+const readListsAgain = () => act(async () => revalidateMounts())
+
+/** The clone "/repo" with the worktrees "feature", selected or a mount of its own, and "last", a mount of its own. */
+async function renderClone({ isSelected }: { isSelected: boolean }) {
+  const worktree = (path: string, branch: string) => ({ path, branch, is_main: path === "/repo", changed_files: 0, ahead: 0, behind: 0 })
+  let worktrees = [worktree("/repo", "main"), worktree("/wt/feature", "feature"), worktree("/wt/last", "last")]
+  api.fetchWorktrees.mockImplementation(async (mount: string) => ({ ...listOn("main"), is_clone: mount === "/repo", worktrees }))
+  const dropFeature = () => { worktrees = worktrees.filter(({ branch }) => branch !== "feature") }
+  api.removeWorktree.mockImplementation(async () => dropFeature())
+  if (isSelected) localStorage.setItem("active_worktrees", JSON.stringify({ "/repo": "/wt/feature" }))
+  render(<MountRow mount="/repo" otherMounts={isSelected ? ["/wt/last"] : ["/wt/feature", "/wt/last"]} />)
+  await screen.findByRole("button", { name: "feature" })
+  return { dropFeature }
+}
+
+describe.each([
+  ["the selected worktree, no mount of its own", { isSelected: true }],
+  ["a worktree that is a mount of its own", { isSelected: false }],
+])("after removing %s", (_case, options) => {
+  it("the branch question stays in place while lists without it arrive, and No leaves nothing but the branch", async () => {
+    await renderClone(options)
+    await click("Delete feature")
+    const question = screen.getByRole("group", { name: BRANCH_QUESTION })
+    const no = screen.getByRole("button", { name: "No" })
+    no.focus()
+    await readListsAgain()
+
+    expect(screen.getByRole("group", { name: BRANCH_QUESTION })).toBe(question)
+    expect(no).toHaveFocus()
+    expect(rowNames()).toEqual(["main", "feature", "last"])
+    expect(screen.queryByRole("button", { name: "Delete feature" })).not.toBeInTheDocument()
+    await click("feature")
+    expect(screen.getByRole("button", { name: "main" })).toHaveAttribute("aria-current", "page")
+
+    await click("No")
+    await vi.waitFor(() => expect(rowNames()).toEqual(["main", "last"]))
+    expect(api.deleteWorktreeBranch).not.toHaveBeenCalled()
+  })
+
+  it("the branch question shows while the list is still being read again", async () => {
+    await renderClone(options)
+    api.fetchWorktrees.mockReturnValue(Promise.withResolvers<never>().promise)
+    await click("Delete feature")
+    expect(screen.getByRole("group", { name: BRANCH_QUESTION })).toBeVisible()
+  })
+
+  it("an unmerged branch is deleted only after the second Yes", async () => {
+    await renderClone(options)
+    api.deleteWorktreeBranch.mockRejectedValueOnce(new ApiError("not fully merged", 409))
+    await click("Delete feature")
+    await readListsAgain()
+    expect(api.deleteWorktreeBranch).not.toHaveBeenCalled()
+
+    await click("Yes")
+    await readListsAgain()
+    expect(screen.getByRole("group", { name: "Branch has unmerged commits. Delete anyway?" })).toHaveFocus()
+    expect(api.deleteWorktreeBranch.mock.calls).toEqual([["/repo", "feature", false]])
+
+    await click("Yes")
+    expect(api.deleteWorktreeBranch).toHaveBeenLastCalledWith("/repo", "feature", true)
+    await vi.waitFor(() => expect(rowNames()).toEqual(["main", "last"]))
+  })
+
+  it("a list without it that arrives before the removal answered keeps its row, and a failure stays until dismissed", async () => {
+    const { dropFeature } = await renderClone(options)
+    const removal = Promise.withResolvers<void>()
+    api.removeWorktree.mockReturnValueOnce(removal.promise)
+    await click("Delete feature")
+    dropFeature()
+    await readListsAgain()
+    expect(screen.getByText("Removing…")).toBeInTheDocument()
+
+    await act(async () => removal.reject(new Error("connection lost")))
+    expect(screen.getByRole("alert")).toHaveTextContent("connection lost")
+    await click("Dismiss")
+    await vi.waitFor(() => expect(rowNames()).toEqual(["main", "last"]))
+  })
+})
+
+it("a removed worktree cannot be selected or removed again while the list that lacks it is still being read", async () => {
+  await renderClone({ isSelected: false })
+  api.fetchWorktrees.mockReturnValue(Promise.withResolvers<never>().promise)
+  await click("Delete feature")
+  await click("No")
+
+  expect(screen.queryByRole("button", { name: "Delete feature" })).not.toBeInTheDocument()
+  await click("feature")
+  expect(screen.getByRole("button", { name: "main" })).toHaveAttribute("aria-current", "page")
 })
