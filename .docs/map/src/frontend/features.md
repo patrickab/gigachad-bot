@@ -127,7 +127,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`CHAT_PANEL_WIDTH_PX`](features/editor/FilePanel.tsx.md#interface-CHAT_PANEL_WIDTH_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/FilePanel.tsx:35` |
 | [`CanvasCaptureContext`](features/editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the… | `src/frontend/features/editor/canvas/LazyCanvas.ts:8` |
 | [`CanvasList`](features/mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:26-39` |
-| [`CanvasViewer`](features/mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:40-63` |
+| [`CanvasViewer`](features/mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` |
 | [`CarriedDraft`](features/pi/PiTab.tsx.md#interface-CarriedDraft) | interface | ×1 | ×2 | What an empty composer's folder pick brings into the launcher; its text and chips move through the draft's store. | `src/frontend/features/pi/PiTab.tsx:59-69` |
 | [`ChatContainer`](features/chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:131-375` |
 | [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:67-93` |
@@ -459,7 +459,7 @@ Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so
 export function CanvasList()
 ```
 
-**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:40-63` · function · ×1 files · ×1 uses
+**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument })

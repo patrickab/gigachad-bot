@@ -1,5 +1,9 @@
-import { expect, it, vi } from "vitest"
+import { afterEach, expect, it, vi } from "vitest"
+import { renderCanvasToJpeg } from "@/lib/canvasExport"
 import { renderCanvasTextToJpeg } from "@/lib/canvasRender"
+
+vi.mock("@/lib/canvasExport", () => ({ renderCanvasToJpeg: vi.fn(async () => new Blob()) }))
+afterEach(() => { vi.clearAllMocks() })
 
 const { fetchBytes } = vi.hoisted(() => ({ fetchBytes: vi.fn() }))
 vi.mock("@/lib/client", async (importOriginal) => ({
@@ -19,4 +23,12 @@ it("renders a canvas holding only windows to null and fetches nothing", async ()
 
   expect(await renderCanvasTextToJpeg(text)).toBeNull()
   expect(fetchBytes).not.toHaveBeenCalled()
+})
+
+it("hands a canvas holding only shapes to the picture", async () => {
+  const shapes = [{ id: "a", kind: "box", x: 0, y: 0, width: 100, height: 60, text: "Start", color: "blue", fill: "tint" }]
+  const text = JSON.stringify({ version: 1, strokes: [], texts: [], frames: [], attachments: [], shapes, connections: [] })
+
+  expect(await renderCanvasTextToJpeg(text)).not.toBeNull()
+  expect(vi.mocked(renderCanvasToJpeg).mock.calls[0]![4]).toMatchObject({ shapes })
 })

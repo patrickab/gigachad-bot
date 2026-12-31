@@ -35,10 +35,13 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/features/editor/canvas/diagram/useDiagram.ts`](../diagram/useDiagram.ts.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](canvasInk.ts.md)
+- [`src/frontend/features/editor/canvas/ink/recognizeShape.ts`](recognizeShape.ts.md)
 - [`src/frontend/features/editor/canvas/selection/useRubberBand.ts`](../selection/useRubberBand.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../../lib/domain/canvasDocument.ts.md)
+- [`src/frontend/lib/domain/diagramGeometry.ts`](../../../../lib/domain/diagramGeometry.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../../lib/drawing.ts.md)
 
 ## Imported by
@@ -49,17 +52,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useInkSurface`](#interface-useInkSurface) | function | ×1 | ×1 | The stroke being drawn is written to `livePathRef` without rendering. Holding the pen still straightens it. | `src/frontend/features/editor/canvas/ink/useInkSurface.ts:42-187` |
+| [`useInkSurface`](#interface-useInkSurface) | function | ×1 | ×1 | The stroke being drawn is written to `livePathRef` without rendering. Holding the pen still turns a closed outline into… | `src/frontend/features/editor/canvas/ink/useInkSurface.ts:60-224` |
 
 <a id="interface-useInkSurface"></a>
 
-**`useInkSurface`** · `src/frontend/features/editor/canvas/ink/useInkSurface.ts:42-187` · function · ×1 files · ×1 uses
+**`useInkSurface`** · `src/frontend/features/editor/canvas/ink/useInkSurface.ts:60-224` · function · ×1 files · ×1 uses
 
 ```ts
 export function useInkSurface({
   screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
-  ink, rubberBand, spaceDown, clearSelection, onBandFinished,
+  ink, connectionLines, rubberBand, spaceDown, clearSelection, onBandFinished,
 }: InkSurfaceOptions)
 ```
 
-The stroke being drawn is written to `livePathRef` without rendering. Holding the pen still straightens it.
+The stroke being drawn is written to `livePathRef` without rendering. Holding the pen still turns a closed outline into
+its shape and straightens any other stroke, which connects two shapes when it leads from one to the other.

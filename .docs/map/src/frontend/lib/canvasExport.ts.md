@@ -30,6 +30,10 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/client/index.ts`](client/index.ts.md)
+- [`src/frontend/lib/diagramDrawing.ts`](diagramDrawing.ts.md)
+- [`src/frontend/lib/domain/canvasDocument.ts`](domain/canvasDocument.ts.md)
+- [`src/frontend/lib/domain/diagramGeometry.ts`](domain/diagramGeometry.ts.md)
+- [`src/frontend/lib/domain/edgeRouting.ts`](domain/edgeRouting.ts.md)
 - [`src/frontend/lib/drawing.ts`](drawing.ts.md)
 
 ## Imported by
@@ -43,15 +47,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`renderPageToPng`](#interface-renderPageToPng) | function | ×2 | ×2 | A page region as PNG on white; an image that cannot be fetched is left out. | `src/frontend/lib/canvasExport.ts:172-186` |
-| [`CanvasEmbedRect`](#interface-CanvasEmbedRect) | interface | ×1 | ×1 | An already decoded image, such as a rendered PDF page, drawn `width` wide and `width * aspect` high. | `src/frontend/lib/canvasExport.ts:84-90` |
-| [`EmbedRect`](#interface-EmbedRect) | interface | ×1 | ×1 | An image to fetch and draw at canvas position (x, y), `width` wide; its height follows the source image. | `src/frontend/lib/canvasExport.ts:6-11` |
-| [`renderCanvasToJpeg`](#interface-renderCanvasToJpeg) | function | ×1 | ×1 | JPEG on white, cropped to the content plus `padding`; rejects when there is nothing to render. | `src/frontend/lib/canvasExport.ts:201-209` |
-| [`renderStrokesToJpeg`](#interface-renderStrokesToJpeg) | function | ×1 | ×1 |  | `src/frontend/lib/canvasExport.ts:211-218` |
+| [`renderPageToPng`](#interface-renderPageToPng) | function | ×2 | ×2 | A page region as PNG on white; an image that cannot be fetched is left out. | `src/frontend/lib/canvasExport.ts:246-261` |
+| [`CanvasEmbedRect`](#interface-CanvasEmbedRect) | interface | ×1 | ×1 | An already decoded image, such as a rendered PDF page, drawn `width` wide and `width * aspect` high. | `src/frontend/lib/canvasExport.ts:156-162` |
+| [`EmbedRect`](#interface-EmbedRect) | interface | ×1 | ×1 | An image to fetch and draw at canvas position (x, y), `width` wide; its height follows the source image. | `src/frontend/lib/canvasExport.ts:10-15` |
+| [`renderCanvasToJpeg`](#interface-renderCanvasToJpeg) | function | ×1 | ×1 | JPEG on white, cropped to the content plus `padding`; rejects when there is nothing to render. | `src/frontend/lib/canvasExport.ts:276-286` |
+| [`renderStrokesToJpeg`](#interface-renderStrokesToJpeg) | function | ×1 | ×1 |  | `src/frontend/lib/canvasExport.ts:288-295` |
+| [`DiagramData`](#interface-DiagramData) | interface | ×0 | ×0 | The shapes and connections to draw, and how. | `src/frontend/lib/canvasExport.ts:28-32` |
 
 <a id="interface-renderPageToPng"></a>
 
-**`renderPageToPng`** · `src/frontend/lib/canvasExport.ts:172-186` · function · ×2 files · ×2 uses
+**`renderPageToPng`** · `src/frontend/lib/canvasExport.ts:246-261` · function · ×2 files · ×2 uses
 
 ```ts
 export async function renderPageToPng(
@@ -63,6 +68,7 @@ export async function renderPageToPng(
   images: EmbedRect[] = [],
   texts: TextData[] = [],
   canvasImages: CanvasEmbedRect[] = [],
+  diagram?: DiagramData,
 ): Promise<Uint8Array>
 ```
 
@@ -70,7 +76,7 @@ A page region as PNG on white; an image that cannot be fetched is left out.
 
 <a id="interface-CanvasEmbedRect"></a>
 
-**`CanvasEmbedRect`** · `src/frontend/lib/canvasExport.ts:84-90` · interface · ×1 files · ×1 uses
+**`CanvasEmbedRect`** · `src/frontend/lib/canvasExport.ts:156-162` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface CanvasEmbedRect
@@ -80,7 +86,7 @@ An already decoded image, such as a rendered PDF page, drawn `width` wide and `w
 
 <a id="interface-EmbedRect"></a>
 
-**`EmbedRect`** · `src/frontend/lib/canvasExport.ts:6-11` · interface · ×1 files · ×1 uses
+**`EmbedRect`** · `src/frontend/lib/canvasExport.ts:10-15` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface EmbedRect
@@ -90,17 +96,17 @@ An image to fetch and draw at canvas position (x, y), `width` wide; its height f
 
 <a id="interface-renderCanvasToJpeg"></a>
 
-**`renderCanvasToJpeg`** · `src/frontend/lib/canvasExport.ts:201-209` · function · ×1 files · ×1 uses
+**`renderCanvasToJpeg`** · `src/frontend/lib/canvasExport.ts:276-286` · function · ×1 files · ×1 uses
 
 ```ts
-export async function renderCanvasToJpeg(strokes: StrokeData[], padding = 20, images: EmbedRect[] = [], texts: TextData[] = []): Promise<Blob>
+export async function renderCanvasToJpeg(strokes: StrokeData[], padding = 20, images: EmbedRect[] = [], texts: TextData[] = [], diagram?: DiagramData): Promise<Blob>
 ```
 
 JPEG on white, cropped to the content plus `padding`; rejects when there is nothing to render.
 
 <a id="interface-renderStrokesToJpeg"></a>
 
-**`renderStrokesToJpeg`** · `src/frontend/lib/canvasExport.ts:211-218` · function · ×1 files · ×1 uses
+**`renderStrokesToJpeg`** · `src/frontend/lib/canvasExport.ts:288-295` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renderStrokesToJpeg(
@@ -110,3 +116,13 @@ export async function renderStrokesToJpeg(
   bgColor: string,
 ): Promise<Blob>
 ```
+
+<a id="interface-DiagramData"></a>
+
+**`DiagramData`** · `src/frontend/lib/canvasExport.ts:28-32` · interface · ×0 files · ×0 uses
+
+```ts
+export interface DiagramData
+```
+
+The shapes and connections to draw, and how.

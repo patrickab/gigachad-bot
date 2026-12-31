@@ -43,6 +43,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/diagram/DiagramShapes.tsx`](../../../components/diagram/DiagramShapes.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/MenuPopover.tsx`](../../../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../../components/ui/top-bar/TopBarSlots.tsx.md)
@@ -54,15 +55,21 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](attachments/CanvasAddMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](attachments/CanvasAttachmentWindow.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx`](attachments/CanvasFrameView.tsx.md)
+- [`src/frontend/features/editor/canvas/attachments/canvasTransfer.ts`](attachments/canvasTransfer.ts.md)
 - [`src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts`](attachments/useCanvasAttachments.ts.md)
 - [`src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts`](attachments/useCanvasInsert.ts.md)
 - [`src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts`](attachments/useCanvasScreenshot.ts.md)
 - [`src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx`](camera/CanvasDotGrid.tsx.md)
+- [`src/frontend/features/editor/canvas/camera/CanvasMinimap.tsx`](camera/CanvasMinimap.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/editor/canvas/canvas.css`](canvas.css.md)
 - [`src/frontend/features/editor/canvas/canvasFailures.tsx`](canvasFailures.tsx.md)
+- [`src/frontend/features/editor/canvas/diagram/DiagramControls.tsx`](diagram/DiagramControls.tsx.md)
+- [`src/frontend/features/editor/canvas/diagram/DiagramLayer.tsx`](diagram/DiagramLayer.tsx.md)
+- [`src/frontend/features/editor/canvas/diagram/useDiagram.ts`](diagram/useDiagram.ts.md)
 - [`src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`](ink/CanvasStrokeLayer.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](ink/InkTools.tsx.md)
+- [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](ink/canvasInk.ts.md)
 - [`src/frontend/features/editor/canvas/ink/useInkSurface.ts`](ink/useInkSurface.ts.md)
 - [`src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`](selection/CanvasSelectionOverlay.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasDrag.ts`](selection/useCanvasDrag.ts.md)
@@ -72,12 +79,15 @@ Facts:
 - [`src/frontend/features/editor/canvas/useCanvasPointer.ts`](useCanvasPointer.ts.md)
 - [`src/frontend/features/editor/canvas/useCanvasTextNotes.ts`](useCanvasTextNotes.ts.md)
 - [`src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`](useCollaborativeCanvas.ts.md)
+- [`src/frontend/hooks/useElementSize.ts`](../../../hooks/useElementSize.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useUndoRedoKeys.ts`](../../../hooks/useUndoRedoKeys.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/canvasBounds.ts`](../../../lib/domain/canvasBounds.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../lib/drawing.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -91,13 +101,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas synced with the server, with a warning and Retry while edits are not stored. | `src/frontend/features/editor/canvas/CanvasEditor.tsx:321-345` |
-| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:73-282` |
-| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:42-54` |
+| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas synced with the server, with a warning and Retry while edits are not stored. | `src/frontend/features/editor/canvas/CanvasEditor.tsx:421-445` |
+| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:83-380` |
+| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:52-64` |
 
 <a id="interface-CollaborativeCanvasEditor"></a>
 
-**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:321-345` · function · ×3 files · ×3 uses
+**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:421-445` · function · ×3 files · ×3 uses
 
 ```tsx
 export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps)
@@ -107,7 +117,7 @@ A canvas synced with the server, with a warning and Retry while edits are not st
 
 <a id="interface-CanvasEditor"></a>
 
-**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:73-282` · function · ×1 files · ×1 uses
+**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:83-380` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps)
@@ -115,7 +125,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
 
 <a id="interface-CanvasEditorProps"></a>
 
-**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:42-54` · interface · ×0 files · ×0 uses
+**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:52-64` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface CanvasEditorProps

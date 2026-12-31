@@ -30,7 +30,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts`](../../features/editor/canvas/attachments/useCanvasInsert.ts.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasDrag.ts`](../../features/editor/canvas/selection/useCanvasDrag.ts.md)
 - [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../../features/mobile/canvas/CanvasViewer.tsx.md)
-- [`src/frontend/features/mobile/canvas/canvasGeometry.ts`](../../features/mobile/canvas/canvasGeometry.ts.md)
+- [`src/frontend/lib/domain/canvasBounds.ts`](canvasBounds.ts.md)
 
 ## Interfaces
 

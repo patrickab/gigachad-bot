@@ -30,6 +30,7 @@ Facts:
 - [`src/frontend/lib/canvasExport.ts`](../../../../lib/canvasExport.ts.md)
 - [`src/frontend/lib/canvasRender.ts`](../../../../lib/canvasRender.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../../lib/domain/canvasDocument.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
 
@@ -39,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasScreenshot`](#interface-useCanvasScreenshot) | function | ×1 | ×1 | Takes the rectangle between two canvas points; only the latest capture goes out or reports a failure. | `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:27-69` |
+| [`useCanvasScreenshot`](#interface-useCanvasScreenshot) | function | ×1 | ×1 | Takes the rectangle between two canvas points; only the latest capture goes out or reports a failure. | `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:28-70` |
 
 <a id="interface-useCanvasScreenshot"></a>
 
-**`useCanvasScreenshot`** · `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:27-69` · function · ×1 files · ×1 uses
+**`useCanvasScreenshot`** · `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:28-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beginAction }: CanvasScreenshotOptions)

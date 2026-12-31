@@ -1,6 +1,6 @@
 /* The infinite canvas: its paper-like surface, with grain and a soft light, and its windows' title bars. */
 .canvas-surface {
-  background: radial-gradient(110% 85% at 50% 22%, color-mix(in oklab, var(--ink) 2.5%, transparent), transparent 72%);
+  background: radial-gradient(110% 85% at 50% 22%, color-mix(in oklab, var(--ink) 2.5%, transparent), transparent 72%) var(--canvas);
 }
 .canvas-surface::after {
   content: "";

@@ -20,16 +20,17 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../CanvasEditor.tsx.md)
+- [`src/frontend/features/editor/canvas/camera/CanvasMinimap.tsx`](../camera/CanvasMinimap.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasStrokeLayer`](#interface-CanvasStrokeLayer) | constant | ×1 | ×1 | Memoized: the ink is the biggest thing on the canvas. Highlights share one translucent group, so overlaps don't stack… | `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx:8-21` |
+| [`CanvasStrokeLayer`](#interface-CanvasStrokeLayer) | constant | ×2 | ×2 | Memoized: the ink is the biggest thing on the canvas. Highlights share one translucent group, so overlaps don't stack… | `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx:8-21` |
 
 <a id="interface-CanvasStrokeLayer"></a>
 
-**`CanvasStrokeLayer`** · `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx:8-21` · constant · ×1 files · ×1 uses
+**`CanvasStrokeLayer`** · `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx:8-21` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const CanvasStrokeLayer

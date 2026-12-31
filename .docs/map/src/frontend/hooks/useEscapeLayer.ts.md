@@ -65,6 +65,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../features/editor/canvas/attachments/CanvasAttachmentWindow.tsx.md)
+- [`src/frontend/features/editor/canvas/diagram/DiagramControls.tsx`](../features/editor/canvas/diagram/DiagramControls.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](../features/editor/diff/ReviewAnnotations.tsx.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/memory/EditableText.tsx`](../features/memory/EditableText.tsx.md)
@@ -83,13 +84,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×39 | ×41 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
 | [`useMenuEscapeLayer`](#interface-useMenuEscapeLayer) | function | ×2 | ×2 | `useEscapeLayer` for a menu made of `boxes`: an Escape pressed inside one of them is left to the key handlers there. | `src/frontend/hooks/useEscapeLayer.ts:68-72` |
 | [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×1 | ×1 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:63-65` |
 
 <a id="interface-useEscapeLayer"></a>
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×38 files · ×40 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×39 files · ×41 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)

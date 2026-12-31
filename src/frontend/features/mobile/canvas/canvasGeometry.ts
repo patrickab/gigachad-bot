@@ -1,8 +1,6 @@
-// Geometry of the phone's canvas viewer: window sizes, the content's bounds and the camera that maps canvas to screen.
-import { A4_ASPECT, FALLBACK_ASPECT, type CanvasAttachment, type CanvasDocument, type CanvasFrame } from "@/lib/domain/canvasDocument"
-import { attachmentTraits } from "@/lib/domain/canvasAttachments"
+// The camera of the phone's canvas viewer: its zoom limits and the fit that shows all content.
 import type { OffsetCamera } from "@/lib/domain/viewport"
-import { pointsBounds, type Bounds } from "@/lib/drawing"
+import type { Bounds } from "@/lib/drawing"
 
 export const MIN_SCALE = 0.05
 export const MAX_SCALE = 8
@@ -11,29 +9,6 @@ const MAX_FIT_SCALE = 1.5
 
 export function clampScale(scale: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
-}
-
-// Image frames store no height: their bounds assume the fallback aspect
-export function frameHeight(frame: CanvasFrame): number {
-  return frame.width * (frame.kind === "page" ? A4_ASPECT : FALLBACK_ASPECT)
-}
-
-export function attachmentHeight(attachment: CanvasAttachment): number {
-  if (attachment.height !== undefined) return attachment.height
-  const defaultSize = attachmentTraits[attachment.kind].defaultSize
-  return "aspect" in defaultSize ? attachment.width * defaultSize.aspect : defaultSize.height
-}
-
-/** Null for an empty canvas. */
-export function contentBounds(document: CanvasDocument): Bounds | null {
-  const boxes = [
-    ...document.frames.map((frame) => ({ x: frame.x, y: frame.y, width: frame.width, height: frameHeight(frame) })),
-    ...document.attachments.map((attachment) => ({ x: attachment.x, y: attachment.y, width: attachment.width, height: attachmentHeight(attachment) })),
-    ...document.texts,
-  ]
-  const corners = boxes.flatMap((box) => [[box.x, box.y], [box.x + box.width, box.y + box.height]])
-  const strokePoints = document.strokes.flatMap((stroke) => stroke.points)
-  return pointsBounds([...corners, ...strokePoints])
 }
 
 export function fitCamera(bounds: Bounds | null, width: number, height: number): OffsetCamera {

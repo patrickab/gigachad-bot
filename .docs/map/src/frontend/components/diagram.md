@@ -36,6 +36,7 @@ Apart from these, `PictureFrame.tsx` frames a mermaid diagram or mind map that i
 | [`DiagramDetails.tsx`](diagram/DiagramDetails.tsx.md)         | Shows a diagram with a details panel for the selection, beside it when wide and as a bottom sheet when narrow. |
 | [`DiagramLine.css`](diagram/DiagramLine.css.md)               | Styles diagram connections: widths, halo, dashes, travelling dots and the pressable area. |
 | [`DiagramLine.tsx`](diagram/DiagramLine.tsx.md)               | Draws one diagram connection along given points with arrow and label, for use in a React Flow edge. |
+| [`DiagramShapes.tsx`](diagram/DiagramShapes.tsx.md)           | The SVG drawing of diagram shapes and connections, in canvas units, for the canvas and the phone's viewer. |
 | [`DiagramSurface.css`](diagram/DiagramSurface.css.md)         | Maps React Flow's colours to the app's theme and thickens strokes when zoomed out. |
 | [`DiagramSurface.tsx`](diagram/DiagramSurface.tsx.md)         | The pan-and-zoom canvas every diagram is drawn on, for viewing or editing. |
 | [`PictureFrame.css`](diagram/PictureFrame.css.md)             | Styles the frame of a drawn diagram that can be panned and zoomed within a text. |
@@ -55,6 +56,7 @@ Apart from these, `PictureFrame.tsx` frames a mermaid diagram or mind map that i
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/lib/settings/`](../lib/settings.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
 ## Imported by
@@ -62,9 +64,13 @@ Apart from these, `PictureFrame.tsx` frames a mermaid diagram or mind map that i
 - [`src/frontend/components/content/markdown/`](content/markdown.md)
 - [`src/frontend/features/editor/`](../features/editor.md)
 - [`src/frontend/features/editor/architecture/`](../features/editor/architecture.md)
+- [`src/frontend/features/editor/canvas/`](../features/editor/canvas.md)
 - [`src/frontend/features/editor/canvas/attachments/`](../features/editor/canvas/attachments.md)
+- [`src/frontend/features/editor/canvas/camera/`](../features/editor/canvas/camera.md)
+- [`src/frontend/features/editor/canvas/diagram/`](../features/editor/canvas/diagram.md)
 - [`src/frontend/features/factory/panel/`](../features/factory/panel.md)
 - [`src/frontend/features/factory/panel/planGraph/`](../features/factory/panel/planGraph.md)
+- [`src/frontend/features/mobile/canvas/`](../features/mobile/canvas.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 
 ## Interfaces
@@ -74,14 +80,20 @@ Apart from these, `PictureFrame.tsx` frames a mermaid diagram or mind map that i
 | [`useUnchangedValue`](diagram/useUnchangedItems.ts.md#interface-useUnchangedValue) | function | ×5 | ×7 | The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object… | `src/frontend/components/diagram/useUnchangedItems.ts:54-57` |
 | [`PictureHost`](diagram/PictureHost.tsx.md#interface-PictureHost) | function | ×3 | ×6 | A `div` that a drawn diagram inside it fills while `isFilled`; the box needs a height of its own then. | `src/frontend/components/diagram/PictureHost.tsx:18-24` |
 | [`useDiagramDetail`](diagram/useDiagramDetail.ts.md#interface-useDiagramDetail) | constant | ×3 | ×3 | The detail level of the surrounding `DiagramSurface`, `full` outside of one. | `src/frontend/components/diagram/useDiagramDetail.ts:23` |
-| [`DiagramCard`](diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:19-36` |
+| [`ConnectionDrawing`](diagram/DiagramShapes.tsx.md#interface-ConnectionDrawing) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramShapes.tsx:74-106` |
+| [`DiagramCard`](diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:36-55` |
 | [`DiagramLine`](diagram/DiagramLine.tsx.md#interface-DiagramLine) | function | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramLine.tsx:58-97` |
-| [`DiagramSurface`](diagram/DiagramSurface.tsx.md#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:64-127` |
-| [`DiagramSurfaceHandle`](diagram/DiagramSurface.tsx.md#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:20-33` |
+| [`DiagramSurface`](diagram/DiagramSurface.tsx.md#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:65-131` |
+| [`DiagramSurfaceHandle`](diagram/DiagramSurface.tsx.md#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:21-34` |
+| [`ShapeDrawing`](diagram/DiagramShapes.tsx.md#interface-ShapeDrawing) | constant | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramShapes.tsx:48-72` |
+| [`diagramColor`](diagram/DiagramShapes.tsx.md#interface-diagramColor) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramShapes.tsx:11` |
 | [`nestCards`](diagram/nestedNodes.ts.md#interface-nestCards) | function | ×2 | ×2 | React Flow nodes for the cards, parents before their children; `contentOf` gives the rest, such as `type` and `data`. | `src/frontend/components/diagram/nestedNodes.ts:30-47` |
+| [`useConnectionLines`](diagram/DiagramShapes.tsx.md#interface-useConnectionLines) | function | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramShapes.tsx:25-30` |
+| [`useDiagramTextMeasure`](diagram/DiagramShapes.tsx.md#interface-useDiagramTextMeasure) | function | ×2 | ×2 | Measures text in the look's font, anew once the fonts have loaded. | `src/frontend/components/diagram/DiagramShapes.tsx:14-23` |
 | [`DiagramConnection`](diagram/useConnectionRoutes.ts.md#interface-DiagramConnection) | interface | ×1 | ×3 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:11-17` |
 | [`DiagramDetail`](diagram/useDiagramDetail.ts.md#interface-DiagramDetail) | type | ×1 | ×3 | - `full`: text at its normal size is readable | `src/frontend/components/diagram/useDiagramDetail.ts:9` |
 | [`DiagramDetails`](diagram/DiagramDetails.tsx.md#interface-DiagramDetails) | function | ×1 | ×2 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:72-118` |
+| [`DrawnPaths`](diagram/DiagramShapes.tsx.md#interface-DrawnPaths) | function | ×1 | ×1 |  | `src/frontend/components/diagram/DiagramShapes.tsx:32-46` |
 | [`FALLBACK_SIZE`](diagram/nestedNodes.ts.md#interface-FALLBACK_SIZE) | constant | ×1 | ×1 | The size of a card not measured yet. | `src/frontend/components/diagram/nestedNodes.ts:7` |
 | [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:18` |
 | [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1. | `src/frontend/components/diagram/useSurfaceCamera.ts:17` |
@@ -116,7 +128,13 @@ export const useDiagramDetail
 
 The detail level of the surrounding `DiagramSurface`, `full` outside of one.
 
-**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:19-36` · function · ×2 files · ×4 uses
+**`ConnectionDrawing`** · `src/frontend/components/diagram/DiagramShapes.tsx:74-106` · constant · ×2 files · ×2 uses
+
+```tsx
+export const ConnectionDrawing
+```
+
+**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:36-55` · function · ×2 files · ×4 uses
 
 ```tsx
 export function DiagramCard({ kind, header, selected = false, emphasis = "normal", className, children, ...domProps }: DiagramCardProps)
@@ -128,7 +146,7 @@ export function DiagramCard({ kind, header, selected = false, emphasis = "normal
 export function DiagramLine({ points, shape = "elbow", emphasis = "normal", selected = false, pattern = "solid", isActive = false, color, arrow = true, label, labelAbove, isLabelEdited = false, children }: DiagramLineProps)
 ```
 
-**`DiagramSurface`** · `src/frontend/components/diagram/DiagramSurface.tsx:64-127` · function · ×2 files · ×3 uses
+**`DiagramSurface`** · `src/frontend/components/diagram/DiagramSurface.tsx:65-131` · function · ×2 files · ×3 uses
 
 ```tsx
 export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
@@ -138,10 +156,22 @@ export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
 
 A diagram on a canvas to pan and zoom; fills its parent's box.
 
-**`DiagramSurfaceHandle`** · `src/frontend/components/diagram/DiagramSurface.tsx:20-33` · interface · ×2 files · ×2 uses
+**`DiagramSurfaceHandle`** · `src/frontend/components/diagram/DiagramSurface.tsx:21-34` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge extends Edge = Edge>
+```
+
+**`ShapeDrawing`** · `src/frontend/components/diagram/DiagramShapes.tsx:48-72` · constant · ×2 files · ×3 uses
+
+```tsx
+export const ShapeDrawing
+```
+
+**`diagramColor`** · `src/frontend/components/diagram/DiagramShapes.tsx:11` · constant · ×2 files · ×2 uses
+
+```tsx
+export const diagramColor
 ```
 
 **`nestCards`** · `src/frontend/components/diagram/nestedNodes.ts:30-47` · function · ×2 files · ×2 uses
@@ -151,6 +181,20 @@ export function nestCards<Card extends NestableCard, Content extends object>(car
 ```
 
 React Flow nodes for the cards, parents before their children; `contentOf` gives the rest, such as `type` and `data`.
+
+**`useConnectionLines`** · `src/frontend/components/diagram/DiagramShapes.tsx:25-30` · function · ×2 files · ×2 uses
+
+```tsx
+export function useConnectionLines(shapes: readonly CanvasShape[], connections: readonly CanvasConnection[]): Map<string, ConnectionLine>
+```
+
+**`useDiagramTextMeasure`** · `src/frontend/components/diagram/DiagramShapes.tsx:14-23` · function · ×2 files · ×2 uses
+
+```tsx
+export function useDiagramTextMeasure(look: DiagramLook): (text: string) => number
+```
+
+Measures text in the look's font, anew once the fonts have loaded.
 
 **`DiagramConnection`** · `src/frontend/components/diagram/useConnectionRoutes.ts:11-17` · interface · ×1 files · ×3 uses
 
@@ -175,6 +219,12 @@ export function DiagramDetails({ children, details, title, actions, onClose, lab
 ```
 
 Lays a diagram out with the details of what is selected; fills its parent's box.
+
+**`DrawnPaths`** · `src/frontend/components/diagram/DiagramShapes.tsx:32-46` · function · ×1 files · ×1 uses
+
+```tsx
+export function DrawnPaths({ paths, color }: { paths: readonly DrawnPath[]; color: DiagramColor })
+```
 
 **`FALLBACK_SIZE`** · `src/frontend/components/diagram/nestedNodes.ts:7` · constant · ×1 files · ×1 uses
 

@@ -24,13 +24,15 @@ if TYPE_CHECKING:
 
 LOG_RETENTION = timedelta(days=30)
 
-Entity = Literal["stroke", "frame", "attachment", "text"]
+Entity = Literal["stroke", "frame", "attachment", "text", "shape", "connection"]
 MutationKind = Literal["upsert", "delete"]
 _COLLECTIONS: dict[Entity, str] = {
     "frame": "frames",
     "stroke": "strokes",
     "attachment": "attachments",
     "text": "texts",
+    "shape": "shapes",
+    "connection": "connections",
 }
 # What notes saved before these sizes were stored get, in px.
 _DEFAULT_TEXT_WIDTH = 240
@@ -139,7 +141,7 @@ def canonical_snapshot(content: bytes) -> dict[str, Any]:
     - A canvas of the earliest shape is refused, since reading it without its old lists would lose them
     """
     if not content.strip():
-        return {"version": 1, "frames": [], "strokes": [], "attachments": [], "texts": []}
+        return {"version": 1, **{collection: [] for collection in _COLLECTIONS.values()}}
     try:
         document = load_json(content)
     except ValueError as exc:
@@ -161,6 +163,8 @@ def canonical_snapshot(content: bytes) -> dict[str, Any]:
         "strokes": _with_ids("stroke", _entities(document.get("strokes"), "strokes")),
         "attachments": _with_ids("attachment", _entities(document.get("attachments"), "attachments")),
         "texts": _with_ids("text", texts),
+        "shapes": _with_ids("shape", _entities(document.get("shapes"), "shapes")),
+        "connections": _with_ids("connection", _entities(document.get("connections"), "connections")),
     }
 
 

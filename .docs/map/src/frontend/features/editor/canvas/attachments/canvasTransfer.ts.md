@@ -26,11 +26,13 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/lib/domain/canvasDocument.ts`](../../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../../lib/drawing.ts.md)
 
 ## Imported by
 
+- [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](../selection/useCanvasSelection.ts.md)
 
@@ -38,34 +40,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StrokeDrop`](#interface-StrokeDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:7` |
-| [`dropTargetAt`](#interface-dropTargetAt) | function | ×1 | ×1 | Innermost registered surface under the point, null when that is `self`, the one dragged from. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:30-38` |
-| [`isInOwnAttachment`](#interface-isInOwnAttachment) | function | ×1 | ×1 | Whether `target` lies in an attachment window on the canvas `el`, not in one that `el` itself lies in. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:41-44` |
-| [`registerDropTarget`](#interface-registerDropTarget) | function | ×1 | ×1 | Returns the unregister function. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:11-14` |
-| [`remapAcrossCanvases`](#interface-remapAcrossCanvases) | function | ×1 | ×1 | The stroke in the units of `to`, at the same place and thickness on screen. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:17-27` |
-| [`CanvasSurface`](#interface-CanvasSurface) | interface | ×0 | ×0 | Where a canvas sits on screen, and its camera. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:6` |
-
-<a id="interface-StrokeDrop"></a>
-
-**`StrokeDrop`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:7` · type · ×1 files · ×1 uses
-
-```ts
-export type StrokeDrop
-```
-
-<a id="interface-dropTargetAt"></a>
-
-**`dropTargetAt`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:30-38` · function · ×1 files · ×1 uses
-
-```ts
-export function dropTargetAt(x: number, y: number, self: HTMLElement | null): StrokeDrop | null
-```
-
-Innermost registered surface under the point, null when that is `self`, the one dragged from.
+| [`isInOwnAttachment`](#interface-isInOwnAttachment) | function | ×2 | ×2 | Whether `target` lies in an attachment window on the canvas `el`, not in one that `el` itself lies in. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:45-48` |
+| [`DrawingDrop`](#interface-DrawingDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:8` |
+| [`dropTargetAt`](#interface-dropTargetAt) | function | ×1 | ×1 | Innermost registered surface under the point, null when that is `self`, the one dragged from. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:34-42` |
+| [`registerDropTarget`](#interface-registerDropTarget) | function | ×1 | ×1 | Returns the unregister function. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:12-15` |
+| [`remapAcrossCanvases`](#interface-remapAcrossCanvases) | function | ×1 | ×1 | The drawing in the units of `to`, at the same place and size on screen. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:18-31` |
+| [`CanvasSurface`](#interface-CanvasSurface) | interface | ×0 | ×0 | Where a canvas sits on screen, and its camera. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:7` |
 
 <a id="interface-isInOwnAttachment"></a>
 
-**`isInOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:41-44` · function · ×1 files · ×1 uses
+**`isInOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:45-48` · function · ×2 files · ×2 uses
 
 ```ts
 export function isInOwnAttachment(target: EventTarget | null, el: HTMLElement): boolean
@@ -73,29 +57,47 @@ export function isInOwnAttachment(target: EventTarget | null, el: HTMLElement): 
 
 Whether `target` lies in an attachment window on the canvas `el`, not in one that `el` itself lies in.
 
-<a id="interface-registerDropTarget"></a>
+<a id="interface-DrawingDrop"></a>
 
-**`registerDropTarget`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:11-14` · function · ×1 files · ×1 uses
+**`DrawingDrop`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:8` · type · ×1 files · ×1 uses
 
 ```ts
-export function registerDropTarget(el: HTMLElement, drop: StrokeDrop): () => void
+export type DrawingDrop
+```
+
+<a id="interface-dropTargetAt"></a>
+
+**`dropTargetAt`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:34-42` · function · ×1 files · ×1 uses
+
+```ts
+export function dropTargetAt(x: number, y: number, self: HTMLElement | null): DrawingDrop | null
+```
+
+Innermost registered surface under the point, null when that is `self`, the one dragged from.
+
+<a id="interface-registerDropTarget"></a>
+
+**`registerDropTarget`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:12-15` · function · ×1 files · ×1 uses
+
+```ts
+export function registerDropTarget(el: HTMLElement, drop: DrawingDrop): () => void
 ```
 
 Returns the unregister function.
 
 <a id="interface-remapAcrossCanvases"></a>
 
-**`remapAcrossCanvases`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:17-27` · function · ×1 files · ×1 uses
+**`remapAcrossCanvases`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:18-31` · function · ×1 files · ×1 uses
 
 ```ts
-export function remapAcrossCanvases(stroke: StrokeData, from: CanvasSurface, to: CanvasSurface): StrokeData
+export function remapAcrossCanvases({ strokes, shapes, connections }: CanvasDrawing, from: CanvasSurface, to: CanvasSurface): CanvasDrawing
 ```
 
-The stroke in the units of `to`, at the same place and thickness on screen.
+The drawing in the units of `to`, at the same place and size on screen.
 
 <a id="interface-CanvasSurface"></a>
 
-**`CanvasSurface`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:6` · interface · ×0 files · ×0 uses
+**`CanvasSurface`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:7` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CanvasSurface

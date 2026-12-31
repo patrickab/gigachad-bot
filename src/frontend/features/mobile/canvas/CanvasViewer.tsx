@@ -14,7 +14,10 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { frameFontSize, MissingFile, useLoadFailure } from "@/components/content/MissingFile"
 import { canvasHref, fileHref, type MobileFileKind } from "../routes"
-import { attachmentHeight, clampScale, contentBounds, fitCamera } from "./canvasGeometry"
+import { ConnectionDrawing, ShapeDrawing, useConnectionLines, useDiagramTextMeasure } from "@/components/diagram/DiagramShapes"
+import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
+import { attachmentHeight, contentBounds } from "@/lib/domain/canvasBounds"
+import { clampScale, fitCamera } from "./canvasGeometry"
 import { useTouchCamera } from "./useTouchCamera"
 
 const FILE_KIND: Partial<Record<AttachmentKind, MobileFileKind>> = {
@@ -66,12 +69,28 @@ const CanvasContent = memo(function CanvasContent({ canvasKey, document }: { can
   return (
     <>
       {document.frames.map((frame) => <FrameView key={frame.id} frame={frame} />)}
+      <DiagramView document={document} />
       <StrokeLayer strokes={document.strokes} />
       {document.attachments.map((attachment) => <AttachmentTile key={attachment.id} canvasKey={canvasKey} attachment={attachment} />)}
       {document.texts.map((note) => <TextNote key={note.id} note={note} />)}
     </>
   )
 })
+
+function DiagramView({ document: { shapes, connections } }: { document: CanvasDocument }) {
+  const [look] = useDeviceSetting(DEVICE_SETTINGS.drawingLook)
+  const measure = useDiagramTextMeasure(look)
+  const lines = useConnectionLines(shapes, connections)
+  return (
+    <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width={1} height={1}>
+      {connections.map((connection) => {
+        const line = lines.get(connection.id)
+        return line && <ConnectionDrawing key={connection.id} connection={connection} line={line} look={look} measure={measure} />
+      })}
+      {shapes.map((shape) => <ShapeDrawing key={shape.id} shape={shape} look={look} measure={measure} />)}
+    </svg>
+  )
+}
 
 function FrameView({ frame }: { frame: CanvasFrame }) {
   const position = { left: frame.x, top: frame.y, width: frame.width }

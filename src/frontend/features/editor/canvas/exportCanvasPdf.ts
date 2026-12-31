@@ -1,6 +1,7 @@
 // Stores a canvas's pages as a PDF in its project. No UI calls it: the user wants it kept for a new place.
 import { A4_ASPECT, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import { imageFrameEmbeds } from "@/lib/canvasRender"
+import { DEVICE_SETTINGS, readDeviceSetting } from "@/lib/settings/deviceSettings"
 import { writeBinaryDocument } from "@/lib/client"
 import { renderPageToPng } from "@/lib/canvasExport"
 
@@ -13,7 +14,7 @@ export async function exportCanvasPdf(canvasDocument: CanvasDocument, slug: stri
   const imgs = imageFrameEmbeds(canvasDocument.frames)
   const pdfDoc = await PDFDocument.create()
   for (const page of pages) {
-    const pngBytes = await renderPageToPng(canvasDocument.strokes, page.x, page.y, page.width, page.width * A4_ASPECT, imgs, canvasDocument.texts)
+    const pngBytes = await renderPageToPng(canvasDocument.strokes, page.x, page.y, page.width, page.width * A4_ASPECT, imgs, canvasDocument.texts, [], { ...canvasDocument, look: readDeviceSetting(DEVICE_SETTINGS.drawingLook) })
     const img = await pdfDoc.embedPng(pngBytes)
     const pdfPage = pdfDoc.addPage([A4_POINTS.width, A4_POINTS.height])
     pdfPage.drawImage(img, { x: 0, y: 0, ...A4_POINTS })

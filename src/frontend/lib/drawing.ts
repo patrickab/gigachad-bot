@@ -25,9 +25,17 @@ export function pointInPolygon(x: number, y: number, poly: [number, number][]): 
 
 export const DEFAULT_PEN_COLOR = "#000000"
 
-/** Display colour of stored ink: the default pen (stored black) follows the theme's text colour. */
+/** The pen's preset colours as stored, which are those for white paper. */
+const THEMED_INK: Partial<Record<string, string>> = {
+  [DEFAULT_PEN_COLOR]: "var(--ink)",
+  "#dc2626": "var(--diagram-red)",
+  "#16a34a": "var(--diagram-green)",
+  "#2563eb": "var(--diagram-blue)",
+}
+
+/** Display colour of stored ink: the pen's presets follow the theme, so that they stay readable on a dark canvas. */
 export function inkColor(color: string): string {
-  return color === DEFAULT_PEN_COLOR ? "var(--ink)" : color
+  return THEMED_INK[color] ?? color
 }
 
 export const HIGHLIGHT_OPACITY = 0.4

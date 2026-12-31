@@ -5581,6 +5581,14 @@ export interface components {
             texts: {
                 [key: string]: unknown;
             }[];
+            /** Shapes */
+            shapes: {
+                [key: string]: unknown;
+            }[];
+            /** Connections */
+            connections: {
+                [key: string]: unknown;
+            }[];
         };
         /** CanvasMutationBatchRequest */
         CanvasMutationBatchRequest: {
@@ -5603,7 +5611,7 @@ export interface components {
              * Entity
              * @enum {string}
              */
-            entity: "stroke" | "frame" | "attachment" | "text";
+            entity: "stroke" | "frame" | "attachment" | "text" | "shape" | "connection";
             /** Id */
             id: string;
             /** Value */

@@ -1,11 +1,13 @@
-// Geometry of the ink selection: which strokes a lasso picks, and how lasso and strokes scale with it.
+// Geometry of the lasso selection: which strokes and shapes a lasso picks, and how they and the lasso scale with it.
+import { MIN_SHAPE_HEIGHT, MIN_SHAPE_WIDTH, type CanvasDrawing, type CanvasShape } from "@/lib/domain/canvasDocument"
+import { outlinePoints } from "@/lib/diagramDrawing"
 import { inkPoint, pointInPolygon, pointsBounds, type StrokeData } from "@/lib/drawing"
 
 export interface SelBox { x: number; y: number; w: number; h: number }
 export type Poly = [number, number][]
 
-const LASSO_COVERAGE = 0.6 // share of a stroke's length that must fall inside the lasso to select it
-const COVERAGE_SAMPLES = 64 // how finely a stroke's length is measured
+const LASSO_COVERAGE = 0.6 // share of a line's length that must fall inside the lasso to select what it draws
+const COVERAGE_SAMPLES = 64 // how finely a line's length is measured
 const SELECTION_MIN = 24 // canvas units — selection box can be squeezed no smaller
 
 export function polyBounds(poly: Poly): SelBox | null {
@@ -31,11 +33,22 @@ export function scalePoly(poly: Poly, from: SelBox, to: SelBox): Poly {
 }
 
 // The stroke's width stays: squeezing a drawing must not thin the pen that drew it
-export function scaleStroke(stroke: StrokeData, points: number[][], from: SelBox, to: SelBox): StrokeData {
+function scaleStroke(stroke: StrokeData, points: number[][], from: SelBox, to: SelBox): StrokeData {
   return { ...stroke, points: points.map((p) => { const [x, y, pressure] = remap(p, from, to); return inkPoint(x!, y!, pressure!) }) }
 }
 
-/** The share of the stroke's drawn length that lies inside `lasso`, from 0 to 1. */
+function scaledBox({ x, y, width, height }: CanvasShape, from: SelBox, to: SelBox): Pick<CanvasShape, "x" | "y" | "width" | "height"> {
+  const [left, top] = remap([x, y], from, to)
+  return {
+    x: left!,
+    y: top!,
+    // A shape already below the minimum keeps its size when it is only moved
+    width: Math.max(Math.min(MIN_SHAPE_WIDTH, width), width * (to.w / from.w)),
+    height: Math.max(Math.min(MIN_SHAPE_HEIGHT, height), height * (to.h / from.h)),
+  }
+}
+
+/** The share of the line's drawn length that lies inside `lasso`, from 0 to 1. */
 function coveredShare(points: number[][], lasso: Poly): number {
   const segments = points.slice(1).map((end, index) => {
     const start = points[index]!
@@ -57,7 +70,30 @@ function coveredShare(points: number[][], lasso: Poly): number {
   return coveredLength / totalLength
 }
 
+const isMostlyInside = (points: number[][], lasso: Poly) => coveredShare(points, lasso) > LASSO_COVERAGE
+
 /** Ids of the strokes that lie mostly inside `lasso`. */
 export function strokesInLasso(strokes: StrokeData[], lasso: Poly): Set<string> {
-  return new Set(strokes.filter(({ points }) => coveredShare(points, lasso) > LASSO_COVERAGE).map(({ id }) => id))
+  return new Set(strokes.filter(({ points }) => isMostlyInside(points, lasso)).map(({ id }) => id))
+}
+
+/** Ids of the shapes whose outline lies mostly inside `lasso`. */
+export function shapesInLasso(shapes: CanvasShape[], lasso: Poly): Set<string> {
+  return new Set(shapes.filter((shape) => isMostlyInside(outlinePoints(shape), lasso)).map(({ id }) => id))
+}
+
+/** The strokes and shapes with those that `originals` holds placed as their original, scaled from one box to the other. */
+export function scaleDrawn({ strokes, shapes }: Pick<CanvasDrawing, "strokes" | "shapes">, originals: CanvasDrawing, from: SelBox, to: SelBox): Pick<CanvasDrawing, "strokes" | "shapes"> {
+  const originalStrokes = new Map(originals.strokes.map((stroke) => [stroke.id, stroke]))
+  const originalShapes = new Map(originals.shapes.map((shape) => [shape.id, shape]))
+  return {
+    strokes: strokes.map((stroke) => {
+      const original = originalStrokes.get(stroke.id)
+      return original ? scaleStroke(stroke, original.points, from, to) : stroke
+    }),
+    shapes: shapes.map((shape) => {
+      const original = originalShapes.get(shape.id)
+      return original ? { ...shape, ...scaledBox(original, from, to) } : shape
+    }),
+  }
 }

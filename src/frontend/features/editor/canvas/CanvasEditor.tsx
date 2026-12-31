@@ -1,17 +1,18 @@
-// The infinite pan/zoom canvas of ink, frames, attachments and text notes, plain or synced live with the server.
+// The infinite pan/zoom canvas of ink, diagrams, frames, attachments and text notes, plain or synced live with the server.
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, type ComponentProps, type RefObject } from "react"
+import { useCallback, useEffect, useMemo, useRef, type ComponentProps, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react"
 import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { useMenuPopover } from "@/components/ui/MenuPopover"
 import { inkColor } from "@/lib/drawing"
 import { useInkSettings } from "@/features/editor/canvas/ink/InkTools"
+import type { InkTool } from "@/features/editor/canvas/ink/canvasInk"
 import { useInkSurface } from "@/features/editor/canvas/ink/useInkSurface"
 import { INK_MARGIN, useCanvasCamera } from "@/features/editor/canvas/camera/useCanvasCamera"
 import { useCanvasDrag } from "@/features/editor/canvas/selection/useCanvasDrag"
 import { useCanvasSelection } from "@/features/editor/canvas/selection/useCanvasSelection"
-import { useRubberBand, type Band } from "@/features/editor/canvas/selection/useRubberBand"
+import { isToolButton, useRubberBand, type Band } from "@/features/editor/canvas/selection/useRubberBand"
 import { useCanvasAttachments } from "@/features/editor/canvas/attachments/useCanvasAttachments"
 import { useCanvasInsert } from "@/features/editor/canvas/attachments/useCanvasInsert"
 import { useCanvasScreenshot } from "@/features/editor/canvas/attachments/useCanvasScreenshot"
@@ -22,15 +23,24 @@ import { useTabActive } from "@/contexts/TabContext"
 import { cancelInteraction, interactionPainted } from "@/lib/perf"
 import { keyScopeOf, useKeyScope } from "@/contexts/KeyScope"
 import { useDisplayName } from "@/contexts/ProjectContext"
+import { useElementSize } from "@/hooks/useElementSize"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useUndoRedoKeys } from "@/hooks/useUndoRedoKeys"
 import { cn } from "@/lib/utils"
+import { isInOwnAttachment } from "@/features/editor/canvas/attachments/canvasTransfer"
 import { CanvasAddMenu } from "@/features/editor/canvas/attachments/CanvasAddMenu"
 import { CanvasAttachmentWindow } from "@/features/editor/canvas/attachments/CanvasAttachmentWindow"
 import { CanvasDotGrid } from "@/features/editor/canvas/camera/CanvasDotGrid"
 import { CanvasFrameView } from "@/features/editor/canvas/attachments/CanvasFrameView"
 import { CanvasLassoTrace, CanvasScreenshotBox, CanvasSelectionActions, CanvasSelectionOutline } from "@/features/editor/canvas/selection/CanvasSelectionOverlay"
+import { DiagramControls } from "@/features/editor/canvas/diagram/DiagramControls"
+import { DiagramLayer } from "@/features/editor/canvas/diagram/DiagramLayer"
+import { useDiagram, type DiagramTool } from "@/features/editor/canvas/diagram/useDiagram"
+import { useConnectionLines, useDiagramTextMeasure } from "@/components/diagram/DiagramShapes"
+import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { CanvasStrokeLayer } from "@/features/editor/canvas/ink/CanvasStrokeLayer"
+import { contentBounds } from "@/lib/domain/canvasBounds"
+import { CanvasMinimap } from "@/features/editor/canvas/camera/CanvasMinimap"
 import { CanvasFailureLine, useCanvasFailures } from "./canvasFailures"
 import { CanvasTextNote } from "./CanvasTextNote"
 import { CanvasToolbar } from "./CanvasToolbar"
@@ -83,35 +93,60 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
     if (docPath) interactionPainted("open_file", "shown", { key: docPath })
   }, [docPath])
 
-  const { scale, offset, liveCamera, inkLayerRef, windowLayerRef, scaleRef, offsetRef, screenToCanvas, pointAtCenter, isPanning, startPan, movePan, endPan } = useCanvasCamera(containerRef, { viewport: doc.viewport, hostScale, depth })
+  const { scale, offset, liveCamera, inkLayerRef, windowLayerRef, scaleRef, offsetRef, screenToCanvas, pointAtCenter, centreOn, fit, isPanning, startPan, movePan, endPan } = useCanvasCamera(containerRef, { viewport: doc.viewport, hostScale, depth })
+  const canvasSize = useElementSize(containerRef)
   const { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotUnlessOpen, snapshotOnce, endGesture, undo: undoHistory, redo: redoHistory, canUndo, canRedo } = useCanvasHistory(doc, onChange)
   const { beginDrag, startDrag } = useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture })
-  const selection = useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag })
-  const { clear: clearSelection, select } = selection
+  const selection = useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag, isOwnTarget: isOwnKeyTarget })
+  const { clear: clearLassoSelection, select } = selection
   const { failure, beginAction, dismiss: dismissFailure } = useCanvasFailures()
   const insert = useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, isTabActive, isPasteTarget, beginAction })
   const attachments = useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest, beginAction })
   const shownName = useDisplayName()
   const captureScreenshot = useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beginAction })
 
-  // A restore can drop or bring back strokes under the highlight
-  const undo = () => { if (undoHistory()) clearSelection() }
-  const redo = () => { if (redoHistory()) clearSelection() }
-
   const ink = useInkSettings()
   const { tool: inkTool, width: inkWidth, highlighting, color: inkStrokeColor, penColor, clearTool: clearInkTool } = ink
   const rubberBand = useRubberBand(screenToCanvas)
   const { tool, band, cancelBand } = rubberBand
-  const { pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown } = useCanvasTextNotes({ liveRef, snapshot, snapshotUnlessOpen, applyChange, endGesture, penColor, pointAtCenter, isOwnTarget: isOwnKeyTarget })
+  const { addText, pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown } = useCanvasTextNotes({ liveRef, snapshot, snapshotUnlessOpen, applyChange, endGesture, penColor, pointAtCenter, isOwnTarget: isOwnKeyTarget })
+  const diagram = useDiagram({ liveRef, containerRef, screenToCanvas, beginDrag, commit, applyChange, snapshotOnce, snapshotUnlessOpen, endGesture, addText, isOwnTarget: isOwnKeyTarget })
+  const { clear: clearDiagramSelection, setTool: setDiagramTool } = diagram
+  const [look] = useDeviceSetting(DEVICE_SETTINGS.drawingLook)
+  const measureText = useDiagramTextMeasure(look)
+  // As an ongoing drag of the lasso selection shows them, so connections follow
+  const shapes = selection.preview?.shapes ?? doc.shapes
+  const connectionLines = useConnectionLines(shapes, doc.connections)
+  const clearSelection = useCallback(() => {
+    clearLassoSelection()
+    clearDiagramSelection()
+  }, [clearLassoSelection, clearDiagramSelection])
+
+  // A restore can drop or bring back what is selected
+  const undo = () => { if (undoHistory()) clearSelection() }
+  const redo = () => { if (redoHistory()) clearSelection() }
+
+  // One tool at a time: choosing one puts the others away
+  const pickDiagramTool = (next: DiagramTool | null) => {
+    clearSelection()
+    clearInkTool()
+    cancelBand()
+    setDiagramTool(next)
+  }
+  const toolbarInk = { ...ink, toggleTool: (next: InkTool) => { setDiagramTool(null); ink.toggleTool(next) } }
+  const toggleBandTool = (next: Band["tool"]) => { setDiagramTool(null); clearDiagramSelection(); rubberBand.toggleTool(next) }
+
   const { spaceDown, pointerIsPen, containerHandlers } = useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan, movePan, endPan })
 
   const onBandFinished = (finished: Band, end: [number, number]) => {
-    if (finished.tool === "select") select(finished.points)
-    else void captureScreenshot(finished.points[0]!, end)
+    if (finished.tool === "select") {
+      clearDiagramSelection()
+      select(finished.points)
+    } else void captureScreenshot(finished.points[0]!, end)
   }
   const { svgHandlers, livePathRef, isDrawing, isErasing } = useInkSurface({
     screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
-    ink, rubberBand, spaceDown, clearSelection, onBandFinished,
+    ink, connectionLines, rubberBand, spaceDown, clearSelection, onBandFinished,
   })
 
   useUndoRedoKeys(undo, redo, isTabActive, isOwnKeyTarget)
@@ -120,7 +155,15 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
     cancelBand()
     clearSelection()
     clearInkTool()
-  }, tool !== "draw" || selection.selectedIds.size > 0 || !!inkTool)
+    setDiagramTool(null)
+  }, tool !== "draw" || selection.selectedIds.size > 0 || !!inkTool || !!diagram.tool || !!diagram.selectedId)
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    // A window's content has a selection of its own, while the canvas keeps the one it had
+    const isForWindow = isInOwnAttachment(event.target, event.currentTarget)
+    if (!isForWindow && (selection.handleKeyDown(event) || diagram.handleKeyDown(event))) return
+    handleCanvasKeyDown(event)
+  }
 
   const { patchAttachment } = attachments
   const renderNestedCanvas = useCallback((att: NestedCanvasAttachment, name: string, hostScale: number) => (
@@ -159,9 +202,11 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
     <div ref={rootRef} data-canvas-editor className="flex flex-col h-full">
       <CanvasToolbar
         addMenu={addMenu}
-        ink={ink}
+        ink={toolbarInk}
         tool={tool}
-        onToggleTool={rubberBand.toggleTool}
+        onToggleTool={toggleBandTool}
+        diagramTool={diagram.tool}
+        onPickDiagramTool={pickDiagramTool}
         isErasing={isErasing}
         selectedCount={selection.selectedIds.size}
         onUndo={undo}
@@ -170,6 +215,10 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
         canRedo={canRedo}
         camera={liveCamera}
         hostScale={hostScale}
+        onFit={() => {
+          const bounds = contentBounds(liveRef.current.doc)
+          if (bounds) fit(bounds)
+        }}
       />
 
       <div
@@ -177,7 +226,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
         tabIndex={0}
         className={cn("flex-1 min-h-0 overflow-hidden relative outline-none", isDrawing || pointerIsPen ? "cursor-none" : isPanning ? "cursor-grabbing" : tool !== "draw" || inkTool ? "cursor-crosshair" : "cursor-grab")}
         style={{ touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", fontFamily: "var(--font-handwriting), cursive" }}
-        onKeyDown={handleCanvasKeyDown}
+        onKeyDown={onKeyDown}
         {...containerHandlers}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -200,6 +249,20 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
                   onAspect={(r) => attachments.setAspect(f.id, r)}
                 />
               ))}
+              {/* A shape pressed outside the lasso selection replaces it */}
+              <g onPointerDownCapture={clearLassoSelection}>
+                <DiagramLayer
+                  shapes={shapes}
+                  connections={doc.connections}
+                  lines={connectionLines}
+                  look={look}
+                  measure={measureText}
+                  scale={scale}
+                  diagram={diagram}
+                  isInteractive={!inkTool && tool === "draw" && !diagram.tool}
+                  spaceDown={spaceDown}
+                />
+              </g>
               <CanvasStrokeLayer strokes={doc.strokes} hidden={selection.preview && selection.selectedIds} />
               <path ref={livePathRef} fill={inkColor(inkStrokeColor)} className={highlighting ? "ink-highlight" : undefined} />
 
@@ -207,9 +270,10 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
                 <CanvasSelectionOutline
                   lasso={selection.lasso}
                   bounds={selection.bounds}
-                  strokes={doc.strokes}
+                  strokes={selection.preview?.strokes ?? doc.strokes}
+                  shapes={shapes}
                   selectedIds={selection.selectedIds}
-                  preview={selection.preview}
+                  isDragged={selection.preview !== null}
                   scale={scale}
                   onDragStart={selection.startDrag}
                 />
@@ -223,6 +287,17 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
           {selection.bounds && (
             <CanvasSelectionActions bounds={selection.bounds} scale={scale} offset={offset} onCopy={selection.copySelected} onDelete={selection.deleteSelected} />
           )}
+
+          <DiagramControls
+            shapes={shapes}
+            connections={doc.connections}
+            lines={connectionLines}
+            look={look}
+            measure={measureText}
+            scale={scale}
+            offset={offset}
+            diagram={diagram}
+          />
 
           {/* Their own scope keeps nested canvases, diagrams and PDFs out of the top bar this canvas uses */}
           <TopBarSlotProvider>
@@ -269,6 +344,29 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
           ))}
         </div>
 
+        {depth === 0 && <CanvasMinimap doc={doc} camera={liveCamera} canvasSize={canvasSize} onJump={centreOn} />}
+
+        {diagram.tool && (
+          <div
+            data-testid="diagram-placement"
+            className="absolute inset-0 z-20 cursor-crosshair"
+            onPointerDown={(event) => {
+              if (isToolButton(event)) {
+                // A lasso begun here would never end, as its moves go to the drawing below
+                event.stopPropagation()
+                event.preventDefault()
+                setDiagramTool(null)
+                return
+              }
+              if (event.button !== 0 || spaceDown.current) return
+              event.stopPropagation()
+              // Keeps the focus for the text field that opens
+              event.preventDefault()
+              diagram.place(event)
+            }}
+          />
+        )}
+
         {failure && !isToldAtItsPlace && (
           <CanvasFailureLine
             failure={failure}
@@ -296,8 +394,10 @@ function NestedCanvas({ attachment, name, slug, depth, hostScale, isGuest, onCha
   isGuest: boolean
   onChange: (doc: CanvasDocument) => void
 }) {
+  // One stored before a kind of content existed lacks its list
+  const nestedDoc = useMemo(() => ({ ...EMPTY_NESTED, ...attachment.canvas }), [attachment.canvas])
   if (!attachment.path) {
-    return <CanvasEditor doc={attachment.canvas ?? EMPTY_NESTED} onChange={onChange} slug={slug} depth={depth + 1} hostScale={hostScale} isGuest={isGuest} />
+    return <CanvasEditor doc={nestedDoc} onChange={onChange} slug={slug} depth={depth + 1} hostScale={hostScale} isGuest={isGuest} />
   }
   if (depth >= MAX_NEST_DEPTH) {
     return (

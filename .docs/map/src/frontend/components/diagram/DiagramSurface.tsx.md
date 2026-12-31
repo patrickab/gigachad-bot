@@ -30,6 +30,7 @@ Facts:
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](../../lib/domain/viewport.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -41,13 +42,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiagramSurface`](#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:64-127` |
-| [`DiagramSurfaceHandle`](#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:20-33` |
-| [`DiagramSurfaceProps`](#interface-DiagramSurfaceProps) | interface | ×0 | ×0 | Every other prop goes to React Flow. | `src/frontend/components/diagram/DiagramSurface.tsx:42-61` |
+| [`DiagramSurface`](#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:65-131` |
+| [`DiagramSurfaceHandle`](#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:21-34` |
+| [`DiagramSurfaceProps`](#interface-DiagramSurfaceProps) | interface | ×0 | ×0 | Every other prop goes to React Flow. | `src/frontend/components/diagram/DiagramSurface.tsx:43-62` |
 
 <a id="interface-DiagramSurface"></a>
 
-**`DiagramSurface`** · `src/frontend/components/diagram/DiagramSurface.tsx:64-127` · function · ×2 files · ×3 uses
+**`DiagramSurface`** · `src/frontend/components/diagram/DiagramSurface.tsx:65-131` · function · ×2 files · ×3 uses
 
 ```tsx
 export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
@@ -59,7 +60,7 @@ A diagram on a canvas to pan and zoom; fills its parent's box.
 
 <a id="interface-DiagramSurfaceHandle"></a>
 
-**`DiagramSurfaceHandle`** · `src/frontend/components/diagram/DiagramSurface.tsx:20-33` · interface · ×2 files · ×2 uses
+**`DiagramSurfaceHandle`** · `src/frontend/components/diagram/DiagramSurface.tsx:21-34` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge extends Edge = Edge>
@@ -67,7 +68,7 @@ export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge ext
 
 <a id="interface-DiagramSurfaceProps"></a>
 
-**`DiagramSurfaceProps`** · `src/frontend/components/diagram/DiagramSurface.tsx:42-61` · interface · ×0 files · ×0 uses
+**`DiagramSurfaceProps`** · `src/frontend/components/diagram/DiagramSurface.tsx:43-62` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface DiagramSurfaceProps<FlowNode extends Node, FlowEdge extends Edge> extends Omit<ReactFlowProps<FlowNode, FlowEdge>, SurfaceOwnedProps>

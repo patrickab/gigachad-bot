@@ -42,6 +42,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../CanvasTextNote.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../attachments/CanvasAttachmentWindow.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx`](../attachments/CanvasFrameView.tsx.md)
+- [`src/frontend/features/editor/canvas/diagram/useDiagram.ts`](../diagram/useDiagram.ts.md)
 - [`src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`](CanvasSelectionOverlay.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](useCanvasSelection.ts.md)
 
@@ -49,13 +50,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DragPress`](#interface-DragPress) | type | ×6 | ×8 | The press that starts a drag. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:14` |
-| [`DragSession`](#interface-DragSession) | interface | ×1 | ×1 | One pointer drag: `move` gets the travel since the press in canvas units, `end` the release, or null on a cancel. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:17-20` |
+| [`DragPress`](#interface-DragPress) | type | ×7 | ×14 | The press that starts a drag. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:14` |
+| [`DragSession`](#interface-DragSession) | interface | ×2 | ×2 | One pointer drag: `move` gets the travel since the press in canvas units, `end` the release, or null on a cancel. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:17-20` |
 | [`useCanvasDrag`](#interface-useCanvasDrag) | function | ×1 | ×1 | One drag at a time follows the pointer that pressed it until its release or cancel; other pointers' presses are… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:47-94` |
 
 <a id="interface-DragPress"></a>
 
-**`DragPress`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:14` · type · ×6 files · ×8 uses
+**`DragPress`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:14` · type · ×7 files · ×14 uses
 
 ```ts
 export type DragPress
@@ -65,7 +66,7 @@ The press that starts a drag.
 
 <a id="interface-DragSession"></a>
 
-**`DragSession`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:17-20` · interface · ×1 files · ×1 uses
+**`DragSession`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:17-20` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface DragSession

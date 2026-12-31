@@ -55,6 +55,7 @@ The layout of the `/m` pages renders `MobileClient.tsx`, which sets up the data 
 - [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/content/markdown/`](../components/content/markdown.md)
 - [`src/frontend/components/content/pdf/`](../components/content/pdf.md)
+- [`src/frontend/components/diagram/`](../components/diagram.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/features/chat/`](chat.md)
 - [`src/frontend/features/editor/`](editor.md)
@@ -107,7 +108,7 @@ The layout of the `/m` pages renders `MobileClient.tsx`, which sets up the data 
 | [`ArchitectureFileView`](mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/ArchitectureFileView.tsx | `src/frontend/features/mobile/files/index.ts:2` |
 | [`BrowserOnly`](mobile/ui.tsx.md#interface-BrowserOnly) | function | ×1 | ×2 | Renders `children` in the browser only: phone screens read device storage and abilities in their first render. | `src/frontend/features/mobile/ui.tsx:49-51` |
 | [`CanvasList`](mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:26-39` |
-| [`CanvasViewer`](mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:40-63` |
+| [`CanvasViewer`](mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` |
 | [`ChatConversation`](mobile/chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:123-172` |
 | [`DiskFileScreen`](mobile/files/DiskFileScreen.tsx.md#interface-DiskFileScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/DiskFileScreen.tsx:18-38` |
 | [`DocumentScreen`](mobile/workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | `listedPath` is a stored key or a disk path. | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:36-105` |
@@ -211,7 +212,7 @@ Renders `children` in the browser only: phone screens read device storage and ab
 export function CanvasList()
 ```
 
-**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:40-63` · function · ×1 files · ×1 uses
+**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument })

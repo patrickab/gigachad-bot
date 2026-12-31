@@ -8,11 +8,13 @@ import { useViewportReframe } from "@/hooks/useViewportReframe"
 import { isInOwnAttachment } from "@/features/editor/canvas/attachments/canvasTransfer"
 import { cameraToOffset, offsetToCamera, type ZoomAnchor } from "@/lib/domain/viewport"
 import type { Point } from "@/lib/domain/edgeRouting"
+import type { Bounds } from "@/lib/drawing"
 import { createStore } from "@/lib/store"
 import type { CameraFrame } from "./liveCamera"
 
 const MIN_SCALE = 0.15
 const MAX_SCALE = 3
+const FITTED_SHARE = 0.9 // of the view that fitted content fills
 const SETTLE_MS = 250 // the canvas is laid out anew this long after the camera stopped moving
 // Stretched further than this, what was drawn at the last layout gets blurry, or its far side too large
 const MIN_STRETCH = 0.5
@@ -159,6 +161,24 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
     return { cx: center.centerX - w / 2, cy: center.centerY - (w * aspect) / 2 }
   }
 
+  /** Shows `point` in the middle of the view. */
+  const centreOn = (point: Point) => {
+    const el = containerRef.current
+    if (!el) return
+    stopMotion()
+    moveCamera({ x: el.clientWidth / 2 - point.x * scaleRef.current, y: el.clientHeight / 2 - point.y * scaleRef.current })
+  }
+
+  /** Shows all of `bounds`, never magnified. */
+  const fit = ({ minX, minY, maxX, maxY }: Bounds) => {
+    const el = containerRef.current
+    if (!el) return
+    stopMotion()
+    const fitting = FITTED_SHARE * Math.min(el.clientWidth / Math.max(1, maxX - minX), el.clientHeight / Math.max(1, maxY - minY))
+    const scale = clampScale(Math.min(hostScaleRef.current, fitting))
+    setCamera({ x: el.clientWidth / 2 - ((minX + maxX) / 2) * scale, y: el.clientHeight / 2 - ((minY + maxY) / 2) * scale }, scale)
+  }
+
   const [isPanning, setIsPanning] = useState(false)
 
   const startPan = (e: ReactPointerEvent) => {
@@ -177,5 +197,5 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
     setIsPanning(false)
   }
 
-  return { scale: laidOut.scale, offset: laidOut.offset, liveCamera, inkLayerRef, windowLayerRef, scaleRef, offsetRef, screenToCanvas, pointAtCenter, isPanning, startPan, movePan, endPan }
+  return { scale: laidOut.scale, offset: laidOut.offset, liveCamera, inkLayerRef, windowLayerRef, scaleRef, offsetRef, screenToCanvas, pointAtCenter, centreOn, fit, isPanning, startPan, movePan, endPan }
 }

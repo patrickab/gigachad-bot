@@ -71,12 +71,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×50 | ×97 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
+| [`IconButton`](#interface-IconButton) | function | ×50 | ×98 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×50 files · ×97 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×50 files · ×98 uses
 
 ```tsx
-export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)
+export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, isPressed, className }: IconButtonProps)
 ```

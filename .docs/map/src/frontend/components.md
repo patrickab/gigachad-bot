@@ -61,6 +61,8 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 - [`src/frontend/features/editor/architecture/`](features/editor/architecture.md)
 - [`src/frontend/features/editor/canvas/`](features/editor/canvas.md)
 - [`src/frontend/features/editor/canvas/attachments/`](features/editor/canvas/attachments.md)
+- [`src/frontend/features/editor/canvas/camera/`](features/editor/canvas/camera.md)
+- [`src/frontend/features/editor/canvas/diagram/`](features/editor/canvas/diagram.md)
 - [`src/frontend/features/editor/canvas/ink/`](features/editor/canvas/ink.md)
 - [`src/frontend/features/editor/diff/`](features/editor/diff.md)
 - [`src/frontend/features/editor/pdf/`](features/editor/pdf.md)
@@ -104,16 +106,16 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×106 | ×344 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×46 | ×75 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
-| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×41 | ×81 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
+| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×41 | ×81 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×32 | ×41 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×17 | ×38 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
 | [`Disclosure`](components/ui/Disclosure.tsx.md#interface-Disclosure) | function | ×13 | ×46 | A row that opens and closes the content below it. The content is mounted only while open, so closing loses its state. | `src/frontend/components/ui/Disclosure.tsx:63-90` |
 | [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×13 | ×16 | `attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge. | `src/frontend/components/ui/StatusDot.tsx:6` |
 | [`LoadFailure`](components/ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×12 | ×14 |  | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
+| [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×12 | ×17 |  | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
 | [`PRIMARY_BUTTON_CLASS`](components/ui/controlClasses.ts.md#interface-PRIMARY_BUTTON_CLASS) | constant | ×11 | ×13 |  | `src/frontend/components/ui/controlClasses.ts:8` |
 | [`StyledSelect`](components/ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×14 | Dropdown select with keyboard control: on the closed select the up and down arrows open the list, Home and End pick at… | `src/frontend/components/ui/StyledSelect.tsx:24-74` |
-| [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×11 | ×16 |  | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
 | [`LIBRARY_CLASS`](components/ui/Library.tsx.md#interface-LIBRARY_CLASS) | constant | ×10 | ×13 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
 | [`defineSnapView`](components/ui/snap-view/defineSnapView.ts.md#interface-defineSnapView) | function | ×10 | ×21 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:46-49` |
 | [`showContent`](components/ui/snap-view/content.ts.md#interface-showContent) | function | ×10 | ×12 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without… | `src/frontend/components/ui/snap-view/content.ts:17-19` |
@@ -144,6 +146,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`LibraryScroll`](components/ui/Library.tsx.md#interface-LibraryScroll) | function | ×5 | ×12 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
 | [`PickerGroup`](components/ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×5 | ×7 | Section of a picker list, headed by its `label`. | `src/frontend/components/ui/CommandPicker.tsx:30` |
 | [`ROW_SWITCH_CLASSES`](components/ui/ViewSwitch.tsx.md#interface-ROW_SWITCH_CLASSES) | constant | ×5 | ×5 | The look of a switch in a sidebar's row: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:5-9` |
+| [`SEPARATOR`](components/ui/ToolbarButtons.tsx.md#interface-SEPARATOR) | constant | ×5 | ×12 |  | `src/frontend/components/ui/ToolbarButtons.tsx:8` |
 | [`Spinner`](components/ui/Spinner.tsx.md#interface-Spinner) | function | ×5 | ×7 |  | `src/frontend/components/ui/Spinner.tsx:6-12` |
 | [`TopBarSlotProvider`](components/ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of slots: what lies inside sees only the slots registered inside. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:20-28` |
 | [`closeView`](components/ui/snap-view/openViews.ts.md#interface-closeView) | function | ×5 | ×6 | Close the view wherever it shows; one that its tab renders is only put away. | `src/frontend/components/ui/snap-view/openViews.ts:255-259` |
@@ -162,9 +165,9 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`PdfDocument`](components/content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:4` |
 | [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×4 | ×4 | A row of rounded pill buttons choosing one of `options`; an option with `close` gets a close button after its pill.… | `src/frontend/components/ui/PillTabs.tsx:38-97` |
 | [`PopoverSelector`](components/ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 | Pill trigger opening a list to pick one item from. The up and down arrows move through the items, Enter or Space picks,… | `src/frontend/components/ui/PopoverSelector.tsx:56-147` |
-| [`SEPARATOR`](components/ui/ToolbarButtons.tsx.md#interface-SEPARATOR) | constant | ×4 | ×9 |  | `src/frontend/components/ui/ToolbarButtons.tsx:8` |
 | [`SIDEBAR_CARD_CLASS`](components/ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×4 | ×4 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:73` |
 | [`SidePanel`](components/ui/SidePanel.tsx.md#interface-SidePanel) | function | ×4 | ×8 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:189-235` |
+| [`ToolButton`](components/ui/ToolbarButtons.tsx.md#interface-ToolButton) | function | ×4 | ×11 | Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader. | `src/frontend/components/ui/ToolbarButtons.tsx:13-24` |
 | [`VisualOutputs`](components/content/VisualActions.tsx.md#interface-VisualOutputs) | function | ×4 | ×8 | Marks `children` as the output of a chat or thread, whose visuals can be saved. | `src/frontend/components/content/VisualActions.tsx:32-34` |
 | [`frontTab`](components/ui/snap-view/content.ts.md#interface-frontTab) | constant | ×4 | ×5 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
 | [`isResizing`](components/ui/center.ts.md#interface-isResizing) | constant | ×4 | ×7 | While the user drags the edge of a sidebar or the seam between document and editor. | `src/frontend/components/ui/center.ts:70` |
@@ -221,12 +224,13 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`BoardColumn`](components/ui/BoardColumn.tsx.md#interface-BoardColumn) | function | ×2 | ×4 |  | `src/frontend/components/ui/BoardColumn.tsx:27-47` |
 | [`ComposerEditorHandle`](components/ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ComposerEditor.tsx:32-37` |
 | [`ComposerMicButton`](components/ui/ComposerMicButton.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Starts and stops a dictation. The transcript streams in a panel above the nearest positioned ancestor and is appended… | `src/frontend/components/ui/ComposerMicButton.tsx:14-44` |
+| [`ConnectionDrawing`](components/diagram/DiagramShapes.tsx.md#interface-ConnectionDrawing) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramShapes.tsx:74-106` |
 | [`ConnectionStatus`](components/ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 |  | `src/frontend/components/ui/ConnectionStatus.tsx:15-24` |
 | [`DataTable`](components/ui/DataTable.tsx.md#interface-DataTable) | function | ×2 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:51-110` |
-| [`DiagramCard`](components/diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:19-36` |
+| [`DiagramCard`](components/diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:36-55` |
 | [`DiagramLine`](components/diagram/DiagramLine.tsx.md#interface-DiagramLine) | function | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramLine.tsx:58-97` |
-| [`DiagramSurface`](components/diagram/DiagramSurface.tsx.md#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:64-127` |
-| [`DiagramSurfaceHandle`](components/diagram/DiagramSurface.tsx.md#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:20-33` |
+| [`DiagramSurface`](components/diagram/DiagramSurface.tsx.md#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:65-131` |
+| [`DiagramSurfaceHandle`](components/diagram/DiagramSurface.tsx.md#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:21-34` |
 | [`EDITOR_PAGE`](components/ui/pages.ts.md#interface-EDITOR_PAGE) | constant | ×2 | ×2 | Neovim's page, like the PDF's (`.pdf-page`). | `src/frontend/components/ui/pages.ts:4` |
 | [`EditorSection`](components/ui/EditorPage.tsx.md#interface-EditorSection) | function | ×2 | ×4 |  | `src/frontend/components/ui/EditorPage.tsx:45-52` |
 | [`FRAMED_PAGE`](components/ui/pages.ts.md#interface-FRAMED_PAGE) | constant | ×2 | ×3 | A page that fills a window or panel, whose frame is its card. | `src/frontend/components/ui/pages.ts:13` |
@@ -252,13 +256,13 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`SMALL_ICON_BUTTON_CLASS`](components/ui/controlClasses.ts.md#interface-SMALL_ICON_BUTTON_CLASS) | constant | ×2 | ×3 | For an icon at the end of a menu row. | `src/frontend/components/ui/controlClasses.ts:15` |
 | [`SNAP_OUT_PX`](components/ui/center.ts.md#interface-SNAP_OUT_PX) | constant | ×2 | ×3 | Pointer travel that pulls it off again: longer, so that a snap holds against a trembling hand. | `src/frontend/components/ui/center.ts:57` |
 | [`SelectedPassage`](components/content/passages/Passages.tsx.md#interface-SelectedPassage) | interface | ×2 | ×3 |  | `src/frontend/components/content/passages/Passages.tsx:28` |
+| [`ShapeDrawing`](components/diagram/DiagramShapes.tsx.md#interface-ShapeDrawing) | constant | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramShapes.tsx:48-72` |
 | [`SidebarTakeoverContent`](components/ui/SidebarTakeover.tsx.md#interface-SidebarTakeoverContent) | function | ×2 | ×4 | `children` filling the claimed sidebar under a bar with `title`, which leads back to the app's navigation. | `src/frontend/components/ui/SidebarTakeover.tsx:129-149` |
 | [`SnapViewKind`](components/ui/snap-view/defineSnapView.ts.md#interface-SnapViewKind) | interface | ×2 | ×2 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:8-26` |
 | [`StatusCardHead`](components/ui/ListRow.tsx.md#interface-StatusCardHead) | function | ×2 | ×2 | The line at the top of a `StatusCard`. | `src/frontend/components/ui/ListRow.tsx:78-80` |
 | [`TREE_LABEL_TEXT`](components/ui/TreeGuides.tsx.md#interface-TREE_LABEL_TEXT) | constant | ×2 | ×4 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:20` |
 | [`TREE_LINE_HEIGHT_PX`](components/ui/TreeGuides.tsx.md#interface-TREE_LINE_HEIGHT_PX) | constant | ×2 | ×5 | One line of a row. | `src/frontend/components/ui/TreeGuides.tsx:12` |
 | [`TREE_ROW`](components/ui/TreeGuides.tsx.md#interface-TREE_ROW) | constant | ×2 | ×2 | A row's frame. | `src/frontend/components/ui/TreeGuides.tsx:18` |
-| [`ToolButton`](components/ui/ToolbarButtons.tsx.md#interface-ToolButton) | function | ×2 | ×5 | Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader. | `src/frontend/components/ui/ToolbarButtons.tsx:13-24` |
 | [`TopBarExtra`](components/ui/top-bar/TopBarFit.tsx.md#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-32` |
 | [`TopBarPill`](components/ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×2 | ×39 | A solid pill around selectors and readouts, hidden when empty. It keeps its size in a narrow bar unless it `canShrink`,… | `src/frontend/components/ui/top-bar/TopBar.tsx:206-210` |
 | [`TreeChevron`](components/ui/TreeGuides.tsx.md#interface-TreeChevron) | function | ×2 | ×3 | A chevron that turns while its row is open. | `src/frontend/components/ui/TreeGuides.tsx:46-48` |
@@ -270,6 +274,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`UndoRedoButtons`](components/ui/ToolbarButtons.tsx.md#interface-UndoRedoButtons) | function | ×2 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:26-39` |
 | [`childPlacement`](components/ui/TreeGuides.tsx.md#interface-childPlacement) | function | ×2 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:28-31` |
 | [`commentsMessage`](components/content/passages/passage.ts.md#interface-commentsMessage) | function | ×2 | ×2 | `comments` as one message to an agent: each document named once, then its comments in reading order. | `src/frontend/components/content/passages/passage.ts:151-159` |
+| [`diagramColor`](components/diagram/DiagramShapes.tsx.md#interface-diagramColor) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramShapes.tsx:11` |
 | [`elementOf`](components/content/passages/shownText.ts.md#interface-elementOf) | constant | ×2 | ×2 | `node` itself, or the element around a text. | `src/frontend/components/content/passages/shownText.ts:7` |
 | [`enterMode`](components/ui/snap-view/sidebarTools.ts.md#interface-enterMode) | function | ×2 | ×2 | Open the tool in the sidebar as the mode of the tab in front, in place of the mode before. | `src/frontend/components/ui/snap-view/sidebarTools.ts:151-166` |
 | [`floatOwnView`](components/ui/snap-view/openViews.ts.md#interface-floatOwnView) | function | ×2 | ×2 | Show the view that tab `owner` renders itself as a window on top. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:143-149` |
@@ -292,10 +297,13 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`surfaceClass`](components/ui/PillPopover.tsx.md#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:16` |
 | [`textStartPx`](components/ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×2 | ×8 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:34` |
 | [`toggleMode`](components/ui/snap-view/sidebarTools.ts.md#interface-toggleMode) | function | ×2 | ×2 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes,… | `src/frontend/components/ui/snap-view/sidebarTools.ts:223-233` |
+| [`toolButton`](components/ui/ToolbarButtons.tsx.md#interface-toolButton) | constant | ×2 | ×3 |  | `src/frontend/components/ui/ToolbarButtons.tsx:10` |
 | [`uncoverTab`](components/ui/snap-view/sidebarTools.ts.md#interface-uncoverTab) | constant | ×2 | ×3 | Close what covers the whole tab in front. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:209` |
 | [`useAltKeyPicker`](components/ui/CommandPicker.tsx.md#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker` that Alt+`key` toggles in the active tab, except from a terminal. Another tab coming… | `src/frontend/components/ui/CommandPicker.tsx:463-476` |
 | [`useAssistantChat`](components/content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | A chat whose whole history and `systemPrompt` go with every turn; nothing is stored. | `src/frontend/components/content/AssistantChat.tsx:70-96` |
 | [`useComments`](components/content/passages/commentStore.ts.md#interface-useComments) | function | ×2 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:124-126` |
+| [`useConnectionLines`](components/diagram/DiagramShapes.tsx.md#interface-useConnectionLines) | function | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramShapes.tsx:25-30` |
+| [`useDiagramTextMeasure`](components/diagram/DiagramShapes.tsx.md#interface-useDiagramTextMeasure) | function | ×2 | ×2 | Measures text in the look's font, anew once the fonts have loaded. | `src/frontend/components/diagram/DiagramShapes.tsx:14-23` |
 | [`useHasTopBarSlot`](components/ui/top-bar/TopBarSlots.tsx.md#interface-useHasTopBarSlot) | function | ×2 | ×2 | Whether every one of `names` has a mounted slot. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:43-46` |
 | [`useInlineRename`](components/ui/file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×2 | ×2 | Renames one row at a time: `renameOf` gives the row with a unique `key` its `rename`, `start` begins with the row of… | `src/frontend/components/ui/file-tree/useInlineRename.ts:17-27` |
 | [`useMenuPopover`](components/ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×2 | ×2 | Open state of a trigger and its menu, closed by a press outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:30-38` |
@@ -321,6 +329,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`DiagramConnection`](components/diagram/useConnectionRoutes.ts.md#interface-DiagramConnection) | interface | ×1 | ×3 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:11-17` |
 | [`DiagramDetail`](components/diagram/useDiagramDetail.ts.md#interface-DiagramDetail) | type | ×1 | ×3 | - `full`: text at its normal size is readable | `src/frontend/components/diagram/useDiagramDetail.ts:9` |
 | [`DiagramDetails`](components/diagram/DiagramDetails.tsx.md#interface-DiagramDetails) | function | ×1 | ×2 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:72-118` |
+| [`DrawnPaths`](components/diagram/DiagramShapes.tsx.md#interface-DrawnPaths) | function | ×1 | ×1 |  | `src/frontend/components/diagram/DiagramShapes.tsx:32-46` |
 | [`EDITOR_INPUT_CLASS`](components/ui/EditorPage.tsx.md#interface-EDITOR_INPUT_CLASS) | constant | ×1 | ×4 |  | `src/frontend/components/ui/EditorPage.tsx:9` |
 | [`EDITOR_TITLE_CLASS`](components/ui/EditorPage.tsx.md#interface-EDITOR_TITLE_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/EditorPage.tsx:10` |
 | [`FALLBACK_SIZE`](components/diagram/nestedNodes.ts.md#interface-FALLBACK_SIZE) | constant | ×1 | ×1 | The size of a card not measured yet. | `src/frontend/components/diagram/nestedNodes.ts:7` |
@@ -412,7 +421,6 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`stepOutOfTab`](components/ui/snap-view/content.ts.md#interface-stepOutOfTab) | constant | ×1 | ×2 | One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open. | `src/frontend/components/ui/snap-view/content.ts:14` |
 | [`stretched`](components/ui/center.ts.md#interface-stretched) | function | ×1 | ×2 | How far the rubber band gives way to a pull: easily at first, then ever less. | `src/frontend/components/ui/center.ts:62-64` |
 | [`takeComments`](components/content/passages/commentStore.ts.md#interface-takeComments) | function | ×1 | ×1 | Takes every comment of `recipient`; `restore` puts them back before those written since. | `src/frontend/components/content/passages/commentStore.ts:65-69` |
-| [`toolButton`](components/ui/ToolbarButtons.tsx.md#interface-toolButton) | constant | ×1 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:10` |
 | [`uncoverCenter`](components/ui/center.ts.md#interface-uncoverCenter) | function | ×1 | ×1 | Bring the center back into view, with `isCenteredKept` not from under a centered tab. Tells whether it was covered. | `src/frontend/components/ui/center.ts:43-49` |
 | [`uncoverSidebar`](components/ui/SidebarTakeover.tsx.md#interface-uncoverSidebar) | function | ×1 | ×1 | Opens a claimed sidebar on what lies under the claimed content. | `src/frontend/components/ui/SidebarTakeover.tsx:48-50` |
 | [`updateComment`](components/content/passages/commentStore.ts.md#interface-updateComment) | function | ×1 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:50-52` |
@@ -445,10 +453,10 @@ export const LaTeXMarkdown
 
 Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`.
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×41 files · ×81 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×41 files · ×81 uses
 
 ```tsx
-export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)
+export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, isPressed, className }: IconButtonProps)
 ```
 
 **`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:51-91` · function · ×32 files · ×41 uses
@@ -512,21 +520,7 @@ export type StatusTone
 export function LoadFailure({ message, onRetry, size = "panel" }: { message: ReactNode; onRetry: () => void; size?: LoadStateSize })
 ```
 
-**`PRIMARY_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:8` · constant · ×11 files · ×13 uses
-
-```ts
-export const PRIMARY_BUTTON_CLASS
-```
-
-**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:24-74` · function · ×11 files · ×14 uses
-
-```tsx
-export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)
-```
-
-Dropdown select with keyboard control: on the closed select the up and down arrows open the list, Home and End pick at once.
-
-**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:11-36` · function · ×11 files · ×16 uses
+**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:11-36` · function · ×12 files · ×17 uses
 
 ```tsx
 export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
@@ -540,6 +534,20 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
   inactiveClass?: string
 })
 ```
+
+**`PRIMARY_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:8` · constant · ×11 files · ×13 uses
+
+```ts
+export const PRIMARY_BUTTON_CLASS
+```
+
+**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:24-74` · function · ×11 files · ×14 uses
+
+```tsx
+export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)
+```
+
+Dropdown select with keyboard control: on the closed select the up and down arrows open the list, Home and End pick at once.
 
 **`LIBRARY_CLASS`** · `src/frontend/components/ui/Library.tsx:12` · constant · ×10 files · ×13 uses
 
@@ -799,6 +807,12 @@ export const ROW_SWITCH_CLASSES
 
 The look of a switch in a sidebar's row: text alone, the chosen option brighter.
 
+**`SEPARATOR`** · `src/frontend/components/ui/ToolbarButtons.tsx:8` · constant · ×5 files · ×12 uses
+
+```tsx
+export const SEPARATOR
+```
+
 **`Spinner`** · `src/frontend/components/ui/Spinner.tsx:6-12` · function · ×5 files · ×7 uses
 
 ```tsx
@@ -954,12 +968,6 @@ export function PopoverSelector<T>({
 
 Pill trigger opening a list to pick one item from. The up and down arrows move through the items, Enter or Space picks, Escape closes.
 
-**`SEPARATOR`** · `src/frontend/components/ui/ToolbarButtons.tsx:8` · constant · ×4 files · ×9 uses
-
-```tsx
-export const SEPARATOR
-```
-
 **`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:73` · constant · ×4 files · ×4 uses
 
 ```tsx
@@ -977,6 +985,19 @@ export function SidePanel({ open, onShut, label, className, children, ref, ...pl
 A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a `SidePanelScroll`.
 
 The content stays mounted while the panel is closed, then inert, and when `side` changes.
+
+**`ToolButton`** · `src/frontend/components/ui/ToolbarButtons.tsx:13-24` · function · ×4 files · ×11 uses
+
+```tsx
+export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
+  icon: LucideIcon
+  label: string
+  active?: boolean
+  toggle?: boolean
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "aria-pressed" | "className" | "children">)
+```
+
+Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader.
 
 **`VisualOutputs`** · `src/frontend/components/content/VisualActions.tsx:32-34` · function · ×4 files · ×8 uses
 
@@ -1449,6 +1470,12 @@ export function ComposerMicButton({ value, onValueChange, disabled }: { value: s
 Starts and stops a dictation. The transcript streams in a panel above the nearest positioned ancestor and is appended
 to `value` on stop. `disabled` blocks starting only: a running recording can always be stopped.
 
+**`ConnectionDrawing`** · `src/frontend/components/diagram/DiagramShapes.tsx:74-106` · constant · ×2 files · ×2 uses
+
+```tsx
+export const ConnectionDrawing
+```
+
 **`ConnectionStatus`** · `src/frontend/components/ui/ConnectionStatus.tsx:15-24` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -1461,7 +1488,7 @@ export function ConnectionStatus({ className }: { className?: string })
 export function DataTable<R extends Row>({ rows, columns, sort: initialSort, filter = false, onRowClick }: DataTableProps<R>)
 ```
 
-**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:19-36` · function · ×2 files · ×4 uses
+**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:36-55` · function · ×2 files · ×4 uses
 
 ```tsx
 export function DiagramCard({ kind, header, selected = false, emphasis = "normal", className, children, ...domProps }: DiagramCardProps)
@@ -1473,7 +1500,7 @@ export function DiagramCard({ kind, header, selected = false, emphasis = "normal
 export function DiagramLine({ points, shape = "elbow", emphasis = "normal", selected = false, pattern = "solid", isActive = false, color, arrow = true, label, labelAbove, isLabelEdited = false, children }: DiagramLineProps)
 ```
 
-**`DiagramSurface`** · `src/frontend/components/diagram/DiagramSurface.tsx:64-127` · function · ×2 files · ×3 uses
+**`DiagramSurface`** · `src/frontend/components/diagram/DiagramSurface.tsx:65-131` · function · ×2 files · ×3 uses
 
 ```tsx
 export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
@@ -1483,7 +1510,7 @@ export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
 
 A diagram on a canvas to pan and zoom; fills its parent's box.
 
-**`DiagramSurfaceHandle`** · `src/frontend/components/diagram/DiagramSurface.tsx:20-33` · interface · ×2 files · ×2 uses
+**`DiagramSurfaceHandle`** · `src/frontend/components/diagram/DiagramSurface.tsx:21-34` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge extends Edge = Edge>
@@ -1674,6 +1701,12 @@ Pointer travel that pulls it off again: longer, so that a snap holds against a t
 export interface SelectedPassage extends ReadPassage
 ```
 
+**`ShapeDrawing`** · `src/frontend/components/diagram/DiagramShapes.tsx:48-72` · constant · ×2 files · ×3 uses
+
+```tsx
+export const ShapeDrawing
+```
+
 **`SidebarTakeoverContent`** · `src/frontend/components/ui/SidebarTakeover.tsx:129-149` · function · ×2 files · ×4 uses
 
 ```tsx
@@ -1725,19 +1758,6 @@ export const TREE_ROW
 ```
 
 A row's frame.
-
-**`ToolButton`** · `src/frontend/components/ui/ToolbarButtons.tsx:13-24` · function · ×2 files · ×5 uses
-
-```tsx
-export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
-  icon: LucideIcon
-  label: string
-  active?: boolean
-  toggle?: boolean
-} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "aria-pressed" | "className" | "children">)
-```
-
-Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader.
 
 **`TopBarExtra`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-32` · function · ×2 files · ×6 uses
 
@@ -1840,6 +1860,12 @@ export function commentsMessage(comments: readonly PassageComment[]): string
 ```
 
 `comments` as one message to an agent: each document named once, then its comments in reading order.
+
+**`diagramColor`** · `src/frontend/components/diagram/DiagramShapes.tsx:11` · constant · ×2 files · ×2 uses
+
+```tsx
+export const diagramColor
+```
 
 **`elementOf`** · `src/frontend/components/content/passages/shownText.ts:7` · constant · ×2 files · ×2 uses
 
@@ -2011,6 +2037,12 @@ export function toggleMode(tool: SnapViewKind, { repo = null, isOfRepo = false }
 
 Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes, or with `isOfRepo` shows another `repo` first. Without a `repo` it opens only when it has something for the session in front.
 
+**`toolButton`** · `src/frontend/components/ui/ToolbarButtons.tsx:10` · constant · ×2 files · ×3 uses
+
+```tsx
+export const toolButton
+```
+
 **`uncoverTab`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:209` · constant · ×2 files · ×3 uses
 
 ```ts
@@ -2041,6 +2073,20 @@ A chat whose whole history and `systemPrompt` go with every turn; nothing is sto
 ```ts
 export function useComments(recipient: string): readonly PassageComment[]
 ```
+
+**`useConnectionLines`** · `src/frontend/components/diagram/DiagramShapes.tsx:25-30` · function · ×2 files · ×2 uses
+
+```tsx
+export function useConnectionLines(shapes: readonly CanvasShape[], connections: readonly CanvasConnection[]): Map<string, ConnectionLine>
+```
+
+**`useDiagramTextMeasure`** · `src/frontend/components/diagram/DiagramShapes.tsx:14-23` · function · ×2 files · ×2 uses
+
+```tsx
+export function useDiagramTextMeasure(look: DiagramLook): (text: string) => number
+```
+
+Measures text in the look's font, anew once the fonts have loaded.
 
 **`useHasTopBarSlot`** · `src/frontend/components/ui/top-bar/TopBarSlots.tsx:43-46` · function · ×2 files · ×2 uses
 
@@ -2261,6 +2307,12 @@ export function DiagramDetails({ children, details, title, actions, onClose, lab
 ```
 
 Lays a diagram out with the details of what is selected; fills its parent's box.
+
+**`DrawnPaths`** · `src/frontend/components/diagram/DiagramShapes.tsx:32-46` · function · ×1 files · ×1 uses
+
+```tsx
+export function DrawnPaths({ paths, color }: { paths: readonly DrawnPath[]; color: DiagramColor })
+```
 
 **`EDITOR_INPUT_CLASS`** · `src/frontend/components/ui/EditorPage.tsx:9` · constant · ×1 files · ×4 uses
 
@@ -3011,12 +3063,6 @@ export function takeComments(recipient: string): { comments: readonly PassageCom
 ```
 
 Takes every comment of `recipient`; `restore` puts them back before those written since.
-
-**`toolButton`** · `src/frontend/components/ui/ToolbarButtons.tsx:10` · constant · ×1 files · ×2 uses
-
-```tsx
-export const toolButton
-```
 
 **`uncoverCenter`** · `src/frontend/components/ui/center.ts:43-49` · function · ×1 files · ×1 uses
 

@@ -26,11 +26,14 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/lib/diagramDrawing.ts`](../../../../lib/diagramDrawing.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../../lib/domain/canvasDocument.ts.md)
+- [`src/frontend/lib/domain/diagramGeometry.ts`](../../../../lib/domain/diagramGeometry.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../../lib/drawing.ts.md)
 
 ## Imported by
 
+- [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/useInkSurface.ts`](useInkSurface.ts.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../../pdf/AnnotatedPdfViewer.tsx.md)
@@ -39,31 +42,42 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ERASER_RADIUS_PX`](#interface-ERASER_RADIUS_PX) | constant | ×2 | ×2 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:31` |
-| [`appendPointerSamples`](#interface-appendPointerSamples) | function | ×2 | ×2 | Coalesced events carry the pen's full sample rate instead of one point per frame | `src/frontend/features/editor/canvas/ink/canvasInk.ts:46-48` |
-| [`finishStroke`](#interface-finishStroke) | function | ×2 | ×2 | The finished stroke's points, or null when too short to keep. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:51-55` |
-| [`newStroke`](#interface-newStroke) | function | ×2 | ×2 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:71-73` |
-| [`pointerInkRole`](#interface-pointerInkRole) | function | ×2 | ×2 | What a press does with ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:63-69` |
-| [`pointerSample`](#interface-pointerSample) | function | ×2 | ×3 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:40-43` |
-| [`strokesAfterErase`](#interface-strokesAfterErase) | function | ×2 | ×2 | The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:97-108` |
-| [`HIGHLIGHT_COLORS`](#interface-HIGHLIGHT_COLORS) | constant | ×1 | ×2 | The first is the default. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:13-18` |
-| [`InkTool`](#interface-InkTool) | type | ×1 | ×4 | With none selected a stylus still writes, the mouse does not ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:21` |
-| [`PRESET_COLORS`](#interface-PRESET_COLORS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:5-10` |
-| [`StrokeSize`](#interface-StrokeSize) | type | ×1 | ×4 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:23` |
-| [`strokeWidth`](#interface-strokeWidth) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:27-29` |
-| [`appendStrokePoint`](#interface-appendStrokePoint) | function | ×0 | ×0 | Appends unless the pen has not moved since the last point. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:34-38` |
+| [`ERASER_RADIUS_PX`](#interface-ERASER_RADIUS_PX) | constant | ×2 | ×2 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` |
+| [`InkTool`](#interface-InkTool) | type | ×2 | ×5 | With none selected a stylus still writes, the mouse does not ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:23` |
+| [`appendPointerSamples`](#interface-appendPointerSamples) | function | ×2 | ×2 | Coalesced events carry the pen's full sample rate instead of one point per frame | `src/frontend/features/editor/canvas/ink/canvasInk.ts:48-50` |
+| [`finishStroke`](#interface-finishStroke) | function | ×2 | ×2 | The finished stroke's points, or null when too short to keep. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:53-57` |
+| [`newStroke`](#interface-newStroke) | function | ×2 | ×2 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:73-75` |
+| [`pointerInkRole`](#interface-pointerInkRole) | function | ×2 | ×2 | What a press does with ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:65-71` |
+| [`pointerSample`](#interface-pointerSample) | function | ×2 | ×3 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:42-45` |
+| [`strokesAfterErase`](#interface-strokesAfterErase) | function | ×2 | ×2 | The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:107-113` |
+| [`HIGHLIGHT_COLORS`](#interface-HIGHLIGHT_COLORS) | constant | ×1 | ×2 | The first is the default. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:15-20` |
+| [`PRESET_COLORS`](#interface-PRESET_COLORS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:7-12` |
+| [`StrokeSize`](#interface-StrokeSize) | type | ×1 | ×4 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:25` |
+| [`diagramTouchedByEraser`](#interface-diagramTouchedByEraser) | function | ×1 | ×1 | Ids of the shapes and connections an eraser of radius `threshold` touches at (ex, ey), all in canvas units. A shape is… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:119-123` |
+| [`strokeWidth`](#interface-strokeWidth) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:29-31` |
+| [`appendStrokePoint`](#interface-appendStrokePoint) | function | ×0 | ×0 | Appends unless the pen has not moved since the last point. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:36-40` |
 
 <a id="interface-ERASER_RADIUS_PX"></a>
 
-**`ERASER_RADIUS_PX`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:31` · constant · ×2 files · ×2 uses
+**`ERASER_RADIUS_PX`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` · constant · ×2 files · ×2 uses
 
 ```ts
 export const ERASER_RADIUS_PX
 ```
 
+<a id="interface-InkTool"></a>
+
+**`InkTool`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:23` · type · ×2 files · ×5 uses
+
+```ts
+export type InkTool
+```
+
+With none selected a stylus still writes, the mouse does not ink.
+
 <a id="interface-appendPointerSamples"></a>
 
-**`appendPointerSamples`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:46-48` · function · ×2 files · ×2 uses
+**`appendPointerSamples`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:48-50` · function · ×2 files · ×2 uses
 
 ```ts
 export function appendPointerSamples(points: number[][], e: PointerEvent, toPoint: (clientX: number, clientY: number) => readonly number[]): void
@@ -73,7 +87,7 @@ Coalesced events carry the pen's full sample rate instead of one point per frame
 
 <a id="interface-finishStroke"></a>
 
-**`finishStroke`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:51-55` · function · ×2 files · ×2 uses
+**`finishStroke`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:53-57` · function · ×2 files · ×2 uses
 
 ```ts
 export function finishStroke(points: number[][], e: { type: string; clientX: number; clientY: number; pressure: number }, toPoint: (clientX: number, clientY: number) => readonly number[]): number[][] | null
@@ -83,7 +97,7 @@ The finished stroke's points, or null when too short to keep.
 
 <a id="interface-newStroke"></a>
 
-**`newStroke`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:71-73` · function · ×2 files · ×2 uses
+**`newStroke`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:73-75` · function · ×2 files · ×2 uses
 
 ```ts
 export function newStroke(points: number[][], { color, width, highlight }: { color: string; width: number; highlight: boolean }): StrokeData
@@ -91,7 +105,7 @@ export function newStroke(points: number[][], { color, width, highlight }: { col
 
 <a id="interface-pointerInkRole"></a>
 
-**`pointerInkRole`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:63-69` · function · ×2 files · ×2 uses
+**`pointerInkRole`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:65-71` · function · ×2 files · ×2 uses
 
 ```ts
 export function pointerInkRole(e: { pointerType: string; button: number; buttons: number }, tool: InkTool | null): "draw" | "erase" | null
@@ -104,7 +118,7 @@ What a press does with ink.
 
 <a id="interface-pointerSample"></a>
 
-**`pointerSample`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:40-43` · function · ×2 files · ×3 uses
+**`pointerSample`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:42-45` · function · ×2 files · ×3 uses
 
 ```ts
 export function pointerSample(e: { clientX: number; clientY: number; pressure: number }, toPoint: (clientX: number, clientY: number) => readonly number[]): number[]
@@ -112,7 +126,7 @@ export function pointerSample(e: { clientX: number; clientY: number; pressure: n
 
 <a id="interface-strokesAfterErase"></a>
 
-**`strokesAfterErase`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:97-108` · function · ×2 files · ×2 uses
+**`strokesAfterErase`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:107-113` · function · ×2 files · ×2 uses
 
 ```ts
 export function strokesAfterErase<Stroke extends StrokeData>(strokes: Stroke[], ex: number, ey: number, threshold: number): Stroke[]
@@ -122,7 +136,7 @@ The strokes that survive an eraser of radius `threshold` at (ex, ey), all in can
 
 <a id="interface-HIGHLIGHT_COLORS"></a>
 
-**`HIGHLIGHT_COLORS`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:13-18` · constant · ×1 files · ×2 uses
+**`HIGHLIGHT_COLORS`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:15-20` · constant · ×1 files · ×2 uses
 
 ```ts
 export const HIGHLIGHT_COLORS
@@ -130,19 +144,9 @@ export const HIGHLIGHT_COLORS
 
 The first is the default.
 
-<a id="interface-InkTool"></a>
-
-**`InkTool`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:21` · type · ×1 files · ×4 uses
-
-```ts
-export type InkTool
-```
-
-With none selected a stylus still writes, the mouse does not ink.
-
 <a id="interface-PRESET_COLORS"></a>
 
-**`PRESET_COLORS`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:5-10` · constant · ×1 files · ×1 uses
+**`PRESET_COLORS`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:7-12` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PRESET_COLORS
@@ -150,15 +154,26 @@ export const PRESET_COLORS
 
 <a id="interface-StrokeSize"></a>
 
-**`StrokeSize`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:23` · type · ×1 files · ×4 uses
+**`StrokeSize`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:25` · type · ×1 files · ×4 uses
 
 ```ts
 export type StrokeSize
 ```
 
+<a id="interface-diagramTouchedByEraser"></a>
+
+**`diagramTouchedByEraser`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:119-123` · function · ×1 files · ×1 uses
+
+```ts
+export function diagramTouchedByEraser(shapes: readonly CanvasShape[], lines: ReadonlyMap<string, ConnectionLine>, ex: number, ey: number, threshold: number): Set<string>
+```
+
+Ids of the shapes and connections an eraser of radius `threshold` touches at (ex, ey), all in canvas units.
+A shape is touched at its outline only, so ink written inside it can be erased without it.
+
 <a id="interface-strokeWidth"></a>
 
-**`strokeWidth`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:27-29` · function · ×1 files · ×1 uses
+**`strokeWidth`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:29-31` · function · ×1 files · ×1 uses
 
 ```ts
 export function strokeWidth(size: StrokeSize, highlight: boolean): number
@@ -166,7 +181,7 @@ export function strokeWidth(size: StrokeSize, highlight: boolean): number
 
 <a id="interface-appendStrokePoint"></a>
 
-**`appendStrokePoint`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:34-38` · function · ×0 files · ×0 uses
+**`appendStrokePoint`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:36-40` · function · ×0 files · ×0 uses
 
 ```ts
 export function appendStrokePoint(points: number[][], point: number[]): void

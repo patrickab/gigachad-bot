@@ -40,15 +40,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Band`](#interface-Band) | type | ×2 | ×2 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
+| [`Band`](#interface-Band) | type | ×2 | ×3 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
 | [`RubberBand`](#interface-RubberBand) | interface | ×2 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:20-35` |
+| [`isToolButton`](#interface-isToolButton) | function | ×2 | ×3 | The middle mouse button or a pen's side button. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` |
 | [`CanvasTool`](#interface-CanvasTool) | type | ×1 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` |
-| [`isToolButton`](#interface-isToolButton) | function | ×1 | ×2 | The middle mouse button or a pen's side button. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` |
 | [`useRubberBand`](#interface-useRubberBand) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:37-99` |
 
 <a id="interface-Band"></a>
 
-**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×2 files · ×2 uses
+**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×2 files · ×3 uses
 
 ```ts
 export type Band
@@ -64,6 +64,16 @@ A rubber-band drag in canvas units: the lasso traces every point, the screenshot
 export interface RubberBand
 ```
 
+<a id="interface-isToolButton"></a>
+
+**`isToolButton`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` · function · ×2 files · ×3 uses
+
+```ts
+export function isToolButton(e: { button: number; pointerType: string }): boolean
+```
+
+The middle mouse button or a pen's side button.
+
 <a id="interface-CanvasTool"></a>
 
 **`CanvasTool`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` · type · ×1 files · ×2 uses
@@ -71,16 +81,6 @@ export interface RubberBand
 ```ts
 export type CanvasTool
 ```
-
-<a id="interface-isToolButton"></a>
-
-**`isToolButton`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` · function · ×1 files · ×2 uses
-
-```ts
-export function isToolButton(e: { button: number; pointerType: string }): boolean
-```
-
-The middle mouse button or a pen's side button.
 
 <a id="interface-useRubberBand"></a>
 

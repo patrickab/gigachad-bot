@@ -24,6 +24,8 @@ Facts:
 
 - [`src/frontend/features/editor/canvas/selection/canvasSelection.ts`](canvasSelection.ts.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasDrag.ts`](useCanvasDrag.ts.md)
+- [`src/frontend/lib/diagramDrawing.ts`](../../../../lib/diagramDrawing.ts.md)
+- [`src/frontend/lib/domain/canvasDocument.ts`](../../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../../lib/drawing.ts.md)
 
@@ -35,14 +37,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasLassoTrace`](#interface-CanvasLassoTrace) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:92-102` |
-| [`CanvasScreenshotBox`](#interface-CanvasScreenshotBox) | function | ×1 | ×1 | Screenshot rectangle between two canvas points, in screen coordinates. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:105-118` |
-| [`CanvasSelectionActions`](#interface-CanvasSelectionActions) | function | ×1 | ×1 | Copy and delete buttons just above the selection, in screen coordinates. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:62-90` |
-| [`CanvasSelectionOutline`](#interface-CanvasSelectionOutline) | function | ×1 | ×1 | The selected strokes and their lasso, which is dragged to move them; its bottom-right handle scales them. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:22-59` |
+| [`CanvasLassoTrace`](#interface-CanvasLassoTrace) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:96-106` |
+| [`CanvasScreenshotBox`](#interface-CanvasScreenshotBox) | function | ×1 | ×1 | Screenshot rectangle between two canvas points, in screen coordinates. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:109-122` |
+| [`CanvasSelectionActions`](#interface-CanvasSelectionActions) | function | ×1 | ×1 | Copy and delete buttons just above the selection, in screen coordinates. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:66-94` |
+| [`CanvasSelectionOutline`](#interface-CanvasSelectionOutline) | function | ×1 | ×1 | The outlines of the selected strokes and shapes and their lasso, which is dragged to move them; its bottom-right handle… | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:25-63` |
 
 <a id="interface-CanvasLassoTrace"></a>
 
-**`CanvasLassoTrace`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:92-102` · function · ×1 files · ×1 uses
+**`CanvasLassoTrace`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:96-106` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasLassoTrace({ points, scale }: { points: Poly; scale: number })
@@ -50,7 +52,7 @@ export function CanvasLassoTrace({ points, scale }: { points: Poly; scale: numbe
 
 <a id="interface-CanvasScreenshotBox"></a>
 
-**`CanvasScreenshotBox`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:105-118` · function · ×1 files · ×1 uses
+**`CanvasScreenshotBox`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:109-122` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasScreenshotBox({ from, to, scale, offset }: { from: [number, number]; to: [number, number]; scale: number; offset: Point })
@@ -60,7 +62,7 @@ Screenshot rectangle between two canvas points, in screen coordinates.
 
 <a id="interface-CanvasSelectionActions"></a>
 
-**`CanvasSelectionActions`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:62-90` · function · ×1 files · ×1 uses
+**`CanvasSelectionActions`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:66-94` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasSelectionActions({ bounds, scale, offset, onCopy, onDelete }: {
@@ -76,10 +78,10 @@ Copy and delete buttons just above the selection, in screen coordinates.
 
 <a id="interface-CanvasSelectionOutline"></a>
 
-**`CanvasSelectionOutline`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:22-59` · function · ×1 files · ×1 uses
+**`CanvasSelectionOutline`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:25-63` · function · ×1 files · ×1 uses
 
 ```tsx
-export function CanvasSelectionOutline({ lasso, bounds: b, strokes, selectedIds, preview, scale, onDragStart }: CanvasSelectionOutlineProps)
+export function CanvasSelectionOutline({ lasso, bounds: b, strokes, shapes, selectedIds, isDragged, scale, onDragStart }: CanvasSelectionOutlineProps)
 ```
 
-The selected strokes and their lasso, which is dragged to move them; its bottom-right handle scales them.
+The outlines of the selected strokes and shapes and their lasso, which is dragged to move them; its bottom-right handle scales them.

@@ -44,7 +44,7 @@ vi.mock("@/features/editor/canvas/CanvasEditor", async (importOriginal) => ({
 
 /** A stored canvas holding one text note. */
 function canvasWithNote(text: string) {
-  return { version: 1, frames: [], strokes: [], attachments: [], texts: [{ id: "note-1", x: 0, y: 0, width: 200, height: 40, size: 16, color: "#000", text }] }
+  return { version: 1, frames: [], strokes: [], attachments: [], shapes: [], connections: [], texts: [{ id: "note-1", x: 0, y: 0, width: 200, height: 40, size: 16, color: "#000", text }] }
 }
 vi.mock("@/features/editor/AssistedConsoleEditor", () => ({
   AssistedConsoleEditor: ({ value, onChange, children }: { value: string; onChange: (next: string) => void; children: React.ReactNode }) => (

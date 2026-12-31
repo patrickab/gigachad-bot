@@ -5,13 +5,14 @@ import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, ty
 import { Background, ReactFlow, useStore, type Edge, type Node, type NodeChange, type ReactFlowInstance, type ReactFlowProps } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
 import "./DiagramSurface.css"
-import { Maximize, Minus, Plus } from "lucide-react"
+import { Maximize, Minus, Pencil, Plus } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
+import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { useEventListener } from "@/hooks/useEventListener"
 import type { ViewportSize } from "@/lib/domain/viewport"
-import { isEditableTarget, isModKey } from "@/lib/utils"
+import { cn, isEditableTarget, isModKey } from "@/lib/utils"
 import { detailAtZoom, DiagramDetailContext, type DiagramDetail } from "./useDiagramDetail"
 import { MAX_ZOOM, MIN_ZOOM, useSurfaceCamera, type DiagramFraming } from "./useSurfaceCamera"
 
@@ -85,13 +86,15 @@ export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
     if (changes.some((change) => change.type === "dimensions")) handleMeasured()
   }, [onNodesChange, handleMeasured])
 
+  const [look, setLook] = useDeviceSetting(DEVICE_SETTINGS.graphLook)
+  const isSketch = look === "sketch"
   const zoomScale = hostScale ?? 1
   return (
     // Its own font: a drawing canvas around the diagram sets the handwriting one
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col font-sans">
       {toolbar && <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-1 border-b border-divider/50 px-2">{toolbar}</div>}
       <div
-        ref={boxRef} role="group" aria-label={label} tabIndex={0} data-detail={detail} onKeyDown={handleKeyDown} onPointerDownCapture={takeCamera}
+        ref={boxRef} role="group" aria-label={label} tabIndex={0} data-detail={detail} data-look={look} onKeyDown={handleKeyDown} onPointerDownCapture={takeCamera}
         onFocus={isEditable ? handleFocus : undefined}
         // The right button pans an editable diagram
         onContextMenu={isEditable ? (event) => event.preventDefault() : undefined}
@@ -115,6 +118,7 @@ export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
             </ReactFlow>
           </DiagramDetailContext.Provider>
           <div role="group" aria-label="View" className="absolute bottom-2 right-2 z-10 flex rounded-lg border border-divider bg-paper p-0.5">
+            <IconButton icon={Pencil} label="Hand-drawn look" isPressed={isSketch} onClick={() => setLook(isSketch ? "clean" : "sketch")} className={cn(VIEW_CONTROL_CLASS, isSketch && "bg-hover-strong text-ink")} />
             <IconButton icon={Minus} label="Zoom out" onClick={zoomOut} className={VIEW_CONTROL_CLASS} />
             <IconButton icon={Plus} label="Zoom in" onClick={zoomIn} className={VIEW_CONTROL_CLASS} />
             <IconButton icon={Maximize} label="Fit view" onClick={commands.fitAll} className={VIEW_CONTROL_CLASS} />

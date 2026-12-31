@@ -35,9 +35,11 @@ Facts:
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../features/editor/canvas/CanvasTextNote.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/canvasTransfer.ts`](../features/editor/canvas/attachments/canvasTransfer.ts.md)
+- [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../features/editor/canvas/camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`](../features/editor/canvas/ink/CanvasStrokeLayer.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](../features/editor/canvas/ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](../features/editor/canvas/ink/canvasInk.ts.md)
+- [`src/frontend/features/editor/canvas/ink/recognizeShape.ts`](../features/editor/canvas/ink/recognizeShape.ts.md)
 - [`src/frontend/features/editor/canvas/ink/useInkSurface.ts`](../features/editor/canvas/ink/useInkSurface.ts.md)
 - [`src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`](../features/editor/canvas/selection/CanvasSelectionOverlay.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/canvasSelection.ts`](../features/editor/canvas/selection/canvasSelection.ts.md)
@@ -48,64 +50,73 @@ Facts:
 - [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../features/mobile/canvas/CanvasViewer.tsx.md)
 - [`src/frontend/features/mobile/canvas/canvasGeometry.ts`](../features/mobile/canvas/canvasGeometry.ts.md)
 - [`src/frontend/lib/canvasExport.ts`](canvasExport.ts.md)
+- [`src/frontend/lib/domain/canvasBounds.ts`](domain/canvasBounds.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](domain/canvasDocument.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StrokeData`](#interface-StrokeData) | interface | ×13 | ×41 |  | `src/frontend/lib/drawing.ts:4-14` |
-| [`inkColor`](#interface-inkColor) | function | ×6 | ×9 | Display colour of stored ink: the default pen (stored black) follows the theme's text colour. | `src/frontend/lib/drawing.ts:29-31` |
-| [`pointsBounds`](#interface-pointsBounds) | function | ×6 | ×6 |  | `src/frontend/lib/drawing.ts:105-114` |
-| [`strokePath`](#interface-strokePath) | function | ×6 | ×8 |  | `src/frontend/lib/drawing.ts:82-89` |
-| [`inkPoint`](#interface-inkPoint) | function | ×4 | ×4 | A stroke point as stored: x/y rounded to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:99-101` |
-| [`splitHighlights`](#interface-splitHighlights) | function | ×4 | ×4 |  | `src/frontend/lib/drawing.ts:35-37` |
-| [`Bounds`](#interface-Bounds) | interface | ×3 | ×9 |  | `src/frontend/lib/drawing.ts:103` |
-| [`HIGHLIGHT_OPACITY`](#interface-HIGHLIGHT_OPACITY) | constant | ×3 | ×3 |  | `src/frontend/lib/drawing.ts:33` |
-| [`DEFAULT_PEN_COLOR`](#interface-DEFAULT_PEN_COLOR) | constant | ×2 | ×2 |  | `src/frontend/lib/drawing.ts:26` |
-| [`inkOutlinePath`](#interface-inkOutlinePath) | function | ×2 | ×2 |  | `src/frontend/lib/drawing.ts:75-77` |
-| [`penPressure`](#interface-penPressure) | function | ×2 | ×2 | Pen pressure of a pointer event, with a mid value for mice and pens that report none. | `src/frontend/lib/drawing.ts:92-94` |
+| [`StrokeData`](#interface-StrokeData) | interface | ×12 | ×37 |  | `src/frontend/lib/drawing.ts:4-14` |
+| [`pointsBounds`](#interface-pointsBounds) | function | ×7 | ×8 |  | `src/frontend/lib/drawing.ts:113-122` |
+| [`inkColor`](#interface-inkColor) | function | ×6 | ×9 | Display colour of stored ink: the pen's presets follow the theme, so that they stay readable on a dark canvas. | `src/frontend/lib/drawing.ts:37-39` |
+| [`strokePath`](#interface-strokePath) | function | ×6 | ×8 |  | `src/frontend/lib/drawing.ts:90-97` |
+| [`Bounds`](#interface-Bounds) | interface | ×5 | ×11 |  | `src/frontend/lib/drawing.ts:111` |
+| [`inkPoint`](#interface-inkPoint) | function | ×4 | ×4 | A stroke point as stored: x/y rounded to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:107-109` |
+| [`splitHighlights`](#interface-splitHighlights) | function | ×4 | ×4 |  | `src/frontend/lib/drawing.ts:43-45` |
+| [`DEFAULT_PEN_COLOR`](#interface-DEFAULT_PEN_COLOR) | constant | ×3 | ×3 |  | `src/frontend/lib/drawing.ts:26` |
+| [`HIGHLIGHT_OPACITY`](#interface-HIGHLIGHT_OPACITY) | constant | ×3 | ×3 |  | `src/frontend/lib/drawing.ts:41` |
+| [`inkOutlinePath`](#interface-inkOutlinePath) | function | ×2 | ×2 |  | `src/frontend/lib/drawing.ts:83-85` |
+| [`penPressure`](#interface-penPressure) | function | ×2 | ×2 | Pen pressure of a pointer event, with a mid value for mice and pens that report none. | `src/frontend/lib/drawing.ts:100-102` |
 | [`pointInPolygon`](#interface-pointInPolygon) | function | ×2 | ×3 |  | `src/frontend/lib/drawing.ts:16-24` |
-| [`STROKE_OPTIONS`](#interface-STROKE_OPTIONS) | constant | ×1 | ×1 |  | `src/frontend/lib/drawing.ts:39-44` |
-| [`strokeOutlinePath`](#interface-strokeOutlinePath) | function | ×1 | ×2 | SVG path of a freehand stroke's outline, "" when the stroke is too short to outline. | `src/frontend/lib/drawing.ts:71-73` |
+| [`STROKE_OPTIONS`](#interface-STROKE_OPTIONS) | constant | ×1 | ×1 |  | `src/frontend/lib/drawing.ts:47-52` |
+| [`strokeOutlinePath`](#interface-strokeOutlinePath) | function | ×1 | ×2 | SVG path of a freehand stroke's outline, "" when the stroke is too short to outline. | `src/frontend/lib/drawing.ts:79-81` |
 
 <a id="interface-StrokeData"></a>
 
-**`StrokeData`** · `src/frontend/lib/drawing.ts:4-14` · interface · ×13 files · ×41 uses
+**`StrokeData`** · `src/frontend/lib/drawing.ts:4-14` · interface · ×12 files · ×37 uses
 
 ```ts
 export interface StrokeData
 ```
 
-<a id="interface-inkColor"></a>
-
-**`inkColor`** · `src/frontend/lib/drawing.ts:29-31` · function · ×6 files · ×9 uses
-
-```ts
-export function inkColor(color: string): string
-```
-
-Display colour of stored ink: the default pen (stored black) follows the theme's text colour.
-
 <a id="interface-pointsBounds"></a>
 
-**`pointsBounds`** · `src/frontend/lib/drawing.ts:105-114` · function · ×6 files · ×6 uses
+**`pointsBounds`** · `src/frontend/lib/drawing.ts:113-122` · function · ×7 files · ×8 uses
 
 ```ts
 export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
 ```
 
+<a id="interface-inkColor"></a>
+
+**`inkColor`** · `src/frontend/lib/drawing.ts:37-39` · function · ×6 files · ×9 uses
+
+```ts
+export function inkColor(color: string): string
+```
+
+Display colour of stored ink: the pen's presets follow the theme, so that they stay readable on a dark canvas.
+
 <a id="interface-strokePath"></a>
 
-**`strokePath`** · `src/frontend/lib/drawing.ts:82-89` · function · ×6 files · ×8 uses
+**`strokePath`** · `src/frontend/lib/drawing.ts:90-97` · function · ×6 files · ×8 uses
 
 ```ts
 export function strokePath(stroke: StrokeData): string
 ```
 
+<a id="interface-Bounds"></a>
+
+**`Bounds`** · `src/frontend/lib/drawing.ts:111` · interface · ×5 files · ×11 uses
+
+```ts
+export interface Bounds
+```
+
 <a id="interface-inkPoint"></a>
 
-**`inkPoint`** · `src/frontend/lib/drawing.ts:99-101` · function · ×4 files · ×4 uses
+**`inkPoint`** · `src/frontend/lib/drawing.ts:107-109` · function · ×4 files · ×4 uses
 
 ```ts
 export function inkPoint(x: number, y: number, pressure: number): number[]
@@ -115,39 +126,31 @@ A stroke point as stored: x/y rounded to 0.01 units, pressure to 0.001.
 
 <a id="interface-splitHighlights"></a>
 
-**`splitHighlights`** · `src/frontend/lib/drawing.ts:35-37` · function · ×4 files · ×4 uses
+**`splitHighlights`** · `src/frontend/lib/drawing.ts:43-45` · function · ×4 files · ×4 uses
 
 ```ts
 export function splitHighlights<Stroke extends StrokeData>(strokes: readonly Stroke[]): { highlights: Stroke[]; pen: Stroke[] }
 ```
 
-<a id="interface-Bounds"></a>
-
-**`Bounds`** · `src/frontend/lib/drawing.ts:103` · interface · ×3 files · ×9 uses
-
-```ts
-export interface Bounds
-```
-
-<a id="interface-HIGHLIGHT_OPACITY"></a>
-
-**`HIGHLIGHT_OPACITY`** · `src/frontend/lib/drawing.ts:33` · constant · ×3 files · ×3 uses
-
-```ts
-export const HIGHLIGHT_OPACITY
-```
-
 <a id="interface-DEFAULT_PEN_COLOR"></a>
 
-**`DEFAULT_PEN_COLOR`** · `src/frontend/lib/drawing.ts:26` · constant · ×2 files · ×2 uses
+**`DEFAULT_PEN_COLOR`** · `src/frontend/lib/drawing.ts:26` · constant · ×3 files · ×3 uses
 
 ```ts
 export const DEFAULT_PEN_COLOR
 ```
 
+<a id="interface-HIGHLIGHT_OPACITY"></a>
+
+**`HIGHLIGHT_OPACITY`** · `src/frontend/lib/drawing.ts:41` · constant · ×3 files · ×3 uses
+
+```ts
+export const HIGHLIGHT_OPACITY
+```
+
 <a id="interface-inkOutlinePath"></a>
 
-**`inkOutlinePath`** · `src/frontend/lib/drawing.ts:75-77` · function · ×2 files · ×2 uses
+**`inkOutlinePath`** · `src/frontend/lib/drawing.ts:83-85` · function · ×2 files · ×2 uses
 
 ```ts
 export function inkOutlinePath(points: number[][], size: number, highlight: boolean): string
@@ -155,7 +158,7 @@ export function inkOutlinePath(points: number[][], size: number, highlight: bool
 
 <a id="interface-penPressure"></a>
 
-**`penPressure`** · `src/frontend/lib/drawing.ts:92-94` · function · ×2 files · ×2 uses
+**`penPressure`** · `src/frontend/lib/drawing.ts:100-102` · function · ×2 files · ×2 uses
 
 ```ts
 export function penPressure(e: { pressure: number }): number
@@ -173,7 +176,7 @@ export function pointInPolygon(x: number, y: number, poly: [number, number][]): 
 
 <a id="interface-STROKE_OPTIONS"></a>
 
-**`STROKE_OPTIONS`** · `src/frontend/lib/drawing.ts:39-44` · constant · ×1 files · ×1 uses
+**`STROKE_OPTIONS`** · `src/frontend/lib/drawing.ts:47-52` · constant · ×1 files · ×1 uses
 
 ```ts
 export const STROKE_OPTIONS
@@ -181,7 +184,7 @@ export const STROKE_OPTIONS
 
 <a id="interface-strokeOutlinePath"></a>
 
-**`strokeOutlinePath`** · `src/frontend/lib/drawing.ts:71-73` · function · ×1 files · ×2 uses
+**`strokeOutlinePath`** · `src/frontend/lib/drawing.ts:79-81` · function · ×1 files · ×2 uses
 
 ```ts
 export function strokeOutlinePath(points: number[][], size: number, options: Parameters<typeof getStroke>[1] = STROKE_OPTIONS): string

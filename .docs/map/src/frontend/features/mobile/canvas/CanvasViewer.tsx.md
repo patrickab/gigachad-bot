@@ -30,15 +30,18 @@ Facts:
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/MissingFile.tsx`](../../../components/content/MissingFile.tsx.md)
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../../../components/content/markdown/MarkdownRenderer.tsx.md)
+- [`src/frontend/components/diagram/DiagramShapes.tsx`](../../../components/diagram/DiagramShapes.tsx.md)
 - [`src/frontend/features/mobile/canvas/canvasGeometry.ts`](canvasGeometry.ts.md)
 - [`src/frontend/features/mobile/canvas/useTouchCamera.ts`](useTouchCamera.ts.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/canvasAttachments.ts`](../../../lib/domain/canvasAttachments.ts.md)
+- [`src/frontend/lib/domain/canvasBounds.ts`](../../../lib/domain/canvasBounds.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](../../../lib/domain/viewport.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../lib/drawing.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
 
@@ -48,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasViewer`](#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:40-63` |
+| [`CanvasViewer`](#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` |
 
 <a id="interface-CanvasViewer"></a>
 
-**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:40-63` · function · ×1 files · ×1 uses
+**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument })

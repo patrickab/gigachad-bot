@@ -106,6 +106,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 - [`src/frontend/features/editor/canvas/`](features/editor/canvas.md)
 - [`src/frontend/features/editor/canvas/attachments/`](features/editor/canvas/attachments.md)
 - [`src/frontend/features/editor/canvas/camera/`](features/editor/canvas/camera.md)
+- [`src/frontend/features/editor/canvas/diagram/`](features/editor/canvas/diagram.md)
 - [`src/frontend/features/editor/canvas/ink/`](features/editor/canvas/ink.md)
 - [`src/frontend/features/editor/canvas/selection/`](features/editor/canvas/selection.md)
 - [`src/frontend/features/editor/diff/`](features/editor/diff.md)
@@ -148,15 +149,15 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×40 | ×75 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
-| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×39 | ×66 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
-| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×40 | ×67 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
+| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×39 | ×41 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×32 | ×39 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×32 | ×36 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×21 | ×24 | Current time in ms, renewed every `intervalMs` while `active`. | `src/frontend/hooks/useNowMs.ts:7-15` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×21 | ×33 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
+| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×14 | ×15 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×14 | ×16 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes. | `src/frontend/hooks/useResetOnChange.ts:7-13` |
-| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×12 | ×13 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
 | [`useQuietResource`](hooks/useResource.ts.md#interface-useQuietResource) | function | ×12 | ×17 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×10 | ×12 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:13-26` |
@@ -229,7 +230,7 @@ export function useEventListener<K extends keyof WindowEventMap>(target: "window
 
 Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element mounted when listening starts.
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×39 files · ×66 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×40 files · ×67 uses
 
 ```ts
 export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
@@ -237,7 +238,7 @@ export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, s
 
 `select` must return a primitive or a reference the value holds, never a new object.
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×38 files · ×40 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×39 files · ×41 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)
@@ -282,6 +283,14 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
 
 `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
 
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×14 files · ×15 uses
+
+```ts
+export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
+```
+
+Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the resize.
+
 **`usePolling`** · `src/frontend/hooks/usePolling.ts:39-74` · function · ×14 files · ×16 uses
 
 ```ts
@@ -301,14 +310,6 @@ export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 ```
 
 Call `reset(value)` during render whenever `value` changes.
-
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×12 files · ×13 uses
-
-```ts
-export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
-```
-
-Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the resize.
 
 **`useQuietResource`** · `src/frontend/hooks/useResource.ts:59-61` · function · ×12 files · ×17 uses
 

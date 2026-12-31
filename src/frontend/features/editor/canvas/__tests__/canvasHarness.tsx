@@ -73,10 +73,12 @@ export function setUpPointerInput(): Map<number, Element> {
       }
     })
     Element.prototype.setPointerCapture = function (pointerId) { capturedBy.set(pointerId, this) }
+    Element.prototype.hasPointerCapture = function (pointerId) { return capturedBy.get(pointerId) === this }
   })
   afterEach(() => {
     vi.unstubAllGlobals()
     Reflect.deleteProperty(Element.prototype, "setPointerCapture")
+    Reflect.deleteProperty(Element.prototype, "hasPointerCapture")
   })
   return capturedBy
 }

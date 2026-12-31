@@ -96,6 +96,8 @@ class CanvasDocument(BaseModel):
     strokes: list[dict[str, Any]]
     attachments: list[dict[str, Any]]
     texts: list[dict[str, Any]]
+    shapes: list[dict[str, Any]]
+    connections: list[dict[str, Any]]
 
 
 class CanvasSnapshot(BaseModel):

@@ -79,5 +79,5 @@ export function useCanvasTextNotes({ liveRef, snapshot, snapshotUnlessOpen, appl
     addText(x, y, e.key)
   }
 
-  return { pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown }
+  return { addText, pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown }
 }

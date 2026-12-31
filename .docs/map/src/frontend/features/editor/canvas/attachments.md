@@ -47,6 +47,7 @@ Besides ink and text notes, a canvas holds two kinds of placed content. Frames a
 - [`src/frontend/lib/`](../../../lib.md)
 - [`src/frontend/lib/client/`](../../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../../lib/domain.md)
+- [`src/frontend/lib/settings/`](../../../lib/settings.md)
 
 ## Imported by
 
@@ -58,17 +59,25 @@ Besides ink and text notes, a canvas holds two kinds of placed content. Frames a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`isInOwnAttachment`](attachments/canvasTransfer.ts.md#interface-isInOwnAttachment) | function | ×2 | ×2 | Whether `target` lies in an attachment window on the canvas `el`, not in one that `el` itself lies in. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:45-48` |
 | [`CanvasAddMenu`](attachments/CanvasAddMenu.tsx.md#interface-CanvasAddMenu) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:63-179` |
 | [`CanvasAttachmentWindow`](attachments/CanvasAttachmentWindow.tsx.md#interface-CanvasAttachmentWindow) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:52-153` |
 | [`CanvasFrameView`](attachments/CanvasFrameView.tsx.md#interface-CanvasFrameView) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:23-101` |
-| [`StrokeDrop`](attachments/canvasTransfer.ts.md#interface-StrokeDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:7` |
-| [`dropTargetAt`](attachments/canvasTransfer.ts.md#interface-dropTargetAt) | function | ×1 | ×1 | Innermost registered surface under the point, null when that is `self`, the one dragged from. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:30-38` |
-| [`isInOwnAttachment`](attachments/canvasTransfer.ts.md#interface-isInOwnAttachment) | function | ×1 | ×1 | Whether `target` lies in an attachment window on the canvas `el`, not in one that `el` itself lies in. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:41-44` |
-| [`registerDropTarget`](attachments/canvasTransfer.ts.md#interface-registerDropTarget) | function | ×1 | ×1 | Returns the unregister function. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:11-14` |
-| [`remapAcrossCanvases`](attachments/canvasTransfer.ts.md#interface-remapAcrossCanvases) | function | ×1 | ×1 | The stroke in the units of `to`, at the same place and thickness on screen. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:17-27` |
+| [`DrawingDrop`](attachments/canvasTransfer.ts.md#interface-DrawingDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:8` |
+| [`dropTargetAt`](attachments/canvasTransfer.ts.md#interface-dropTargetAt) | function | ×1 | ×1 | Innermost registered surface under the point, null when that is `self`, the one dragged from. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:34-42` |
+| [`registerDropTarget`](attachments/canvasTransfer.ts.md#interface-registerDropTarget) | function | ×1 | ×1 | Returns the unregister function. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:12-15` |
+| [`remapAcrossCanvases`](attachments/canvasTransfer.ts.md#interface-remapAcrossCanvases) | function | ×1 | ×1 | The drawing in the units of `to`, at the same place and size on screen. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:18-31` |
 | [`useCanvasAttachments`](attachments/useCanvasAttachments.ts.md#interface-useCanvasAttachments) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:33-123` |
 | [`useCanvasInsert`](attachments/useCanvasInsert.ts.md#interface-useCanvasInsert) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:27-104` |
-| [`useCanvasScreenshot`](attachments/useCanvasScreenshot.ts.md#interface-useCanvasScreenshot) | function | ×1 | ×1 | Takes the rectangle between two canvas points; only the latest capture goes out or reports a failure. | `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:27-69` |
+| [`useCanvasScreenshot`](attachments/useCanvasScreenshot.ts.md#interface-useCanvasScreenshot) | function | ×1 | ×1 | Takes the rectangle between two canvas points; only the latest capture goes out or reports a failure. | `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:28-70` |
+
+**`isInOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:45-48` · function · ×2 files · ×2 uses
+
+```ts
+export function isInOwnAttachment(target: EventTarget | null, el: HTMLElement): boolean
+```
+
+Whether `target` lies in an attachment window on the canvas `el`, not in one that `el` itself lies in.
 
 **`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:63-179` · function · ×1 files · ×1 uses
 
@@ -91,43 +100,35 @@ export function CanvasAttachmentWindow({
 export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove, onAspect }: CanvasFrameViewProps)
 ```
 
-**`StrokeDrop`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:7` · type · ×1 files · ×1 uses
+**`DrawingDrop`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:8` · type · ×1 files · ×1 uses
 
 ```ts
-export type StrokeDrop
+export type DrawingDrop
 ```
 
-**`dropTargetAt`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:30-38` · function · ×1 files · ×1 uses
+**`dropTargetAt`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:34-42` · function · ×1 files · ×1 uses
 
 ```ts
-export function dropTargetAt(x: number, y: number, self: HTMLElement | null): StrokeDrop | null
+export function dropTargetAt(x: number, y: number, self: HTMLElement | null): DrawingDrop | null
 ```
 
 Innermost registered surface under the point, null when that is `self`, the one dragged from.
 
-**`isInOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:41-44` · function · ×1 files · ×1 uses
+**`registerDropTarget`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:12-15` · function · ×1 files · ×1 uses
 
 ```ts
-export function isInOwnAttachment(target: EventTarget | null, el: HTMLElement): boolean
-```
-
-Whether `target` lies in an attachment window on the canvas `el`, not in one that `el` itself lies in.
-
-**`registerDropTarget`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:11-14` · function · ×1 files · ×1 uses
-
-```ts
-export function registerDropTarget(el: HTMLElement, drop: StrokeDrop): () => void
+export function registerDropTarget(el: HTMLElement, drop: DrawingDrop): () => void
 ```
 
 Returns the unregister function.
 
-**`remapAcrossCanvases`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:17-27` · function · ×1 files · ×1 uses
+**`remapAcrossCanvases`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:18-31` · function · ×1 files · ×1 uses
 
 ```ts
-export function remapAcrossCanvases(stroke: StrokeData, from: CanvasSurface, to: CanvasSurface): StrokeData
+export function remapAcrossCanvases({ strokes, shapes, connections }: CanvasDrawing, from: CanvasSurface, to: CanvasSurface): CanvasDrawing
 ```
 
-The stroke in the units of `to`, at the same place and thickness on screen.
+The drawing in the units of `to`, at the same place and size on screen.
 
 **`useCanvasAttachments`** · `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:33-123` · function · ×1 files · ×1 uses
 
@@ -141,7 +142,7 @@ export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsid
 export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, isTabActive, isPasteTarget, beginAction }: CanvasInsertOptions)
 ```
 
-**`useCanvasScreenshot`** · `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:27-69` · function · ×1 files · ×1 uses
+**`useCanvasScreenshot`** · `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:28-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beginAction }: CanvasScreenshotOptions)

@@ -1,5 +1,9 @@
-// Renders canvas content (ink, highlights, text, images) to PNG or JPEG.
+// Renders canvas content (ink, highlights, diagrams, text, images) to PNG or JPEG.
 import { fetchBytes } from "@/lib/client"
+import { DIAGRAM_COLORS_ON_WHITE, diagramFontSize, diagramTextMeasure, drawnConnection, drawnShape, labelGap, layoutShapeText, resolvedFont, wrapText, type DrawnPath } from "@/lib/diagramDrawing"
+import type { CanvasConnection, CanvasShape } from "@/lib/domain/canvasDocument"
+import { connectionEnds, connectionLine, type ConnectionLine, type DiagramLook } from "@/lib/domain/diagramGeometry"
+import type { Rect } from "@/lib/domain/edgeRouting"
 import { HIGHLIGHT_OPACITY, pointsBounds, strokePath, type StrokeData } from "@/lib/drawing"
 
 /** An image to fetch and draw at canvas position (x, y), `width` wide; its height follows the source image. */
@@ -20,26 +24,95 @@ interface TextData {
   size: number
 }
 
-function handwritingFontFamily(): string {
-  const name = getComputedStyle(document.documentElement).getPropertyValue("--font-handwriting").trim()
-  return name ? `${name}, cursive` : "cursive"
+/** The shapes and connections to draw, and how. */
+export interface DiagramData {
+  shapes: readonly CanvasShape[]
+  connections: readonly CanvasConnection[]
+  look: DiagramLook
 }
 
-function wrapLine(ctx: CanvasRenderingContext2D, line: string, maxWidth: number): string[] {
-  const words = line.split(" ")
-  const lines: string[] = []
-  let cur = ""
-  for (const word of words) {
-    const test = cur ? `${cur} ${word}` : word
-    if (cur && ctx.measureText(test).width > maxWidth) {
-      lines.push(cur)
-      cur = word
-    } else {
-      cur = test
+const TEXT_ON_WHITE = "#1c1917"
+const EVERYWHERE = [-1e6, -1e6, 2e6, 2e6] as const
+
+function drawPaths(ctx: CanvasRenderingContext2D, paths: readonly DrawnPath[], hue: string, paper: string) {
+  for (const { d, fill, strokeWidth, opacity = 1, dash = [] } of paths) {
+    const path = new Path2D(d)
+    ctx.globalAlpha = opacity
+    if (fill) {
+      ctx.fillStyle = fill === "paper" ? paper : hue
+      ctx.fill(path)
+    }
+    if (strokeWidth) {
+      ctx.strokeStyle = hue
+      ctx.lineWidth = strokeWidth
+      ctx.setLineDash(dash)
+      ctx.stroke(path)
     }
   }
-  lines.push(cur)
-  return lines
+  ctx.globalAlpha = 1
+  ctx.setLineDash([])
+}
+
+/** A connection's line, and the gap its label leaves in it. */
+interface PlacedConnection {
+  connection: CanvasConnection
+  line: ConnectionLine
+  labelBox: Rect | null
+}
+
+interface PlacedDiagram {
+  shapes: readonly CanvasShape[]
+  connections: PlacedConnection[]
+  look: DiagramLook
+  measure: (text: string) => number
+}
+
+/** Waits for the fonts, as the labels are measured. */
+async function placeDiagram({ shapes, connections, look }: DiagramData): Promise<PlacedDiagram> {
+  if (shapes.length > 0) await document.fonts.ready
+  const measure = diagramTextMeasure(look)
+  const ends = connectionEnds(shapes, connections)
+  const placedConnections = connections.flatMap((connection) => {
+    const both = ends.get(connection.id)
+    if (!both) return []
+    const line = connectionLine(both)
+    return [{ connection, line, labelBox: connection.label ? labelGap(connection.label, line.labelPoint, look, measure) : null }]
+  })
+  return { shapes, connections: placedConnections, look, measure }
+}
+
+function drawDiagram(ctx: CanvasRenderingContext2D, { shapes, connections, look, measure }: PlacedDiagram, offsetX: number, offsetY: number, paper: string) {
+  ctx.save()
+  ctx.translate(-offsetX, -offsetY)
+  ctx.lineCap = "round"
+  ctx.lineJoin = "round"
+  ctx.textAlign = "center"
+  ctx.textBaseline = "middle"
+  for (const { connection, line, labelBox } of connections) {
+    ctx.save()
+    if (labelBox) {
+      const outsideLabel = new Path2D()
+      outsideLabel.rect(...EVERYWHERE)
+      outsideLabel.rect(labelBox.x, labelBox.y, labelBox.width, labelBox.height)
+      ctx.clip(outsideLabel, "evenodd")
+    }
+    drawPaths(ctx, drawnConnection(line, !!connection.dashed), DIAGRAM_COLORS_ON_WHITE[connection.color], paper)
+    ctx.restore()
+    if (!connection.label) continue
+    ctx.font = resolvedFont(look, diagramFontSize(look) - 1)
+    ctx.fillStyle = TEXT_ON_WHITE
+    ctx.fillText(connection.label, line.labelPoint.x, line.labelPoint.y)
+  }
+  for (const shape of shapes) {
+    drawPaths(ctx, drawnShape(shape, look), DIAGRAM_COLORS_ON_WHITE[shape.color], paper)
+    const { lines, lineHeight } = layoutShapeText(shape, look, measure)
+    ctx.font = resolvedFont(look)
+    ctx.fillStyle = TEXT_ON_WHITE
+    lines.forEach((line, index) => {
+      ctx.fillText(line, shape.x + shape.width / 2, shape.y + shape.height / 2 + (index - (lines.length - 1) / 2) * lineHeight)
+    })
+  }
+  ctx.restore()
 }
 
 // Shares of the font size
@@ -48,7 +121,6 @@ const TEXT_BASELINE = 0.85
 
 function drawTexts(ctx: CanvasRenderingContext2D, texts: TextData[], offsetX: number, offsetY: number) {
   if (texts.length === 0) return
-  const family = handwritingFontFamily()
   for (const t of texts) {
     const bx = t.x - offsetX
     const by = t.y - offsetY
@@ -56,10 +128,10 @@ function drawTexts(ctx: CanvasRenderingContext2D, texts: TextData[], offsetX: nu
     ctx.beginPath()
     ctx.rect(bx, by, t.width, t.height)
     ctx.clip()
-    ctx.font = `${t.size}px ${family}`
+    ctx.font = resolvedFont("sketch", t.size)
     ctx.fillStyle = t.color
     const lineHeight = t.size * TEXT_LINE_HEIGHT
-    const lines = t.text.split("\n").flatMap((line) => wrapLine(ctx, line, t.width))
+    const lines = wrapText(t.text, t.width, (text) => ctx.measureText(text).width)
     lines.forEach((line, i) => {
       ctx.fillText(line, bx, by + t.size * TEXT_BASELINE + i * lineHeight)
     })
@@ -110,6 +182,7 @@ async function drawCanvas(
   offsetY: number,
   bg: string,
   texts: TextData[] = [],
+  diagram?: PlacedDiagram,
 ): Promise<HTMLCanvasElement> {
   const dpr = 2
   const canvas = document.createElement("canvas")
@@ -126,6 +199,7 @@ async function drawCanvas(
     const dh = embed.width * embed.aspect
     ctx.drawImage(embed.image, dx, dy, embed.width, dh)
   }
+  if (diagram) drawDiagram(ctx, diagram, offsetX, offsetY, bg)
   // One translucent layer, so that overlapping highlights don't stack darker
   const highlights = strokes.filter((stroke) => stroke.highlight)
   if (highlights.length > 0) {
@@ -178,33 +252,36 @@ export async function renderPageToPng(
   images: EmbedRect[] = [],
   texts: TextData[] = [],
   canvasImages: CanvasEmbedRect[] = [],
+  diagram?: DiagramData,
 ): Promise<Uint8Array> {
   const loadedImages = [...await loadEmbeds(images), ...canvasImages]
-  const canvas = await drawCanvas(strokes, loadedImages, pageW, pageH, pageX, pageY, "#ffffff", texts)
+  const canvas = await drawCanvas(strokes, loadedImages, pageW, pageH, pageX, pageY, "#ffffff", texts, diagram && await placeDiagram(diagram))
   const blob = await canvasToBlob(canvas, "image/png")
   return new Uint8Array(await blob.arrayBuffer())
 }
 
-function* contentPoints(strokes: StrokeData[], images: LoadedEmbed[], texts: TextData[]): Generator<readonly number[]> {
+function* contentPoints(strokes: StrokeData[], images: LoadedEmbed[], boxes: readonly { x: number; y: number; width: number; height: number }[]): Generator<readonly number[]> {
   for (const stroke of strokes) yield* stroke.points
   for (const img of images) {
     yield [img.x, img.y]
     yield [img.x + img.width, img.y + img.width * img.aspect]
   }
-  for (const t of texts) {
-    yield [t.x, t.y]
-    yield [t.x + t.width, t.y + t.height]
+  for (const box of boxes) {
+    yield [box.x, box.y]
+    yield [box.x + box.width, box.y + box.height]
   }
 }
 
 /** JPEG on white, cropped to the content plus `padding`; rejects when there is nothing to render. */
-export async function renderCanvasToJpeg(strokes: StrokeData[], padding = 20, images: EmbedRect[] = [], texts: TextData[] = []): Promise<Blob> {
+export async function renderCanvasToJpeg(strokes: StrokeData[], padding = 20, images: EmbedRect[] = [], texts: TextData[] = [], diagram?: DiagramData): Promise<Blob> {
   const loadedImages = await loadEmbeds(images)
-  const bounds = pointsBounds(contentPoints(strokes, loadedImages, texts))
+  const placedDiagram = diagram && await placeDiagram(diagram)
+  const labelBoxes = placedDiagram?.connections.flatMap(({ labelBox }) => labelBox ?? []) ?? []
+  const bounds = pointsBounds(contentPoints(strokes, loadedImages, [...texts, ...(placedDiagram?.shapes ?? []), ...labelBoxes]))
   if (!bounds) return Promise.reject(new Error("Nothing to render"))
   const w = bounds.maxX - bounds.minX + padding * 2
   const h = bounds.maxY - bounds.minY + padding * 2
-  const canvas = await drawCanvas(strokes, loadedImages, w, h, bounds.minX - padding, bounds.minY - padding, "#ffffff", texts)
+  const canvas = await drawCanvas(strokes, loadedImages, w, h, bounds.minX - padding, bounds.minY - padding, "#ffffff", texts, placedDiagram)
   return canvasToBlob(canvas, "image/jpeg", 0.92)
 }
 

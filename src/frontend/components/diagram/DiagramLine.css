@@ -51,3 +51,6 @@
 
 /* Above every card: React Flow lifts a selected one, and what is in it, by 1000. */
 .diagram-line-label { z-index: 2000; }
+
+/* Drawn by hand: the lines stay exact, only their labels are handwritten */
+.diagram-surface[data-look="sketch"] .diagram-line-label { font-family: var(--font-handwriting), cursive; }

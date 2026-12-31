@@ -4,6 +4,8 @@
 import { Copy, Trash2 } from "lucide-react"
 import type { Poly, SelBox } from "@/features/editor/canvas/selection/canvasSelection"
 import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
+import type { CanvasShape } from "@/lib/domain/canvasDocument"
+import { shapeOutline } from "@/lib/diagramDrawing"
 import type { Point } from "@/lib/domain/edgeRouting"
 import { inkColor, strokePath, type StrokeData } from "@/lib/drawing"
 
@@ -11,31 +13,33 @@ interface CanvasSelectionOutlineProps {
   lasso: Poly
   bounds: SelBox
   strokes: StrokeData[]
+  shapes: CanvasShape[]
   selectedIds: Set<string>
-  /** The selected strokes as an ongoing drag shows them, drawn here while the ink layer hides them. */
-  preview: StrokeData[] | null
+  /** A drag is going on: the selected strokes are drawn here while the ink layer hides them. */
+  isDragged: boolean
   scale: number
   onDragStart: (handle: "move" | "resize", press: DragPress) => void
 }
 
-/** The selected strokes and their lasso, which is dragged to move them; its bottom-right handle scales them. */
-export function CanvasSelectionOutline({ lasso, bounds: b, strokes, selectedIds, preview, scale, onDragStart }: CanvasSelectionOutlineProps) {
+/** The outlines of the selected strokes and shapes and their lasso, which is dragged to move them; its bottom-right handle scales them. */
+export function CanvasSelectionOutline({ lasso, bounds: b, strokes, shapes, selectedIds, isDragged, scale, onDragStart }: CanvasSelectionOutlineProps) {
   const screenPx = 1 / scale
   const grabSize = 13 * screenPx
   const dotSize = 5 * screenPx
-  const picked = preview ?? strokes.filter((s) => selectedIds.has(s.id))
+  const outline = { fill: "none", stroke: "var(--ink)", strokeWidth: 1.5 * screenPx, strokeDasharray: `${3 * screenPx} ${3 * screenPx}` }
   return (
     <>
-      {picked.map((s) => {
+      {strokes.filter((s) => selectedIds.has(s.id)).map((s) => {
         const d = strokePath(s)
         if (!d) return null
         return (
           <g key={`sel-${s.id}`}>
-            {preview && <path d={d} fill={inkColor(s.color)} className={s.highlight ? "ink-highlight" : undefined} />}
-            <path d={d} fill="none" stroke="var(--ink)" strokeWidth={1.5 * screenPx} strokeDasharray={`${3 * screenPx} ${3 * screenPx}`} />
+            {isDragged && <path d={d} fill={inkColor(s.color)} className={s.highlight ? "ink-highlight" : undefined} />}
+            <path d={d} {...outline} />
           </g>
         )
       })}
+      {shapes.filter((shape) => selectedIds.has(shape.id)).map((shape) => <path key={`sel-${shape.id}`} d={shapeOutline(shape)} {...outline} />)}
       <path
         d={`M ${lasso.map(([x, y]) => `${x},${y}`).join(" L ")} Z`}
         fill="var(--ink-faint)" fillOpacity={0.08}

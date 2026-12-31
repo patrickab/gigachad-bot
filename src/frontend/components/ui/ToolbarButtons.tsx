@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 
 export const SEPARATOR = <div className="w-px h-4 bg-divider/50 mx-0.5" />
 
-export const toolButton = (active: boolean) => cn("rounded-full p-1.5 transition-colors", active ? "text-ink bg-hover" : "text-ink-subtle hover:text-ink hover:bg-hover")
+export const toolButton = (active: boolean) => cn("rounded-full p-1.5 transition-colors", active ? "text-ink bg-hover-strong" : "text-ink-subtle hover:text-ink hover:bg-hover")
 
 /** Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader. */
 export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {

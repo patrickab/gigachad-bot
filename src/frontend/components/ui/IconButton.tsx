@@ -12,14 +12,17 @@ interface IconButtonProps {
   onPointerDown?: (event: PointerEvent<HTMLElement>) => void
   disabled?: boolean
   danger?: boolean
+  /** Whether what the button switches is on. */
+  isPressed?: boolean
   /** Wins over the default look. */
   className?: string
 }
 
-export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps) {
+export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, isPressed, className }: IconButtonProps) {
   return <button
     type="button"
     aria-label={label}
+    aria-pressed={isPressed}
     disabled={disabled}
     onClick={onClick}
     onPointerDown={onPointerDown}

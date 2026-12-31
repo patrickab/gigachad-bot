@@ -24,6 +24,19 @@
   --z-dialog: 100;
    --shadow-color: var(--gc-dark-shadow-color);
 
+  /* The canvas and its diagrams. The light hues equal `DIAGRAM_COLORS_ON_WHITE` in lib/diagramDrawing.ts */
+  --canvas: color-mix(in oklab, var(--surface) 80%, var(--paper));
+  /* As the canvas appears under its light and grain (canvas.css): what covers it without a visible edge */
+  --canvas-lit: color-mix(in oklab, var(--ink) 4%, var(--canvas));
+  --diagram-grey: #a8a199;
+  --diagram-teal: #4fc3c7;
+  --diagram-green: #5fd38a;
+  --diagram-blue: #7aa8ff;
+  --diagram-violet: #b794f6;
+  --diagram-orange: #f0a04b;
+  --diagram-yellow: #efcb5a;
+  --diagram-red: #ff7b72;
+
    --ink:        var(--gc-dark-ink);
    --ink-muted:  var(--gc-dark-ink-muted);
    --ink-subtle: var(--gc-dark-ink-subtle);
@@ -85,6 +98,15 @@
 
   :root.light {
     --shadow-color: var(--gc-light-shadow-color);
+    --canvas: var(--paper);
+    --diagram-grey: #6b645d;
+    --diagram-teal: #0e8a90;
+    --diagram-green: #16a34a;
+    --diagram-blue: #2563eb;
+    --diagram-violet: #7c4ddb;
+    --diagram-orange: #c86a10;
+    --diagram-yellow: #a87f08;
+    --diagram-red: #dc2626;
   
     --ink:        var(--gc-light-ink);
     --ink-muted:  var(--gc-light-ink-muted);

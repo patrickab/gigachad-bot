@@ -47,7 +47,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasMutationBatchRequest`](#interface-CanvasMutationBatchRequest) | class | ×2 | ×3 |  | `src/backend/routes/schemas.py:82-83` |
 | [`CanvasRevision`](#interface-CanvasRevision) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:86-87` |
-| [`CanvasSnapshot`](#interface-CanvasSnapshot) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:101-103` |
+| [`CanvasSnapshot`](#interface-CanvasSnapshot) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:103-105` |
 | [`ChatSnapshot`](#interface-ChatSnapshot) | class | ×2 | ×2 | A chat as the client saves it, whether into the history or into a project tab. | `src/backend/routes/schemas.py:14-24` |
 | [`FileContent`](#interface-FileContent) | class | ×2 | ×8 |  | `src/backend/routes/schemas.py:50-52` |
 | [`FileListResponse`](#interface-FileListResponse) | class | ×2 | ×9 |  | `src/backend/routes/schemas.py:46-47` |
@@ -57,7 +57,7 @@ Facts:
 | [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:41-43` |
 | [`RootFileWrite`](#interface-RootFileWrite) | class | ×1 | ×1 | A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked. | `src/backend/routes/schemas.py:55-58` |
 | [`RootFileWritten`](#interface-RootFileWritten) | class | ×1 | ×4 | `content` is the text the file holds now, null when that is the text the save sent. | `src/backend/routes/schemas.py:61-64` |
-| [`CanvasDocument`](#interface-CanvasDocument) | class | ×0 | ×0 | A stored canvas. Its entities are what the clients stored. | `src/backend/routes/schemas.py:90-98` |
+| [`CanvasDocument`](#interface-CanvasDocument) | class | ×0 | ×0 | A stored canvas. Its entities are what the clients stored. | `src/backend/routes/schemas.py:90-100` |
 | [`CanvasMutationRequest`](#interface-CanvasMutationRequest) | class | ×0 | ×0 |  | `src/backend/routes/schemas.py:74-79` |
 
 <a id="interface-CanvasMutationBatchRequest"></a>
@@ -78,7 +78,7 @@ class CanvasRevision(BaseModel)
 
 <a id="interface-CanvasSnapshot"></a>
 
-**`CanvasSnapshot`** · `src/backend/routes/schemas.py:101-103` · class · ×2 files · ×2 uses
+**`CanvasSnapshot`** · `src/backend/routes/schemas.py:103-105` · class · ×2 files · ×2 uses
 
 ```python
 class CanvasSnapshot(BaseModel)
@@ -174,7 +174,7 @@ class RootFileWritten(BaseModel)
 
 <a id="interface-CanvasDocument"></a>
 
-**`CanvasDocument`** · `src/backend/routes/schemas.py:90-98` · class · ×0 files · ×0 uses
+**`CanvasDocument`** · `src/backend/routes/schemas.py:90-100` · class · ×0 files · ×0 uses
 
 ```python
 class CanvasDocument(BaseModel)

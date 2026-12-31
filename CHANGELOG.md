@@ -2,6 +2,27 @@
 
 # 2026-12-31
 
+## feat(canvas): add diagrams in a hand-drawn and a clean look
+
+*Interactive session*
+
+- Make diagrams on the canvas: boxes, decisions, ellipses, sticky notes and attached arrows, behind one shapes button in the top bar
+- Switch the same diagram between a hand-drawn and a clean look, also in architecture and factory plan diagrams
+- Draw an outline or a line between two shapes with the pen and hold still: it becomes a shape or an arrow
+- Lasso and eraser work on shapes and arrows too, so you can move, resize, copy or delete a group
+- Find your way with a minimap and "Show everything" on the zoom level, on a more readable dark background
+
+<details><summary>What changed</summary>
+
+- Schema step 0069 admits shapes and connections as canvas entities
+- The eraser removes a shape only at its outline, so handwriting inside it can be erased
+- Shapes made with the pen have no fill: what they circle stays visible and can still be clicked
+- Arrows are exact and right-angled in both looks, only outlines and text look hand-drawn
+- Active tools are grey instead of blue, also in the PDF toolbar
+- Text notes without a shape cannot be lassoed or erased yet
+
+</details>
+
 ## feat(secrets): let agents sign in with approved passkeys
 
 *Interactive session*

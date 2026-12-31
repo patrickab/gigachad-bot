@@ -56,12 +56,12 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`ChatStore`](content/chat_store.py.md#interface-ChatStore) | class | ×4 | ×17 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:83-566` |
 | [`References`](content/references.py.md#interface-References) | class | ×4 | ×7 | One user's references, and the release of derived data nothing uses any more. | `src/lib/content/references.py:272-463` |
 | [`ArchitectureError`](content/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/content/architecture_workspace.py:45-46` |
-| [`CanvasMutationStore`](content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | One user's canvases. | `src/lib/content/canvas_store.py:263-347` |
+| [`CanvasMutationStore`](content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | One user's canvases. | `src/lib/content/canvas_store.py:267-351` |
 | [`Relocate`](content/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/content/document_service.py:44` |
 | [`sync_pdf`](content/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Store a PDF in the library and return its markdown, or None and its extraction is queued. | `src/lib/content/attachments.py:81-87` |
 | [`ArchitectureNotFound`](content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:49-50` |
 | [`AttachResult`](content/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/content/attachments.py:40-50` |
-| [`CanvasBatch`](content/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/content/canvas_store.py:77-87` |
+| [`CanvasBatch`](content/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/content/canvas_store.py:79-89` |
 | [`DocumentNameConflict`](content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:51-52` |
 | [`DocumentNotFound`](content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:47-48` |
 | [`PostgresProjectRenamer`](content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×2 | ×3 | Renames projects of one user. | `src/lib/content/project_rename.py:235-314` |
@@ -76,14 +76,14 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`Access`](content/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/content/share_links.py:29` |
 | [`C4Model`](content/c4_service.py.md#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; all but its parse errors passes through to the browser as is. | `src/lib/content/c4_service.py:35-40` |
 | [`C4ServiceUnavailable`](content/c4_service.py.md#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/content/c4_service.py:23-24` |
-| [`CanvasMutation`](content/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/content/canvas_store.py:57-73` |
-| [`CanvasNotFound`](content/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The user has no canvas under this key. | `src/lib/content/canvas_store.py:44-45` |
+| [`CanvasMutation`](content/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/content/canvas_store.py:59-75` |
+| [`CanvasNotFound`](content/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The user has no canvas under this key. | `src/lib/content/canvas_store.py:46-47` |
 | [`Change`](content/architecture_service.py.md#interface-Change) | class | ×1 | ×5 | What to change in the sources: first *edit* rewrites their texts, then *ops* apply. | `src/lib/content/architecture_service.py:20-30` |
 | [`ChatUploads`](content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that leaves the chat's folder raises `InvalidStorageKey`. | `src/lib/content/attachments.py:132-243` |
 | [`DocumentScope`](content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×6 | The notes (empty slug) or the documents of one project. | `src/lib/content/document_service.py:69-122` |
 | [`Entity`](content/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:27` |
-| [`InvalidCanvasMutation`](content/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation whose id and value do not fit its kind. | `src/lib/content/canvas_store.py:52-53` |
-| [`InvalidCanvasSnapshot`](content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | The stored content is not a canvas this version can read. | `src/lib/content/canvas_store.py:48-49` |
+| [`InvalidCanvasMutation`](content/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation whose id and value do not fit its kind. | `src/lib/content/canvas_store.py:54-55` |
+| [`InvalidCanvasSnapshot`](content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | The stored content is not a canvas this version can read. | `src/lib/content/canvas_store.py:50-51` |
 | [`InvalidDocumentName`](content/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/content/document_service.py:59-60` |
 | [`Kind`](content/share_links.py.md#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/content/share_links.py:28` |
 | [`Kind`](content/workbench.py.md#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/content/workbench.py:17` |
@@ -112,14 +112,14 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`kind_of`](content/workbench.py.md#interface-kind_of) | function | ×1 | ×1 | The kind of *path* by its suffix, None for a file the workbench does not edit. | `src/lib/content/workbench.py:31-33` |
 | [`may_move_project_folders`](content/project_store.py.md#interface-may_move_project_folders) | function | ×1 | ×1 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/content/project_store.py:85-88` |
 | [`new_folder`](content/workbench.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, what was created goes again with everything inside. | `src/lib/content/workbench.py:54-63` |
-| [`normalize_canvas_key`](content/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | The canonical form of *canvas_key*; raises `CanvasNotFound` for a key that cannot name a canvas. | `src/lib/content/canvas_store.py:90-98` |
+| [`normalize_canvas_key`](content/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | The canonical form of *canvas_key*; raises `CanvasNotFound` for a key that cannot name a canvas. | `src/lib/content/canvas_store.py:92-100` |
 | [`project_states`](content/project_store.py.md#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, across all users but *except_user*. | `src/lib/content/project_store.py:74-82` |
 | [`read_text_or_none`](content/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | None when *path* is not UTF-8. | `src/lib/content/attachments.py:61-66` |
 | [`require_project`](content/architecture_service.py.md#interface-require_project) | function | ×1 | ×3 |  | `src/lib/content/architecture_service.py:33-37` |
 | [`restore_library_image`](content/attachment_materialize.py.md#interface-restore_library_image) | function | ×1 | ×1 | Store the MinerU image *logical_path* from its Nextcloud copy, None when it is no MinerU image key or has no copy. | `src/lib/content/attachment_materialize.py:117-131` |
 | [`split_source_path`](content/architecture_workspace.py.md#interface-split_source_path) | function | ×1 | ×1 | The project and workspace-relative path in `graph/&lt;slug>/&lt;relative>.c4`, None for any other path. | `src/lib/content/architecture_workspace.py:53-57` |
 | [`sync_library_pdf`](content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:51-57` |
-| [`with_packed_points`](content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A smaller copy of *document* whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:368-379` |
+| [`with_packed_points`](content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A smaller copy of *document* whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:372-383` |
 
 **`ProjectStore`** · `src/lib/content/project_store.py:91-451` · class · ×9 files · ×33 uses
 
@@ -161,7 +161,7 @@ class ArchitectureError(ValueError)
 
 A request the workspace cannot honour.
 
-**`CanvasMutationStore`** · `src/lib/content/canvas_store.py:263-347` · class · ×3 files · ×9 uses
+**`CanvasMutationStore`** · `src/lib/content/canvas_store.py:267-351` · class · ×3 files · ×9 uses
 
 ```python
 class CanvasMutationStore
@@ -199,7 +199,7 @@ The project has no architecture workspace yet.
 class AttachResult(BaseModel)
 ```
 
-**`CanvasBatch`** · `src/lib/content/canvas_store.py:77-87` · class · ×2 files · ×5 uses
+**`CanvasBatch`** · `src/lib/content/canvas_store.py:79-89` · class · ×2 files · ×5 uses
 
 ```python
 class CanvasBatch
@@ -317,13 +317,13 @@ class C4ServiceUnavailable(RuntimeError)
 
 The C4 service is not running or failed internally.
 
-**`CanvasMutation`** · `src/lib/content/canvas_store.py:57-73` · class · ×1 files · ×1 uses
+**`CanvasMutation`** · `src/lib/content/canvas_store.py:59-75` · class · ×1 files · ×1 uses
 
 ```python
 class CanvasMutation
 ```
 
-**`CanvasNotFound`** · `src/lib/content/canvas_store.py:44-45` · class · ×1 files · ×1 uses
+**`CanvasNotFound`** · `src/lib/content/canvas_store.py:46-47` · class · ×1 files · ×1 uses
 
 ```python
 class CanvasNotFound(CanvasError)
@@ -361,7 +361,7 @@ The notes (empty slug) or the documents of one project.
 Entity
 ```
 
-**`InvalidCanvasMutation`** · `src/lib/content/canvas_store.py:52-53` · class · ×1 files · ×1 uses
+**`InvalidCanvasMutation`** · `src/lib/content/canvas_store.py:54-55` · class · ×1 files · ×1 uses
 
 ```python
 class InvalidCanvasMutation(CanvasError)
@@ -369,7 +369,7 @@ class InvalidCanvasMutation(CanvasError)
 
 A mutation whose id and value do not fit its kind.
 
-**`InvalidCanvasSnapshot`** · `src/lib/content/canvas_store.py:48-49` · class · ×1 files · ×1 uses
+**`InvalidCanvasSnapshot`** · `src/lib/content/canvas_store.py:50-51` · class · ×1 files · ×1 uses
 
 ```python
 class InvalidCanvasSnapshot(CanvasError)
@@ -593,7 +593,7 @@ def new_folder(folder: Path) -> Iterator[Path]
 
 Create *folder* with its missing parents. When the block raises, what was created goes again with everything inside.
 
-**`normalize_canvas_key`** · `src/lib/content/canvas_store.py:90-98` · function · ×1 files · ×1 uses
+**`normalize_canvas_key`** · `src/lib/content/canvas_store.py:92-100` · function · ×1 files · ×1 uses
 
 ```python
 def normalize_canvas_key(canvas_key: str) -> str
@@ -647,7 +647,7 @@ def sync_library_pdf(assets: AssetStore, name: str, content: bytes) -> str
 
 `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*.
 
-**`with_packed_points`** · `src/lib/content/canvas_store.py:368-379` · function · ×1 files · ×1 uses
+**`with_packed_points`** · `src/lib/content/canvas_store.py:372-383` · function · ×1 files · ×1 uses
 
 ```python
 def with_packed_points(document: dict[str, Any]) -> dict[str, Any]

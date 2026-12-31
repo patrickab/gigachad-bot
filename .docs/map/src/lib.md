@@ -86,7 +86,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`is_foreign_thread`](lib/threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×5 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
 | [`validate_key`](lib/storage/data_store.py.md#interface-validate_key) | function | ×4 | ×4 | *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:154-170` |
 | [`ArchitectureError`](lib/content/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/content/architecture_workspace.py:45-46` |
-| [`CanvasMutationStore`](lib/content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | One user's canvases. | `src/lib/content/canvas_store.py:263-347` |
+| [`CanvasMutationStore`](lib/content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | One user's canvases. | `src/lib/content/canvas_store.py:267-351` |
 | [`ChatCleanup`](lib/assistant/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 |  | `src/lib/assistant/chat_cleanup.py:13-31` |
 | [`ChatStore`](lib/content/chat_store.py.md#interface-ChatStore) | class | ×3 | ×16 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:83-566` |
 | [`PluginNotFound`](lib/host_programs/plugins.py.md#interface-PluginNotFound) | class | ×3 | ×4 | No such plugin, or it has no page. | `src/lib/host_programs/plugins.py:48-49` |
@@ -103,7 +103,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ArchitectureNotFound`](lib/content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:49-50` |
 | [`Asset`](lib/storage/asset_store.py.md#interface-Asset) | class | ×2 | ×3 |  | `src/lib/storage/asset_store.py:34-42` |
 | [`AttachResult`](lib/content/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/content/attachments.py:40-50` |
-| [`CanvasBatch`](lib/content/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/content/canvas_store.py:77-87` |
+| [`CanvasBatch`](lib/content/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/content/canvas_store.py:79-89` |
 | [`DiffStart`](lib/factory_client/factory_task_code.py.md#interface-DiffStart) | unknown | ×2 | ×3 |  | `src/lib/factory_client/factory_task_code.py` |
 | [`DocumentNameConflict`](lib/content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:51-52` |
 | [`DocumentNotFound`](lib/content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:47-48` |
@@ -174,8 +174,8 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`CHANNEL`](lib/storage/changes.py.md#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
 | [`CHAT_SKILLS`](lib/assistant/chat_skills.py.md#interface-CHAT_SKILLS) | constant | ×1 | ×1 |  | `src/lib/assistant/chat_skills.py:24-32` |
 | [`COPY_ACTIONS`](lib/previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:41` |
-| [`CanvasMutation`](lib/content/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/content/canvas_store.py:57-73` |
-| [`CanvasNotFound`](lib/content/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The user has no canvas under this key. | `src/lib/content/canvas_store.py:44-45` |
+| [`CanvasMutation`](lib/content/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/content/canvas_store.py:59-75` |
+| [`CanvasNotFound`](lib/content/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The user has no canvas under this key. | `src/lib/content/canvas_store.py:46-47` |
 | [`Change`](lib/content/architecture_service.py.md#interface-Change) | class | ×1 | ×5 | What to change in the sources: first *edit* rewrites their texts, then *ops* apply. | `src/lib/content/architecture_service.py:20-30` |
 | [`ChatFileNotFound`](lib/threads/workbench_chats.py.md#interface-ChatFileNotFound) | class | ×1 | ×1 | No file or stored canvas lives at the path. | `src/lib/threads/workbench_chats.py:39-40` |
 | [`ChatList`](lib/threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link, and those of its threads that still exist and are not archived, in link order. | `src/lib/threads/workbench_chats.py:74-78` |
@@ -208,8 +208,8 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`FixReport`](lib/threads/workspace_reviews.py.md#interface-FixReport) | class | ×1 | ×1 | The agent's answers to all findings of a round, and what the user decided on any of them. | `src/lib/threads/workspace_reviews.py:75-80` |
 | [`GRAPH`](lib/storage/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:13` |
 | [`HostChoice`](lib/machine_sync/machines.py.md#interface-HostChoice) | class | ×1 | ×1 | A host the composer lists. `origin` is where its gigachad answers, None while it does not. | `src/lib/machine_sync/machines.py:153-159` |
-| [`InvalidCanvasMutation`](lib/content/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation whose id and value do not fit its kind. | `src/lib/content/canvas_store.py:52-53` |
-| [`InvalidCanvasSnapshot`](lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | The stored content is not a canvas this version can read. | `src/lib/content/canvas_store.py:48-49` |
+| [`InvalidCanvasMutation`](lib/content/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation whose id and value do not fit its kind. | `src/lib/content/canvas_store.py:54-55` |
+| [`InvalidCanvasSnapshot`](lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | The stored content is not a canvas this version can read. | `src/lib/content/canvas_store.py:50-51` |
 | [`InvalidDocumentName`](lib/content/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/content/document_service.py:59-60` |
 | [`JupyterHost`](lib/host_programs/jupyter.py.md#interface-JupyterHost) | class | ×1 | ×1 | The Jupyter Server and the kernels of the notebooks, safe to call from any thread. | `src/lib/host_programs/jupyter.py:261-616` |
 | [`Kind`](lib/content/share_links.py.md#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/content/share_links.py:28` |
@@ -348,7 +348,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`may_move_project_folders`](lib/content/project_store.py.md#interface-may_move_project_folders) | function | ×1 | ×1 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/content/project_store.py:85-88` |
 | [`mime_for`](lib/foundation/mime.py.md#interface-mime_for) | function | ×1 | ×3 | The MIME type *path*'s suffix stands for, plain text for an unknown one. | `src/lib/foundation/mime.py:9-18` |
 | [`new_folder`](lib/content/workbench.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, what was created goes again with everything inside. | `src/lib/content/workbench.py:54-63` |
-| [`normalize_canvas_key`](lib/content/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | The canonical form of *canvas_key*; raises `CanvasNotFound` for a key that cannot name a canvas. | `src/lib/content/canvas_store.py:90-98` |
+| [`normalize_canvas_key`](lib/content/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | The canonical form of *canvas_key*; raises `CanvasNotFound` for a key that cannot name a canvas. | `src/lib/content/canvas_store.py:92-100` |
 | [`offered_tools`](lib/assistant/chat_tools.py.md#interface-offered_tools) | function | ×1 | ×1 | Every tool a chat may call, fewer without host access. | `src/lib/assistant/chat_tools.py:95-101` |
 | [`owned_environment`](lib/foundation/process_owner.py.md#interface-owned_environment) | function | ×1 | ×1 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:92-94` |
 | [`prepare_search`](lib/host_files/file_search.py.md#interface-prepare_search) | function | ×1 | ×1 | List the files now, so that the first search need not wait for it. | `src/lib/host_files/file_search.py:67-69` |
@@ -385,7 +385,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`text_over`](lib/foundation/text_merge.py.md#interface-text_over) | function | ×1 | ×1 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:26-36` |
 | [`thread_changes`](lib/threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Yields the ids given to `announce_change` from now on, of every user and by any worker. | `src/lib/threads/thread_owners.py:84-87` |
 | [`walk_files`](lib/host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield the listed files at any depth below *base*. | `src/lib/host_files/file_walk.py:148-155` |
-| [`with_packed_points`](lib/content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A smaller copy of *document* whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:368-379` |
+| [`with_packed_points`](lib/content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A smaller copy of *document* whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:372-383` |
 
 **`FileRoots`** · `src/lib/host_files/file_roots.py:69-292` · class · ×16 files · ×75 uses
 
@@ -558,7 +558,7 @@ class ArchitectureError(ValueError)
 
 A request the workspace cannot honour.
 
-**`CanvasMutationStore`** · `src/lib/content/canvas_store.py:263-347` · class · ×3 files · ×9 uses
+**`CanvasMutationStore`** · `src/lib/content/canvas_store.py:267-351` · class · ×3 files · ×9 uses
 
 ```python
 class CanvasMutationStore
@@ -682,7 +682,7 @@ class Asset
 class AttachResult(BaseModel)
 ```
 
-**`CanvasBatch`** · `src/lib/content/canvas_store.py:77-87` · class · ×2 files · ×5 uses
+**`CanvasBatch`** · `src/lib/content/canvas_store.py:79-89` · class · ×2 files · ×5 uses
 
 ```python
 class CanvasBatch
@@ -1216,13 +1216,13 @@ CHAT_SKILLS
 COPY_ACTIONS
 ```
 
-**`CanvasMutation`** · `src/lib/content/canvas_store.py:57-73` · class · ×1 files · ×1 uses
+**`CanvasMutation`** · `src/lib/content/canvas_store.py:59-75` · class · ×1 files · ×1 uses
 
 ```python
 class CanvasMutation
 ```
 
-**`CanvasNotFound`** · `src/lib/content/canvas_store.py:44-45` · class · ×1 files · ×1 uses
+**`CanvasNotFound`** · `src/lib/content/canvas_store.py:46-47` · class · ×1 files · ×1 uses
 
 ```python
 class CanvasNotFound(CanvasError)
@@ -1468,7 +1468,7 @@ class HostChoice(BaseModel)
 
 A host the composer lists. `origin` is where its gigachad answers, None while it does not.
 
-**`InvalidCanvasMutation`** · `src/lib/content/canvas_store.py:52-53` · class · ×1 files · ×1 uses
+**`InvalidCanvasMutation`** · `src/lib/content/canvas_store.py:54-55` · class · ×1 files · ×1 uses
 
 ```python
 class InvalidCanvasMutation(CanvasError)
@@ -1476,7 +1476,7 @@ class InvalidCanvasMutation(CanvasError)
 
 A mutation whose id and value do not fit its kind.
 
-**`InvalidCanvasSnapshot`** · `src/lib/content/canvas_store.py:48-49` · class · ×1 files · ×1 uses
+**`InvalidCanvasSnapshot`** · `src/lib/content/canvas_store.py:50-51` · class · ×1 files · ×1 uses
 
 ```python
 class InvalidCanvasSnapshot(CanvasError)
@@ -2537,7 +2537,7 @@ def new_folder(folder: Path) -> Iterator[Path]
 
 Create *folder* with its missing parents. When the block raises, what was created goes again with everything inside.
 
-**`normalize_canvas_key`** · `src/lib/content/canvas_store.py:90-98` · function · ×1 files · ×1 uses
+**`normalize_canvas_key`** · `src/lib/content/canvas_store.py:92-100` · function · ×1 files · ×1 uses
 
 ```python
 def normalize_canvas_key(canvas_key: str) -> str
@@ -2840,7 +2840,7 @@ def walk_files(base: Path | str, inherited: _IgnoreLayers = ()) -> Iterator[os.D
 
 Yield the listed files at any depth below *base*.
 
-**`with_packed_points`** · `src/lib/content/canvas_store.py:368-379` · function · ×1 files · ×1 uses
+**`with_packed_points`** · `src/lib/content/canvas_store.py:372-383` · function · ×1 files · ×1 uses
 
 ```python
 def with_packed_points(document: dict[str, Any]) -> dict[str, Any]

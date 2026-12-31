@@ -18,7 +18,7 @@ import { useCollaborativeCanvas, type CollaborativeCanvas } from "@/features/edi
 
 const KEY = "project/board.canvas"
 const SOURCE = `/canvases/${KEY}` as CanvasEndpoint
-const EMPTY: CanvasDocument = { version: 1, frames: [], strokes: [], attachments: [], texts: [] }
+const EMPTY: CanvasDocument = { version: 1, frames: [], strokes: [], attachments: [], texts: [], shapes: [], connections: [] }
 const page = (id: string, x = 0) => ({ id, kind: "page" as const, x, y: 0, width: 794 })
 
 async function flush() {

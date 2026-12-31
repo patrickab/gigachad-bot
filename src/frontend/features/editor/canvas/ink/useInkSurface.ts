@@ -2,10 +2,13 @@
 "use client"
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
-import type { CanvasDocument } from "@/lib/domain/canvasDocument"
+import { withoutDrawn, type CanvasConnection, type CanvasDocument, type CanvasShape } from "@/lib/domain/canvasDocument"
 import { inkOutlinePath } from "@/lib/drawing"
+import { shapeAt, type ConnectionLine } from "@/lib/domain/diagramGeometry"
+import { newConnection, newShape } from "@/features/editor/canvas/diagram/useDiagram"
+import { diagramColorOf, recognizeShape } from "@/features/editor/canvas/ink/recognizeShape"
 import type { InkSettings } from "@/features/editor/canvas/ink/InkTools"
-import { ERASER_RADIUS_PX, appendPointerSamples, finishStroke, newStroke, pointerInkRole, pointerSample, strokesAfterErase } from "@/features/editor/canvas/ink/canvasInk"
+import { ERASER_RADIUS_PX, appendPointerSamples, diagramTouchedByEraser, finishStroke, newStroke, pointerInkRole, pointerSample, strokesAfterErase } from "@/features/editor/canvas/ink/canvasInk"
 import type { Band, RubberBand } from "@/features/editor/canvas/selection/useRubberBand"
 
 const STRAIGHTEN_HOLD_MS = 500
@@ -22,6 +25,16 @@ function movedBeyond(from: ClientPoint, to: ClientPoint, tolerance: number): boo
   return dx * dx + dy * dy > tolerance * tolerance
 }
 
+const CONNECT_MARGIN = 20 // canvas units around a shape where a line still reaches it
+
+/** The connection a line from one shape to another stands for. */
+function connectionAlong(points: number[][], { shapes }: CanvasDocument): CanvasConnection | null {
+  const shapeNear = ([x, y]: number[]) => shapeAt(shapes, { x: x!, y: y! }, CONNECT_MARGIN)
+  const from = shapeNear(points[0]!)
+  const to = shapeNear(points.at(-1)!)
+  return from && to && from !== to ? newConnection(from.id, to.id, from.color) : null
+}
+
 interface InkSurfaceOptions {
   screenToCanvas: (clientX: number, clientY: number) => [number, number]
   scaleRef: { readonly current: number }
@@ -31,6 +44,8 @@ interface InkSurfaceOptions {
   snapshotOnce: () => void
   endGesture: () => void
   ink: InkSettings
+  /** The connections as drawn, for the eraser. */
+  connectionLines: ReadonlyMap<string, ConnectionLine>
   rubberBand: RubberBand
   /** While Space is held a press pans instead of inking. */
   spaceDown: { readonly current: boolean }
@@ -38,10 +53,13 @@ interface InkSurfaceOptions {
   onBandFinished: (band: Band, end: [number, number]) => void
 }
 
-/** The stroke being drawn is written to `livePathRef` without rendering. Holding the pen still straightens it. */
+/**
+ * The stroke being drawn is written to `livePathRef` without rendering. Holding the pen still turns a closed outline into
+ * its shape and straightens any other stroke, which connects two shapes when it leads from one to the other.
+ */
 export function useInkSurface({
   screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
-  ink, rubberBand, spaceDown, clearSelection, onBandFinished,
+  ink, connectionLines, rubberBand, spaceDown, clearSelection, onBandFinished,
 }: InkSurfaceOptions) {
   const { tool: inkTool, width: inkWidth, highlighting, color: inkStrokeColor } = ink
   const { tool, isBanding, startBand, extendBand, finishBand } = rubberBand
@@ -70,6 +88,17 @@ export function useInkSurface({
     straightenTimer.current = setTimeout(() => {
       const pts = pointsRef.current
       if (pts.length < 2) return
+      const recognized = highlighting ? null : recognizeShape(pts)
+      if (recognized) {
+        const { doc } = liveRef.current
+        writeGesture(null)
+        pointsRef.current = []
+        redrawLive()
+        // Unfilled, as it often circles something
+        const shape: CanvasShape = { ...newShape(recognized.kind, recognized.box, diagramColorOf(inkStrokeColor)), fill: "none" }
+        commit({ ...doc, shapes: [...doc.shapes, shape] })
+        return
+      }
       straightened.current = true
       pointsRef.current = [pts[0]!, pts[pts.length - 1]!]
       redrawLive()
@@ -130,10 +159,12 @@ export function useInkSurface({
         if (e.buttons === 0) { finishErase(); return }
         const [ex, ey] = screenToCanvas(e.clientX, e.clientY)
         const cur = liveRef.current.doc
-        const updated = strokesAfterErase(cur.strokes, ex, ey, ERASER_RADIUS_PX / scaleRef.current)
-        if (updated.length !== cur.strokes.length) {
+        const radius = ERASER_RADIUS_PX / scaleRef.current
+        const strokes = strokesAfterErase(cur.strokes, ex, ey, radius)
+        const touched = diagramTouchedByEraser(cur.shapes, connectionLines, ex, ey, radius)
+        if (strokes.length !== cur.strokes.length || touched.size > 0) {
           snapshotOnce()
-          applyChange({ ...cur, strokes: updated })
+          applyChange(withoutDrawn({ ...cur, strokes }, touched))
         }
         return
       }
@@ -153,6 +184,7 @@ export function useInkSurface({
 
   // Also for pointercancel and lostpointercapture, so it runs twice for one release
   const onPointerUp = (e: ReactPointerEvent<HTMLElement>) => {
+    const wasStraightened = straightened.current
     cancelStraighten()
     if (e.pointerType === "touch") return
     const band = finishBand()
@@ -173,6 +205,11 @@ export function useInkSurface({
         redrawLive()
         if (!pts) return
         const cur = liveRef.current.doc
+        const connection = wasStraightened && !highlighting ? connectionAlong(pts, cur) : null
+        if (connection) {
+          commit({ ...cur, connections: [...cur.connections, connection] })
+          return
+        }
         commit({ ...cur, strokes: [...cur.strokes, newStroke(pts, { color: inkStrokeColor, width: inkWidth, highlight: highlighting })] })
       }
     }

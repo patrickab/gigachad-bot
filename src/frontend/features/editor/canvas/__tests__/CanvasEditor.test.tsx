@@ -64,7 +64,7 @@ const collaboration = vi.hoisted(() => {
       retry: typeof retry
       status: string
     }>(() => ({
-      document: { version: 1, frames: [], strokes: [], attachments: [], texts: [] },
+      document: { version: 1, frames: [], strokes: [], attachments: [], texts: [], shapes: [], connections: [] },
       replace,
       retry,
       status: "ready",
@@ -792,7 +792,7 @@ describe("document attachments", () => {
   it("names a document's file on a header edit without moving it, but only retitles an architecture window", async () => {
     const seen: CanvasDocument[] = []
     const initialDoc: CanvasDocument = {
-      version: 1, frames: [], strokes: [], texts: [],
+      version: 1, frames: [], strokes: [], texts: [], shapes: [], connections: [],
       attachments: [
         { id: "mindmap", kind: "document", path: "project/proj/document/mindmap.md", x: 0, y: 0, width: 720, height: 480 },
         { id: "graph", kind: "architecture-graph", path: "graph/proj/model.c4", x: 0, y: 500, width: 720, height: 480 },
@@ -831,7 +831,7 @@ describe("document attachments", () => {
     const stopWatching = watchDocumentLists()
     const seen: CanvasDocument[] = []
     const initialDoc: CanvasDocument = {
-      version: 1, frames: [], strokes: [], texts: [],
+      version: 1, frames: [], strokes: [], texts: [], shapes: [], connections: [],
       attachments: [
         { id: "plot", kind: "document", path: "project/proj/document/sandbox_plot-toolu_1.plot.json", x: 0, y: 0, width: 720, height: 480 },
         { id: "diagram", kind: "document", path: "project/proj/document/diagram-toolu_2.md", x: 0, y: 500, width: 720, height: 480 },

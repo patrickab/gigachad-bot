@@ -100,6 +100,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0066_child_sessions.sql               Sessions an agent session started to work for it. Written only by `threads/child_sessions.py`.
 │       ├── 0067_thread_topics.sql                The history of a session in topics: what the user reads of it once they have seen the reports. The agent rewrites a…
 │       ├── 0068_stuck_follow_up_told.sql         The follow-up or worktree request, as it was stored, whose repeated failure the user was told of; NULL once a step…
+│       ├── 0069_canvas_diagrams.sql              Canvases hold diagram shapes and the connections between them.
 │       └── 0069_vault_access.sql                 What agents may use from the owner's password managers: only references (`bw://`, `op://`), never a secret itself.…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
@@ -1389,6 +1390,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── DiagramDetails.tsx            Shows a diagram with a details panel for the selection, beside it when wide and as a bottom sheet when narrow.
 │   │   │   │   ├── DiagramLine.css               Styles diagram connections: widths, halo, dashes, travelling dots and the pressable area.
 │   │   │   │   ├── DiagramLine.tsx               Draws one diagram connection along given points with arrow and label, for use in a React Flow edge.
+│   │   │   │   ├── DiagramShapes.tsx             The SVG drawing of diagram shapes and connections, in canvas units, for the canvas and the phone's viewer.
 │   │   │   │   ├── DiagramSurface.css            Maps React Flow's colours to the app's theme and thickens strokes when zoomed out.
 │   │   │   │   ├── DiagramSurface.tsx            The pan-and-zoom canvas every diagram is drawn on, for viewing or editing.
 │   │   │   │   ├── PictureFrame.css              Styles the frame of a drawn diagram that can be panned and zoomed within a text.
@@ -1633,15 +1635,22 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   │   └── useCanvasScreenshot.ts  Captures a dragged rectangle of the canvas as a PNG, for the clipboard and the canvas's chat.
 │   │   │   │   │   ├── camera/                   Pan and zoom of the drawing canvas, with the dotted background grid that moves along.
 │   │   │   │   │   │   ├── CanvasDotGrid.tsx     The dotted background grid that moves and scales with the canvas.
+│   │   │   │   │   │   ├── CanvasMinimap.tsx     The overview in the canvas's corner: all content, with the visible part framed. A press or drag on it moves there.
 │   │   │   │   │   │   ├── liveCamera.ts         Types the drawing canvas's camera as shown in the current frame, held outside React state.
 │   │   │   │   │   │   └── useCanvasCamera.ts    Pan and zoom of one desktop canvas by wheel, pointer drag and touch, and conversion from screen to canvas points.
 │   │   │   │   │   ├── canvas.css                Styles the drawing canvas's paper surface and the title bars of the windows on it.
 │   │   │   │   │   ├── canvasFailures.tsx        Keeps the latest failed action of a drawing canvas and shows it where it belongs.
+│   │   │   │   │   ├── diagram/                  ?
+│   │   │   │   │   │   ├── DiagramControls.tsx   What floats over the canvas's diagram: the bar of the selected shape or connection, and the field that edits its text.
+│   │   │   │   │   │   ├── DiagramLayer.tsx      The canvas's shapes and connections, pressed to select, move, resize and connect them.
+│   │   │   │   │   │   ├── DiagramTools.tsx      The toolbar's shapes, unfolded on demand, and the switch between hand-drawn and clean diagrams.
+│   │   │   │   │   │   └── useDiagram.ts         Editing of a canvas's diagram: placing, selecting, moving, resizing, connecting and labelling its shapes.
 │   │   │   │   │   ├── exportCanvasPdf.ts        Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI.
 │   │   │   │   │   ├── ink/                      Handwriting on the canvas: pen settings and controls, pointer input turned into strokes, and drawing the finished ones.
 │   │   │   │   │   │   ├── CanvasStrokeLayer.tsx  Draws all finished pen and highlighter strokes of the canvas.
 │   │   │   │   │   │   ├── InkTools.tsx          Pen, highlighter and eraser controls, with colour and width, for the drawing canvas and PDF viewer.
 │   │   │   │   │   │   ├── canvasInk.ts          Ink rules for canvas and PDF writing: colours, widths, which pointer draws or erases, and how erasing hits.
+│   │   │   │   │   │   ├── recognizeShape.ts     Tells which shape a hand-drawn outline stands for.
 │   │   │   │   │   │   └── useInkSurface.ts      Handles pointer input on the drawing layer: pen strokes, erasing, and dragging a lasso or capture box.
 │   │   │   │   │   ├── oldScratch.ts             Moves the unsaved scratch canvas that older builds kept in the browser into a stored canvas.
 │   │   │   │   │   ├── selection/                Selecting, moving and resizing things on the canvas: lasso for ink, drags for frames, windows and text notes.
@@ -2230,14 +2239,17 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── urls.ts                       Builds the backend URLs the frontend uses directly: files, images, embedded pages, event streams and WebSockets.
 │   │   │   ├── clientSetup.ts                    Tells the data layer where the backend is and how to reach browser storage and page signals
 │   │   │   ├── copyText.ts                       Gives the app's screens the shared way to copy text to the clipboard, which also works over plain http.
+│   │   │   ├── diagramDrawing.ts                 Draws the shapes and connections of a canvas diagram as plain paths and text lines, for the screen and for exports…
 │   │   │   ├── diff.ts                           Parses unified patches into numbered lines for every diff view, inline or side by side
 │   │   │   ├── domain/                           The web frontend's shared vocabulary: types of what the backend answers, and the display-free rules all views agree on.
 │   │   │   │   ├── architecture.ts               Types of the architecture diagram API: the LikeC4 workspace the frontend reads and the edit operations it may send
 │   │   │   │   ├── architecturePaths.ts          Recognises and splits architecture file paths, and picks the diagram a window opens by default
 │   │   │   │   ├── brainstorm.ts                 Types of a factory brainstorm (ideas, questions, decisions, plans) and the rules for which card fields can be edited
 │   │   │   │   ├── canvasAttachments.ts          Defines how each kind of window on a canvas behaves: its title, default size, resizing and renaming
+│   │   │   │   ├── canvasBounds.ts               The space that canvas content takes, in canvas units.
 │   │   │   │   ├── canvasDocument.ts             The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone
 │   │   │   │   ├── decisions.ts                  Types of the decisions API: decisions taken without the owner, and overruling them.
+│   │   │   │   ├── diagramGeometry.ts            Geometry of a canvas diagram: where connections meet their shapes, the lines between them and which shape a point hits.
 │   │   │   │   ├── edgeBend.ts                   Geometry of a diagram connection's bend: where a bend passes between two cards, and which bend reaches a point.
 │   │   │   │   ├── edgeRouting.ts                Geometry of connection lines in diagrams, and the requests that have them routed around cards in the background
 │   │   │   │   ├── edgeRoutingWorker.ts          Web worker that routes diagram connections off the page's main thread, answering each routing request.

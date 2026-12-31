@@ -35,8 +35,10 @@ The factory is released separately, so its answers to the supported actions pass
 | [`architecturePaths.ts`](domain/architecturePaths.ts.md) | Recognises and splits architecture file paths, and picks the diagram a window opens by default |
 | [`brainstorm.ts`](domain/brainstorm.ts.md)               | Types of a factory brainstorm (ideas, questions, decisions, plans) and the rules for which card fields can be edited |
 | [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Defines how each kind of window on a canvas behaves: its title, default size, resizing and renaming |
+| [`canvasBounds.ts`](domain/canvasBounds.ts.md)           | The space that canvas content takes, in canvas units. |
 | [`canvasDocument.ts`](domain/canvasDocument.ts.md)       | The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone |
 | [`decisions.ts`](domain/decisions.ts.md)                 | Types of the decisions API: decisions taken without the owner, and overruling them. |
+| [`diagramGeometry.ts`](domain/diagramGeometry.ts.md)     | Geometry of a canvas diagram: where connections meet their shapes, the lines between them and which shape a point hits. |
 | [`edgeBend.ts`](domain/edgeBend.ts.md)                   | Geometry of a diagram connection's bend: where a bend passes between two cards, and which bend reaches a point. |
 | [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Geometry of connection lines in diagrams, and the requests that have them routed around cards in the background |
 | [`edgeRoutingWorker.ts`](domain/edgeRoutingWorker.ts.md) | Web worker that routes diagram connections off the page's main thread, answering each routing request. |
@@ -90,6 +92,7 @@ The factory is released separately, so its answers to the supported actions pass
 - [`src/frontend/features/editor/canvas/`](../features/editor/canvas.md)
 - [`src/frontend/features/editor/canvas/attachments/`](../features/editor/canvas/attachments.md)
 - [`src/frontend/features/editor/canvas/camera/`](../features/editor/canvas/camera.md)
+- [`src/frontend/features/editor/canvas/diagram/`](../features/editor/canvas/diagram.md)
 - [`src/frontend/features/editor/canvas/ink/`](../features/editor/canvas/ink.md)
 - [`src/frontend/features/editor/canvas/selection/`](../features/editor/canvas/selection.md)
 - [`src/frontend/features/editor/diff/`](../features/editor/diff.md)
@@ -130,21 +133,24 @@ The factory is released separately, so its answers to the supported actions pass
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×26 | ×113 |  | `src/frontend/lib/domain/types.ts:14-33` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×75 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×74 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×26 | ×88 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×25 | ×87 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×18 | ×44 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:230` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×17 | ×82 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
+| [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×59 |  | `src/frontend/lib/domain/canvasDocument.ts:107-116` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
-| [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×15 | ×51 |  | `src/frontend/lib/domain/canvasDocument.ts:75-82` |
 | [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×83 |  | `src/frontend/lib/domain/types.ts:120-127` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
 | [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×10 | ×11 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
+| [`CanvasShape`](domain/canvasDocument.ts.md#interface-CanvasShape) | interface | ×10 | ×43 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
 | [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×10 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×10 | ×17 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:137` |
+| [`Rect`](domain/edgeBend.ts.md#interface-Rect) | interface | ×9 | ×19 |  | `src/frontend/lib/domain/edgeBend.ts:6-9` |
+| [`Rect`](domain/edgeBend.ts.md#interface-Rect) | re-export | ×9 | ×19 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`SessionDecision`](domain/threads.ts.md#interface-SessionDecision) | type | ×9 | ×21 | What a session's agent left to the user; open until `answeredAt` is set. | `src/frontend/lib/domain/threads.ts:213` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
 | [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:267` |
@@ -152,6 +158,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:257` |
 | [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×8 | ×72 |  | `src/frontend/lib/domain/threads.ts:19` |
 | [`isArchitecturePath`](domain/architecturePaths.ts.md#interface-isArchitecturePath) | constant | ×8 | ×11 |  | `src/frontend/lib/domain/architecturePaths.ts:4` |
+| [`ConnectionLine`](domain/diagramGeometry.ts.md#interface-ConnectionLine) | interface | ×7 | ×8 | A drawn connection: its SVG path, where its label sits and where its arrow head points. | `src/frontend/lib/domain/diagramGeometry.ts:13-21` |
 | [`ContextBreakdown`](domain/threads.ts.md#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go; `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:53` |
 | [`EdgeStyle`](domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
 | [`Json`](domain/threads.ts.md#interface-Json) | type | ×7 | ×16 |  | `src/frontend/lib/domain/threads.ts:24` |
@@ -162,13 +169,12 @@ The factory is released separately, so its answers to the supported actions pass
 | [`architectureSlug`](domain/architecturePaths.ts.md#interface-architectureSlug) | constant | ×7 | ×7 |  | `src/frontend/lib/domain/architecturePaths.ts:5` |
 | [`formatTokens`](domain/factory.ts.md#interface-formatTokens) | function | ×7 | ×16 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
 | [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×7 | ×9 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
+| [`CanvasConnection`](domain/canvasDocument.ts.md#interface-CanvasConnection) | interface | ×6 | ×10 | An arrow that stays attached to the shapes `from` and `to`. | `src/frontend/lib/domain/canvasDocument.ts:98-105` |
 | [`ChatRequest`](domain/types.ts.md#interface-ChatRequest) | type | ×6 | ×13 | The request of `POST /api/chat`. The server ignores tools it does not offer; no `tools` means a tool-free completion. | `src/frontend/lib/domain/types.ts:133-135` |
+| [`DiagramLook`](domain/diagramGeometry.ts.md#interface-DiagramLook) | type | ×6 | ×23 | How diagrams are drawn: with hand-traced outlines and handwriting, or exact. | `src/frontend/lib/domain/diagramGeometry.ts:7` |
 | [`DiffStart`](domain/files.ts.md#interface-DiffStart) | type | ×6 | ×7 | What a branch's diff starts from: its target branch, or the commit its task or workspace started on. | `src/frontend/lib/domain/files.ts:10` |
 | [`FileTreeNode`](domain/files.ts.md#interface-FileTreeNode) | type | ×6 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
-| [`Rect`](domain/edgeBend.ts.md#interface-Rect) | interface | ×6 | ×15 |  | `src/frontend/lib/domain/edgeBend.ts:6-9` |
-| [`Rect`](domain/edgeBend.ts.md#interface-Rect) | re-export | ×6 | ×15 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:7` |
-| [`attachmentTraits`](domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×6 | ×6 |  | `src/frontend/lib/domain/canvasAttachments.ts:18-24` |
 | [`fileContentOf`](domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:52-59` |
 | [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:894-899` |
 | [`parseHistoryFile`](domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×6 | ×9 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
@@ -176,8 +182,6 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ArchitectureWorkspace`](domain/architecture.ts.md#interface-ArchitectureWorkspace) | type | ×5 | ×13 | `created`: per operation, the element id or new file path it created. | `src/frontend/lib/domain/architecture.ts:16-19` |
 | [`Brainstorm`](domain/brainstorm.ts.md#interface-Brainstorm) | type | ×5 | ×19 | The `brainstorm.get` answer, also part of `waves.list`. | `src/frontend/lib/domain/brainstorm.ts:55-59` |
 | [`BrainstormSpecification`](domain/brainstorm.ts.md#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:48` |
-| [`CanvasAttachment`](domain/canvasDocument.ts.md#interface-CanvasAttachment) | type | ×5 | ×9 | A live window on a file or nested canvas, not part of the export. | `src/frontend/lib/domain/canvasDocument.ts:58` |
-| [`CanvasFrame`](domain/canvasDocument.ts.md#interface-CanvasFrame) | interface | ×5 | ×5 | A page or image that is part of the artwork and so of the export. | `src/frontend/lib/domain/canvasDocument.ts:16-23` |
 | [`ModelProvider`](domain/types.ts.md#interface-ModelProvider) | type | ×5 | ×16 |  | `src/frontend/lib/domain/types.ts:144` |
 | [`NestedToolCall`](domain/threads.ts.md#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:149-157` |
 | [`OffsetCamera`](domain/viewport.ts.md#interface-OffsetCamera) | interface | ×5 | ×7 | Shows world point `p` at screen point `p * scale + (x, y)`. | `src/frontend/lib/domain/viewport.ts:61` |
@@ -188,6 +192,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ThreadWorkspaceState`](domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×5 | ×14 | A thread's factory workspace, null when it has none, and its preview. | `src/frontend/lib/domain/threads.ts:264` |
 | [`ToolCallRecord`](domain/types.ts.md#interface-ToolCallRecord) | interface | ×5 | ×11 | A tool call the model made mid-answer. It belongs to that assistant message and is no pair of its own. | `src/frontend/lib/domain/types.ts:108-118` |
 | [`UiPart`](domain/threads.ts.md#interface-UiPart) | type | ×5 | ×13 | Tool output for people, which the agent never reads; `at` is an ISO time. | `src/frontend/lib/domain/threads.ts:208` |
+| [`attachmentTraits`](domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×5 | ×5 |  | `src/frontend/lib/domain/canvasAttachments.ts:18-24` |
+| [`canvasEntityId`](domain/canvasDocument.ts.md#interface-canvasEntityId) | function | ×5 | ×10 |  | `src/frontend/lib/domain/canvasDocument.ts:188-190` |
 | [`isTurnInProgress`](domain/threads.ts.md#interface-isTurnInProgress) | constant | ×5 | ×6 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:112` |
 | [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×5 | ×7 | `model` of `harness` at the level nearest to `thinking` (medium when null) it offers, null for a model without… | `src/frontend/lib/domain/threads.ts:310-313` |
 | [`selectableHarnesses`](domain/threads.ts.md#interface-selectableHarnesses) | function | ×5 | ×6 | The harnesses a thread may start on or switch to: available, with models, and without a system prompt or tools of their… | `src/frontend/lib/domain/threads.ts:329-331` |
@@ -198,8 +204,10 @@ The factory is released separately, so its answers to the supported actions pass
 | [`BranchChanges`](domain/files.ts.md#interface-BranchChanges) | type | ×4 | ×6 | A branch's changes against its `DiffStart`. | `src/frontend/lib/domain/files.ts:52` |
 | [`BranchMeta`](domain/histories.ts.md#interface-BranchMeta) | type | ×4 | ×8 | Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed. | `src/frontend/lib/domain/histories.ts:10` |
 | [`Briefing`](domain/threads.ts.md#interface-Briefing) | type | ×4 | ×4 | A session's newest report and how many decisions call for the user. | `src/frontend/lib/domain/threads.ts:215` |
+| [`CanvasAttachment`](domain/canvasDocument.ts.md#interface-CanvasAttachment) | type | ×4 | ×8 | A live window on a file or nested canvas, not part of the export. | `src/frontend/lib/domain/canvasDocument.ts:58` |
+| [`CanvasFrame`](domain/canvasDocument.ts.md#interface-CanvasFrame) | interface | ×4 | ×4 | A page or image that is part of the artwork and so of the export. | `src/frontend/lib/domain/canvasDocument.ts:16-23` |
+| [`DiagramColor`](domain/canvasDocument.ts.md#interface-DiagramColor) | type | ×4 | ×10 |  | `src/frontend/lib/domain/canvasDocument.ts:78` |
 | [`DiffStatus`](domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:49` |
-| [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 | Height / width of an image or PDF until its real aspect is measured. | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`FactoryTimelineEntry`](domain/factory.ts.md#interface-FactoryTimelineEntry) | type | ×4 | ×8 |  | `src/frontend/lib/domain/factory.ts:134` |
 | [`FactoryUsage`](domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | `input` is uncached input tokens; `cost` is dollars rounded to cents. | `src/frontend/lib/domain/factory.ts:97` |
 | [`FactoryWaveDetail`](domain/factory.ts.md#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:166-171` |
@@ -215,20 +223,21 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ToolStatusLine`](domain/threads.ts.md#interface-ToolStatusLine) | type | ×4 | ×7 | A status line a tool server set on a thread. | `src/frontend/lib/domain/threads.ts:56` |
 | [`TopicNode`](domain/memory.ts.md#interface-TopicNode) | type | ×4 | ×14 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:7` |
 | [`TurnId`](domain/threads.ts.md#interface-TurnId) | type | ×4 | ×9 |  | `src/frontend/lib/domain/threads.ts:20` |
-| [`canvasEntityId`](domain/canvasDocument.ts.md#interface-canvasEntityId) | function | ×4 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:150-152` |
 | [`centre`](domain/edgeBend.ts.md#interface-centre) | constant | ×4 | ×4 |  | `src/frontend/lib/domain/edgeBend.ts:11` |
 | [`centre`](domain/edgeBend.ts.md#interface-centre) | re-export | ×4 | ×4 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
+| [`emptyCanvasDoc`](domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×4 | ×4 |  | `src/frontend/lib/domain/canvasDocument.ts:184-186` |
 | [`opensInWorkbench`](domain/workbench.ts.md#interface-opensInWorkbench) | function | ×4 | ×6 | Takes a storage key or disk path and the kinds that can open. Notes (`note/&lt;name>`) stay in the document editor. | `src/frontend/lib/domain/workbench.ts:18-21` |
-| [`parseCanvasDoc`](domain/canvasDocument.ts.md#interface-parseCanvasDoc) | function | ×4 | ×4 | Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything… | `src/frontend/lib/domain/canvasDocument.ts:218-228` |
-| [`A4_ASPECT`](domain/canvasDocument.ts.md#interface-A4_ASPECT) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
+| [`parseCanvasDoc`](domain/canvasDocument.ts.md#interface-parseCanvasDoc) | function | ×4 | ×4 | Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything… | `src/frontend/lib/domain/canvasDocument.ts:291-301` |
 | [`ArchitectureView`](../../c4/wire.ts.md#interface-ViewPayload) | re-export | ×3 | ×5 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:9` |
 | [`ArchitectureViewNode`](../../c4/wire.ts.md#interface-NodePayload) | re-export | ×3 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:7` |
 | [`BrainstormDecision`](domain/brainstorm.ts.md#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:46` |
 | [`BrainstormPoint`](domain/brainstorm.ts.md#interface-BrainstormPoint) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:49` |
-| [`CanvasMutation`](domain/canvasDocument.ts.md#interface-CanvasMutation) | interface | ×3 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:108-114` |
+| [`CanvasDrawing`](domain/canvasDocument.ts.md#interface-CanvasDrawing) | type | ×3 | ×7 | What is drawn on a canvas and gets selected, erased and handed to another canvas together. | `src/frontend/lib/domain/canvasDocument.ts:193` |
+| [`CanvasMutation`](domain/canvasDocument.ts.md#interface-CanvasMutation) | interface | ×3 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:146-152` |
 | [`Capability`](domain/threads.ts.md#interface-Capability) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:25` |
 | [`ContextUsage`](domain/threads.ts.md#interface-ContextUsage) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:39` |
 | [`EngineEvent`](domain/threads.ts.md#interface-EngineEvent) | type | ×3 | ×5 |  | `src/frontend/lib/domain/threads.ts:42` |
+| [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×3 | ×4 | Height / width of an image or PDF until its real aspect is measured. | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`FactoryAgentRow`](domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×6 | A row of the agents table; `agent` is null before a launch is recorded. | `src/frontend/lib/domain/factory.ts:152` |
 | [`FactoryAnswers`](domain/factoryAnswers.ts.md#interface-FactoryAnswers) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/factoryAnswers.ts:18-22` |
 | [`FactoryTaskDetail`](domain/factory.ts.md#interface-FactoryTaskDetail) | type | ×3 | ×5 |  | `src/frontend/lib/domain/factory.ts:101` |
@@ -257,23 +266,29 @@ The factory is released separately, so its answers to the supported actions pass
 | [`WorkbenchKind`](domain/workbench.ts.md#interface-WorkbenchKind) | type | ×3 | ×3 |  | `src/frontend/lib/domain/workbench.ts:4` |
 | [`WorkspacePreview`](domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×6 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:270` |
 | [`compactStateLabel`](domain/factory.ts.md#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:92-94` |
-| [`emptyCanvasDoc`](domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:146-148` |
+| [`connectionEnds`](domain/diagramGeometry.ts.md#interface-connectionEnds) | function | ×3 | ×3 | Where every connection meets its shapes. Several on one side share it evenly, in the order of the shapes they lead to. | `src/frontend/lib/domain/diagramGeometry.ts:63-93` |
+| [`connectionLine`](domain/diagramGeometry.ts.md#interface-connectionLine) | function | ×3 | ×3 | A line in right angles, straight between ends that lie on one axis. | `src/frontend/lib/domain/diagramGeometry.ts:96-113` |
+| [`contentBounds`](domain/canvasBounds.ts.md#interface-contentBounds) | function | ×3 | ×3 | Null for an empty canvas. `ink` takes bounds of its strokes that are already known. | `src/frontend/lib/domain/canvasBounds.ts:22-32` |
 | [`formatAge`](domain/factory.ts.md#interface-formatAge) | function | ×3 | ×3 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×8 |  | `src/frontend/lib/domain/files.ts:15` |
 | [`pairMessages`](domain/pairs.ts.md#interface-pairMessages) | function | ×3 | ×4 | A missing assistant reply is padded with an empty one. | `src/frontend/lib/domain/pairs.ts:15-22` |
 | [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:539-543` |
+| [`shapeAt`](domain/diagramGeometry.ts.md#interface-shapeAt) | function | ×3 | ×4 | The topmost shape under a point, `margin` around it included; a see-through one yields to a smaller shape it surrounds. | `src/frontend/lib/domain/diagramGeometry.ts:119-128` |
+| [`withoutDrawn`](domain/canvasDocument.ts.md#interface-withoutDrawn) | function | ×3 | ×4 | Removes the drawn entities in `ids`; a shape takes its connections with it. | `src/frontend/lib/domain/canvasDocument.ts:214-221` |
+| [`A4_ASPECT`](domain/canvasDocument.ts.md#interface-A4_ASPECT) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
 | [`AgentIssue`](domain/threads.ts.md#interface-AgentIssue) | type | ×2 | ×2 | Why an agent does not work as described; `text` is ready to show. It never blocks a start. | `src/frontend/lib/domain/threads.ts:83` |
 | [`ArchitectureElement`](../../c4/wire.ts.md#interface-ElementPayload) | re-export | ×2 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:6` |
 | [`AttachmentPatch`](domain/canvasDocument.ts.md#interface-AttachmentPatch) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:61` |
 | [`BrainstormFields`](domain/brainstorm.ts.md#interface-BrainstormFields) | interface | ×2 | ×3 | The fields per record the frontend reads. `from` holds the ids of parent items; only links between specifications order… | `src/frontend/lib/domain/brainstorm.ts:21-38` |
 | [`BrainstormIdea`](domain/brainstorm.ts.md#interface-BrainstormIdea) | type | ×2 | ×2 |  | `src/frontend/lib/domain/brainstorm.ts:44` |
-| [`CANVAS_COLLECTIONS`](domain/canvasDocument.ts.md#interface-CANVAS_COLLECTIONS) | constant | ×2 | ×2 | The document's entity arrays, in the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:87` |
+| [`CANVAS_COLLECTIONS`](domain/canvasDocument.ts.md#interface-CANVAS_COLLECTIONS) | constant | ×2 | ×2 | The document's entity arrays, in the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:121` |
 | [`CODING_AGENT_NAME`](domain/threads.ts.md#interface-CODING_AGENT_NAME) | constant | ×2 | ×4 | The name clients show where no agent was chosen. | `src/frontend/lib/domain/threads.ts:95` |
-| [`CanvasAcceptedBatch`](domain/canvasDocument.ts.md#interface-CanvasAcceptedBatch) | interface | ×2 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:116-120` |
+| [`CanvasAcceptedBatch`](domain/canvasDocument.ts.md#interface-CanvasAcceptedBatch) | interface | ×2 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:154-158` |
 | [`CanvasText`](domain/canvasDocument.ts.md#interface-CanvasText) | interface | ×2 | ×3 | A note in a resizable box, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:64-73` |
 | [`ConfigForm`](factory-answers/answers.ts.md#interface-ConfigForm) | re-export | ×2 | ×5 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
 | [`Cursor`](domain/threads.ts.md#interface-Cursor) | type | ×2 | ×1 | Opaque resume point of an event stream: subscribing with it replays every event after it. | `src/frontend/lib/domain/threads.ts:22` |
+| [`DIAGRAM_COLORS`](domain/canvasDocument.ts.md#interface-DIAGRAM_COLORS) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:77` |
 | [`DecidedEntry`](domain/decisions.ts.md#interface-DecidedEntry) | type | ×2 | ×8 |  | `src/frontend/lib/domain/decisions.ts:8` |
 | [`DialogRequest`](domain/threads.ts.md#interface-DialogRequest) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:40` |
 | [`DirectoryListing`](domain/files.ts.md#interface-DirectoryListing) | type | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:42` |
@@ -294,6 +309,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`LatexBuild`](domain/latex.ts.md#interface-LatexBuild) | type | ×2 | ×2 | `pdf_path`: the newest PDF on disk, from an earlier build when this one failed, null when none exists. | `src/frontend/lib/domain/latex.ts:11` |
 | [`LatexIssue`](domain/latex.ts.md#interface-LatexIssue) | type | ×2 | ×2 | A TeX error: `file` (absolute) and `line` are null when the log names none. | `src/frontend/lib/domain/latex.ts:8` |
 | [`LatexTemplates`](domain/latex.ts.md#interface-LatexTemplates) | type | ×2 | ×3 | The template set of a LaTeX root: `theme` is null when the root is not a presentation, then `primitives` is empty. | `src/frontend/lib/domain/latex.ts:45` |
+| [`MIN_SHAPE_HEIGHT`](domain/canvasDocument.ts.md#interface-MIN_SHAPE_HEIGHT) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:82` |
+| [`MIN_SHAPE_WIDTH`](domain/canvasDocument.ts.md#interface-MIN_SHAPE_WIDTH) | constant | ×2 | ×3 | Resizing makes a shape no smaller. | `src/frontend/lib/domain/canvasDocument.ts:81` |
 | [`Model`](domain/threads.ts.md#interface-Model) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:44` |
 | [`NestedCallState`](domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:514` |
 | [`NestedCanvasAttachment`](domain/canvasDocument.ts.md#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:40-44` |
@@ -304,7 +321,9 @@ The factory is released separately, so its answers to the supported actions pass
 | [`PromptMeta`](domain/types.ts.md#interface-PromptMeta) | type | ×2 | ×3 |  | `src/frontend/lib/domain/types.ts:152` |
 | [`Routes`](domain/edgeRouting.ts.md#interface-Routes) | type | ×2 | ×6 | Routes by connection id; a connection that cannot be routed is missing. | `src/frontend/lib/domain/edgeRouting.ts:51` |
 | [`SHELL_UI_PART_TOOL`](domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the part a `!` or `!!` run of a thread records. | `src/frontend/lib/domain/threads.ts:351` |
+| [`ShapeKind`](domain/canvasDocument.ts.md#interface-ShapeKind) | type | ×2 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:75` |
 | [`ShownField`](factory-answers/answers.ts.md#interface-ShownField) | re-export | ×2 | ×7 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
+| [`Side`](domain/edgeRouting.ts.md#interface-Side) | type | ×2 | ×2 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`SubagentReport`](domain/threads.ts.md#interface-SubagentReport) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:261` |
 | [`TaskDefinition`](domain/schedules.ts.md#interface-TaskDefinition) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:7` |
 | [`TaskRun`](domain/schedules.ts.md#interface-TaskRun) | type | ×2 | ×2 |  | `src/frontend/lib/domain/schedules.ts:8` |
@@ -320,7 +339,9 @@ The factory is released separately, so its answers to the supported actions pass
 | [`WORKBENCH_KINDS`](domain/workbench.ts.md#interface-WORKBENCH_KINDS) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/workbench.ts:6` |
 | [`WorktreeList`](domain/files.ts.md#interface-WorktreeList) | type | ×2 | ×2 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:47` |
 | [`ZoomAnchor`](domain/viewport.ts.md#interface-ZoomAnchor) | type | ×2 | ×2 |  | `src/frontend/lib/domain/viewport.ts:15` |
-| [`applyCanvasMutations`](domain/canvasDocument.ts.md#interface-applyCanvasMutations) | function | ×2 | ×4 | Copy of `document` with the upserts and deletes applied in order; unaffected collections stay the same arrays. | `src/frontend/lib/domain/canvasDocument.ts:128-144` |
+| [`applyCanvasMutations`](domain/canvasDocument.ts.md#interface-applyCanvasMutations) | function | ×2 | ×4 | Copy of `document` with the upserts and deletes applied in order; unaffected collections stay the same arrays. | `src/frontend/lib/domain/canvasDocument.ts:166-182` |
+| [`arrowHeadPath`](domain/edgeRouting.ts.md#interface-arrowHeadPath) | function | ×2 | ×2 | Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side. | `src/frontend/lib/domain/edgeRouting.ts:309-316` |
+| [`attachmentHeight`](domain/canvasBounds.ts.md#interface-attachmentHeight) | function | ×2 | ×2 |  | `src/frontend/lib/domain/canvasBounds.ts:11-15` |
 | [`attachmentName`](domain/canvasAttachments.ts.md#interface-attachmentName) | function | ×2 | ×2 | Title shown on an attachment window; `shownName` is the display name its project gives the file, if any. | `src/frontend/lib/domain/canvasAttachments.ts:27-30` |
 | [`bendPoint`](domain/edgeBend.ts.md#interface-bendPoint) | constant | ×2 | ×2 | Where a connection with this bend passes. | `src/frontend/lib/domain/edgeBend.ts:26` |
 | [`bendPoint`](domain/edgeBend.ts.md#interface-bendPoint) | re-export | ×2 | ×2 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
@@ -337,6 +358,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`isFolderNode`](domain/files.ts.md#interface-isFolderNode) | constant | ×2 | ×7 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
 | [`isModelSetByPlace`](domain/threads.ts.md#interface-isModelSetByPlace) | function | ×2 | ×2 | Whether the model is set by a place the user's most recently used model does not override: project, agent or thread. | `src/frontend/lib/domain/threads.ts:104-106` |
 | [`isRejecting`](domain/severities.ts.md#interface-isRejecting) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/severities.ts:10` |
+| [`isSeeThrough`](domain/diagramGeometry.ts.md#interface-isSeeThrough) | constant | ×2 | ×2 | Whether what lies under the shape shows through it and can be pressed there. | `src/frontend/lib/domain/diagramGeometry.ts:116` |
 | [`nestedCallDepths`](domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:522-526` |
 | [`nestedCallState`](domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:516-519` |
 | [`newestWidgets`](domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:440-443` |
@@ -363,9 +385,9 @@ The factory is released separately, so its answers to the supported actions pass
 | [`BranchChild`](domain/histories.ts.md#interface-BranchChild) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:12` |
 | [`CANVAS_ASPECT`](domain/canvasDocument.ts.md#interface-CANVAS_ASPECT) | constant | ×1 | ×2 | Height / width of a nested canvas window. | `src/frontend/lib/domain/canvasDocument.ts:11` |
 | [`CODEMODE_TOOL`](domain/threads.ts.md#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | Pi's tool that runs a JavaScript script, whose tool calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:506` |
-| [`COLLECTION_KIND`](domain/canvasDocument.ts.md#interface-COLLECTION_KIND) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:100-105` |
+| [`COLLECTION_KIND`](domain/canvasDocument.ts.md#interface-COLLECTION_KIND) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:136-143` |
 | [`CORNER_RADIUS`](domain/edgeRouting.ts.md#interface-CORNER_RADIUS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:318` |
-| [`CanvasSnapshot`](domain/canvasDocument.ts.md#interface-CanvasSnapshot) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:122-125` |
+| [`CanvasSnapshot`](domain/canvasDocument.ts.md#interface-CanvasSnapshot) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:160-163` |
 | [`ChatHistoriesResponse`](domain/histories.ts.md#interface-ChatHistoriesResponse) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:7` |
 | [`ChatHistory`](domain/histories.ts.md#interface-ChatHistory) | type | ×1 | ×2 | A saved chat as `GET /chat-histories/&lt;file>` returns it, with the revision it was read at. | `src/frontend/lib/domain/histories.ts:15` |
 | [`DIFF_RECORDS`](domain/brainstorm.ts.md#interface-DIFF_RECORDS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:76` |
@@ -417,8 +439,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`RunningKernel`](domain/jupyter.ts.md#interface-RunningKernel) | type | ×1 | ×1 | The kernel running for one notebook path. | `src/frontend/lib/domain/jupyter.ts:13` |
 | [`SEVERITY_NAMES`](domain/severities.ts.md#interface-SEVERITY_NAMES) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/severities.ts:8` |
 | [`ScheduleDraft`](domain/schedules.ts.md#interface-ScheduleDraft) | interface | ×1 | ×4 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:14-28` |
+| [`ShapeFill`](domain/canvasDocument.ts.md#interface-ShapeFill) | type | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:76` |
 | [`ShellRun`](domain/threads.ts.md#interface-ShellRun) | interface | ×1 | ×2 | A finished `!` or `!!` run; `context`: its output is for the agent too, `contextPending` until the next message took it… | `src/frontend/lib/domain/threads.ts:354-362` |
-| [`Side`](domain/edgeRouting.ts.md#interface-Side) | type | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`SynctexClickedSource`](domain/latex.ts.md#interface-SynctexClickedSource) | type | ×1 | ×1 | The source of a double-clicked spot in the PDF, with the 0-based UTF-8 byte `column` of the clicked character, 0 when… | `src/frontend/lib/domain/latex.ts:25` |
 | [`SynctexSource`](domain/latex.ts.md#interface-SynctexSource) | type | ×1 | ×1 | The source of a spot in the PDF: the file's absolute `path` and the 1-based `line`. | `src/frontend/lib/domain/latex.ts:22` |
 | [`SynctexView`](domain/latex.ts.md#interface-SynctexView) | type | ×1 | ×1 | The PDF spot of a source line: 1-based `page`, `x`, `y` in PDF points from its top-left corner and the line's `words`… | `src/frontend/lib/domain/latex.ts:28` |
@@ -443,27 +465,29 @@ The factory is released separately, so its answers to the supported actions pass
 | [`WireContextFold`](domain/threads.ts.md#interface-WireContextFold) | type | ×1 | ×1 | A fold of the transcript items `from` to `to`, both included. | `src/frontend/lib/domain/threads.ts:33` |
 | [`Worktree`](domain/files.ts.md#interface-Worktree) | type | ×1 | ×4 |  | `src/frontend/lib/domain/files.ts:44` |
 | [`ZETTELKASTEN_UI_PART_TOOL`](domain/threads.ts.md#interface-ZETTELKASTEN_UI_PART_TOOL) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:399` |
-| [`arrowHeadPath`](domain/edgeRouting.ts.md#interface-arrowHeadPath) | function | ×1 | ×1 | Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side. | `src/frontend/lib/domain/edgeRouting.ts:309-316` |
 | [`bendThrough`](domain/edgeBend.ts.md#interface-bendThrough) | constant | ×1 | ×3 | The bend that makes a connection pass level with `point`. | `src/frontend/lib/domain/edgeBend.ts:29` |
 | [`bendThrough`](domain/edgeBend.ts.md#interface-bendThrough) | re-export | ×1 | ×3 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`branchSyncTitle`](domain/threads.ts.md#interface-branchSyncTitle) | function | ×1 | ×1 | One line for the user on the factory's message about changes it merged into the thread's branch. | `src/frontend/lib/domain/threads.ts:529-536` |
 | [`browserTimezone`](domain/schedules.ts.md#interface-browserTimezone) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:42` |
 | [`choiceOnServedHarness`](domain/threads.ts.md#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: one on the retired Claude harness becomes Pi's `anthropic/&lt;slug>`, any other is… | `src/frontend/lib/domain/threads.ts:341-348` |
 | [`dayAndTime`](domain/schedules.ts.md#interface-dayAndTime) | function | ×1 | ×4 | `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks. | `src/frontend/lib/domain/schedules.ts:92-102` |
-| [`diffEntities`](domain/canvasDocument.ts.md#interface-diffEntities) | function | ×1 | ×1 | The entities that differ between two lists, ignoring those `same` calls equal. Changed and new ones come first in… | `src/frontend/lib/domain/canvasDocument.ts:259-276` |
+| [`diffEntities`](domain/canvasDocument.ts.md#interface-diffEntities) | function | ×1 | ×1 | The entities that differ between two lists, ignoring those `same` calls equal. Changed and new ones come first in… | `src/frontend/lib/domain/canvasDocument.ts:332-349` |
 | [`displayName`](domain/projects.ts.md#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:32-34` |
 | [`draftOf`](domain/schedules.ts.md#interface-draftOf) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:55-73` |
+| [`drawingOf`](domain/canvasDocument.ts.md#interface-drawingOf) | function | ×1 | ×3 | The strokes and shapes in `ids`, with the connections that lead from one of these shapes to another. | `src/frontend/lib/domain/canvasDocument.ts:196-202` |
 | [`edgeAttachments`](domain/edgeRouting.ts.md#interface-edgeAttachments) | function | ×1 | ×2 | Unrouted ends for every edge, keyed by edge id: edges sharing a card side get their own point on it. An edge with an… | `src/frontend/lib/domain/edgeRouting.ts:240-273` |
 | [`formatKnown`](domain/factory.ts.md#interface-formatKnown) | function | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:207-209` |
-| [`historyChanges`](domain/canvasDocument.ts.md#interface-historyChanges) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:292-299` |
+| [`frameHeight`](domain/canvasBounds.ts.md#interface-frameHeight) | function | ×1 | ×1 | Image frames store no height: their bounds assume the fallback aspect | `src/frontend/lib/domain/canvasBounds.ts:7-9` |
+| [`historyChanges`](domain/canvasDocument.ts.md#interface-historyChanges) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:365-372` |
+| [`inkBounds`](domain/canvasBounds.ts.md#interface-inkBounds) | function | ×1 | ×1 |  | `src/frontend/lib/domain/canvasBounds.ts:17-19` |
 | [`isBrowserTool`](domain/threads.ts.md#interface-isBrowserTool) | constant | ×1 | ×4 |  | `src/frontend/lib/domain/threads.ts:146` |
 | [`isClearOfCards`](domain/edgeRouting.ts.md#interface-isClearOfCards) | function | ×1 | ×1 | Whether no segment of a right-angled route runs through a card. | `src/frontend/lib/domain/edgeRouting.ts:145-154` |
 | [`isNewFileIn`](domain/files.ts.md#interface-isNewFileIn) | function | ×1 | ×1 | Whether `path` lies below one of `folders` without being in their listed trees yet: a file created since they were… | `src/frontend/lib/domain/files.ts:36-39` |
-| [`jsonEqual`](domain/canvasDocument.ts.md#interface-jsonEqual) | function | ×1 | ×7 | Whether two values are the same JSON. Key order does not count: the server returns stored entities with reordered keys. | `src/frontend/lib/domain/canvasDocument.ts:243-253` |
+| [`jsonEqual`](domain/canvasDocument.ts.md#interface-jsonEqual) | function | ×1 | ×7 | Whether two values are the same JSON. Key order does not count: the server returns stored entities with reordered keys. | `src/frontend/lib/domain/canvasDocument.ts:316-326` |
 | [`keyPairs`](domain/pairs.ts.md#interface-keyPairs) | function | ×1 | ×2 | A key per pair that survives the delete of an earlier pair and the replacement of one of its two messages. | `src/frontend/lib/domain/pairs.ts:32-45` |
 | [`loadRouter`](domain/edgeRouting.ts.md#interface-loadRouter) | function | ×1 | ×1 | Starts the settled router ahead of its first request; resolves false if it cannot route. | `src/frontend/lib/domain/edgeRouting.ts:70-73` |
 | [`newScheduleDraft`](domain/schedules.ts.md#interface-newScheduleDraft) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:49-53` |
-| [`omitKey`](domain/canvasDocument.ts.md#interface-omitKey) | function | ×1 | ×1 | Copy of `value` without `key`; the type stays that of `value`. | `src/frontend/lib/domain/canvasDocument.ts:174-176` |
+| [`omitKey`](domain/canvasDocument.ts.md#interface-omitKey) | function | ×1 | ×1 | Copy of `value` without `key`; the type stays that of `value`. | `src/frontend/lib/domain/canvasDocument.ts:245-247` |
 | [`orthogonalRoute`](domain/edgeRouting.ts.md#interface-orthogonalRoute) | function | ×1 | ×1 | The unrouted elbow between two attach points: a Z between facing sides, whose middle lane `bend` shifts, else an L.… | `src/frontend/lib/domain/edgeRouting.ts:324-344` |
 | [`pdfFileNameOf`](domain/latex.ts.md#interface-pdfFileNameOf) | function | ×1 | ×1 | The file name the PDF of the LaTeX `root` is saved under: the root's name with `.pdf` for `.tex`. | `src/frontend/lib/domain/latex.ts:48-50` |
 | [`processExitOf`](domain/threads.ts.md#interface-processExitOf) | function | ×1 | ×2 | The end a `processExit` part's content holds; null for any other content. | `src/frontend/lib/domain/threads.ts:464-468` |
@@ -472,13 +496,15 @@ The factory is released separately, so its answers to the supported actions pass
 | [`relocatedProjectPath`](domain/workbench.ts.md#interface-relocatedProjectPath) | function | ×1 | ×1 | `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path… | `src/frontend/lib/domain/workbench.ts:41-46` |
 | [`relocatedWorkbenchPath`](domain/workbench.ts.md#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. Only a path below… | `src/frontend/lib/domain/workbench.ts:27-38` |
 | [`requestRoutes`](domain/edgeRouting.ts.md#interface-requestRoutes) | function | ×1 | ×1 | Routes in the background, in the order asked; null when routing is unavailable or failed. | `src/frontend/lib/domain/edgeRouting.ts:61-65` |
-| [`restoreHistory`](domain/canvasDocument.ts.md#interface-restoreHistory) | function | ×1 | ×2 | Undoes or redoes a recorded delta on the live document. A change whose entity was edited since is skipped; removed… | `src/frontend/lib/domain/canvasDocument.ts:305-339` |
+| [`restoreHistory`](domain/canvasDocument.ts.md#interface-restoreHistory) | function | ×1 | ×2 | Undoes or redoes a recorded delta on the live document. A change whose entity was edited since is skipped; removed… | `src/frontend/lib/domain/canvasDocument.ts:378-412` |
 | [`roundedPath`](domain/edgeRouting.ts.md#interface-roundedPath) | function | ×1 | ×2 | A polyline with each corner rounded off by up to `radius`, never more than half of either adjoining segment. | `src/frontend/lib/domain/edgeRouting.ts:276-291` |
 | [`scheduleOf`](domain/schedules.ts.md#interface-scheduleOf) | function | ×1 | ×1 | The schedule a draft stands for, null while a field it needs is empty. | `src/frontend/lib/domain/schedules.ts:76-89` |
-| [`serializeCanvasDoc`](domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:230-232` |
+| [`serializeCanvasDoc`](domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:303-305` |
 | [`severityCountLabel`](domain/severities.ts.md#interface-severityCountLabel) | constant | ×1 | ×1 | How many findings of a severity, e.g. "2 critical". | `src/frontend/lib/domain/severities.ts:21` |
+| [`sidePoint`](domain/diagramGeometry.ts.md#interface-sidePoint) | function | ×1 | ×1 | The point on `side` of `box`, `share` of the way along it. | `src/frontend/lib/domain/diagramGeometry.ts:43-50` |
 | [`steppedRoute`](domain/edgeRouting.ts.md#interface-steppedRoute) | function | ×1 | ×1 | A right-angled route from the right side of `source` to the left side of `target` that steps past the cards in between. | `src/frontend/lib/domain/edgeRouting.ts:188-204` |
 | [`stretchedRoute`](domain/edgeRouting.ts.md#interface-stretchedRoute) | function | ×1 | ×1 | A right-angled route after its cards moved: still attached and right-angled, but ignoring cards in the way. | `src/frontend/lib/domain/edgeRouting.ts:119-142` |
+| [`withDrawing`](domain/canvasDocument.ts.md#interface-withDrawing) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:204-211` |
 | [`withoutToolHeading`](domain/fileContent.ts.md#interface-withoutToolHeading) | function | ×1 | ×1 | A diagram tool's document without its heading, for a view that has no room for it. | `src/frontend/lib/domain/fileContent.ts:43-45` |
 | [`writtenNoteOf`](domain/threads.ts.md#interface-writtenNoteOf) | function | ×1 | ×1 | The zettelkasten note a part's content says was written, null for any other content. | `src/frontend/lib/domain/threads.ts:402-407` |
 | [`zoomCamera`](domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
@@ -489,13 +515,13 @@ The factory is released separately, so its answers to the supported actions pass
 export interface Attachment
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:4` · interface · ×22 files · ×75 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:4` · interface · ×26 files · ×88 uses
 
 ```ts
 export interface Point
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:7` · re-export · ×21 files · ×74 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:7` · re-export · ×25 files · ×87 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 
@@ -519,6 +545,12 @@ export type ThreadItem
 
 One item of a transcript as every agent view shows it, whatever harness ran the thread.
 
+**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:107-116` · interface · ×16 files · ×59 uses
+
+```ts
+export interface CanvasDocument
+```
+
 **`formatCost`** · `src/frontend/lib/domain/factory.ts:214-216` · function · ×16 files · ×25 uses
 
 ```ts
@@ -526,12 +558,6 @@ export function formatCost(dollars: MaybeKnown): string
 ```
 
 `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two.
-
-**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:75-82` · interface · ×15 files · ×51 uses
-
-```ts
-export interface CanvasDocument
-```
 
 **`formatDuration`** · `src/frontend/lib/domain/factory.ts:237-244` · function · ×15 files · ×30 uses
 
@@ -571,6 +597,14 @@ export type BrainstormRef
 
 The repository and store of a session's brainstorm.
 
+**`CanvasShape`** · `src/frontend/lib/domain/canvasDocument.ts:85-95` · interface · ×10 files · ×43 uses
+
+```ts
+export interface CanvasShape
+```
+
+A labelled shape of a diagram, part of the export.
+
 **`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×10 files · ×23 uses
 
 ```ts
@@ -603,6 +637,16 @@ export type ProjectListItem
 ```ts
 export type ModelsResponse
 ```
+
+**`Rect`** · `src/frontend/lib/domain/edgeBend.ts:6-9` · interface · ×9 files · ×19 uses
+
+```ts
+export interface Rect extends Point
+```
+
+**`Rect`** · `src/frontend/lib/domain/edgeRouting.ts:7` · re-export · ×9 files · ×19 uses
+
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Rect)
 
 **`SessionDecision`** · `src/frontend/lib/domain/threads.ts:213` · type · ×9 files · ×21 uses
 
@@ -655,6 +699,14 @@ export type ThreadId
 ```ts
 export const isArchitecturePath
 ```
+
+**`ConnectionLine`** · `src/frontend/lib/domain/diagramGeometry.ts:13-21` · interface · ×7 files · ×8 uses
+
+```ts
+export interface ConnectionLine
+```
+
+A drawn connection: its SVG path, where its label sits and where its arrow head points.
 
 **`ContextBreakdown`** · `src/frontend/lib/domain/threads.ts:53` · type · ×7 files · ×14 uses
 
@@ -730,6 +782,14 @@ export function formatTokens(count: MaybeKnown): string
 export function workbenchKindOf(path: string): WorkbenchKind | null
 ```
 
+**`CanvasConnection`** · `src/frontend/lib/domain/canvasDocument.ts:98-105` · interface · ×6 files · ×10 uses
+
+```ts
+export interface CanvasConnection
+```
+
+An arrow that stays attached to the shapes `from` and `to`.
+
 **`ChatRequest`** · `src/frontend/lib/domain/types.ts:133-135` · type · ×6 files · ×13 uses
 
 ```ts
@@ -737,6 +797,14 @@ export type ChatRequest
 ```
 
 The request of `POST /api/chat`. The server ignores tools it does not offer; no `tools` means a tool-free completion.
+
+**`DiagramLook`** · `src/frontend/lib/domain/diagramGeometry.ts:7` · type · ×6 files · ×23 uses
+
+```ts
+export type DiagramLook
+```
+
+How diagrams are drawn: with hand-traced outlines and handwriting, or exact.
 
 **`DiffStart`** · `src/frontend/lib/domain/files.ts:10` · type · ×6 files · ×7 uses
 
@@ -754,16 +822,6 @@ export type FileTreeNode
 
 A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown.
 
-**`Rect`** · `src/frontend/lib/domain/edgeBend.ts:6-9` · interface · ×6 files · ×15 uses
-
-```ts
-export interface Rect extends Point
-```
-
-**`Rect`** · `src/frontend/lib/domain/edgeRouting.ts:7` · re-export · ×6 files · ×15 uses
-
-Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Rect)
-
 **`architectureSource`** · `src/frontend/lib/domain/architecturePaths.ts:7` · constant · ×6 files · ×6 uses
 
 ```ts
@@ -771,12 +829,6 @@ export const architectureSource
 ```
 
 `graph/<slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace.
-
-**`attachmentTraits`** · `src/frontend/lib/domain/canvasAttachments.ts:18-24` · constant · ×6 files · ×6 uses
-
-```ts
-export const attachmentTraits: Record<AttachmentKind, AttachmentTraits>
-```
 
 **`fileContentOf`** · `src/frontend/lib/domain/fileContent.ts:52-59` · function · ×6 files · ×6 uses
 
@@ -827,22 +879,6 @@ The `brainstorm.get` answer, also part of `waves.list`.
 ```ts
 export type BrainstormSpecification
 ```
-
-**`CanvasAttachment`** · `src/frontend/lib/domain/canvasDocument.ts:58` · type · ×5 files · ×9 uses
-
-```ts
-export type CanvasAttachment
-```
-
-A live window on a file or nested canvas, not part of the export.
-
-**`CanvasFrame`** · `src/frontend/lib/domain/canvasDocument.ts:16-23` · interface · ×5 files · ×5 uses
-
-```ts
-export interface CanvasFrame
-```
-
-A page or image that is part of the artwork and so of the export.
 
 **`ModelProvider`** · `src/frontend/lib/domain/types.ts:144` · type · ×5 files · ×16 uses
 
@@ -919,6 +955,18 @@ export type UiPart
 ```
 
 Tool output for people, which the agent never reads; `at` is an ISO time.
+
+**`attachmentTraits`** · `src/frontend/lib/domain/canvasAttachments.ts:18-24` · constant · ×5 files · ×5 uses
+
+```ts
+export const attachmentTraits: Record<AttachmentKind, AttachmentTraits>
+```
+
+**`canvasEntityId`** · `src/frontend/lib/domain/canvasDocument.ts:188-190` · function · ×5 files · ×10 uses
+
+```ts
+export function canvasEntityId(): string
+```
 
 **`isTurnInProgress`** · `src/frontend/lib/domain/threads.ts:112` · constant · ×5 files · ×6 uses
 
@@ -998,19 +1046,33 @@ export type Briefing
 
 A session's newest report and how many decisions call for the user.
 
+**`CanvasAttachment`** · `src/frontend/lib/domain/canvasDocument.ts:58` · type · ×4 files · ×8 uses
+
+```ts
+export type CanvasAttachment
+```
+
+A live window on a file or nested canvas, not part of the export.
+
+**`CanvasFrame`** · `src/frontend/lib/domain/canvasDocument.ts:16-23` · interface · ×4 files · ×4 uses
+
+```ts
+export interface CanvasFrame
+```
+
+A page or image that is part of the artwork and so of the export.
+
+**`DiagramColor`** · `src/frontend/lib/domain/canvasDocument.ts:78` · type · ×4 files · ×10 uses
+
+```ts
+export type DiagramColor
+```
+
 **`DiffStatus`** · `src/frontend/lib/domain/files.ts:49` · type · ×4 files · ×8 uses
 
 ```ts
 export type DiffStatus
 ```
-
-**`FALLBACK_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:9` · constant · ×4 files · ×5 uses
-
-```ts
-export const FALLBACK_ASPECT
-```
-
-Height / width of an image or PDF until its real aspect is measured.
 
 **`FactoryTimelineEntry`** · `src/frontend/lib/domain/factory.ts:134` · type · ×4 files · ×8 uses
 
@@ -1123,12 +1185,6 @@ A topic in the tree: `path` is slash-separated from the top (`coding/python`), `
 export type TurnId
 ```
 
-**`canvasEntityId`** · `src/frontend/lib/domain/canvasDocument.ts:150-152` · function · ×4 files · ×6 uses
-
-```ts
-export function canvasEntityId(): string
-```
-
 **`centre`** · `src/frontend/lib/domain/edgeBend.ts:11` · constant · ×4 files · ×4 uses
 
 ```ts
@@ -1139,6 +1195,12 @@ export const centre
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-centre)
 
+**`emptyCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:184-186` · function · ×4 files · ×4 uses
+
+```ts
+export function emptyCanvasDoc(): CanvasDocument
+```
+
 **`opensInWorkbench`** · `src/frontend/lib/domain/workbench.ts:18-21` · function · ×4 files · ×6 uses
 
 ```ts
@@ -1147,7 +1209,7 @@ export function opensInWorkbench(path: string, available: readonly WorkbenchKind
 
 Takes a storage key or disk path and the kinds that can open. Notes (`note/<name>`) stay in the document editor.
 
-**`parseCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:218-228` · function · ×4 files · ×4 uses
+**`parseCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:291-301` · function · ×4 files · ×4 uses
 
 ```ts
 export function parseCanvasDoc(text: string): CanvasDocument
@@ -1155,12 +1217,6 @@ export function parseCanvasDoc(text: string): CanvasDocument
 
 Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything else
 that is no version 1 canvas, and for one of the earliest shape.
-
-**`A4_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:7` · constant · ×3 files · ×3 uses
-
-```ts
-export const A4_ASPECT
-```
 
 **`ArchitectureView`** · `src/frontend/lib/domain/architecture.ts:9` · re-export · ×3 files · ×5 uses
 
@@ -1182,7 +1238,15 @@ export type BrainstormDecision
 export type BrainstormPoint
 ```
 
-**`CanvasMutation`** · `src/frontend/lib/domain/canvasDocument.ts:108-114` · interface · ×3 files · ×8 uses
+**`CanvasDrawing`** · `src/frontend/lib/domain/canvasDocument.ts:193` · type · ×3 files · ×7 uses
+
+```ts
+export type CanvasDrawing
+```
+
+What is drawn on a canvas and gets selected, erased and handed to another canvas together.
+
+**`CanvasMutation`** · `src/frontend/lib/domain/canvasDocument.ts:146-152` · interface · ×3 files · ×8 uses
 
 ```ts
 export interface CanvasMutation
@@ -1207,6 +1271,14 @@ export type ContextUsage
 ```ts
 export type EngineEvent
 ```
+
+**`FALLBACK_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:9` · constant · ×3 files · ×4 uses
+
+```ts
+export const FALLBACK_ASPECT
+```
+
+Height / width of an image or PDF until its real aspect is measured.
 
 **`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:152` · type · ×3 files · ×6 uses
 
@@ -1416,11 +1488,29 @@ export function compactStateLabel(state: string): string
 
 A task state's words in lower case for compact views; text that names no task state stays as it is.
 
-**`emptyCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:146-148` · function · ×3 files · ×3 uses
+**`connectionEnds`** · `src/frontend/lib/domain/diagramGeometry.ts:63-93` · function · ×3 files · ×3 uses
 
 ```ts
-export function emptyCanvasDoc(): CanvasDocument
+export function connectionEnds(shapes: readonly CanvasShape[], connections: readonly CanvasConnection[]): Map<string, ConnectionEnds>
 ```
+
+Where every connection meets its shapes. Several on one side share it evenly, in the order of the shapes they lead to.
+
+**`connectionLine`** · `src/frontend/lib/domain/diagramGeometry.ts:96-113` · function · ×3 files · ×3 uses
+
+```ts
+export function connectionLine({ start, end }: ConnectionEnds): ConnectionLine
+```
+
+A line in right angles, straight between ends that lie on one axis.
+
+**`contentBounds`** · `src/frontend/lib/domain/canvasBounds.ts:22-32` · function · ×3 files · ×3 uses
+
+```ts
+export function contentBounds(document: CanvasDocument, ink = inkBounds(document.strokes)): Bounds | null
+```
+
+Null for an empty canvas. `ink` takes bounds of its strokes that are already known.
 
 **`formatAge`** · `src/frontend/lib/domain/factory.ts:226-234` · function · ×3 files · ×3 uses
 
@@ -1451,6 +1541,28 @@ export function piCustomText(content: unknown): string
 ```
 
 The text of a Pi custom message's `content`: a string, or the text blocks of a block list.
+
+**`shapeAt`** · `src/frontend/lib/domain/diagramGeometry.ts:119-128` · function · ×3 files · ×4 uses
+
+```ts
+export function shapeAt(shapes: readonly CanvasShape[], { x, y }: Point, margin = 0): CanvasShape | undefined
+```
+
+The topmost shape under a point, `margin` around it included; a see-through one yields to a smaller shape it surrounds.
+
+**`withoutDrawn`** · `src/frontend/lib/domain/canvasDocument.ts:214-221` · function · ×3 files · ×4 uses
+
+```ts
+export function withoutDrawn(doc: CanvasDocument, ids: ReadonlySet<string>): CanvasDocument
+```
+
+Removes the drawn entities in `ids`; a shape takes its connections with it.
+
+**`A4_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:7` · constant · ×2 files · ×2 uses
+
+```ts
+export const A4_ASPECT
+```
 
 **`A4_WIDTH`** · `src/frontend/lib/domain/canvasDocument.ts:6` · constant · ×2 files · ×2 uses
 
@@ -1494,7 +1606,7 @@ The fields per record the frontend reads. `from` holds the ids of parent items; 
 export type BrainstormIdea
 ```
 
-**`CANVAS_COLLECTIONS`** · `src/frontend/lib/domain/canvasDocument.ts:87` · constant · ×2 files · ×2 uses
+**`CANVAS_COLLECTIONS`** · `src/frontend/lib/domain/canvasDocument.ts:121` · constant · ×2 files · ×2 uses
 
 ```ts
 export const CANVAS_COLLECTIONS
@@ -1510,7 +1622,7 @@ export const CODING_AGENT_NAME
 
 The name clients show where no agent was chosen.
 
-**`CanvasAcceptedBatch`** · `src/frontend/lib/domain/canvasDocument.ts:116-120` · interface · ×2 files · ×6 uses
+**`CanvasAcceptedBatch`** · `src/frontend/lib/domain/canvasDocument.ts:154-158` · interface · ×2 files · ×6 uses
 
 ```ts
 export interface CanvasAcceptedBatch
@@ -1535,6 +1647,12 @@ export type Cursor
 ```
 
 Opaque resume point of an event stream: subscribing with it replays every event after it.
+
+**`DIAGRAM_COLORS`** · `src/frontend/lib/domain/canvasDocument.ts:77` · constant · ×2 files · ×2 uses
+
+```ts
+export const DIAGRAM_COLORS
+```
 
 **`DecidedEntry`** · `src/frontend/lib/domain/decisions.ts:8` · type · ×2 files · ×8 uses
 
@@ -1674,6 +1792,20 @@ export type LatexTemplates
 
 The template set of a LaTeX root: `theme` is null when the root is not a presentation, then `primitives` is empty.
 
+**`MIN_SHAPE_HEIGHT`** · `src/frontend/lib/domain/canvasDocument.ts:82` · constant · ×2 files · ×3 uses
+
+```ts
+export const MIN_SHAPE_HEIGHT
+```
+
+**`MIN_SHAPE_WIDTH`** · `src/frontend/lib/domain/canvasDocument.ts:81` · constant · ×2 files · ×3 uses
+
+```ts
+export const MIN_SHAPE_WIDTH
+```
+
+Resizing makes a shape no smaller.
+
 **`Model`** · `src/frontend/lib/domain/threads.ts:44` · type · ×2 files · ×1 uses
 
 ```ts
@@ -1740,9 +1872,21 @@ export const SHELL_UI_PART_TOOL
 
 The tool name of the part a `!` or `!!` run of a thread records.
 
+**`ShapeKind`** · `src/frontend/lib/domain/canvasDocument.ts:75` · type · ×2 files · ×5 uses
+
+```ts
+export type ShapeKind
+```
+
 **`ShownField`** · `src/frontend/lib/domain/factory.ts:64` · re-export · ×2 files · ×7 uses
 
 Defined in [`src/frontend/lib/factory-answers/answers.ts`](factory-answers/answers.ts.md#interface-ShownField)
+
+**`Side`** · `src/frontend/lib/domain/edgeRouting.ts:12` · type · ×2 files · ×2 uses
+
+```ts
+export type Side
+```
 
 **`SubagentReport`** · `src/frontend/lib/domain/threads.ts:261` · type · ×2 files · ×2 uses
 
@@ -1846,13 +1990,27 @@ A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones ha
 export type ZoomAnchor
 ```
 
-**`applyCanvasMutations`** · `src/frontend/lib/domain/canvasDocument.ts:128-144` · function · ×2 files · ×4 uses
+**`applyCanvasMutations`** · `src/frontend/lib/domain/canvasDocument.ts:166-182` · function · ×2 files · ×4 uses
 
 ```ts
 export function applyCanvasMutations(document: CanvasDocument, mutations: CanvasMutation[]): CanvasDocument
 ```
 
 Copy of `document` with the upserts and deletes applied in order; unaffected collections stay the same arrays.
+
+**`arrowHeadPath`** · `src/frontend/lib/domain/edgeRouting.ts:309-316` · function · ×2 files · ×2 uses
+
+```ts
+export function arrowHeadPath(tip: Point, from: Point): string
+```
+
+Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side.
+
+**`attachmentHeight`** · `src/frontend/lib/domain/canvasBounds.ts:11-15` · function · ×2 files · ×2 uses
+
+```ts
+export function attachmentHeight(attachment: CanvasAttachment): number
+```
 
 **`attachmentName`** · `src/frontend/lib/domain/canvasAttachments.ts:27-30` · function · ×2 files · ×2 uses
 
@@ -1971,6 +2129,14 @@ Whether the model is set by a place the user's most recently used model does not
 ```ts
 export const isRejecting
 ```
+
+**`isSeeThrough`** · `src/frontend/lib/domain/diagramGeometry.ts:116` · constant · ×2 files · ×2 uses
+
+```ts
+export const isSeeThrough
+```
+
+Whether what lies under the shape shows through it and can be pressed there.
 
 **`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:522-526` · function · ×2 files · ×2 uses
 
@@ -2160,7 +2326,7 @@ export const CODEMODE_TOOL
 
 Pi's tool that runs a JavaScript script, whose tool calls are the call's nested calls.
 
-**`COLLECTION_KIND`** · `src/frontend/lib/domain/canvasDocument.ts:100-105` · constant · ×1 files · ×1 uses
+**`COLLECTION_KIND`** · `src/frontend/lib/domain/canvasDocument.ts:136-143` · constant · ×1 files · ×1 uses
 
 ```ts
 export const COLLECTION_KIND: Record<CanvasCollection, CanvasEntityKind>
@@ -2172,7 +2338,7 @@ export const COLLECTION_KIND: Record<CanvasCollection, CanvasEntityKind>
 export const CORNER_RADIUS
 ```
 
-**`CanvasSnapshot`** · `src/frontend/lib/domain/canvasDocument.ts:122-125` · interface · ×1 files · ×2 uses
+**`CanvasSnapshot`** · `src/frontend/lib/domain/canvasDocument.ts:160-163` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface CanvasSnapshot
@@ -2548,6 +2714,12 @@ export interface ScheduleDraft
 
 What the form holds; only the fields of its `frequency` count.
 
+**`ShapeFill`** · `src/frontend/lib/domain/canvasDocument.ts:76` · type · ×1 files · ×1 uses
+
+```ts
+export type ShapeFill
+```
+
 **`ShellRun`** · `src/frontend/lib/domain/threads.ts:354-362` · interface · ×1 files · ×2 uses
 
 ```ts
@@ -2555,12 +2727,6 @@ export interface ShellRun
 ```
 
 A finished `!` or `!!` run; `context`: its output is for the agent too, `contextPending` until the next message took it along.
-
-**`Side`** · `src/frontend/lib/domain/edgeRouting.ts:12` · type · ×1 files · ×1 uses
-
-```ts
-export type Side
-```
 
 **`SynctexClickedSource`** · `src/frontend/lib/domain/latex.ts:25` · type · ×1 files · ×1 uses
 
@@ -2728,14 +2894,6 @@ export type Worktree
 export const ZETTELKASTEN_UI_PART_TOOL
 ```
 
-**`arrowHeadPath`** · `src/frontend/lib/domain/edgeRouting.ts:309-316` · function · ×1 files · ×1 uses
-
-```ts
-export function arrowHeadPath(tip: Point, from: Point): string
-```
-
-Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side.
-
 **`bendThrough`** · `src/frontend/lib/domain/edgeBend.ts:29` · constant · ×1 files · ×3 uses
 
 ```ts
@@ -2779,7 +2937,7 @@ export function dayAndTime(iso: string, now: number): string
 
 `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks.
 
-**`diffEntities`** · `src/frontend/lib/domain/canvasDocument.ts:259-276` · function · ×1 files · ×1 uses
+**`diffEntities`** · `src/frontend/lib/domain/canvasDocument.ts:332-349` · function · ×1 files · ×1 uses
 
 ```ts
 export function diffEntities<T extends { id: string }>(
@@ -2806,6 +2964,14 @@ The display name project `slug` gives its file `path`, undefined when it has non
 export function draftOf(schedule: Schedule, now: number): ScheduleDraft
 ```
 
+**`drawingOf`** · `src/frontend/lib/domain/canvasDocument.ts:196-202` · function · ×1 files · ×3 uses
+
+```ts
+export function drawingOf({ strokes, shapes, connections }: CanvasDrawing, ids: ReadonlySet<string>): CanvasDrawing
+```
+
+The strokes and shapes in `ids`, with the connections that lead from one of these shapes to another.
+
 **`edgeAttachments`** · `src/frontend/lib/domain/edgeRouting.ts:240-273` · function · ×1 files · ×2 uses
 
 ```ts
@@ -2821,10 +2987,24 @@ endpoint missing from `cards` is omitted.
 export function formatKnown(value: MaybeKnown, format: (known: number) => string): string
 ```
 
-**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:292-299` · function · ×1 files · ×2 uses
+**`frameHeight`** · `src/frontend/lib/domain/canvasBounds.ts:7-9` · function · ×1 files · ×1 uses
+
+```ts
+export function frameHeight(frame: CanvasFrame): number
+```
+
+Image frames store no height: their bounds assume the fallback aspect
+
+**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:365-372` · function · ×1 files · ×2 uses
 
 ```ts
 export function historyChanges(before: CanvasDocument, after: CanvasDocument): CanvasHistoryChange[]
+```
+
+**`inkBounds`** · `src/frontend/lib/domain/canvasBounds.ts:17-19` · function · ×1 files · ×1 uses
+
+```ts
+export function inkBounds(strokes: readonly StrokeData[]): Bounds | null
 ```
 
 **`isBrowserTool`** · `src/frontend/lib/domain/threads.ts:146` · constant · ×1 files · ×4 uses
@@ -2850,7 +3030,7 @@ export function isNewFileIn(folders: ListedFolder[], path: string): boolean
 Whether `path` lies below one of `folders` without being in their listed trees yet: a file created since they were listed.
 A file the tree hides on purpose (ignored, build output) counts as new every time.
 
-**`jsonEqual`** · `src/frontend/lib/domain/canvasDocument.ts:243-253` · function · ×1 files · ×7 uses
+**`jsonEqual`** · `src/frontend/lib/domain/canvasDocument.ts:316-326` · function · ×1 files · ×7 uses
 
 ```ts
 export function jsonEqual(a: unknown, b: unknown): boolean
@@ -2880,7 +3060,7 @@ Starts the settled router ahead of its first request; resolves false if it canno
 export function newScheduleDraft(now: number): ScheduleDraft
 ```
 
-**`omitKey`** · `src/frontend/lib/domain/canvasDocument.ts:174-176` · function · ×1 files · ×1 uses
+**`omitKey`** · `src/frontend/lib/domain/canvasDocument.ts:245-247` · function · ×1 files · ×1 uses
 
 ```ts
 export function omitKey<T extends object>(value: T, key: string): T
@@ -2954,7 +3134,7 @@ export function requestRoutes(name: RouterName, input: RouteInput): Promise<Rout
 
 Routes in the background, in the order asked; null when routing is unavailable or failed.
 
-**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:305-339` · function · ×1 files · ×2 uses
+**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:378-412` · function · ×1 files · ×2 uses
 
 ```ts
 export function restoreHistory(doc: CanvasDocument, changes: CanvasHistoryChange[], direction: "undo" | "redo"): CanvasDocument
@@ -2979,7 +3159,7 @@ export function scheduleOf(draft: ScheduleDraft): Schedule | null
 
 The schedule a draft stands for, null while a field it needs is empty.
 
-**`serializeCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:230-232` · function · ×1 files · ×1 uses
+**`serializeCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:303-305` · function · ×1 files · ×1 uses
 
 ```ts
 export function serializeCanvasDoc(doc: CanvasDocument): string
@@ -2992,6 +3172,14 @@ export const severityCountLabel
 ```
 
 How many findings of a severity, e.g. "2 critical".
+
+**`sidePoint`** · `src/frontend/lib/domain/diagramGeometry.ts:43-50` · function · ×1 files · ×1 uses
+
+```ts
+export function sidePoint(box: Rect, side: Side, share: number, gap: number): Point
+```
+
+The point on `side` of `box`, `share` of the way along it.
 
 **`steppedRoute`** · `src/frontend/lib/domain/edgeRouting.ts:188-204` · function · ×1 files · ×1 uses
 
@@ -3010,6 +3198,12 @@ export function stretchedRoute(route: Point[], before: RouteEnds, after: RouteEn
 ```
 
 A right-angled route after its cards moved: still attached and right-angled, but ignoring cards in the way.
+
+**`withDrawing`** · `src/frontend/lib/domain/canvasDocument.ts:204-211` · function · ×1 files · ×2 uses
+
+```ts
+export function withDrawing(doc: CanvasDocument, { strokes, shapes, connections }: CanvasDrawing): CanvasDocument
+```
 
 **`withoutToolHeading`** · `src/frontend/lib/domain/fileContent.ts:43-45` · function · ×1 files · ×1 uses
 

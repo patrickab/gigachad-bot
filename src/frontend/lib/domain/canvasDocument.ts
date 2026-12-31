@@ -72,6 +72,38 @@ export interface CanvasText {
   size: number
 }
 
+export type ShapeKind = "box" | "diamond" | "ellipse" | "sticky"
+export type ShapeFill = "tint" | "hatch" | "none"
+export const DIAGRAM_COLORS = ["grey", "teal", "green", "blue", "violet", "orange", "yellow", "red"] as const
+export type DiagramColor = (typeof DIAGRAM_COLORS)[number]
+
+/** Resizing makes a shape no smaller. */
+export const MIN_SHAPE_WIDTH = 40
+export const MIN_SHAPE_HEIGHT = 30
+
+/** A labelled shape of a diagram, part of the export. */
+export interface CanvasShape {
+  id: string
+  kind: ShapeKind
+  x: number
+  y: number
+  width: number
+  height: number
+  text: string
+  color: DiagramColor
+  fill: ShapeFill
+}
+
+/** An arrow that stays attached to the shapes `from` and `to`. */
+export interface CanvasConnection {
+  id: string
+  from: string
+  to: string
+  color: DiagramColor
+  label?: string
+  dashed?: boolean
+}
+
 export interface CanvasDocument {
   version: 1
   viewport?: { scale: number; centerX: number; centerY: number }
@@ -79,22 +111,26 @@ export interface CanvasDocument {
   strokes: StrokeData[]
   attachments: CanvasAttachment[]
   texts: CanvasText[]
+  shapes: CanvasShape[]
+  connections: CanvasConnection[]
 }
 
-type CanvasEntity = CanvasFrame | StrokeData | CanvasAttachment | CanvasText
+type CanvasEntity = CanvasFrame | StrokeData | CanvasAttachment | CanvasText | CanvasShape | CanvasConnection
 
 /** The document's entity arrays, in the order mutations are derived in. */
-export const CANVAS_COLLECTIONS = ["strokes", "frames", "attachments", "texts"] as const
+export const CANVAS_COLLECTIONS = ["strokes", "frames", "attachments", "texts", "shapes", "connections"] as const
 export type CanvasCollection = (typeof CANVAS_COLLECTIONS)[number]
 
 /** Singular entity name as the backend's mutation protocol spells it. */
-type CanvasEntityKind = "stroke" | "frame" | "attachment" | "text"
+type CanvasEntityKind = "stroke" | "frame" | "attachment" | "text" | "shape" | "connection"
 
 export const KIND_COLLECTION: Record<CanvasEntityKind, CanvasCollection> = {
   stroke: "strokes",
   frame: "frames",
   attachment: "attachments",
   text: "texts",
+  shape: "shapes",
+  connection: "connections",
 }
 
 export const COLLECTION_KIND: Record<CanvasCollection, CanvasEntityKind> = {
@@ -102,6 +138,8 @@ export const COLLECTION_KIND: Record<CanvasCollection, CanvasEntityKind> = {
   frames: "frame",
   attachments: "attachment",
   texts: "text",
+  shapes: "shape",
+  connections: "connection",
 }
 
 /** One canvas change: upsert sets `value` on entity `id`, delete omits it. */
@@ -144,11 +182,42 @@ export function applyCanvasMutations(document: CanvasDocument, mutations: Canvas
 }
 
 export function emptyCanvasDoc(): CanvasDocument {
-  return { version: 1, frames: [], strokes: [], attachments: [], texts: [] }
+  return { version: 1, frames: [], strokes: [], attachments: [], texts: [], shapes: [], connections: [] }
 }
 
 export function canvasEntityId(): string {
   return crypto.randomUUID()
+}
+
+/** What is drawn on a canvas and gets selected, erased and handed to another canvas together. */
+export type CanvasDrawing = Pick<CanvasDocument, "strokes" | "shapes" | "connections">
+
+/** The strokes and shapes in `ids`, with the connections that lead from one of these shapes to another. */
+export function drawingOf({ strokes, shapes, connections }: CanvasDrawing, ids: ReadonlySet<string>): CanvasDrawing {
+  return {
+    strokes: strokes.filter(({ id }) => ids.has(id)),
+    shapes: shapes.filter(({ id }) => ids.has(id)),
+    connections: connections.filter(({ from, to }) => ids.has(from) && ids.has(to)),
+  }
+}
+
+export function withDrawing(doc: CanvasDocument, { strokes, shapes, connections }: CanvasDrawing): CanvasDocument {
+  return {
+    ...doc,
+    strokes: [...doc.strokes, ...strokes],
+    shapes: [...doc.shapes, ...shapes],
+    connections: [...doc.connections, ...connections],
+  }
+}
+
+/** Removes the drawn entities in `ids`; a shape takes its connections with it. */
+export function withoutDrawn(doc: CanvasDocument, ids: ReadonlySet<string>): CanvasDocument {
+  return {
+    ...doc,
+    strokes: doc.strokes.filter(({ id }) => !ids.has(id)),
+    shapes: doc.shapes.filter(({ id }) => !ids.has(id)),
+    connections: doc.connections.filter(({ id, from, to }) => !ids.has(id) && !ids.has(from) && !ids.has(to)),
+  }
 }
 
 /** What the earliest canvases held instead of frames and attachments; a canvas with one of them is refused. */
@@ -164,6 +233,8 @@ type LegacyDoc = {
   frames?: CanvasFrame[]
   attachments?: CanvasAttachment[]
   texts?: LegacyText[]
+  shapes?: CanvasShape[]
+  connections?: CanvasConnection[]
 }
 
 function migrateStrokes(strokes: LegacyStroke[] | undefined): StrokeData[] {
@@ -208,6 +279,8 @@ function migrate(d: LegacyDoc): CanvasDocument {
     strokes: migrateStrokes(d.strokes),
     attachments: (d.attachments ?? []).map(migrateAttachment),
     texts: migrateTexts(d.texts),
+    shapes: d.shapes ?? [],
+    connections: d.connections ?? [],
   }
 }
 

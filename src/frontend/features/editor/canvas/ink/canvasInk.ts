@@ -1,5 +1,7 @@
 // Ink rules: pen and highlighter presets, building strokes from pointer samples, which pointer draws or erases, and erasing.
-import { canvasEntityId } from "@/lib/domain/canvasDocument"
+import { canvasEntityId, type CanvasShape } from "@/lib/domain/canvasDocument"
+import type { ConnectionLine } from "@/lib/domain/diagramGeometry"
+import { outlinePoints } from "@/lib/diagramDrawing"
 import { inkPoint, penPressure, pointsBounds, type Bounds, type StrokeData } from "@/lib/drawing"
 
 export const PRESET_COLORS = [
@@ -93,16 +95,29 @@ function distToSegment(px: number, py: number, ax: number, ay: number, bx: numbe
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 }
 
+function isLineTouched(points: number[][], ex: number, ey: number, threshold: number): boolean {
+  if (points.length === 1) return Math.hypot(points[0]![0]! - ex, points[0]![1]! - ey) < threshold
+  return points.slice(1).some((end, index) => {
+    const start = points[index]!
+    return distToSegment(ex, ey, start[0]!, start[1]!, end[0]!, end[1]!) < threshold
+  })
+}
+
 /** The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units. */
 export function strokesAfterErase<Stroke extends StrokeData>(strokes: Stroke[], ex: number, ey: number, threshold: number): Stroke[] {
   return strokes.filter((stroke) => {
     const bounds = strokeBounds(stroke)
     if (!bounds || ex < bounds.minX - threshold || ex > bounds.maxX + threshold || ey < bounds.minY - threshold || ey > bounds.maxY + threshold) return true
-    const pts = stroke.points
-    if (pts.length === 1) return Math.hypot(pts[0]![0]! - ex, pts[0]![1]! - ey) >= threshold
-    for (let i = 1; i < pts.length; i++) {
-      if (distToSegment(ex, ey, pts[i - 1]![0]!, pts[i - 1]![1]!, pts[i]![0]!, pts[i]![1]!) < threshold) return false
-    }
-    return true
+    return !isLineTouched(stroke.points, ex, ey, threshold)
   })
+}
+
+/**
+ * Ids of the shapes and connections an eraser of radius `threshold` touches at (ex, ey), all in canvas units.
+ * A shape is touched at its outline only, so ink written inside it can be erased without it.
+ */
+export function diagramTouchedByEraser(shapes: readonly CanvasShape[], lines: ReadonlyMap<string, ConnectionLine>, ex: number, ey: number, threshold: number): Set<string> {
+  const touchedShapes = shapes.filter((shape) => isLineTouched(outlinePoints(shape), ex, ey, threshold)).map(({ id }) => id)
+  const touchedLines = [...lines].filter(([, { points }]) => isLineTouched(points, ex, ey, threshold)).map(([id]) => id)
+  return new Set([...touchedShapes, ...touchedLines])
 }

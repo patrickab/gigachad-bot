@@ -23,9 +23,12 @@ Facts:
 - [`src/frontend/components/ui/ToolbarButtons.tsx`](../../../components/ui/ToolbarButtons.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](camera/liveCamera.ts.md)
+- [`src/frontend/features/editor/canvas/diagram/DiagramTools.tsx`](diagram/DiagramTools.tsx.md)
+- [`src/frontend/features/editor/canvas/diagram/useDiagram.ts`](diagram/useDiagram.ts.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useRubberBand.ts`](selection/useRubberBand.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
 
@@ -35,15 +38,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:34-71` |
+| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:40-81` |
 
 <a id="interface-CanvasToolbar"></a>
 
-**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:34-71` · function · ×1 files · ×1 uses
+**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:40-81` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasToolbar({
-  addMenu, ink, tool, onToggleTool, isErasing, selectedCount,
-  onUndo, onRedo, canUndo, canRedo, camera, hostScale,
+  addMenu, ink, tool, onToggleTool, diagramTool, onPickDiagramTool, isErasing, selectedCount,
+  onUndo, onRedo, canUndo, canRedo, camera, hostScale, onFit,
 }: CanvasToolbarProps)
 ```

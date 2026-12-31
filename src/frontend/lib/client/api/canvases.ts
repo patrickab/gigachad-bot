@@ -1,7 +1,7 @@
 // Calls to the canvas routes: read a drawing canvas and submit changes to it, as its owner or through a share link.
 import { encodePath } from "../urls"
 import { apiClient, dataOf } from "../http/request"
-import type { CanvasMutation, CanvasSnapshot } from "@/lib/domain/canvasDocument"
+import { emptyCanvasDoc, type CanvasMutation, type CanvasSnapshot } from "@/lib/domain/canvasDocument"
 
 /** Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. */
 export async function openPdfAnnotations(path: string): Promise<string> {
@@ -41,7 +41,8 @@ function unpackStroke({ packedPoints, ...stroke }: Record<string, unknown>): Rec
 export async function loadCanvasSnapshot(endpoint: CanvasEndpoint): Promise<CanvasSnapshot> {
   const { params, pathSerializer } = toEndpoint(endpoint)
   const { revision, document } = await dataOf(apiClient.GET("/api/canvases/{canvas_key}", { params: { ...params, query: { packed: true } }, pathSerializer }))
-  return { revision, document: { ...document, strokes: document.strokes.map(unpackStroke) } } as unknown as CanvasSnapshot
+  // A server not yet updated lists fewer kinds of entities than this page knows
+  return { revision, document: { ...emptyCanvasDoc(), ...document, strokes: document.strokes.map(unpackStroke) } } as unknown as CanvasSnapshot
 }
 
 /** Resolves with the revision holding these mutations; the stream delivers their content. */

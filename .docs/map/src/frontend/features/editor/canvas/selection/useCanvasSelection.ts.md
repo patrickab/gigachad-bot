@@ -37,6 +37,7 @@ Facts:
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../../lib/drawing.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -46,14 +47,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasSelection`](#interface-useCanvasSelection) | function | ×1 | ×1 | A drag only previews the strokes: the document is written on release or cancel. | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:24-120` |
+| [`useCanvasSelection`](#interface-useCanvasSelection) | function | ×1 | ×1 | A drag only previews the selection: the document is written on release or cancel. | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:27-127` |
 
 <a id="interface-useCanvasSelection"></a>
 
-**`useCanvasSelection`** · `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:24-120` · function · ×1 files · ×1 uses
+**`useCanvasSelection`** · `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:27-127` · function · ×1 files · ×1 uses
 
 ```ts
-export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag }: CanvasSelectionOptions)
+export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag, isOwnTarget }: CanvasSelectionOptions)
 ```
 
-A drag only previews the strokes: the document is written on release or cancel.
+A drag only previews the selection: the document is written on release or cancel.

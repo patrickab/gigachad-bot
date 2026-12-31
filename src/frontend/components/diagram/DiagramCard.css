@@ -15,3 +15,22 @@
 .react-flow__node:focus-visible > .diagram-card {
   outline-offset: calc(var(--diagram-card-weight, 1px) * var(--diagram-stroke-scale, 1) + 1px);
 }
+
+/* Drawn by hand: `SketchOutline` takes the place of the border */
+.diagram-surface[data-look="sketch"] .diagram-card {
+  border-color: transparent;
+  border-radius: 9px;
+  box-shadow: none;
+  font-family: var(--font-handwriting), cursive;
+}
+.diagram-card-sketch path {
+  fill: none;
+  stroke: var(--diagram-card-ink, var(--ink-muted));
+  stroke-width: calc(var(--diagram-card-weight, 1px) * var(--diagram-stroke-scale, 1) + 0.4px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.diagram-card-selected > .diagram-card-sketch path { stroke: var(--diagram-card-ink, var(--ink)); }
+/* Dashed says something about the card, so it stays; a second pass would fill its gaps */
+.diagram-card.border-dashed > .diagram-card-sketch path { stroke-dasharray: 6 5; }
+.diagram-card.border-dashed > .diagram-card-sketch path + path { display: none; }

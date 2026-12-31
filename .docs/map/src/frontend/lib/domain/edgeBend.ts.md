@@ -19,6 +19,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/lib/domain/diagramGeometry.ts`](diagramGeometry.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](edgeRouting.ts.md)
 - [`src/frontend/lib/domain/libavoidRouting.ts`](libavoidRouting.ts.md)
 
@@ -26,9 +27,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](#interface-Point) | interface | ×25 | ×115 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
-| [`Rect`](#interface-Rect) | interface | ×7 | ×30 |  | `src/frontend/lib/domain/edgeBend.ts:6-9` |
-| [`centre`](#interface-centre) | constant | ×5 | ×10 |  | `src/frontend/lib/domain/edgeBend.ts:11` |
+| [`Point`](#interface-Point) | interface | ×30 | ×139 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
+| [`Rect`](#interface-Rect) | interface | ×11 | ×39 |  | `src/frontend/lib/domain/edgeBend.ts:6-9` |
+| [`centre`](#interface-centre) | constant | ×6 | ×14 |  | `src/frontend/lib/domain/edgeBend.ts:11` |
 | [`bendPoint`](#interface-bendPoint) | constant | ×4 | ×3 | Where a connection with this bend passes. | `src/frontend/lib/domain/edgeBend.ts:26` |
 | [`bendThrough`](#interface-bendThrough) | constant | ×2 | ×3 | The bend that makes a connection pass level with `point`. | `src/frontend/lib/domain/edgeBend.ts:29` |
 | [`normalOffset`](#interface-normalOffset) | function | ×1 | ×0 | The offset that puts `normalPoint(a, b, offset)` level with `point`: its inverse. | `src/frontend/lib/domain/edgeBend.ts:20-23` |
@@ -36,7 +37,7 @@ Facts:
 
 <a id="interface-Point"></a>
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:4` · interface · ×25 files · ×115 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:4` · interface · ×30 files · ×139 uses
 
 ```ts
 export interface Point
@@ -44,7 +45,7 @@ export interface Point
 
 <a id="interface-Rect"></a>
 
-**`Rect`** · `src/frontend/lib/domain/edgeBend.ts:6-9` · interface · ×7 files · ×30 uses
+**`Rect`** · `src/frontend/lib/domain/edgeBend.ts:6-9` · interface · ×11 files · ×39 uses
 
 ```ts
 export interface Rect extends Point
@@ -52,7 +53,7 @@ export interface Rect extends Point
 
 <a id="interface-centre"></a>
 
-**`centre`** · `src/frontend/lib/domain/edgeBend.ts:11` · constant · ×5 files · ×10 uses
+**`centre`** · `src/frontend/lib/domain/edgeBend.ts:11` · constant · ×6 files · ×14 uses
 
 ```ts
 export const centre

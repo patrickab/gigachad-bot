@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { getStroke } from "perfect-freehand"
 import { renderCanvasToJpeg } from "@/lib/canvasExport"
+import type { CanvasShape } from "@/lib/domain/canvasDocument"
 import type { StrokeData } from "@/lib/drawing"
 
 vi.mock("perfect-freehand", async (importOriginal) => {
@@ -50,5 +51,33 @@ describe("canvas export", () => {
 
     expect(context.drawImage.mock.calls.map(([image]) => image)).toEqual([present])
     expect(context.fill).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { label: "token", width: 400 },
+    { label: "reads the session token from the cookie store, or asks to sign in", width: 532 },
+  ])("draws labelled shapes and their connection on a picture that covers them: $label", async ({ label, width }) => {
+    const context = { fillText: vi.fn(), measureText: (text: string) => ({ width: text.length * 8 }) }
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(new Proxy(context, {
+      get: (target, key) => target[key as keyof typeof context] ?? (() => {}),
+    }) as never)
+    vi.stubGlobal("Path2D", class { rect() {} })
+    Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() }, configurable: true })
+    const pictureSizes: number[][] = []
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, done) {
+      pictureSizes.push([this.width, this.height])
+      done(new Blob())
+    })
+    const box = (id: string, x: number): CanvasShape => ({ id, kind: "box", x, y: 0, width: 100, height: 60, text: id, color: "blue", fill: "tint" })
+
+    await renderCanvasToJpeg([], 20, [], [], {
+      shapes: [box("Login", 0), box("Session", 300)],
+      connections: [{ id: "c", from: "Login", to: "Session", color: "blue", label }],
+      look: "clean",
+    })
+    Reflect.deleteProperty(document, "fonts")
+
+    expect(context.fillText.mock.calls.map(([text]) => text).sort()).toEqual(["Login", "Session", label])
+    expect(pictureSizes).toEqual([[(width + 2 * 20) * 2, (60 + 2 * 20) * 2]])
   })
 })

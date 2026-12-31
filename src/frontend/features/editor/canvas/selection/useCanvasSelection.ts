@@ -1,12 +1,13 @@
-// The ink selection of one canvas: lasso picking, move, scale, copy, delete and strokes dropped from another canvas.
+// The lasso selection of one canvas, strokes and shapes: picking, move, scale, copy, delete and a drawing dropped from another canvas.
 "use client"
 
-import { useCallback, useEffect, useState, type RefObject } from "react"
-import { canvasEntityId, type CanvasDocument } from "@/lib/domain/canvasDocument"
+import { useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react"
+import { canvasEntityId, drawingOf, withDrawing, withoutDrawn, type CanvasDocument, type CanvasDrawing } from "@/lib/domain/canvasDocument"
 import type { Point } from "@/lib/domain/edgeRouting"
-import { polyBounds, resizeBox, scalePoly, scaleStroke, strokesInLasso, type Poly, type SelBox } from "@/features/editor/canvas/selection/canvasSelection"
-import { dropTargetAt, registerDropTarget, remapAcrossCanvases, type StrokeDrop } from "@/features/editor/canvas/attachments/canvasTransfer"
-import { inkPoint, type StrokeData } from "@/lib/drawing"
+import { polyBounds, resizeBox, scaleDrawn, scalePoly, shapesInLasso, strokesInLasso, type Poly, type SelBox } from "@/features/editor/canvas/selection/canvasSelection"
+import { dropTargetAt, registerDropTarget, remapAcrossCanvases, type DrawingDrop } from "@/features/editor/canvas/attachments/canvasTransfer"
+import { inkPoint } from "@/lib/drawing"
+import { isEditableTarget } from "@/lib/utils"
 import type { DragPress, DragSession } from "./useCanvasDrag"
 
 const COPY_OFFSET_PX = 24 // screen px between a copy and its original
@@ -18,48 +19,49 @@ interface CanvasSelectionOptions {
   offsetRef: { readonly current: Point }
   commit: (next: CanvasDocument) => void
   beginDrag: (session: DragSession, press: DragPress) => void
+  /** False for a canvas nested in this one, whose key presses bubble up here too. */
+  isOwnTarget: (target: EventTarget | null) => boolean
 }
 
-/** A drag only previews the strokes: the document is written on release or cancel. */
-export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag }: CanvasSelectionOptions) {
+/** A drag only previews the selection: the document is written on release or cancel. */
+export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag, isOwnTarget }: CanvasSelectionOptions) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [lasso, setLasso] = useState<Poly | null>(null)
-  const [preview, setPreview] = useState<StrokeData[] | null>(null)
+  const [preview, setPreview] = useState<Pick<CanvasDrawing, "strokes" | "shapes"> | null>(null)
 
   const clear = useCallback(() => {
     setSelectedIds((prev) => (prev.size === 0 ? prev : new Set()))
     setLasso(null)
   }, [])
 
-  const dropStrokes = useCallback<StrokeDrop>((incoming, from) => {
+  const dropDrawing = useCallback<DrawingDrop>((incoming, from) => {
     const el = containerRef.current
     if (!el) return
     const to = { rect: el.getBoundingClientRect(), scale: scaleRef.current, offset: offsetRef.current }
-    const cur = liveRef.current.doc
-    commit({ ...cur, strokes: [...cur.strokes, ...incoming.map((s) => remapAcrossCanvases(s, from, to))] })
+    commit(withDrawing(liveRef.current.doc, remapAcrossCanvases(incoming, from, to)))
   }, [containerRef, scaleRef, offsetRef, liveRef, commit])
 
   useEffect(() => {
     const el = containerRef.current
-    return el ? registerDropTarget(el, dropStrokes) : undefined
-  }, [containerRef, dropStrokes])
+    return el ? registerDropTarget(el, dropDrawing) : undefined
+  }, [containerRef, dropDrawing])
 
   /** A lasso too short to enclose anything leaves the selection alone. */
   const select = useCallback((points: Poly) => {
     if (points.length < 3) return
-    const picked = strokesInLasso(liveRef.current.doc.strokes, points)
+    const { strokes, shapes } = liveRef.current.doc
+    const picked = new Set([...strokesInLasso(strokes, points), ...shapesInLasso(shapes, points)])
     setSelectedIds(picked)
     setLasso(picked.size > 0 ? points : null)
-  }, [liveRef])
+    // Its key: delete
+    containerRef.current?.focus({ preventScroll: true })
+  }, [liveRef, containerRef])
 
   // Every step maps from the originals: repeated relative deltas would drift
   const startDrag = useCallback((handle: "move" | "resize", press: DragPress) => {
-    const originals = new Map<string, number[][]>()
-    for (const s of liveRef.current.doc.strokes) {
-      if (selectedIds.has(s.id)) originals.set(s.id, s.points.map((p) => [...p]))
-    }
+    const originals = drawingOf(liveRef.current.doc, selectedIds)
     const origBox = lasso && polyBounds(lasso)
-    if (originals.size === 0 || !lasso || !origBox) return
+    if (originals.strokes.length + originals.shapes.length === 0 || !lasso || !origBox) return
     const origLasso = lasso.map((p) => [...p] as [number, number])
     let box: SelBox | null = null
     beginDrag({
@@ -67,28 +69,21 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
         const next = handle === "move" ? { ...origBox, x: origBox.x + dx, y: origBox.y + dy } : resizeBox(origBox, dx, dy)
         box = next
         // Writing the document here would re-serialize the whole canvas on every pointermove
-        setPreview(liveRef.current.doc.strokes.flatMap((stroke) => {
-          const orig = originals.get(stroke.id)
-          return orig ? [scaleStroke(stroke, orig, origBox, next)] : []
-        }))
+        setPreview(scaleDrawn(liveRef.current.doc, originals, origBox, next))
         setLasso(scalePoly(origLasso, origBox, next))
       },
       end: (release) => {
         if (box) {
-          const final = box
           const cur = liveRef.current.doc
-          const moved = cur.strokes.map((stroke) => {
-            const orig = originals.get(stroke.id)
-            return orig ? scaleStroke(stroke, orig, origBox, final) : stroke
-          })
+          const moved = { ...cur, ...scaleDrawn(cur, originals, origBox, box) }
           const el = containerRef.current
           const drop = handle === "move" && release ? dropTargetAt(release.clientX, release.clientY, el) : null
           if (drop && el) {
-            commit({ ...cur, strokes: moved.filter((stroke) => !originals.has(stroke.id)) })
-            drop(moved.filter((stroke) => originals.has(stroke.id)), { rect: el.getBoundingClientRect(), scale: scaleRef.current, offset: offsetRef.current })
+            commit(withoutDrawn(cur, selectedIds))
+            drop(drawingOf(moved, selectedIds), { rect: el.getBoundingClientRect(), scale: scaleRef.current, offset: offsetRef.current })
             clear()
           } else {
-            commit({ ...cur, strokes: moved })
+            commit(moved)
           }
         }
         setPreview(null)
@@ -98,8 +93,7 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
 
   const deleteSelected = useCallback(() => {
     if (selectedIds.size === 0) return
-    const cur = liveRef.current.doc
-    commit({ ...cur, strokes: cur.strokes.filter((s) => !selectedIds.has(s.id)) })
+    commit(withoutDrawn(liveRef.current.doc, selectedIds))
     clear()
   }, [liveRef, selectedIds, clear, commit])
 
@@ -107,14 +101,27 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
     const cur = liveRef.current.doc
     if (selectedIds.size === 0 || !lasso) return
     const off = COPY_OFFSET_PX / scaleRef.current
-    const copies = cur.strokes
-      .filter((s) => selectedIds.has(s.id))
-      .map((s) => ({ ...s, id: canvasEntityId(), points: s.points.map((p) => inkPoint(p[0]! + off, p[1]! + off, p[2] ?? 0.5)) }))
-    if (copies.length === 0) return
-    commit({ ...cur, strokes: [...cur.strokes, ...copies] })
-    setSelectedIds(new Set(copies.map((s) => s.id)))
+    const originals = drawingOf(cur, selectedIds)
+    if (originals.strokes.length + originals.shapes.length === 0) return
+    const copyIds = new Map([...selectedIds].map((id) => [id, canvasEntityId()]))
+    const copyIdOf = (id: string) => copyIds.get(id)!
+    commit(withDrawing(cur, {
+      strokes: originals.strokes.map((s) => ({ ...s, id: copyIdOf(s.id), points: s.points.map((p) => inkPoint(p[0]! + off, p[1]! + off, p[2] ?? 0.5)) })),
+      shapes: originals.shapes.map((shape) => ({ ...shape, id: copyIdOf(shape.id), x: shape.x + off, y: shape.y + off })),
+      connections: originals.connections.map((connection) => ({ ...connection, id: canvasEntityId(), from: copyIdOf(connection.from), to: copyIdOf(connection.to) })),
+    }))
+    setSelectedIds(new Set(copyIds.values()))
     setLasso(lasso.map(([x, y]) => [x + off, y + off]))
   }, [liveRef, selectedIds, lasso, scaleRef, commit])
 
-  return { selectedIds, lasso, bounds: lasso ? polyBounds(lasso) : null, preview, clear, select, startDrag, deleteSelected, copySelected }
+  /** True when the press was meant for the selection. */
+  const handleKeyDown = (event: ReactKeyboardEvent): boolean => {
+    const isDelete = event.key === "Delete" || event.key === "Backspace"
+    if (!isDelete || selectedIds.size === 0 || !isOwnTarget(event.target) || isEditableTarget(event.target, { includeSelect: true })) return false
+    event.preventDefault()
+    deleteSelected()
+    return true
+  }
+
+  return { selectedIds, lasso, bounds: lasso ? polyBounds(lasso) : null, preview, clear, select, startDrag, deleteSelected, copySelected, handleKeyDown }
 }

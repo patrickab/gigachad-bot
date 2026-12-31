@@ -52,7 +52,7 @@ def _text(text: str) -> CanvasMutation:
     return CanvasMutation(uuid4(), "upsert", "text", str(uuid4()), {"x": 1, "y": 2, "width": 240, "height": 80, "text": text})
 
 
-EMPTY = {"version": 1, "frames": [], "strokes": [], "attachments": [], "texts": []}
+EMPTY = {"version": 1, "frames": [], "strokes": [], "attachments": [], "texts": [], "shapes": [], "connections": []}
 
 
 def test_blank_canvas_reads_empty_and_accepts_its_first_mutation(postgres_pool):
@@ -202,7 +202,29 @@ def test_legacy_canvas_reads_with_the_ids_its_first_write_persists(postgres_pool
         "attachments": [],
         "strokes": [{**legacy_stroke, "id": stroke_ids[1]}],
         "texts": [{"id": "text-1", "x": 1, "y": 2, "text": "legacy", "width": 240, "height": 80}],
+        "shapes": [],
+        "connections": [],
     }
+
+
+def test_diagram_is_stored_and_answered(postgres_pool):
+    user_id = create_user(postgres_pool, "diagram@example.test")
+    key = "notes/diagram.canvas"
+    _canvas(postgres_pool, user_id, key, EMPTY)
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[get_canvas_store] = lambda: CanvasMutationStore(UserScope(postgres_pool, user_id))
+    client = TestClient(app)
+    shape = {"id": "a", "kind": "box", "text": "Start"}
+    connection = {"id": "c", "from": "a", "to": "b"}
+    mutations = [
+        {"mutationId": str(uuid4()), "kind": "upsert", "entity": entity, "id": value["id"], "value": value}
+        for entity, value in (("shape", shape), ("connection", connection))
+    ]
+
+    assert client.post(f"/api/canvases/{key}/mutations", json={"mutations": mutations}).json() == {"revision": 1}
+    document = client.get(f"/api/canvases/{key}").json()["document"]
+    assert document == {**EMPTY, "shapes": [shape], "connections": [connection]}
 
 
 def test_unknown_top_level_field_survives_a_batch_but_is_not_answered(postgres_pool):
