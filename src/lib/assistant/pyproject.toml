@@ -9,7 +9,7 @@ dependencies = [
     "gigachad-model-access",
     "agent-sandbox",
     "choreographer>=1.4",
-    "plotly>=6.0.0",
+    "plotly>=7.3.0",
     "pydantic>=2",
 ]
 
