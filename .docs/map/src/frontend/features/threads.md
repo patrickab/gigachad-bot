@@ -77,7 +77,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×16 | ×65 | Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes. | `src/frontend/features/threads/useThread.ts:87-92` |
+| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×17 | ×66 | Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes. | `src/frontend/features/threads/useThread.ts:87-92` |
 | [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×13 | ×15 | The host's checkouts, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:19-21` |
 | [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×13 | ×15 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
 | [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×11 | ×12 | The checkout a session ran in, itself or in one of its worktrees; the deepest one, so `~` never shadows `~/git/x`. | `src/frontend/features/threads/sessionCheckouts.ts:24-33` |
@@ -148,7 +148,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`withPickedOption`](threads/decisionAnswers.ts.md#interface-withPickedOption) | function | ×1 | ×1 | `draft` with `decision` answered by the option at `index`, in place of another answer; without one when that option… | `src/frontend/features/threads/decisionAnswers.ts:22-26` |
 | [`withoutAnswer`](threads/decisionAnswers.ts.md#interface-withoutAnswer) | function | ×1 | ×1 | `draft` without its lines that answer `decision`; unchanged when it has none. | `src/frontend/features/threads/decisionAnswers.ts:15-19` |
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:87-92` · function · ×16 files · ×65 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:87-92` · function · ×17 files · ×66 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T

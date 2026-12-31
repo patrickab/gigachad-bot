@@ -34,6 +34,7 @@ class Sessions:
         self.wakes: list[tuple[str, str]] = []
         self.targets = WorkspaceTargets(current="main", branches=["main"])
         self.send_error: Exception | None = None
+        self.with_subagents: set[str] = set()
 
     def stop(self, thread_id: str, answer: str, outcome: engine.TurnOutcome | None = None, updated_at: str = SETTLED) -> None:
         turn = self.items_of[thread_id][-1]["turn"]
@@ -48,6 +49,9 @@ class Sessions:
         self.items_of.setdefault(thread_id, []).append({"type": "user", "turn": turn, "text": text})
         self.threads[thread_id] = thread_summary(thread_id, status="running")
         return turn
+
+    async def threads_with_subagents(self):
+        return self.with_subagents
 
     async def get_thread(self, thread_id):
         return self.threads[thread_id]
@@ -265,3 +269,15 @@ async def test_a_child_the_user_archived_is_not_set_to_work_again(postgres_pool,
         await child_sessions.message(postgres_pool, PARENT, child, "More.")
 
     assert len(sessions.sent) == 1
+
+
+async def test_a_child_whose_subagents_work_has_not_stopped(postgres_pool, sessions):
+    child = await child_sessions.start(postgres_pool, PARENT, "Child", "Do it.", None)
+    sessions.stop(child, "My subagents look into it.")
+    sessions.with_subagents = {child}
+    await child_sessions.tick(postgres_pool)
+    assert sessions.wakes == []
+
+    sessions.with_subagents = set()
+    await child_sessions.tick(postgres_pool)
+    assert len(sessions.wakes) == 1

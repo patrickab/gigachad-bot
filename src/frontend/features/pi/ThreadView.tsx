@@ -323,6 +323,7 @@ export function ThreadView({
   }, dialog?.request.kind === "input")
   const { controls, harnessChoice } = threadModelControls(harnesses, summary?.model ?? null, setModel)
   const header: ThreadHeaderProps = {
+    threadId,
     summary,
     tone: toneOf(summary, connection === "open"),
     controls: { ...controls, stats: usageStatsOf(contextUsage), context: contextBreakdown, harnessSessionId: summary?.harnessSessionId },

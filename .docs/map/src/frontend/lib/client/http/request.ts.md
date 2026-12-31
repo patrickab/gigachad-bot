@@ -81,8 +81,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ApiError`](#interface-ApiError) | class | ×26 | ×36 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
-| [`apiClient`](#interface-apiClient) | constant | ×26 | ×232 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
-| [`dataOf`](#interface-dataOf) | function | ×24 | ×214 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
+| [`apiClient`](#interface-apiClient) | constant | ×26 | ×234 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
+| [`dataOf`](#interface-dataOf) | function | ×24 | ×216 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 | The multipart body of an upload, the file under `file`. | `src/frontend/lib/client/http/request.ts:205-211` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×4 | ×3 |  | `src/frontend/lib/client/http/request.ts:45-47` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×4 | ×3 | Send later requests over a fresh connection. Does nothing when `pool` was left already. | `src/frontend/lib/client/http/request.ts:50-52` |
@@ -105,7 +105,7 @@ A non-2xx answer: its status, and the `code` and `detail` where the backend's re
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:138` · constant · ×26 files · ×232 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:138` · constant · ×26 files · ×234 uses
 
 ```ts
 export const apiClient
@@ -115,7 +115,7 @@ The HTTP client typed by the backend's schema; read results through `dataOf`.
 
 <a id="interface-dataOf"></a>
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:149-151` · function · ×24 files · ×214 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:149-151` · function · ×24 files · ×216 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>

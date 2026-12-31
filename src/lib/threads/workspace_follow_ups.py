@@ -733,6 +733,8 @@ async def _park_if_unused(pool: ConnectionPool, resting: RestingWorkspace) -> No
         workspace = await thread_workspaces.reconciled_workspace_of(pool, resting.opener)
         if workspace is None or workspace.path is None or workspace.state != "open" or workspace.follow_up is not None:
             return
+        if await thread_workspaces.working_sessions(pool, resting.workspace_id):  # an idle thread's subagents
+            return
         if not await asyncio.to_thread(_has_process_in, Path(workspace.path)):
             await thread_workspaces.park(pool, resting)
 

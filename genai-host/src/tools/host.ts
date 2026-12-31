@@ -5,20 +5,23 @@
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Engine, SessionId } from "harness-bridge";
+import type { SubagentEngine } from "harness-bridge/subagents";
 import { createToolServer, type RunningToolServer, type ThreadItemPart, type Tool } from "harness-bridge/tools";
 import addresses from "../../../deploy/addresses.json";
-import { ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
+import { placeSetup, resolveThreadPlace, ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
 import { askCheapModel } from "../gateway/cheapModel.ts";
 import { readIfPresent } from "../json.ts";
 import { BackendError, createBackendRequest, isConnectionRefused, SecretValues, threadPath, withoutSecretRoutes, type BackendRequest } from "./backend.ts";
 import { chatTokens, handleChatTools } from "./chatTools.ts";
 import { isForAppThreadsOnly, type PublishedUiPart, type SecretStore, type ToolDeps, type ToolFactory } from "./deps.ts";
 import { knownSession, openIntercom } from "./intercom.ts";
+import { openThreadSubagents } from "./subagents.ts";
 import { toolsStateDir } from "./process.ts";
 
 export const TOOL_SERVER_NAME = "gigachad";
 export const TOOL_SERVER_STATE_PATH = `${toolsStateDir}/tool-server.json`;
 const SUPERVISOR_ROLE = "supervisor";
+const SUBAGENT_ROLE = "subagent";
 const SECRET_NAME = /^[A-Z_][A-Z0-9_]*$/;
 const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
 const ROLE_SECRETS_SUFFIX = ".secrets";
@@ -37,7 +40,7 @@ type ThreadUiPart = PublishedUiPart & { callId: string };
 type Hook = () => Promise<void>;
 
 export type ToolHostOptions = {
-  engine: Pick<Engine, "getSession" | "harnesses" | "list" | "send" | "injectContext" | "btw">;
+  engine: Pick<Engine, "getSession" | "harnesses" | "list" | "send" | "injectContext" | "btw"> & SubagentEngine;
   /** The full token. */
   backendToken: string;
   backendUrl?: string;
@@ -60,6 +63,8 @@ export type ToolHost = {
   started(): void;
   /** Runs the tools' hooks for a deleted session and sends its unreceived messages back, in the background. */
   sessionDeleted(session: SessionId): void;
+  /** Cancels the session's subagents in the background. */
+  sessionArchived(session: SessionId): void;
   close(): Promise<void>;
 };
 
@@ -117,7 +122,12 @@ export async function startToolHost({
     },
   };
   const intercom = await openIntercom(engine, dirname(statePath));
-  const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool];
+  const subagents = await openThreadSubagents(engine, dirname(statePath), TOOL_SERVER_NAME, async (workspace, harness) => {
+    const place = await resolveThreadPlace(workspace, SUBAGENT_ROLE, { harness }, { rolesDirectory });
+    // A place may list gigachad's own tools for its threads; a subagent gets none of them
+    return (await placeSetup({ ...place, serverTools: {} })).agent;
+  });
+  const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool, subagents.tool];
   const terminalTools = tools.filter((tool) => !isForAppThreadsOnly(tool)).map(({ name }) => name);
   const chats = chatTokens(new Set(tools.map(({ name }) => name)));
   const fixedTokens = [
@@ -136,21 +146,28 @@ export async function startToolHost({
     onThreadItem: (part: ThreadItemPart) => void publishThreadItem(publisher, requestBackend, part).catch(logThreadItemFailure(part)),
   });
   const started = server;
+  const cancelSubagents = (session: SessionId) =>
+    void runHooks(`cancelling the subagents of thread ${session}`, [() => subagents.cancelAll(session)]);
   return {
     server: started,
     handle: async (request, url) =>
-      (await secretValues.handle(request, url)) ?? (await handleChatTools(request, url, `${started.url}/mcp`, chats)),
+      (await secretValues.handle(request, url)) ??
+      (await subagents.handle(request, url)) ??
+      (await handleChatTools(request, url, `${started.url}/mcp`, chats)),
     started: () => void runHooks("a tool's start", startedHooks),
     sessionDeleted: (session) => {
       const hooks = sessionDeletedHooks.map((hook) => () => hook(session));
       void runHooks(`a tool's clean-up after deleted thread ${session}`, hooks);
       intercom.standingChanged(session);
+      void runHooks(`removing the subagents of deleted thread ${session}`, [() => subagents.forgetAll(session)]);
     },
+    sessionArchived: cancelSubagents,
     close: async () => {
       // Before anything a tool uses closes: work under way would else fail instead of being kept for the next start
       await Promise.race([runHooks("a tool's shutdown", closeHooks), delay(CLOSE_HOOKS_LIMIT_MS, undefined, { ref: false })]);
       publisher.close();
       await intercom.close();
+      await subagents.close();
       await started.close();
     },
   };

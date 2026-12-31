@@ -246,6 +246,8 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/tool-status", None),
     ("GET", "/images/img-1?mime=image/png", None),
     ("GET", "/history", None),
+    ("GET", "/subagents", None),
+    ("GET", "/subagents/one/report", None),
     ("POST", "/shell", {"command": "ls", "context": False}),
     ("POST", "/interrupt", None),
     ("PUT", "/model", {"model": {"harness": "pi", "model": "sonnet"}}),

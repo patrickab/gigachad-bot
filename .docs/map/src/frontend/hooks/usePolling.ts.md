@@ -32,6 +32,7 @@ Facts:
 - [`src/frontend/features/navigation/SidebarBody.tsx`](../features/navigation/SidebarBody.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../features/navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useGitStatus.ts`](../features/navigation/useGitStatus.ts.md)
+- [`src/frontend/features/pi/ThreadSubagents.tsx`](../features/pi/ThreadSubagents.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../features/pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../features/pi/findings/FindingsOverview.tsx.md)
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../features/settings/MachinesWindow.tsx.md)
@@ -46,12 +47,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePolling`](#interface-usePolling) | function | ×14 | ×16 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
+| [`usePolling`](#interface-usePolling) | function | ×15 | ×17 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
 | [`usePageVisible`](#interface-usePageVisible) | function | ×7 | ×7 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 
 <a id="interface-usePolling"></a>
 
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-74` · function · ×14 files · ×16 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-74` · function · ×15 files · ×17 uses
 
 ```ts
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, runsOnActivation = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void

@@ -213,8 +213,8 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`Kind`](lib/content/share_links.py.md#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/content/share_links.py:28` |
 | [`Kind`](lib/content/workbench.py.md#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/content/workbench.py:17` |
 | [`LinkedSession`](lib/threads/workbench_chats.py.md#interface-LinkedSession) | class | ×1 | ×1 | The threads of a file: the active one (null: a new one starts), all in the order they were linked, and in `moved` those… | `src/lib/threads/workbench_chats.py:47-53` |
-| [`Login`](lib/model_access/generated_models.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:78-84` |
-| [`LoginMethod`](lib/model_access/generated_models.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:70` |
+| [`Login`](lib/model_access/generated_models.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:94-100` |
+| [`LoginMethod`](lib/model_access/generated_models.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:86` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](lib/threads/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:32` |
 | [`Machine`](lib/machine_sync/machines.py.md#interface-Machine) | class | ×1 | ×3 | A machine of the user. A `host` runs gigachad itself, a `workhorse` only takes jobs. | `src/lib/machine_sync/machines.py:92-115` |
 | [`MachineFileError`](lib/foundation/machine_settings.py.md#interface-MachineFileError) | class | ×1 | ×1 | The machine file is refused, the message names the file and the entry at fault, if there is one. | `src/lib/foundation/machine_settings.py:13-14` |
@@ -274,13 +274,15 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ShareGrant`](lib/content/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/content/share_links.py:82-86` |
 | [`ShareTarget`](lib/content/share_links.py.md#interface-ShareTarget) | class | ×1 | ×2 | One shareable resource of a user: a document key or an asset path. | `src/lib/content/share_links.py:62-78` |
 | [`ShareTargetNotFound`](lib/content/share_links.py.md#interface-ShareTargetNotFound) | class | ×1 | ×1 | The owner has no such resource to share. | `src/lib/content/share_links.py:36-37` |
-| [`SignInFlow`](lib/model_access/generated_models.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:118-126` |
+| [`SignInFlow`](lib/model_access/generated_models.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:134-142` |
 | [`Snapshot`](lib/content/architecture_workspace.py.md#interface-Snapshot) | class | ×1 | ×1 | Workspace contents plus the revisions a commit must still match. | `src/lib/content/architecture_workspace.py:61-69` |
 | [`StandInScope`](lib/previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:94-121` |
 | [`StatusLine`](lib/threads/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:33-37` |
 | [`StorageConflictError`](lib/storage/data_store.py.md#interface-StorageConflictError) | class | ×1 | ×1 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:21-22` |
-| [`StoreItemDetail`](lib/model_access/generated_models.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:155-169` |
-| [`StoreItemPage`](lib/model_access/generated_models.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:172-175` |
+| [`StoreItemDetail`](lib/model_access/generated_models.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:171-185` |
+| [`StoreItemPage`](lib/model_access/generated_models.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:188-191` |
+| [`SubagentReport`](lib/model_access/generated_models.py.md#interface-SubagentReport) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:75-76` |
+| [`SubagentRow`](lib/model_access/generated_models.py.md#interface-SubagentRow) | class | ×1 | ×1 | A subagent a thread started; a completed one has a report. | `src/lib/model_access/generated_models.py:63-72` |
 | [`THUMBNAIL_MIME`](lib/model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:172` |
 | [`TITLE_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×2 |  | `src/lib/threads/scheduled_tasks.py:32` |
 | [`TaskDiffBase`](lib/factory_client/generated_models.py.md#interface-TaskDiffBase) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:253-255` |
@@ -1500,13 +1502,13 @@ class LinkedSession(BaseModel)
 The threads of a file: the active one (null: a new one starts), all in the order they were linked, and in `moved` those
 still to be told the file's new path.
 
-**`Login`** · `src/lib/model_access/generated_models.py:78-84` · class · ×1 files · ×1 uses
+**`Login`** · `src/lib/model_access/generated_models.py:94-100` · class · ×1 files · ×1 uses
 
 ```python
 class Login(ContractModel)
 ```
 
-**`LoginMethod`** · `src/lib/model_access/generated_models.py:70` · constant · ×1 files · ×1 uses
+**`LoginMethod`** · `src/lib/model_access/generated_models.py:86` · constant · ×1 files · ×1 uses
 
 ```python
 LoginMethod
@@ -1958,7 +1960,7 @@ class ShareTargetNotFound(LookupError)
 
 The owner has no such resource to share.
 
-**`SignInFlow`** · `src/lib/model_access/generated_models.py:118-126` · class · ×1 files · ×3 uses
+**`SignInFlow`** · `src/lib/model_access/generated_models.py:134-142` · class · ×1 files · ×3 uses
 
 ```python
 class SignInFlow(ContractModel)
@@ -2011,17 +2013,31 @@ class StorageConflictError(StorageError)
 
 A file changed after the caller read the revision it is trying to save.
 
-**`StoreItemDetail`** · `src/lib/model_access/generated_models.py:155-169` · class · ×1 files · ×3 uses
+**`StoreItemDetail`** · `src/lib/model_access/generated_models.py:171-185` · class · ×1 files · ×3 uses
 
 ```python
 class StoreItemDetail(ContractModel)
 ```
 
-**`StoreItemPage`** · `src/lib/model_access/generated_models.py:172-175` · class · ×1 files · ×1 uses
+**`StoreItemPage`** · `src/lib/model_access/generated_models.py:188-191` · class · ×1 files · ×1 uses
 
 ```python
 class StoreItemPage(ContractModel)
 ```
+
+**`SubagentReport`** · `src/lib/model_access/generated_models.py:75-76` · class · ×1 files · ×1 uses
+
+```python
+class SubagentReport(ContractModel)
+```
+
+**`SubagentRow`** · `src/lib/model_access/generated_models.py:63-72` · class · ×1 files · ×1 uses
+
+```python
+class SubagentRow(ContractModel)
+```
+
+A subagent a thread started; a completed one has a report.
 
 **`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:172` · constant · ×1 files · ×1 uses
 

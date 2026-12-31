@@ -19,8 +19,8 @@ function composerSendButton(ready: boolean): string {
   return cn(SEND_BUTTON, ready ? SEND_READY : SEND_IDLE)
 }
 
-function sendTooltip(hasFollowUp: boolean): string {
-  return hasFollowUp ? "Send: Enter · Follow-up: Alt+Enter" : "Send: Enter"
+function sendTooltip(hasFollowUp: boolean, canOpenNext: boolean): string {
+  return ["Send: Enter", canOpenNext && "Send and open the next session: Ctrl+Enter", hasFollowUp && "Follow-up: Alt+Enter"].filter(Boolean).join(" · ")
 }
 
 /** The whole card. Enter submits while sending is possible, Shift+Enter breaks the line. */
@@ -74,8 +74,8 @@ export function Composer({
   )
 }
 
-/** Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names Alt+Enter in the tooltip. */
-export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = false, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; hasFollowUp?: boolean; onStop?: () => void; onSend: () => void }) {
+/** Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names Alt+Enter in the tooltip, `canOpenNext` Ctrl+Enter. */
+export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = false, canOpenNext = false, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; hasFollowUp?: boolean; canOpenNext?: boolean; onStop?: () => void; onSend: () => void }) {
   if (isStreaming) {
     return (
       <button aria-label="Stop generating" onClick={onStop} className={composerSendButton(true)}>
@@ -91,7 +91,7 @@ export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = fal
     )
   }
   return (
-    <button aria-label="Send message" title={sendTooltip(hasFollowUp)} onClick={onSend} disabled={!ready} className={cn(composerSendButton(ready), ready && "accent-send")}>
+    <button aria-label="Send message" title={sendTooltip(hasFollowUp, canOpenNext)} onClick={onSend} disabled={!ready} className={cn(composerSendButton(ready), ready && "accent-send")}>
       <ArrowUp className="h-4 w-4" />
     </button>
   )

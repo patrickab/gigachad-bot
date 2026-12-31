@@ -193,6 +193,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── schedule.ts                       The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs.
 │   │   │   ├── secrets.ts                        The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
 │   │   │   ├── sessionLog.ts                     The `session_log` tool: the agent reports where its session's task stands, for the briefing above its chat.
+│   │   │   ├── subagents.ts                      The `spawn_subagent` tool of app threads: a hidden session on the thread's folder for one task, over harness-bridge's…
 │   │   │   ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
 │   │   │   ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
 │   │   │   ├── workspace.ts                      The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
@@ -408,7 +409,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── test-preload.ts               Makes tests start faster by loading a few large libraries only when one of their functions is called
 │   │   │   │   ├── thread-shell.ts               Hands the shell commands of a read-only agent's engine thread the agent's values.
 │   │   │   │   ├── tool-failures.ts              Records the failed tool calls of a Pi session in the factory's failure log.
-│   │   │   │   └── workspace-session.ts          Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands
+│   │   │   │   ├── workspace-session.ts          Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands
+│   │   │   │   └── workspace-turn-extension.ts   Pi extension of a session that works in a workspace without the rest of the factory (genai-host's subagents,…
 │   │   │   ├── plan/                             Carries a plan from its brainstorm through approval and building to landing on the repository's target branch.
 │   │   │   │   ├── architect-runner.ts           Background process that runs one architect turn for a plan, then lets the plan's waiting waves start.
 │   │   │   │   ├── architect.ts                  Runs a plan's architect, the read-only agent that links goals and writes contracts between them, and logs its turns.
@@ -772,6 +774,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── index.ts                      Passes Pi's schema library on to packages whose code is to name no Pi package.
 │   │   │   ├── skills/                           Looks up the user's personal skills on disk, so a person can list them and call one by name.
 │   │   │   │   └── skills.ts                     Lists the user's personal skills on disk and reads one by name.
+│   │   │   ├── subagents/                        ?
+│   │   │   │   ├── index.ts                      Package entry `harness-bridge/subagents`: a session starts hidden sessions for one task each. They queue per parent,…
+│   │   │   │   ├── report.ts                     What a parent reads of an ended subagent.
+│   │   │   │   ├── store.ts                      The subagents' store: one SQLite file. Every write is durable when its call returns, and only one store per file can be…
+│   │   │   │   └── types.ts                      Types of the subagents (`harness-bridge/subagents`): hidden sessions a session starts for one task each, which report…
 │   │   │   ├── tools/                            The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP.
 │   │   │   │   ├── callOrder.ts                  Runs a thread's calls of order-sensitive tools one after another, although they arrive in any order.
 │   │   │   │   ├── failedBrowserCommand.ts       Words what an agent reads after a browser command that failed on the page: the error and the page as it is now.
@@ -1043,6 +1050,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── redeploy.sh                                   The one way to deploy production: updates its checkout, takes dependencies and restarts the services.
 ├── roles/                                        Defines the kinds of agent threads the app can start, each with its model, tools, skills and instructions.
 │   ├── coding.role.md                            Role of the Pi tab's coding threads: adds an own workspace with review and merge tools, user memory and notes.
+│   ├── subagent.role.md                          ?
 │   ├── supervisor.role.md                        Role of threads that drive agent-factory tasks: the base setup plus the factory, brainstorm and message tools.
 │   ├── thread.role.md                            Base role the other roles include: the model, tools, skill and extensions that interactive agent threads get.
 │   ├── workbench-canvas.role.md                  Role of the chat beside a canvas: the setup every thread gets, with the canvas instructions added.
@@ -1931,6 +1939,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ThreadAsk.tsx                 Answers a question about a selected passage beside it, through a hidden thread that leaves the chat alone.
 │   │   │   │   ├── ThreadPlot.tsx                Draws a plot an agent showed with `show_plot` in the transcript, under its title.
 │   │   │   │   ├── ThreadPreviewPanel.tsx        The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running.
+│   │   │   │   ├── ThreadSubagents.tsx           The subagents a thread started, ended ones included: each one's state and model, and its report on a press.
 │   │   │   │   ├── ThreadTranscript.tsx          Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 │   │   │   │   ├── ThreadView.tsx                The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.
 │   │   │   │   ├── ThreadWidgets.tsx             Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel.

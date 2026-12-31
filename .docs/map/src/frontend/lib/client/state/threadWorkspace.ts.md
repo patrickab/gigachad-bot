@@ -42,11 +42,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`threadWorkspaceResource`](#interface-threadWorkspaceResource) | constant | ×5 | ×10 | The workspace and preview of each thread, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:12-15` |
-| [`briefingsResource`](#interface-briefingsResource) | constant | ×2 | ×3 | The last report of each thread that has one, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:30-33` |
+| [`briefingsResource`](#interface-briefingsResource) | constant | ×2 | ×3 | The last report of each thread that has one, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:42-45` |
 | [`subagentThreadsResource`](#interface-subagentThreadsResource) | constant | ×2 | ×3 | The ids of the threads whose subagents still work. | `src/frontend/lib/client/state/threadWorkspace.ts:24-27` |
 | [`unmergedThreadsResource`](#interface-unmergedThreadsResource) | constant | ×2 | ×4 | The ids of the threads whose workspace holds work not merged yet, also once its worktree was released. | `src/frontend/lib/client/state/threadWorkspace.ts:18-21` |
-| [`holdsUnmergedWork`](#interface-holdsUnmergedWork) | function | ×1 | ×1 | Whether the thread's workspace holds work not merged yet, read anew. After a failed or slow read the last answer… | `src/frontend/lib/client/state/threadWorkspace.ts:39-42` |
-| [`watchThreadWorkspace`](#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:83-100` |
+| [`holdsUnmergedWork`](#interface-holdsUnmergedWork) | function | ×1 | ×1 | Whether the thread's workspace holds work not merged yet, read anew. After a failed or slow read the last answer… | `src/frontend/lib/client/state/threadWorkspace.ts:51-54` |
+| [`subagentReportResource`](#interface-subagentReportResource) | constant | ×1 | ×1 | The whole report of a completed subagent, by `&lt;thread id>/&lt;subagent id>`. | `src/frontend/lib/client/state/threadWorkspace.ts:36-39` |
+| [`threadSubagentsResource`](#interface-threadSubagentsResource) | constant | ×1 | ×1 | The subagents each thread started, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:30-33` |
+| [`watchThreadWorkspace`](#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:95-112` |
 
 <a id="interface-threadWorkspaceResource"></a>
 
@@ -60,7 +62,7 @@ The workspace and preview of each thread, by its id.
 
 <a id="interface-briefingsResource"></a>
 
-**`briefingsResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:30-33` · constant · ×2 files · ×3 uses
+**`briefingsResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:42-45` · constant · ×2 files · ×3 uses
 
 ```ts
 export const briefingsResource
@@ -90,7 +92,7 @@ The ids of the threads whose workspace holds work not merged yet, also once its 
 
 <a id="interface-holdsUnmergedWork"></a>
 
-**`holdsUnmergedWork`** · `src/frontend/lib/client/state/threadWorkspace.ts:39-42` · function · ×1 files · ×1 uses
+**`holdsUnmergedWork`** · `src/frontend/lib/client/state/threadWorkspace.ts:51-54` · function · ×1 files · ×1 uses
 
 ```ts
 export async function holdsUnmergedWork(threadId: string): Promise<boolean>
@@ -98,9 +100,29 @@ export async function holdsUnmergedWork(threadId: string): Promise<boolean>
 
 Whether the thread's workspace holds work not merged yet, read anew. After a failed or slow read the last answer counts, false without one.
 
+<a id="interface-subagentReportResource"></a>
+
+**`subagentReportResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:36-39` · constant · ×1 files · ×1 uses
+
+```ts
+export const subagentReportResource
+```
+
+The whole report of a completed subagent, by `<thread id>/<subagent id>`.
+
+<a id="interface-threadSubagentsResource"></a>
+
+**`threadSubagentsResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:30-33` · constant · ×1 files · ×1 uses
+
+```ts
+export const threadSubagentsResource
+```
+
+The subagents each thread started, by its id.
+
 <a id="interface-watchThreadWorkspace"></a>
 
-**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:83-100` · function · ×1 files · ×1 uses
+**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:95-112` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchThreadWorkspace(threadId: string): () => void

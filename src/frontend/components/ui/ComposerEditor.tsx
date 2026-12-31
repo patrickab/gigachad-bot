@@ -36,8 +36,8 @@ export interface ComposerEditorHandle {
   replace: (from: number, to: number, insert: string, caret: number) => void
 }
 
-/** What submitted the draft: Enter or Ctrl+Enter, or Alt+Enter. */
-export type SubmitKey = "enter" | "altEnter"
+/** The key that submitted the draft. */
+export type SubmitKey = "enter" | "ctrlEnter" | "altEnter"
 
 interface ComposerEditorProps {
   /** A value other than the shown text replaces it, with the caret at the end and no undo step. */
@@ -79,7 +79,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       EditorView.domEventHandlers({ keydown: (event) => callbacks.current.onKeyDown?.(event) ?? false }),
       keymap.of([
         { key: "Enter", run: submitBy("enter") },
-        { key: "Ctrl-Enter", run: submitBy("enter") },
+        { key: "Ctrl-Enter", run: submitBy("ctrlEnter") },
         { key: "Alt-Enter", run: submitBy("altEnter") },
         { key: "Escape", run: (view) => { view.contentDOM.blur(); return true } },
       ]),

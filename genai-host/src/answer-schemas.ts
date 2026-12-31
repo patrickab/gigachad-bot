@@ -25,6 +25,15 @@ const runningTerminal = obj(
 );
 const runningTerminalAnswer = obj({ terminal: nullable(runningTerminal) });
 
+const subagentRow = obj(
+  {
+    id: str(), title: str(), model: str(), state: oneOf(["queued", "running", "completed", "failed", "cancelled"]),
+    createdAt: str(), endedAt: nullable(str()), error: nullable(str()),
+  },
+  { description: "A subagent a thread started; a completed one has a report." },
+);
+const subagentReport = obj({ text: str() });
+
 const previewModels = obj(
   { model: str(), picked: arr(str()) },
   { description: "What a preview's model calls run on, as gateway ids: `model`, and the `picked` ones where they are asked for." },
@@ -212,6 +221,8 @@ export const PYTHON_MODELS = {
   EditResults: editResults,
   RunningTerminal: runningTerminal,
   RunningTerminalAnswer: runningTerminalAnswer,
+  SubagentRow: subagentRow,
+  SubagentReport: subagentReport,
   PreviewModels: previewModels,
   LoginMethod: loginMethod,
   LoginMethodChoice: loginMethodChoice,

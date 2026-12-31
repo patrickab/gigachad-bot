@@ -73,6 +73,7 @@ Facts:
 - [`packages/harness-bridge/src/places/merge.ts`](places/merge.ts.md)
 - [`packages/harness-bridge/src/places/piExtras.ts`](places/piExtras.ts.md)
 - [`packages/harness-bridge/src/places/resolvePlace.ts`](places/resolvePlace.ts.md)
+- [`packages/harness-bridge/src/subagents/index.ts`](subagents/index.ts.md)
 - [`packages/harness-bridge/src/tools/mcp.ts`](tools/mcp.ts.md)
 - [`packages/harness-bridge/src/tools/tokenStore.ts`](tools/tokenStore.ts.md)
 
@@ -81,7 +82,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`isPlainObject`](#interface-isPlainObject) | function | ×26 | ×70 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:5` |
-| [`errorText`](#interface-errorText) | function | ×13 | ×21 | The message of a caught `error`; its string form when it is no `Error`. | `packages/harness-bridge/src/values.ts:27-29` |
+| [`errorText`](#interface-errorText) | function | ×14 | ×26 | The message of a caught `error`; its string form when it is no `Error`. | `packages/harness-bridge/src/values.ts:27-29` |
 | [`parsedJson`](#interface-parsedJson) | function | ×9 | ×13 | The JSON value of `text`; `undefined` when it is no JSON. | `packages/harness-bridge/src/values.ts:32-38` |
 | [`isFilledString`](#interface-isFilledString) | function | ×6 | ×23 | Whether `value` is a string with more than whitespace. | `packages/harness-bridge/src/values.ts:12-14` |
 | [`isStringList`](#interface-isStringList) | function | ×6 | ×25 |  | `packages/harness-bridge/src/values.ts:16-18` |
@@ -102,7 +103,7 @@ Whether `value` is an object that is neither `null` nor an array.
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/harness-bridge/src/values.ts:27-29` · function · ×13 files · ×21 uses
+**`errorText`** · `packages/harness-bridge/src/values.ts:27-29` · function · ×14 files · ×26 uses
 
 ```ts
 export function errorText(error: unknown): string

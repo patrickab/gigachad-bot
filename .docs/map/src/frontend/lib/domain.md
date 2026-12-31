@@ -146,10 +146,10 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×10 | ×17 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:137` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
-| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:263` |
+| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:267` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | type | ×8 | ×10 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:47` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:257` |
-| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×8 | ×67 |  | `src/frontend/lib/domain/threads.ts:19` |
+| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×8 | ×69 |  | `src/frontend/lib/domain/threads.ts:19` |
 | [`isArchitecturePath`](domain/architecturePaths.ts.md#interface-isArchitecturePath) | constant | ×8 | ×11 |  | `src/frontend/lib/domain/architecturePaths.ts:4` |
 | [`ContextBreakdown`](domain/threads.ts.md#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go; `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:53` |
 | [`EdgeStyle`](domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
@@ -182,12 +182,12 @@ The factory is released separately, so its answers to the supported actions pass
 | [`OffsetCamera`](domain/viewport.ts.md#interface-OffsetCamera) | interface | ×5 | ×7 | Shows world point `p` at screen point `p * scale + (x, y)`. | `src/frontend/lib/domain/viewport.ts:61` |
 | [`PendingMessage`](domain/threads.ts.md#interface-PendingMessage) | type | ×5 | ×8 | A message to a running thread that the agent has not read yet. | `src/frontend/lib/domain/threads.ts:50` |
 | [`SendMode`](domain/threads.ts.md#interface-SendMode) | type | ×5 | ×4 | `prompt` starts a turn, `steer` goes into the running one, `followUp` waits for it to end. | `src/frontend/lib/domain/threads.ts:254` |
-| [`ThreadWorkspaceState`](domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×5 | ×14 | A thread's factory workspace, null when it has none, and its preview. | `src/frontend/lib/domain/threads.ts:260` |
+| [`ThreadWorkspaceState`](domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×5 | ×14 | A thread's factory workspace, null when it has none, and its preview. | `src/frontend/lib/domain/threads.ts:264` |
 | [`ToolCallRecord`](domain/types.ts.md#interface-ToolCallRecord) | interface | ×5 | ×11 | A tool call the model made mid-answer. It belongs to that assistant message and is no pair of its own. | `src/frontend/lib/domain/types.ts:108-118` |
 | [`UiPart`](domain/threads.ts.md#interface-UiPart) | type | ×5 | ×13 | Tool output for people, which the agent never reads; `at` is an ISO time. | `src/frontend/lib/domain/threads.ts:208` |
 | [`isTurnInProgress`](domain/threads.ts.md#interface-isTurnInProgress) | constant | ×5 | ×6 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:112` |
-| [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×5 | ×7 | `model` of `harness` at the level nearest to `thinking` (medium when null) it offers, null for a model without… | `src/frontend/lib/domain/threads.ts:305-308` |
-| [`selectableHarnesses`](domain/threads.ts.md#interface-selectableHarnesses) | function | ×5 | ×6 | The harnesses a thread may start on or switch to: available, with models, and without a system prompt or tools of their… | `src/frontend/lib/domain/threads.ts:324-326` |
+| [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×5 | ×7 | `model` of `harness` at the level nearest to `thinking` (medium when null) it offers, null for a model without… | `src/frontend/lib/domain/threads.ts:309-312` |
+| [`selectableHarnesses`](domain/threads.ts.md#interface-selectableHarnesses) | function | ×5 | ×6 | The harnesses a thread may start on or switch to: available, with models, and without a system prompt or tools of their… | `src/frontend/lib/domain/threads.ts:328-330` |
 | [`waveStageLabel`](domain/factory.ts.md#interface-waveStageLabel) | function | ×5 | ×6 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:197-200` |
 | [`AgentChoice`](domain/threads.ts.md#interface-AgentChoice) | type | ×4 | ×9 | An agent a new thread can start with; `source` may hold values this client does not know. | `src/frontend/lib/domain/threads.ts:86` |
 | [`BrainstormGraphNode`](domain/brainstorm.ts.md#interface-BrainstormGraphNode) | type | ×4 | ×51 |  | `src/frontend/lib/domain/brainstorm.ts:52` |
@@ -200,8 +200,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`FactoryUsage`](domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | `input` is uncached input tokens; `cost` is dollars rounded to cents. | `src/frontend/lib/domain/factory.ts:97` |
 | [`FactoryWaveDetail`](domain/factory.ts.md#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:166-171` |
 | [`ModelDefaults`](domain/types.ts.md#interface-ModelDefaults) | type | ×4 | ×11 |  | `src/frontend/lib/domain/types.ts:142` |
-| [`OpenSecretRequest`](domain/threads.ts.md#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers or declines it. | `src/frontend/lib/domain/threads.ts:294` |
-| [`PI_HARNESS`](domain/threads.ts.md#interface-PI_HARNESS) | constant | ×4 | ×8 | The id of Pi as gigachad runs it, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:311` |
+| [`OpenSecretRequest`](domain/threads.ts.md#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers or declines it. | `src/frontend/lib/domain/threads.ts:298` |
+| [`PI_HARNESS`](domain/threads.ts.md#interface-PI_HARNESS) | constant | ×4 | ×8 | The id of Pi as gigachad runs it, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:315` |
 | [`RootFile`](domain/files.ts.md#interface-RootFile) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:7` |
 | [`RouteCard`](domain/edgeRouting.ts.md#interface-RouteCard) | interface | ×4 | ×14 |  | `src/frontend/lib/domain/edgeRouting.ts:14-19` |
 | [`SessionDecision`](domain/threads.ts.md#interface-SessionDecision) | type | ×4 | ×11 | What a session's agent left to the user; open until `answeredAt` is set. | `src/frontend/lib/domain/threads.ts:213` |
@@ -232,7 +232,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`FactoryTaskDetail`](domain/factory.ts.md#interface-FactoryTaskDetail) | type | ×3 | ×5 |  | `src/frontend/lib/domain/factory.ts:101` |
 | [`KernelSpecs`](domain/jupyter.ts.md#interface-KernelSpecs) | type | ×3 | ×6 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:10` |
 | [`NoticeAction`](domain/threads.ts.md#interface-NoticeAction) | type | ×3 | ×2 |  | `src/frontend/lib/domain/threads.ts:30` |
-| [`PLOT_UI_PART_TOOL`](domain/threads.ts.md#interface-PLOT_UI_PART_TOOL) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/threads.ts:375` |
+| [`PLOT_UI_PART_TOOL`](domain/threads.ts.md#interface-PLOT_UI_PART_TOOL) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/threads.ts:379` |
 | [`PiCatalog`](domain/types.ts.md#interface-PiCatalog) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:146` |
 | [`PiView`](domain/types.ts.md#interface-PiView) | type | ×3 | ×4 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:158-161` |
 | [`ProviderUsageReport`](domain/types.ts.md#interface-ProviderUsageReport) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:150` |
@@ -244,6 +244,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ShortenedOutput`](domain/threads.ts.md#interface-ShortenedOutput) | interface | ×3 | ×3 | Where the whole of a shortened tool output is read (`fetchToolOutput`), and how long it is. | `src/frontend/lib/domain/threads.ts:123-127` |
 | [`SkillSummary`](domain/threads.ts.md#interface-SkillSummary) | type | ×3 | ×2 | A skill of the user's library, called as `$&lt;name>`. | `src/frontend/lib/domain/threads.ts:251` |
 | [`StoredImage`](domain/latex.ts.md#interface-StoredImage) | type | ×3 | ×10 | A picture stored next to a document. | `src/frontend/lib/domain/latex.ts:36` |
+| [`Subagent`](domain/threads.ts.md#interface-Subagent) | type | ×3 | ×7 | A subagent a thread started; a completed one has a report. | `src/frontend/lib/domain/threads.ts:260` |
 | [`ThreadContextFold`](domain/threads.ts.md#interface-ThreadContextFold) | type | ×3 | ×2 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:166-175` |
 | [`ThreadDefaults`](domain/threads.ts.md#interface-ThreadDefaults) | type | ×3 | ×3 | What a new thread starts on without a model pick; `modelPlace` is the place whose settings chose the model. | `src/frontend/lib/domain/threads.ts:77` |
 | [`ThreadSearchResult`](domain/threads.ts.md#interface-ThreadSearchResult) | type | ×3 | ×2 | The hits of a search in one thread; a hit's `itemId` is null when the engine names no item. | `src/frontend/lib/domain/threads.ts:236` |
@@ -251,13 +252,13 @@ The factory is released separately, so its answers to the supported actions pass
 | [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×3 | ×14 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:36-38` |
 | [`ViewportSize`](domain/viewport.ts.md#interface-ViewportSize) | interface | ×3 | ×6 |  | `src/frontend/lib/domain/viewport.ts:4-7` |
 | [`WorkbenchKind`](domain/workbench.ts.md#interface-WorkbenchKind) | type | ×3 | ×3 |  | `src/frontend/lib/domain/workbench.ts:4` |
-| [`WorkspacePreview`](domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×6 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:266` |
+| [`WorkspacePreview`](domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×6 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:270` |
 | [`compactStateLabel`](domain/factory.ts.md#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:92-94` |
 | [`emptyCanvasDoc`](domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:146-148` |
 | [`formatAge`](domain/factory.ts.md#interface-formatAge) | function | ×3 | ×3 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×8 |  | `src/frontend/lib/domain/files.ts:15` |
 | [`pairMessages`](domain/pairs.ts.md#interface-pairMessages) | function | ×3 | ×4 | A missing assistant reply is padded with an empty one. | `src/frontend/lib/domain/pairs.ts:15-22` |
-| [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:534-538` |
+| [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:538-542` |
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
 | [`AgentIssue`](domain/threads.ts.md#interface-AgentIssue) | type | ×2 | ×2 | Why an agent does not work as described; `text` is ready to show. It never blocks a start. | `src/frontend/lib/domain/threads.ts:83` |
 | [`ArchitectureElement`](../../c4/wire.ts.md#interface-ElementPayload) | re-export | ×2 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:6` |
@@ -284,23 +285,24 @@ The factory is released separately, so its answers to the supported actions pass
 | [`FactoryTimelineData`](domain/factory.ts.md#interface-FactoryTimelineData) | type | ×2 | ×5 |  | `src/frontend/lib/domain/factory.ts:132` |
 | [`FactoryWave`](domain/factory.ts.md#interface-FactoryWave) | type | ×2 | ×2 | Tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:149` |
 | [`FormChange`](factory-answers/answers.ts.md#interface-FormChange) | re-export | ×2 | ×2 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
-| [`INHERITED_MODEL`](domain/threads.ts.md#interface-INHERITED_MODEL) | constant | ×2 | ×2 | The model id a harness lists for its own pick, which names no model. | `src/frontend/lib/domain/threads.ts:314` |
+| [`INHERITED_MODEL`](domain/threads.ts.md#interface-INHERITED_MODEL) | constant | ×2 | ×2 | The model id a harness lists for its own pick, which names no model. | `src/frontend/lib/domain/threads.ts:318` |
 | [`ImageRef`](domain/threads.ts.md#interface-ImageRef) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:27` |
 | [`KernelSpecInfo`](domain/jupyter.ts.md#interface-KernelSpecInfo) | type | ×2 | ×2 | A kernel environment offered for a notebook; `needs_ipykernel`: starting a kernel in it installs ipykernel first. | `src/frontend/lib/domain/jupyter.ts:7` |
 | [`LatexBuild`](domain/latex.ts.md#interface-LatexBuild) | type | ×2 | ×2 | `pdf_path`: the newest PDF on disk, from an earlier build when this one failed, null when none exists. | `src/frontend/lib/domain/latex.ts:11` |
 | [`LatexIssue`](domain/latex.ts.md#interface-LatexIssue) | type | ×2 | ×2 | A TeX error: `file` (absolute) and `line` are null when the log names none. | `src/frontend/lib/domain/latex.ts:8` |
 | [`LatexTemplates`](domain/latex.ts.md#interface-LatexTemplates) | type | ×2 | ×3 | The template set of a LaTeX root: `theme` is null when the root is not a presentation, then `primitives` is empty. | `src/frontend/lib/domain/latex.ts:45` |
 | [`Model`](domain/threads.ts.md#interface-Model) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:44` |
-| [`NestedCallState`](domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:509` |
+| [`NestedCallState`](domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:513` |
 | [`NestedCanvasAttachment`](domain/canvasDocument.ts.md#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:40-44` |
 | [`NoticeLevel`](domain/threads.ts.md#interface-NoticeLevel) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:29` |
-| [`PREVIEW_UI_PART_TOOL`](domain/threads.ts.md#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:374` |
+| [`PREVIEW_UI_PART_TOOL`](domain/threads.ts.md#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:378` |
 | [`Pair`](domain/pairs.ts.md#interface-Pair) | interface | ×2 | ×5 | One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index. | `src/frontend/lib/domain/pairs.ts:5-12` |
 | [`ProjectData`](domain/projects.ts.md#interface-ProjectData) | type | ×2 | ×8 |  | `src/frontend/lib/domain/projects.ts:21` |
 | [`PromptMeta`](domain/types.ts.md#interface-PromptMeta) | type | ×2 | ×3 |  | `src/frontend/lib/domain/types.ts:152` |
 | [`Routes`](domain/edgeRouting.ts.md#interface-Routes) | type | ×2 | ×6 | Routes by connection id; a connection that cannot be routed is missing. | `src/frontend/lib/domain/edgeRouting.ts:51` |
-| [`SHELL_UI_PART_TOOL`](domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the part a `!` or `!!` run of a thread records. | `src/frontend/lib/domain/threads.ts:346` |
+| [`SHELL_UI_PART_TOOL`](domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the part a `!` or `!!` run of a thread records. | `src/frontend/lib/domain/threads.ts:350` |
 | [`ShownField`](factory-answers/answers.ts.md#interface-ShownField) | re-export | ×2 | ×7 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
+| [`SubagentReport`](domain/threads.ts.md#interface-SubagentReport) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:261` |
 | [`TaskDefinition`](domain/schedules.ts.md#interface-TaskDefinition) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:7` |
 | [`TaskRun`](domain/schedules.ts.md#interface-TaskRun) | type | ×2 | ×2 |  | `src/frontend/lib/domain/schedules.ts:8` |
 | [`ThreadBranches`](domain/threads.ts.md#interface-ThreadBranches) | type | ×2 | ×3 | The branches a new thread can start from, `current` preselected. | `src/frontend/lib/domain/threads.ts:80` |
@@ -310,8 +312,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`UsageGranularity`](domain/usageReport.ts.md#interface-UsageGranularity) | type | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:5` |
 | [`UsageReport`](domain/usageReport.ts.md#interface-UsageReport) | interface | ×2 | ×7 |  | `src/frontend/lib/domain/usageReport.ts:9-38` |
 | [`UsageTimeRange`](domain/usageReport.ts.md#interface-UsageTimeRange) | type | ×2 | ×4 |  | `src/frontend/lib/domain/usageReport.ts:4` |
-| [`WIDGET_ERROR_UI_PART_TOOL`](domain/threads.ts.md#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:404` |
-| [`WIDGET_UI_PART_TOOL`](domain/threads.ts.md#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:373` |
+| [`WIDGET_ERROR_UI_PART_TOOL`](domain/threads.ts.md#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:408` |
+| [`WIDGET_UI_PART_TOOL`](domain/threads.ts.md#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:377` |
 | [`WORKBENCH_KINDS`](domain/workbench.ts.md#interface-WORKBENCH_KINDS) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/workbench.ts:6` |
 | [`WorktreeList`](domain/files.ts.md#interface-WorktreeList) | type | ×2 | ×2 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:47` |
 | [`ZoomAnchor`](domain/viewport.ts.md#interface-ZoomAnchor) | type | ×2 | ×2 |  | `src/frontend/lib/domain/viewport.ts:15` |
@@ -321,31 +323,31 @@ The factory is released separately, so its answers to the supported actions pass
 | [`bendPoint`](domain/edgeBend.ts.md#interface-bendPoint) | re-export | ×2 | ×2 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`buildHistoryFile`](domain/historyFile.ts.md#interface-buildHistoryFile) | function | ×2 | ×2 |  | `src/frontend/lib/domain/historyFile.ts:12-14` |
 | [`cameraToOffset`](domain/viewport.ts.md#interface-cameraToOffset) | function | ×2 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:18-23` |
-| [`codemodeScriptOf`](domain/threads.ts.md#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:504-507` |
+| [`codemodeScriptOf`](domain/threads.ts.md#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:508-511` |
 | [`defaultArchitectureEntry`](domain/architecturePaths.ts.md#interface-defaultArchitectureEntry) | constant | ×2 | ×3 | The entry a window opens without a file: the first system, else the first entry that has a view. | `src/frontend/lib/domain/architecturePaths.ts:9-10` |
 | [`factoryNoticesLabel`](domain/factoryNotices.ts.md#interface-factoryNoticesLabel) | function | ×2 | ×2 | The one line of `notices` closed: a single one's title, else their number and the newest that needs attention, or the… | `src/frontend/lib/domain/factoryNotices.ts:133-136` |
 | [`factoryNoticesOf`](domain/factoryNotices.ts.md#interface-factoryNoticesOf) | function | ×2 | ×3 | The notices of an injection by the factory's tool server; null for any other injection. | `src/frontend/lib/domain/factoryNotices.ts:122-125` |
-| [`filePreviewOf`](domain/threads.ts.md#interface-filePreviewOf) | function | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:388-392` |
-| [`firstNamedModel`](domain/threads.ts.md#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:317-319` |
+| [`filePreviewOf`](domain/threads.ts.md#interface-filePreviewOf) | function | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:392-396` |
+| [`firstNamedModel`](domain/threads.ts.md#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:321-323` |
 | [`hasWaveSummary`](domain/factoryNotices.ts.md#interface-hasWaveSummary) | function | ×2 | ×3 | Whether the notice's body is a merged wave's summary, written for the user. | `src/frontend/lib/domain/factoryNotices.ts:128-130` |
-| [`injectedContextLabel`](domain/threads.ts.md#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows. | `src/frontend/lib/domain/threads.ts:495-498` |
+| [`injectedContextLabel`](domain/threads.ts.md#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows. | `src/frontend/lib/domain/threads.ts:499-502` |
 | [`isFolderNode`](domain/files.ts.md#interface-isFolderNode) | constant | ×2 | ×7 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
 | [`isModelSetByPlace`](domain/threads.ts.md#interface-isModelSetByPlace) | function | ×2 | ×2 | Whether the model is set by a place the user's most recently used model does not override: project, agent or thread. | `src/frontend/lib/domain/threads.ts:104-106` |
 | [`isRejecting`](domain/severities.ts.md#interface-isRejecting) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/severities.ts:10` |
-| [`nestedCallDepths`](domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:517-521` |
-| [`nestedCallState`](domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:511-514` |
-| [`newestWidgets`](domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:435-438` |
+| [`nestedCallDepths`](domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:521-525` |
+| [`nestedCallState`](domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:515-518` |
+| [`newestWidgets`](domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:439-442` |
 | [`offsetToCamera`](domain/viewport.ts.md#interface-offsetToCamera) | function | ×2 | ×3 |  | `src/frontend/lib/domain/viewport.ts:25-31` |
-| [`plotTitleOf`](domain/threads.ts.md#interface-plotTitleOf) | function | ×2 | ×2 | The name of the plot a part's content shows, null for any other content. | `src/frontend/lib/domain/threads.ts:378-380` |
+| [`plotTitleOf`](domain/threads.ts.md#interface-plotTitleOf) | function | ×2 | ×2 | The name of the plot a part's content shows, null for any other content. | `src/frontend/lib/domain/threads.ts:382-384` |
 | [`polylineMidpoint`](domain/edgeRouting.ts.md#interface-polylineMidpoint) | function | ×2 | ×2 | The point halfway along a polyline. | `src/frontend/lib/domain/edgeRouting.ts:294-306` |
-| [`poolMessageOf`](domain/threads.ts.md#interface-poolMessageOf) | function | ×2 | ×2 | A message of another agent as people read it: its sender, and its Markdown without the ids; null for any other… | `src/frontend/lib/domain/threads.ts:480-492` |
+| [`poolMessageOf`](domain/threads.ts.md#interface-poolMessageOf) | function | ×2 | ×2 | A message of another agent as people read it: its sender, and its Markdown without the ids; null for any other… | `src/frontend/lib/domain/threads.ts:484-496` |
 | [`sessionSkillText`](domain/threads.ts.md#interface-sessionSkillText) | function | ×2 | ×2 | `text` with a `$&lt;name>` call of a skill only the session itself offers as `/skill:&lt;name>`, how the harness expands it. | `src/frontend/lib/domain/threads.ts:245-248` |
-| [`shellRunOf`](domain/threads.ts.md#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:360-370` |
-| [`shownFiles`](domain/threads.ts.md#interface-shownFiles) | function | ×2 | ×2 | The files the agent showed, each with its newest title. | `src/frontend/lib/domain/threads.ts:441-444` |
+| [`shellRunOf`](domain/threads.ts.md#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:364-374` |
+| [`shownFiles`](domain/threads.ts.md#interface-shownFiles) | function | ×2 | ×2 | The files the agent showed, each with its newest title. | `src/frontend/lib/domain/threads.ts:445-448` |
 | [`threadAgentName`](domain/threads.ts.md#interface-threadAgentName) | function | ×2 | ×2 | The agent a thread's header names: its agent's stored name, else `Coding`; null where neither is true (a role or an… | `src/frontend/lib/domain/threads.ts:98-101` |
 | [`threadTurnKey`](domain/threads.ts.md#interface-threadTurnKey) | function | ×2 | ×3 | The key of the turn that `firstItem` opens: a turn starts at each user item, or at the transcript's first item. | `src/frontend/lib/domain/threads.ts:203-205` |
-| [`widgetErrorOf`](domain/threads.ts.md#interface-widgetErrorOf) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:413-417` |
-| [`widgetOf`](domain/threads.ts.md#interface-widgetOf) | function | ×2 | ×3 | The widget version a part's content holds, null for any other content. | `src/frontend/lib/domain/threads.ts:427-432` |
+| [`widgetErrorOf`](domain/threads.ts.md#interface-widgetErrorOf) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:417-421` |
+| [`widgetOf`](domain/threads.ts.md#interface-widgetOf) | function | ×2 | ×3 | The widget version a part's content holds, null for any other content. | `src/frontend/lib/domain/threads.ts:431-436` |
 | [`zoomOffsetCamera`](domain/viewport.ts.md#interface-zoomOffsetCamera) | function | ×2 | ×2 | Zooms to `scale`, bringing the world point shown at `from` to `to`. | `src/frontend/lib/domain/viewport.ts:64-67` |
 | [`ArchitectureTreeEntry`](../../c4/wire.ts.md#interface-TreeEntry) | re-export | ×1 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:8` |
 | [`AttachmentKind`](domain/canvasDocument.ts.md#interface-AttachmentKind) | type | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:59` |
@@ -357,7 +359,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`BrainstormQuestion`](domain/brainstorm.ts.md#interface-BrainstormQuestion) | type | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:45` |
 | [`BranchChild`](domain/histories.ts.md#interface-BranchChild) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:12` |
 | [`CANVAS_ASPECT`](domain/canvasDocument.ts.md#interface-CANVAS_ASPECT) | constant | ×1 | ×2 | Height / width of a nested canvas window. | `src/frontend/lib/domain/canvasDocument.ts:11` |
-| [`CODEMODE_TOOL`](domain/threads.ts.md#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | Pi's tool that runs a JavaScript script, whose tool calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:501` |
+| [`CODEMODE_TOOL`](domain/threads.ts.md#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | Pi's tool that runs a JavaScript script, whose tool calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:505` |
 | [`COLLECTION_KIND`](domain/canvasDocument.ts.md#interface-COLLECTION_KIND) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:100-105` |
 | [`CORNER_RADIUS`](domain/edgeRouting.ts.md#interface-CORNER_RADIUS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:318` |
 | [`CanvasSnapshot`](domain/canvasDocument.ts.md#interface-CanvasSnapshot) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:122-125` |
@@ -404,7 +406,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`MaybeKnown`](domain/factory.ts.md#interface-MaybeKnown) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:205` |
 | [`Overrule`](domain/decisions.ts.md#interface-Overrule) | type | ×1 | ×2 |  | `src/frontend/lib/domain/decisions.ts:6` |
 | [`OverruleRequest`](domain/decisions.ts.md#interface-OverruleRequest) | type | ×1 | ×1 | `session` as the entry shows it: the entries live in the factory, listed per session. | `src/frontend/lib/domain/decisions.ts:11` |
-| [`ProcessExit`](domain/threads.ts.md#interface-ProcessExit) | interface | ×1 | ×4 | How a background process ended. | `src/frontend/lib/domain/threads.ts:449-456` |
+| [`ProcessExit`](domain/threads.ts.md#interface-ProcessExit) | interface | ×1 | ×4 | How a background process ended. | `src/frontend/lib/domain/threads.ts:453-460` |
 | [`ReasoningLevels`](domain/types.ts.md#interface-ReasoningLevels) | type | ×1 | ×1 | Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. | `src/frontend/lib/domain/types.ts:140` |
 | [`RouteEnds`](domain/edgeRouting.ts.md#interface-RouteEnds) | interface | ×1 | ×1 | Two cards a route joins. | `src/frontend/lib/domain/edgeRouting.ts:116` |
 | [`RouteInput`](domain/edgeRouting.ts.md#interface-RouteInput) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/edgeRouting.ts:44-48` |
@@ -414,20 +416,20 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ScheduleDraft`](domain/schedules.ts.md#interface-ScheduleDraft) | interface | ×1 | ×4 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:14-28` |
 | [`SessionLog`](domain/threads.ts.md#interface-SessionLog) | type | ×1 | ×1 | Reports newest first, decisions oldest first. | `src/frontend/lib/domain/threads.ts:217` |
 | [`SessionLogEntry`](domain/threads.ts.md#interface-SessionLogEntry) | type | ×1 | ×2 | What a session's agent reported: `status` its bottom line, `done` Markdown; `answeredAt`: when the user next wrote to… | `src/frontend/lib/domain/threads.ts:211` |
-| [`ShellRun`](domain/threads.ts.md#interface-ShellRun) | interface | ×1 | ×2 | A finished `!` or `!!` run; `context`: its output is for the agent too, `contextPending` until the next message took it… | `src/frontend/lib/domain/threads.ts:349-357` |
+| [`ShellRun`](domain/threads.ts.md#interface-ShellRun) | interface | ×1 | ×2 | A finished `!` or `!!` run; `context`: its output is for the agent too, `contextPending` until the next message took it… | `src/frontend/lib/domain/threads.ts:353-361` |
 | [`Side`](domain/edgeRouting.ts.md#interface-Side) | type | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`SynctexClickedSource`](domain/latex.ts.md#interface-SynctexClickedSource) | type | ×1 | ×1 | The source of a double-clicked spot in the PDF, with the 0-based UTF-8 byte `column` of the clicked character, 0 when… | `src/frontend/lib/domain/latex.ts:25` |
 | [`SynctexSource`](domain/latex.ts.md#interface-SynctexSource) | type | ×1 | ×1 | The source of a spot in the PDF: the file's absolute `path` and the 1-based `line`. | `src/frontend/lib/domain/latex.ts:22` |
 | [`SynctexView`](domain/latex.ts.md#interface-SynctexView) | type | ×1 | ×1 | The PDF spot of a source line: 1-based `page`, `x`, `y` in PDF points from its top-left corner and the line's `words`… | `src/frontend/lib/domain/latex.ts:28` |
-| [`TERMINAL_UI_PART_TOOL`](domain/threads.ts.md#interface-TERMINAL_UI_PART_TOOL) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/threads.ts:446` |
+| [`TERMINAL_UI_PART_TOOL`](domain/threads.ts.md#interface-TERMINAL_UI_PART_TOOL) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/threads.ts:450` |
 | [`TEXT_DEFAULT_HEIGHT`](domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_HEIGHT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:13` |
 | [`TEXT_DEFAULT_WIDTH`](domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
 | [`TemplateSetInfo`](domain/latex.ts.md#interface-TemplateSetInfo) | type | ×1 | ×1 | A template set a new presentation can start from, shown as `label`. | `src/frontend/lib/domain/latex.ts:39` |
 | [`ThinkingLevel`](domain/threads.ts.md#interface-ThinkingLevel) | type | ×1 | ×0 |  | `src/frontend/lib/domain/threads.ts:26` |
 | [`ThreadActivity`](domain/threads.ts.md#interface-ThreadActivity) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:41` |
-| [`ThreadClientFrame`](domain/threads.ts.md#interface-ThreadClientFrame) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:268-270` |
+| [`ThreadClientFrame`](domain/threads.ts.md#interface-ThreadClientFrame) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:272-274` |
 | [`ThreadConfiguration`](domain/threads.ts.md#interface-ThreadConfiguration) | type | ×1 | ×1 | What a thread was started with and what that means now; `agent` is as at the start, `issues` are today's. | `src/frontend/lib/domain/threads.ts:92` |
-| [`ThreadServerFrame`](domain/threads.ts.md#interface-ThreadServerFrame) | type | ×1 | ×5 |  | `src/frontend/lib/domain/threads.ts:272-291` |
+| [`ThreadServerFrame`](domain/threads.ts.md#interface-ThreadServerFrame) | type | ×1 | ×5 |  | `src/frontend/lib/domain/threads.ts:276-295` |
 | [`ToolCallProgress`](domain/types.ts.md#interface-ToolCallProgress) | interface | ×1 | ×2 | `tool_progress` SSE payload: the updated stages of a running tool. | `src/frontend/lib/domain/types.ts:84-87` |
 | [`ToolCallResult`](domain/types.ts.md#interface-ToolCallResult) | interface | ×1 | ×2 | `tool_result` SSE payload; it carries no arguments or status. | `src/frontend/lib/domain/types.ts:97-105` |
 | [`ToolCallStarted`](domain/types.ts.md#interface-ToolCallStarted) | interface | ×1 | ×2 | `tool_call` SSE payload: the call the model made, before it runs. | `src/frontend/lib/domain/types.ts:90-94` |
@@ -439,13 +441,13 @@ The factory is released separately, so its answers to the supported actions pass
 | [`UsageMetricView`](domain/usageReport.ts.md#interface-UsageMetricView) | type | ×1 | ×1 |  | `src/frontend/lib/domain/usageReport.ts:6` |
 | [`WireContextFold`](domain/threads.ts.md#interface-WireContextFold) | type | ×1 | ×1 | A fold of the transcript items `from` to `to`, both included. | `src/frontend/lib/domain/threads.ts:33` |
 | [`Worktree`](domain/files.ts.md#interface-Worktree) | type | ×1 | ×4 |  | `src/frontend/lib/domain/files.ts:44` |
-| [`ZETTELKASTEN_UI_PART_TOOL`](domain/threads.ts.md#interface-ZETTELKASTEN_UI_PART_TOOL) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:394` |
+| [`ZETTELKASTEN_UI_PART_TOOL`](domain/threads.ts.md#interface-ZETTELKASTEN_UI_PART_TOOL) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:398` |
 | [`arrowHeadPath`](domain/edgeRouting.ts.md#interface-arrowHeadPath) | function | ×1 | ×1 | Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side. | `src/frontend/lib/domain/edgeRouting.ts:309-316` |
 | [`bendThrough`](domain/edgeBend.ts.md#interface-bendThrough) | constant | ×1 | ×3 | The bend that makes a connection pass level with `point`. | `src/frontend/lib/domain/edgeBend.ts:29` |
 | [`bendThrough`](domain/edgeBend.ts.md#interface-bendThrough) | re-export | ×1 | ×3 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
-| [`branchSyncTitle`](domain/threads.ts.md#interface-branchSyncTitle) | function | ×1 | ×1 | One line for the user on the factory's message about changes it merged into the thread's branch. | `src/frontend/lib/domain/threads.ts:524-531` |
+| [`branchSyncTitle`](domain/threads.ts.md#interface-branchSyncTitle) | function | ×1 | ×1 | One line for the user on the factory's message about changes it merged into the thread's branch. | `src/frontend/lib/domain/threads.ts:528-535` |
 | [`browserTimezone`](domain/schedules.ts.md#interface-browserTimezone) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:42` |
-| [`choiceOnServedHarness`](domain/threads.ts.md#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: one on the retired Claude harness becomes Pi's `anthropic/&lt;slug>`, any other is… | `src/frontend/lib/domain/threads.ts:336-343` |
+| [`choiceOnServedHarness`](domain/threads.ts.md#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: one on the retired Claude harness becomes Pi's `anthropic/&lt;slug>`, any other is… | `src/frontend/lib/domain/threads.ts:340-347` |
 | [`dayAndTime`](domain/schedules.ts.md#interface-dayAndTime) | function | ×1 | ×4 | `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks. | `src/frontend/lib/domain/schedules.ts:92-102` |
 | [`diffEntities`](domain/canvasDocument.ts.md#interface-diffEntities) | function | ×1 | ×1 | The entities that differ between two lists, ignoring those `same` calls equal. Changed and new ones come first in… | `src/frontend/lib/domain/canvasDocument.ts:259-276` |
 | [`displayName`](domain/projects.ts.md#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:32-34` |
@@ -463,7 +465,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`omitKey`](domain/canvasDocument.ts.md#interface-omitKey) | function | ×1 | ×1 | Copy of `value` without `key`; the type stays that of `value`. | `src/frontend/lib/domain/canvasDocument.ts:174-176` |
 | [`orthogonalRoute`](domain/edgeRouting.ts.md#interface-orthogonalRoute) | function | ×1 | ×1 | The unrouted elbow between two attach points: a Z between facing sides, whose middle lane `bend` shifts, else an L.… | `src/frontend/lib/domain/edgeRouting.ts:324-344` |
 | [`pdfFileNameOf`](domain/latex.ts.md#interface-pdfFileNameOf) | function | ×1 | ×1 | The file name the PDF of the LaTeX `root` is saved under: the root's name with `.pdf` for `.tex`. | `src/frontend/lib/domain/latex.ts:48-50` |
-| [`processExitOf`](domain/threads.ts.md#interface-processExitOf) | function | ×1 | ×2 | The end a `processExit` part's content holds; null for any other content. | `src/frontend/lib/domain/threads.ts:459-463` |
+| [`processExitOf`](domain/threads.ts.md#interface-processExitOf) | function | ×1 | ×2 | The end a `processExit` part's content holds; null for any other content. | `src/frontend/lib/domain/threads.ts:463-467` |
 | [`readSeverity`](domain/severities.ts.md#interface-readSeverity) | function | ×1 | ×1 | The severity a name stands for, a former one included; null for a name that is none. | `src/frontend/lib/domain/severities.ts:16-18` |
 | [`reframeCamera`](domain/viewport.ts.md#interface-reframeCamera) | function | ×1 | ×1 | Carries a view across a frame resize and a host zoom `factor`, keeping the world point at the frame's center centered. | `src/frontend/lib/domain/viewport.ts:70-74` |
 | [`relocatedProjectPath`](domain/workbench.ts.md#interface-relocatedProjectPath) | function | ×1 | ×1 | `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path… | `src/frontend/lib/domain/workbench.ts:41-46` |
@@ -477,7 +479,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`steppedRoute`](domain/edgeRouting.ts.md#interface-steppedRoute) | function | ×1 | ×1 | A right-angled route from the right side of `source` to the left side of `target` that steps past the cards in between. | `src/frontend/lib/domain/edgeRouting.ts:188-204` |
 | [`stretchedRoute`](domain/edgeRouting.ts.md#interface-stretchedRoute) | function | ×1 | ×1 | A right-angled route after its cards moved: still attached and right-angled, but ignoring cards in the way. | `src/frontend/lib/domain/edgeRouting.ts:119-142` |
 | [`withoutToolHeading`](domain/fileContent.ts.md#interface-withoutToolHeading) | function | ×1 | ×1 | A diagram tool's document without its heading, for a view that has no room for it. | `src/frontend/lib/domain/fileContent.ts:43-45` |
-| [`writtenNoteOf`](domain/threads.ts.md#interface-writtenNoteOf) | function | ×1 | ×1 | The zettelkasten note a part's content says was written, null for any other content. | `src/frontend/lib/domain/threads.ts:397-402` |
+| [`writtenNoteOf`](domain/threads.ts.md#interface-writtenNoteOf) | function | ×1 | ×1 | The zettelkasten note a part's content says was written, null for any other content. | `src/frontend/lib/domain/threads.ts:401-406` |
 | [`zoomCamera`](domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
 **`Attachment`** · `src/frontend/lib/domain/types.ts:14-33` · interface · ×26 files · ×113 uses
@@ -609,7 +611,7 @@ export type TakenBackMessage
 
 A waiting message taken off the queue, to change and send again.
 
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:263` · type · ×9 files · ×26 uses
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:267` · type · ×9 files · ×26 uses
 
 ```ts
 export type ThreadWorkspace
@@ -633,7 +635,7 @@ export type OutgoingImage
 
 An image the user attaches to a message, its bytes base64-encoded.
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:19` · type · ×8 files · ×67 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:19` · type · ×8 files · ×69 uses
 
 ```ts
 export type ThreadId
@@ -871,7 +873,7 @@ export type SendMode
 
 `prompt` starts a turn, `steer` goes into the running one, `followUp` waits for it to end.
 
-**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:260` · type · ×5 files · ×14 uses
+**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:264` · type · ×5 files · ×14 uses
 
 ```ts
 export type ThreadWorkspaceState
@@ -903,7 +905,7 @@ export const isTurnInProgress
 
 A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up.
 
-**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:305-308` · function · ×5 files · ×7 uses
+**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:309-312` · function · ×5 files · ×7 uses
 
 ```ts
 export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef
@@ -911,7 +913,7 @@ export function modelRefFor(harness: Harness, model: Model, thinking: string | n
 
 `model` of `harness` at the level nearest to `thinking` (medium when null) it offers, null for a model without reasoning.
 
-**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:324-326` · function · ×5 files · ×6 uses
+**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:328-330` · function · ×5 files · ×6 uses
 
 ```ts
 export function selectableHarnesses(harnesses: Harness[]): Harness[]
@@ -1007,7 +1009,7 @@ export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks">
 export type ModelDefaults
 ```
 
-**`OpenSecretRequest`** · `src/frontend/lib/domain/threads.ts:294` · type · ×4 files · ×5 uses
+**`OpenSecretRequest`** · `src/frontend/lib/domain/threads.ts:298` · type · ×4 files · ×5 uses
 
 ```ts
 export type OpenSecretRequest
@@ -1015,7 +1017,7 @@ export type OpenSecretRequest
 
 A secret an agent asked for, open until the user answers or declines it.
 
-**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:311` · constant · ×4 files · ×8 uses
+**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:315` · constant · ×4 files · ×8 uses
 
 ```ts
 export const PI_HARNESS
@@ -1225,7 +1227,7 @@ export type KernelSpecs
 export type NoticeAction
 ```
 
-**`PLOT_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:375` · constant · ×3 files · ×3 uses
+**`PLOT_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:379` · constant · ×3 files · ×3 uses
 
 ```ts
 export const PLOT_UI_PART_TOOL
@@ -1315,6 +1317,14 @@ A picture stored next to a document.
 - `reference` is the line to insert into the document
 - `changed` are the absolute paths of other files that were rewritten for it
 
+**`Subagent`** · `src/frontend/lib/domain/threads.ts:260` · type · ×3 files · ×7 uses
+
+```ts
+export type Subagent
+```
+
+A subagent a thread started; a completed one has a report.
+
 **`ThreadContextFold`** · `src/frontend/lib/domain/threads.ts:166-175` · type · ×3 files · ×2 uses
 
 ```ts
@@ -1367,7 +1377,7 @@ export interface ViewportSize
 export type WorkbenchKind
 ```
 
-**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:266` · type · ×3 files · ×6 uses
+**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:270` · type · ×3 files · ×6 uses
 
 ```ts
 export type WorkspacePreview
@@ -1411,7 +1421,7 @@ export function pairMessages(messages: Message[]): Pair[]
 
 A missing assistant reply is padded with an empty one.
 
-**`piCustomText`** · `src/frontend/lib/domain/threads.ts:534-538` · function · ×3 files · ×3 uses
+**`piCustomText`** · `src/frontend/lib/domain/threads.ts:538-542` · function · ×3 files · ×3 uses
 
 ```ts
 export function piCustomText(content: unknown): string
@@ -1595,7 +1605,7 @@ Tasks on one branch, reviewed and merged as a whole.
 
 Defined in [`src/frontend/lib/factory-answers/answers.ts`](factory-answers/answers.ts.md#interface-FormChange)
 
-**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:314` · constant · ×2 files · ×2 uses
+**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:318` · constant · ×2 files · ×2 uses
 
 ```ts
 export const INHERITED_MODEL
@@ -1647,7 +1657,7 @@ The template set of a LaTeX root: `theme` is null when the root is not a present
 export type Model
 ```
 
-**`NestedCallState`** · `src/frontend/lib/domain/threads.ts:509` · type · ×2 files · ×3 uses
+**`NestedCallState`** · `src/frontend/lib/domain/threads.ts:513` · type · ×2 files · ×3 uses
 
 ```ts
 export type NestedCallState
@@ -1665,7 +1675,7 @@ export type NestedCanvasAttachment
 export type NoticeLevel
 ```
 
-**`PREVIEW_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:374` · constant · ×2 files · ×3 uses
+**`PREVIEW_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:378` · constant · ×2 files · ×3 uses
 
 ```ts
 export const PREVIEW_UI_PART_TOOL
@@ -1699,7 +1709,7 @@ export type Routes
 
 Routes by connection id; a connection that cannot be routed is missing.
 
-**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:346` · constant · ×2 files · ×2 uses
+**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:350` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SHELL_UI_PART_TOOL
@@ -1710,6 +1720,12 @@ The tool name of the part a `!` or `!!` run of a thread records.
 **`ShownField`** · `src/frontend/lib/domain/factory.ts:64` · re-export · ×2 files · ×7 uses
 
 Defined in [`src/frontend/lib/factory-answers/answers.ts`](factory-answers/answers.ts.md#interface-ShownField)
+
+**`SubagentReport`** · `src/frontend/lib/domain/threads.ts:261` · type · ×2 files · ×2 uses
+
+```ts
+export type SubagentReport
+```
 
 **`TaskDefinition`** · `src/frontend/lib/domain/schedules.ts:7` · type · ×2 files · ×3 uses
 
@@ -1773,13 +1789,13 @@ export interface UsageReport
 export type UsageTimeRange
 ```
 
-**`WIDGET_ERROR_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:404` · constant · ×2 files · ×2 uses
+**`WIDGET_ERROR_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:408` · constant · ×2 files · ×2 uses
 
 ```ts
 export const WIDGET_ERROR_UI_PART_TOOL
 ```
 
-**`WIDGET_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:373` · constant · ×2 files · ×3 uses
+**`WIDGET_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:377` · constant · ×2 files · ×3 uses
 
 ```ts
 export const WIDGET_UI_PART_TOOL
@@ -1849,7 +1865,7 @@ export function cameraToOffset(camera: InfiniteViewportCamera, viewport: Viewpor
 
 Screen offset of the world origin for a camera centered on `centerX/centerY`.
 
-**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:504-507` · function · ×2 files · ×2 uses
+**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:508-511` · function · ×2 files · ×2 uses
 
 ```ts
 export function codemodeScriptOf(toolName: string, args: unknown): string | null
@@ -1881,13 +1897,13 @@ export function factoryNoticesOf({ source, text }: Pick<InjectedContextItem, "so
 
 The notices of an injection by the factory's tool server; null for any other injection.
 
-**`filePreviewOf`** · `src/frontend/lib/domain/threads.ts:388-392` · function · ×2 files · ×3 uses
+**`filePreviewOf`** · `src/frontend/lib/domain/threads.ts:392-396` · function · ×2 files · ×3 uses
 
 ```ts
 export function filePreviewOf(content: unknown): ShownFilePreview | null
 ```
 
-**`firstNamedModel`** · `src/frontend/lib/domain/threads.ts:317-319` · function · ×2 files · ×2 uses
+**`firstNamedModel`** · `src/frontend/lib/domain/threads.ts:321-323` · function · ×2 files · ×2 uses
 
 ```ts
 export function firstNamedModel(harness: Harness): Model | undefined
@@ -1903,7 +1919,7 @@ export function hasWaveSummary(notice: FactoryNotice): boolean
 
 Whether the notice's body is a merged wave's summary, written for the user.
 
-**`injectedContextLabel`** · `src/frontend/lib/domain/threads.ts:495-498` · function · ×2 files · ×2 uses
+**`injectedContextLabel`** · `src/frontend/lib/domain/threads.ts:499-502` · function · ×2 files · ×2 uses
 
 ```ts
 export function injectedContextLabel(item: InjectedContextItem): string
@@ -1933,7 +1949,7 @@ Whether the model is set by a place the user's most recently used model does not
 export const isRejecting
 ```
 
-**`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:517-521` · function · ×2 files · ×2 uses
+**`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:521-525` · function · ×2 files · ×2 uses
 
 ```ts
 export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, number>
@@ -1941,13 +1957,13 @@ export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, 
 
 Each nested call's depth below the row's own call: 0 for a call the row's tool made itself.
 
-**`nestedCallState`** · `src/frontend/lib/domain/threads.ts:511-514` · function · ×2 files · ×2 uses
+**`nestedCallState`** · `src/frontend/lib/domain/threads.ts:515-518` · function · ×2 files · ×2 uses
 
 ```ts
 export function nestedCallState(call: NestedToolCall): NestedCallState
 ```
 
-**`newestWidgets`** · `src/frontend/lib/domain/threads.ts:435-438` · function · ×2 files · ×2 uses
+**`newestWidgets`** · `src/frontend/lib/domain/threads.ts:439-442` · function · ×2 files · ×2 uses
 
 ```ts
 export function newestWidgets(parts: readonly UiPart[]): Map<string, ThreadWidget>
@@ -1961,7 +1977,7 @@ The newest version of every widget, by id.
 export function offsetToCamera(offset: Point, scale: number, viewport: ViewportSize): InfiniteViewportCamera
 ```
 
-**`plotTitleOf`** · `src/frontend/lib/domain/threads.ts:378-380` · function · ×2 files · ×2 uses
+**`plotTitleOf`** · `src/frontend/lib/domain/threads.ts:382-384` · function · ×2 files · ×2 uses
 
 ```ts
 export function plotTitleOf(content: unknown): string | null
@@ -1977,7 +1993,7 @@ export function polylineMidpoint(points: readonly Point[]): Point
 
 The point halfway along a polyline.
 
-**`poolMessageOf`** · `src/frontend/lib/domain/threads.ts:480-492` · function · ×2 files · ×2 uses
+**`poolMessageOf`** · `src/frontend/lib/domain/threads.ts:484-496` · function · ×2 files · ×2 uses
 
 ```ts
 export function poolMessageOf(item: InjectedContextItem): { label: string; markdown: string } | null
@@ -1993,7 +2009,7 @@ export function sessionSkillText(text: string, commands: readonly Pick<ThreadCom
 
 `text` with a `$<name>` call of a skill only the session itself offers as `/skill:<name>`, how the harness expands it.
 
-**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:360-370` · function · ×2 files · ×2 uses
+**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:364-374` · function · ×2 files · ×2 uses
 
 ```ts
 export function shellRunOf(content: unknown): ShellRun | null
@@ -2001,7 +2017,7 @@ export function shellRunOf(content: unknown): ShellRun | null
 
 The run a `shell` part's content holds; null for content without a command.
 
-**`shownFiles`** · `src/frontend/lib/domain/threads.ts:441-444` · function · ×2 files · ×2 uses
+**`shownFiles`** · `src/frontend/lib/domain/threads.ts:445-448` · function · ×2 files · ×2 uses
 
 ```ts
 export function shownFiles(parts: readonly UiPart[]): ShownFilePreview[]
@@ -2025,13 +2041,13 @@ export function threadTurnKey(firstItem: ThreadItem): string
 
 The key of the turn that `firstItem` opens: a turn starts at each user item, or at the transcript's first item.
 
-**`widgetErrorOf`** · `src/frontend/lib/domain/threads.ts:413-417` · function · ×2 files · ×2 uses
+**`widgetErrorOf`** · `src/frontend/lib/domain/threads.ts:417-421` · function · ×2 files · ×2 uses
 
 ```ts
 export function widgetErrorOf(content: unknown): ThreadWidgetError | null
 ```
 
-**`widgetOf`** · `src/frontend/lib/domain/threads.ts:427-432` · function · ×2 files · ×3 uses
+**`widgetOf`** · `src/frontend/lib/domain/threads.ts:431-436` · function · ×2 files · ×3 uses
 
 ```ts
 export function widgetOf(content: unknown): ThreadWidget | null
@@ -2113,7 +2129,7 @@ export const CANVAS_ASPECT
 
 Height / width of a nested canvas window.
 
-**`CODEMODE_TOOL`** · `src/frontend/lib/domain/threads.ts:501` · constant · ×1 files · ×2 uses
+**`CODEMODE_TOOL`** · `src/frontend/lib/domain/threads.ts:505` · constant · ×1 files · ×2 uses
 
 ```ts
 export const CODEMODE_TOOL
@@ -2449,7 +2465,7 @@ export type OverruleRequest
 
 `session` as the entry shows it: the entries live in the factory, listed per session.
 
-**`ProcessExit`** · `src/frontend/lib/domain/threads.ts:449-456` · interface · ×1 files · ×4 uses
+**`ProcessExit`** · `src/frontend/lib/domain/threads.ts:453-460` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface ProcessExit
@@ -2525,7 +2541,7 @@ export type SessionLogEntry
 
 What a session's agent reported: `status` its bottom line, `done` Markdown; `answeredAt`: when the user next wrote to it.
 
-**`ShellRun`** · `src/frontend/lib/domain/threads.ts:349-357` · interface · ×1 files · ×2 uses
+**`ShellRun`** · `src/frontend/lib/domain/threads.ts:353-361` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ShellRun
@@ -2563,7 +2579,7 @@ export type SynctexView
 
 The PDF spot of a source line: 1-based `page`, `x`, `y` in PDF points from its top-left corner and the line's `words` to find on the page.
 
-**`TERMINAL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:446` · constant · ×1 files · ×2 uses
+**`TERMINAL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:450` · constant · ×1 files · ×2 uses
 
 ```ts
 export const TERMINAL_UI_PART_TOOL
@@ -2601,7 +2617,7 @@ export type ThinkingLevel
 export type ThreadActivity
 ```
 
-**`ThreadClientFrame`** · `src/frontend/lib/domain/threads.ts:268-270` · type · ×1 files · ×1 uses
+**`ThreadClientFrame`** · `src/frontend/lib/domain/threads.ts:272-274` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadClientFrame
@@ -2615,7 +2631,7 @@ export type ThreadConfiguration
 
 What a thread was started with and what that means now; `agent` is as at the start, `issues` are today's.
 
-**`ThreadServerFrame`** · `src/frontend/lib/domain/threads.ts:272-291` · type · ×1 files · ×5 uses
+**`ThreadServerFrame`** · `src/frontend/lib/domain/threads.ts:276-295` · type · ×1 files · ×5 uses
 
 ```ts
 export type ThreadServerFrame
@@ -2699,7 +2715,7 @@ A fold of the transcript items `from` to `to`, both included.
 export type Worktree
 ```
 
-**`ZETTELKASTEN_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:394` · constant · ×1 files · ×1 uses
+**`ZETTELKASTEN_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:398` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ZETTELKASTEN_UI_PART_TOOL
@@ -2725,7 +2741,7 @@ The bend that makes a connection pass level with `point`.
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-bendThrough)
 
-**`branchSyncTitle`** · `src/frontend/lib/domain/threads.ts:524-531` · function · ×1 files · ×1 uses
+**`branchSyncTitle`** · `src/frontend/lib/domain/threads.ts:528-535` · function · ×1 files · ×1 uses
 
 ```ts
 export function branchSyncTitle(text: string): string
@@ -2739,7 +2755,7 @@ One line for the user on the factory's message about changes it merged into the 
 export const browserTimezone
 ```
 
-**`choiceOnServedHarness`** · `src/frontend/lib/domain/threads.ts:336-343` · function · ×1 files · ×1 uses
+**`choiceOnServedHarness`** · `src/frontend/lib/domain/threads.ts:340-347` · function · ×1 files · ×1 uses
 
 ```ts
 export function choiceOnServedHarness(choice: ModelRef, harnesses: Harness[]): ModelRef | null
@@ -2882,7 +2898,7 @@ export function pdfFileNameOf(root: string): string
 
 The file name the PDF of the LaTeX `root` is saved under: the root's name with `.pdf` for `.tex`.
 
-**`processExitOf`** · `src/frontend/lib/domain/threads.ts:459-463` · function · ×1 files · ×2 uses
+**`processExitOf`** · `src/frontend/lib/domain/threads.ts:463-467` · function · ×1 files · ×2 uses
 
 ```ts
 export function processExitOf(content: unknown): ProcessExit | null
@@ -2996,7 +3012,7 @@ export function withoutToolHeading(text: string): string
 
 A diagram tool's document without its heading, for a view that has no room for it.
 
-**`writtenNoteOf`** · `src/frontend/lib/domain/threads.ts:397-402` · function · ×1 files · ×1 uses
+**`writtenNoteOf`** · `src/frontend/lib/domain/threads.ts:401-406` · function · ×1 files · ×1 uses
 
 ```ts
 export function writtenNoteOf(content: unknown): { name: string; title: string; summary: string } | null

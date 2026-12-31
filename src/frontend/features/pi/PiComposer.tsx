@@ -14,7 +14,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { isInWindow } from "@/components/ui/snap-view/ModeKeys"
 import { isModeOpen } from "@/components/ui/snap-view/sidebarTools"
 import { useLoaded } from "@/hooks/useLoaded"
-import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type TakenBackMessage } from "@/lib/client"
+import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type SessionRow, type TakenBackMessage } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { blobToDataUrl, describeError, filesOfBase64Images } from "@/lib/utils"
@@ -179,7 +179,8 @@ interface PiComposerProps {
  * Sends prompts, `!cmd`/`!!cmd` shell commands and `/compact` to a session.
  *
  * - While a run streams Enter steers, Alt+Enter queues a follow-up, Esc aborts and takes queued messages back into the draft
- * - On an empty composer Ctrl+Enter opens the inbox's next session in this tab, Alt+Enter the previous one
+ * - Ctrl+Enter sends a prompt and opens the inbox's next session in this tab once it is sent
+ * - On an empty composer Ctrl+Enter only opens the next session, Alt+Enter the previous one
  * - `select` and `confirm` dialogs pick in the composer's menu, `input` and `editor` dialogs take the next send as their answer
  * - A send that has no place for its images is refused with a notice
  */
@@ -253,13 +254,15 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     if (action.kind === "bash") return { leavesOut: ["chips", "comments"], outcome: submit({ action, images: [], mode }) }
     if (action.kind === "compact") return { leavesOut: ["comments"], outcome: submit({ action, images: [], mode }) }
     const hasComments = message.text !== message.textWithoutComments
-    return {
-      outcome: submitPrompt(images, {
-        action: { kind: "prompt", text: withMentions(message.text) },
-        mode,
-        ...(hasComments && { textWithoutComments }),
-      }),
-    }
+    // Read before the send, which moves this session within the inbox
+    const next = message.opensNext && threadId ? findNeighbour(1) : null
+    const outcome = submitPrompt(images, {
+      action: { kind: "prompt", text: withMentions(message.text) },
+      mode,
+      ...(hasComments && { textWithoutComments }),
+    })
+    if (next) void openOnceSent(outcome, next)
+    return { outcome }
   }
 
   const handleAbort = async () => {
@@ -272,13 +275,28 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   const isUploading = () => inputRef.current?.isUploading() ?? false
   const isComposerEmpty = () => !composerDraftText(draftKey).trim() && stagedChips(draftKey).length === 0 && !isUploading() && (inputRef.current?.attachments().length ?? 0) === 0
 
-  /** Opens the inbox's next (1) or previous (-1) session in this tab; from a session the inbox does not list, the first or the last. */
-  const openNeighbour = async (step: 1 | -1) => {
+  const threadId = piItem?.pi?.threadId
+  const shownThreadId = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    shownThreadId.current = threadId
+    return () => { shownThreadId.current = undefined }
+  }, [threadId])
+
+  /** The inbox's next (1) or previous (-1) session; from a session the inbox does not list, the first or the last. */
+  const findNeighbour = async (step: 1 | -1): Promise<SessionRow | undefined> => {
     const inbox = await inboxOrder()
-    const index = inbox.findIndex((row) => row.key === piItem?.pi?.threadId)
-    const target = index < 0 ? (step > 0 ? inbox[0] : inbox.at(-1)) : inbox[index + step]
+    const index = inbox.findIndex((row) => row.key === threadId)
+    return index < 0 ? (step > 0 ? inbox[0] : inbox.at(-1)) : inbox[index + step]
+  }
+  const openSession = (target: SessionRow | undefined) => {
     // Leaving the session would lose an upload started meanwhile
     if (target && !isUploading()) tabValue?.setWorkspaceItem(threadItem(target.thread, null))
+  }
+  /** Stays when the send was refused, and when the user left or typed on meanwhile. */
+  const openOnceSent = async (sending: Promise<SendOutcome>, next: Promise<SessionRow | undefined>) => {
+    const [outcome, target] = await Promise.all([sending, next])
+    const isStillHere = shownThreadId.current === threadId
+    if (outcome !== "refused" && isStillHere && isComposerEmpty()) openSession(target)
   }
 
   // Before `ChatInput`'s own keys: open menus and dialogs take Escape first through their escape layers, so a free Escape aborts the run
@@ -287,11 +305,12 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     // React also passes on the keys of a dialog opened from the composer row, which lies elsewhere in the page
     if (!event.currentTarget.contains(event.target as Node)) return
     // An open dialog of the agent takes every Enter
-    if (event.key === "Enter" && (event.ctrlKey || event.altKey) && !event.metaKey && !event.shiftKey && piItem && !dialog && isComposerEmpty()) {
+    const isInboxKey = event.key === "Enter" && (event.ctrlKey || event.altKey) && !event.metaKey && !event.shiftKey && piItem && !dialog
+    // Held on, the key must neither leave the session just messaged nor send the draft of the one it opened
+    if (isInboxKey && (event.repeat || isComposerEmpty())) {
       event.preventDefault()
       event.stopPropagation()
-      // Held on after a send, the key must not leave the session just messaged
-      if (!event.repeat) void openNeighbour(event.altKey ? -1 : 1)
+      if (!event.repeat) void findNeighbour(event.altKey ? -1 : 1).then(openSession)
       return
     }
     // An open mode closes before the turn stops, except from a window, whose Escape no mode takes
@@ -342,6 +361,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
         disabled={disabled}
         isStreaming={running}
         sendWhileStreaming
+        canOpenNext={!!threadId}
         onCancel={() => void handleAbort()}
         placeholder={textDialog?.method === "input" ? textDialog.placeholder : undefined}
         complete={textDialog ? undefined : complete}

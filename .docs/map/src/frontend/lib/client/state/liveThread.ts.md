@@ -65,7 +65,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×19 | ×63 |  | `src/frontend/lib/client/state/liveThread.ts:26-41` |
+| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×20 | ×64 |  | `src/frontend/lib/client/state/liveThread.ts:26-41` |
 | [`liveThread`](#interface-liveThread) | function | ×18 | ×23 |  | `src/frontend/lib/client/state/liveThread.ts:87-94` |
 | [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:19-24` |
 | [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:43-53` |
@@ -76,7 +76,7 @@ Facts:
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-41` · interface · ×19 files · ×63 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-41` · interface · ×20 files · ×64 uses
 
 ```ts
 export interface LiveThreadState

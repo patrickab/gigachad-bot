@@ -51,7 +51,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`refresh`](#interface-refresh) | function | ×9 | ×11 | Invalidate `resource` and wait for the re-read of a subscribed value. A failed read keeps the value and rejects nothing. | `src/frontend/lib/client/state/resource.ts:208-212` |
 | [`createResource`](#interface-createResource) | function | ×6 | ×25 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:50-181` |
-| [`resourceFamily`](#interface-resourceFamily) | function | ×5 | ×9 | Share `read`'s result per key, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:191-205` |
+| [`resourceFamily`](#interface-resourceFamily) | function | ×5 | ×11 | Share `read`'s result per key, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:191-205` |
 | [`onResourcesReset`](#interface-onResourcesReset) | function | ×4 | ×4 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:228-230` |
 | [`Resource`](#interface-Resource) | interface | ×3 | ×11 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:4-19` |
 | [`HUNG_REQUEST_MS`](#interface-HUNG_REQUEST_MS) | constant | ×1 | ×1 | How long a request may go unanswered before it counts as hanging on a dead connection. | `src/frontend/lib/client/state/resource.ts:42` |
@@ -86,7 +86,7 @@ Share `read`'s result between every caller and subscriber.
 
 <a id="interface-resourceFamily"></a>
 
-**`resourceFamily`** · `src/frontend/lib/client/state/resource.ts:191-205` · function · ×5 files · ×9 uses
+**`resourceFamily`** · `src/frontend/lib/client/state/resource.ts:191-205` · function · ×5 files · ×11 uses
 
 ```ts
 export function resourceFamily<T>(

@@ -8,6 +8,7 @@
     "./conformance": "./src/conformance/index.ts",
     "./tools": "./src/tools/index.ts",
     "./message-pools": "./src/messagePools/index.ts",
+    "./subagents": "./src/subagents/index.ts",
     "./failed-browser-command": "./src/tools/failedBrowserCommand.ts",
     "./schema": "./src/schema/index.ts"
   },

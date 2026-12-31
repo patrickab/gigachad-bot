@@ -21,13 +21,14 @@ Facts:
 ## Imported by
 
 - [`genai-host/src/engine/agents.ts`](agents.ts.md)
+- [`genai-host/src/tools/subagents.ts`](../tools/subagents.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`createModelOf`](#interface-createModelOf) | function | ×1 | ×1 | A lookup that fails or takes too long answers undefined. | `genai-host/src/engine/modelAliases.ts:22-36` |
-| [`modelOfAlias`](#interface-modelOfAlias) | function | ×0 | ×0 | The model of `modelIds` that `alias` names: of a family its newest, else the one of exactly that name. | `genai-host/src/engine/modelAliases.ts:39-46` |
+| [`modelOfAlias`](#interface-modelOfAlias) | function | ×1 | ×2 | The model of `modelIds` that `alias` names: of a family its newest, else the one of exactly that name. | `genai-host/src/engine/modelAliases.ts:39-46` |
 
 <a id="interface-createModelOf"></a>
 
@@ -41,7 +42,7 @@ A lookup that fails or takes too long answers undefined.
 
 <a id="interface-modelOfAlias"></a>
 
-**`modelOfAlias`** · `genai-host/src/engine/modelAliases.ts:39-46` · function · ×0 files · ×0 uses
+**`modelOfAlias`** · `genai-host/src/engine/modelAliases.ts:39-46` · function · ×1 files · ×2 uses
 
 ```ts
 export function modelOfAlias(modelIds: readonly ModelId[], alias: string): ModelId | undefined

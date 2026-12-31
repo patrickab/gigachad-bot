@@ -24,6 +24,18 @@ test("the tool host learns a session once deleteSession succeeded, and nothing w
   expect({ status: await deleteSession(false), deleted }).toEqual({ status: 200, deleted: ["session-1"] });
 });
 
+test("the tool host learns an archived session, not an unarchived one", async () => {
+  const archived: string[] = [];
+  const engine = { archive: async () => undefined, close: async () => undefined } as unknown as Engine;
+  const bridge = createEngineBridge({ connect: async () => engine });
+  bridge.serveTools({ server: recordingToolServer([]), sessionArchived: (session) => void archived.push(session) }, { records: NO_RECORDS });
+
+  await callBridge(bridge, "archive", ["session-1", false]);
+  expect(archived).toEqual([]);
+  await callBridge(bridge, "archive", ["session-1", true]);
+  expect(archived).toEqual(["session-1"]);
+});
+
 type FactoryCall = { action: string; params: Record<string, unknown> };
 
 const SESSION = { id: "session-7", model: "m" };

@@ -60,22 +60,25 @@ A small keeper process (`piService.ts`), separate from genai-host, starts the en
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 |  | `genai-host/src/engine/roleDefinition.ts:25` |
+| [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 |  | `genai-host/src/engine/roleDefinition.ts:26` |
 | [`CALL_PATH`](engine/index.ts.md#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:53` |
 | [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:72` |
-| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:103-114` |
+| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:105-116` |
 | [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×5 |  | `genai-host/src/engine/index.ts:77-87` |
 | [`FACTORY_GRANTS_FILE`](engine/factoryGrants.ts.md#interface-FACTORY_GRANTS_FILE) | constant | ×1 | ×1 |  | `genai-host/src/engine/factoryGrants.ts:12` |
 | [`backendThreadRecords`](engine/threadSetup.ts.md#interface-backendThreadRecords) | function | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:28-54` |
 | [`callFactoryCli`](engine/factoryGrants.ts.md#interface-callFactoryCli) | function | ×1 | ×1 |  | `genai-host/src/engine/factoryGrants.ts:124-132` |
 | [`configVersionStore`](engine/threadSetup.ts.md#interface-configVersionStore) | function | ×1 | ×1 | The config version each thread last applied, forgotten on restart without `statePath`. | `genai-host/src/engine/threadSetup.ts:230-246` |
-| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:187-534` |
+| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:189-537` |
 | [`createFactoryGrants`](engine/factoryGrants.ts.md#interface-createFactoryGrants) | function | ×1 | ×1 | Without `statePath` the bound grants are forgotten on restart. | `genai-host/src/engine/factoryGrants.ts:43-89` |
 | [`library`](engine/agents.ts.md#interface-library) | constant | ×1 | ×2 | The agents, skills and connectors installed on this machine, or in this preview. | `genai-host/src/engine/agents.ts:35` |
-| [`listenAddress`](engine/index.ts.md#interface-listenAddress) | function | ×1 | ×1 | Where this genai-host listens. | `genai-host/src/engine/index.ts:132-138` |
-| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Logs `label` when it took long; `started` is a `performance.now()` time. | `genai-host/src/engine/index.ts:537-540` |
+| [`listenAddress`](engine/index.ts.md#interface-listenAddress) | function | ×1 | ×1 | Where this genai-host listens. | `genai-host/src/engine/index.ts:134-140` |
+| [`modelOfAlias`](engine/modelAliases.ts.md#interface-modelOfAlias) | function | ×1 | ×2 | The model of `modelIds` that `alias` names: of a family its newest, else the one of exactly that name. | `genai-host/src/engine/modelAliases.ts:39-46` |
+| [`placeSetup`](engine/roleDefinition.ts.md#interface-placeSetup) | function | ×1 | ×1 | Rejects when `place` names a tool server other than `toolServer` or agent-factory's. | `genai-host/src/engine/roleDefinition.ts:138-152` |
+| [`resolveThreadPlace`](engine/roleDefinition.ts.md#interface-resolveThreadPlace) | function | ×1 | ×1 | Rejects also when `options.hasPlugins` does. | `genai-host/src/engine/roleDefinition.ts:61-78` |
+| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Logs `label` when it took long; `started` is a `performance.now()` time. | `genai-host/src/engine/index.ts:540-543` |
 
-**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:25` · constant · ×2 files · ×2 uses
+**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:26` · constant · ×2 files · ×2 uses
 
 ```ts
 export const ROLES_DIRECTORY
@@ -93,7 +96,7 @@ export const CALL_PATH
 export const EVENTS_PATH
 ```
 
-**`EngineBridge`** · `genai-host/src/engine/index.ts:103-114` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `genai-host/src/engine/index.ts:105-116` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
@@ -131,7 +134,7 @@ export function configVersionStore(statePath?: string): ConfigVersions
 
 The config version each thread last applied, forgotten on restart without `statePath`.
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:187-534` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:189-537` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -168,7 +171,7 @@ export const library
 
 The agents, skills and connectors installed on this machine, or in this preview.
 
-**`listenAddress`** · `genai-host/src/engine/index.ts:132-138` · function · ×1 files · ×1 uses
+**`listenAddress`** · `genai-host/src/engine/index.ts:134-140` · function · ×1 files · ×1 uses
 
 ```ts
 export function listenAddress(): { hostname: string; port: number }
@@ -176,7 +179,37 @@ export function listenAddress(): { hostname: string; port: number }
 
 Where this genai-host listens.
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:537-540` · function · ×1 files · ×1 uses
+**`modelOfAlias`** · `genai-host/src/engine/modelAliases.ts:39-46` · function · ×1 files · ×2 uses
+
+```ts
+export function modelOfAlias(modelIds: readonly ModelId[], alias: string): ModelId | undefined
+```
+
+The model of `modelIds` that `alias` names: of a family its newest, else the one of exactly that name.
+
+**`placeSetup`** · `genai-host/src/engine/roleDefinition.ts:138-152` · function · ×1 files · ×1 uses
+
+```ts
+export async function placeSetup(place: ResolvedPlace, toolServer?: ToolServer): Promise<PlaceSetup>
+```
+
+Rejects when `place` names a tool server other than `toolServer` or agent-factory's.
+
+**`resolveThreadPlace`** · `genai-host/src/engine/roleDefinition.ts:61-78` · function · ×1 files · ×1 uses
+
+```ts
+export async function resolveThreadPlace(
+  workspace: string,
+  roleName: unknown,
+  deviations: Deviations,
+  options: PlaceOptions,
+  agent?: ResolveOptions["agent"],
+): Promise<ResolvedPlace>
+```
+
+Rejects also when `options.hasPlugins` does.
+
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:540-543` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void

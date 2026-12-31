@@ -3187,7 +3187,7 @@ export interface paths {
         };
         /**
          * Get With Subagents
-         * @description The listed threads a subagent of the factory still works for.
+         * @description The listed threads a subagent still works for: one of its own or of the factory.
          */
         get: operations["get_with_subagents_api_threads_subagents_get"];
         put?: never;
@@ -3373,6 +3373,43 @@ export interface paths {
          * @description The whole output of an ended tool call.
          */
         get: operations["get_tool_output_api_threads__thread_id__tool_outputs__call_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/subagents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Subagents
+         * @description The subagents the thread started, oldest first, ended ones included.
+         */
+        get: operations["get_subagents_api_threads__thread_id__subagents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/subagents/{subagent_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Subagent Report */
+        get: operations["get_subagent_report_api_threads__thread_id__subagents__subagent_id__report_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8515,6 +8552,34 @@ export interface components {
             /** Exhausted At */
             exhausted_at: string | null;
         };
+        /** SubagentReport */
+        SubagentReport: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * SubagentRow
+         * @description A subagent a thread started; a completed one has a report.
+         */
+        SubagentRow: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Model */
+            model: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "completed" | "failed" | "cancelled";
+            /** Createdat */
+            createdAt: string;
+            /** Endedat */
+            endedAt: string | null;
+            /** Error */
+            error: string | null;
+        };
         /**
          * SynctexClickedSource
          * @description The source of a clicked character, *column* counts UTF-8 bytes from 0 and is 0 when unknown.
@@ -9292,7 +9357,7 @@ export interface components {
         };
         /**
          * WorkingSession
-         * @description A session bound to the workspace that runs a turn, or waits in one for an answer.
+         * @description A session bound to the workspace that runs a turn, waits in one for an answer, or has a subagent at work.
          */
         WorkingSession: {
             /** Thread Id */
@@ -16686,6 +16751,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolOutputAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_subagents_api_threads__thread_id__subagents_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubagentRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_subagent_report_api_threads__thread_id__subagents__subagent_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                subagent_id: string;
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubagentReport"];
                 };
             };
             /** @description Validation Error */

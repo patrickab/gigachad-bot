@@ -157,7 +157,7 @@ class NoHeldMerge(Exception):
 
 
 class WorkingSession(BaseModel):
-    """A session bound to the workspace that runs a turn, or waits in one for an answer."""
+    """A session bound to the workspace that runs a turn, waits in one for an answer, or has a subagent at work."""
 
     thread_id: str
     title: str | None
@@ -895,9 +895,13 @@ async def are_sessions_idle(pool: ConnectionPool, thread_id: str) -> bool:
 
 
 async def working_sessions(pool: ConnectionPool, workspace_id: str) -> list[WorkingSession]:
-    """The sessions with a turn in the workspace's folder now, oldest first; reading ones are left out."""
+    """The sessions with a turn or a subagent in the workspace's folder now, oldest first; reading ones are left out."""
     thread_ids = await asyncio.to_thread(_bound_thread_ids, pool, workspace_id)
-    summaries = await asyncio.gather(*(_working_summary(thread_id) for thread_id in thread_ids))
+    if not thread_ids:
+        return []
+    # Read first: a subagent that ends meanwhile wakes its thread, whose turn the summaries then show.
+    with_subagents = await engine.threads_with_subagents()
+    summaries = await asyncio.gather(*(_working_summary(thread_id, with_subagents) for thread_id in thread_ids))
     working = [summary for summary in summaries if summary is not None]
     if not working:
         return []
@@ -909,12 +913,13 @@ async def working_sessions(pool: ConnectionPool, workspace_id: str) -> list[Work
     ]
 
 
-async def _working_summary(thread_id: str) -> engine.ThreadSummary | None:
+async def _working_summary(thread_id: str, with_subagents: set[str]) -> engine.ThreadSummary | None:
     try:
         summary = await engine.get_thread(thread_id)
     except engine.ThreadNotFound:
         return None
-    return summary if _works_in_folder(summary) else None
+    has_subagent_in_folder = thread_id in with_subagents and not summary.is_read_only
+    return summary if _works_in_folder(summary) or has_subagent_in_folder else None
 
 
 def _works_in_folder(thread: engine.ThreadSummary) -> bool:
@@ -1002,7 +1007,7 @@ async def rename(pool: ConnectionPool, thread_id: str, branch: str) -> ThreadWor
 async def release_opened(pool: ConnectionPool, thread_id: str) -> None:
     """Release the workspace the thread was opened for, with its preview and context file; nothing for any other thread.
 
-    The thread's running turn is interrupted. `SessionsAtWork`, with nothing released, while another session works in the
+    The thread's running turn and its subagents are ended. `SessionsAtWork`, with nothing released, while another session works in the
     worktree or when the interrupted turn does not end.
     """
     binding = await asyncio.to_thread(_binding_of, pool, thread_id)
@@ -1021,7 +1026,7 @@ async def release_opened(pool: ConnectionPool, thread_id: str) -> None:
 
 
 async def _end_only_own_turn(pool: ConnectionPool, thread_id: str, workspace_id: str) -> None:
-    """Interrupt the thread's turn, if any, and wait for its end; `SessionsAtWork` while another session works."""
+    """End the thread's turn and subagents, if any, and wait for that; `SessionsAtWork` while another session works."""
     working = await working_sessions(pool, workspace_id)
     others = [session for session in working if session.thread_id != thread_id]
     if others:
@@ -1029,6 +1034,7 @@ async def _end_only_own_turn(pool: ConnectionPool, thread_id: str, workspace_id:
     if not working:
         return
     await engine.interrupt(thread_id)
+    await engine.cancel_subagents(thread_id)
     deadline = time.monotonic() + TURN_END_WAIT_SECONDS
     while still_working := await working_sessions(pool, workspace_id):
         if time.monotonic() >= deadline:

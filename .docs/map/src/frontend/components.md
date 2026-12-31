@@ -102,15 +102,15 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×102 | ×326 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×46 | ×75 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
+| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×103 | ×330 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×47 | ×76 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
 | [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×41 | ×84 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
-| [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×31 | ×40 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
+| [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×32 | ×41 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×16 | ×36 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
 | [`Disclosure`](components/ui/Disclosure.tsx.md#interface-Disclosure) | function | ×13 | ×40 | A row that opens and closes the content below it. The content is mounted only while open, so closing loses its state. | `src/frontend/components/ui/Disclosure.tsx:63-90` |
+| [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×13 | ×16 | `attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge. | `src/frontend/components/ui/StatusDot.tsx:6` |
 | [`LoadFailure`](components/ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×12 | ×14 |  | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
-| [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×12 | ×15 | `attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge. | `src/frontend/components/ui/StatusDot.tsx:6` |
 | [`PRIMARY_BUTTON_CLASS`](components/ui/controlClasses.ts.md#interface-PRIMARY_BUTTON_CLASS) | constant | ×11 | ×12 |  | `src/frontend/components/ui/controlClasses.ts:8` |
 | [`StyledSelect`](components/ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×14 | Dropdown select with keyboard control: on the closed select the up and down arrows open the list, Home and End pick at… | `src/frontend/components/ui/StyledSelect.tsx:24-74` |
 | [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×11 | ×16 |  | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
@@ -124,15 +124,15 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`InlineConfirm`](components/ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×8 | ×10 |  | `src/frontend/components/ui/InlineConfirm.tsx:9-31` |
 | [`LIBRARY_ICON_CLASS`](components/ui/Library.tsx.md#interface-LIBRARY_ICON_CLASS) | constant | ×8 | ×19 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
 | [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×8 | ×10 | Memoized: a canvas renders its plots anew on every frame of a pan or zoom | `src/frontend/components/content/PlotElement.tsx:106-258` |
+| [`usePillPopover`](components/ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×8 | ×8 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:43-62` |
 | [`FileTreeItem`](components/ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:47-101` |
 | [`LibraryNote`](components/ui/Library.tsx.md#interface-LibraryNote) | function | ×7 | ×24 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
+| [`PillPopover`](components/ui/PillPopover.tsx.md#interface-PillPopover) | function | ×7 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-161` |
 | [`navigateView`](components/ui/snap-view/openViews.ts.md#interface-navigateView) | function | ×7 | ×9 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:209-213` |
-| [`usePillPopover`](components/ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×7 | ×7 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:43-62` |
 | [`CommandPicker`](components/ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×6 | ×6 | Picker behind a pill trigger: the list opens at the trigger, with a preview beside that. | `src/frontend/components/ui/CommandPicker.tsx:395-425` |
 | [`ErrorBoundary`](components/ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 |  | `src/frontend/components/ui/ErrorBoundary.tsx:15-45` |
 | [`LibraryPageHead`](components/ui/Library.tsx.md#interface-LibraryPageHead) | function | ×6 | ×6 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
 | [`Passages`](components/content/passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:62-178` |
-| [`PillPopover`](components/ui/PillPopover.tsx.md#interface-PillPopover) | function | ×6 | ×12 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-161` |
 | [`QUIET_BUTTON_CLASS`](components/ui/controlClasses.ts.md#interface-QUIET_BUTTON_CLASS) | constant | ×6 | ×10 |  | `src/frontend/components/ui/controlClasses.ts:10` |
 | [`SidePanelScroll`](components/ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×6 | ×12 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:225-304` |
 | [`TopBarSlot`](components/ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×6 | ×46 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:31-35` |
@@ -359,7 +359,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`SnapWindows`](components/ui/snap-view/SnapWindows.tsx.md#interface-SnapWindows) | function | ×1 | ×1 | Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDocked` hears of a view docked… | `src/frontend/components/ui/snap-view/SnapWindows.tsx:201-242` |
 | [`Stage`](components/ui/snap-view/Stage.tsx.md#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:30-38` |
 | [`StatusCard`](components/ui/ListRow.tsx.md#interface-StatusCard) | function | ×1 | ×4 | The card around a `StatusCardHead` and what belongs below it. | `src/frontend/components/ui/ListRow.tsx:73-75` |
-| [`SubmitKey`](components/ui/ComposerEditor.tsx.md#interface-SubmitKey) | type | ×1 | ×1 | What submitted the draft: Enter or Ctrl+Enter, or Alt+Enter. | `src/frontend/components/ui/ComposerEditor.tsx:40` |
+| [`SubmitKey`](components/ui/ComposerEditor.tsx.md#interface-SubmitKey) | type | ×1 | ×2 | The key that submitted the draft. | `src/frontend/components/ui/ComposerEditor.tsx:40` |
 | [`TREE_META_TEXT`](components/ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TreeGuides.tsx:21` |
 | [`TabView`](components/ui/snap-view/TabView.tsx.md#interface-TabView) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/TabView.tsx:33-38` |
 | [`TopBar`](components/ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a… | `src/frontend/components/ui/top-bar/TopBar.tsx:177-203` |
@@ -423,13 +423,13 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`watchOpenViews`](components/ui/snap-view/openViews.ts.md#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:275-293` |
 | [`wholeWords`](components/content/passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:65-72` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×102 files · ×326 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×103 files · ×330 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
 ```
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×46 files · ×75 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×47 files · ×76 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -443,7 +443,7 @@ Render markdown with KaTeX math, diagrams and optional editing via `onContentCha
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)
 ```
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:51-91` · function · ×31 files · ×40 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:51-91` · function · ×32 files · ×41 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false, large = false, share = 0, label, icon: Icon, className }: {
@@ -490,19 +490,19 @@ export function Disclosure({ summary, icon, actions, defaultOpen = false, open: 
 
 A row that opens and closes the content below it. The content is mounted only while open, so closing loses its state.
 
-**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×12 files · ×14 uses
-
-```tsx
-export function LoadFailure({ message, onRetry, size = "panel" }: { message: ReactNode; onRetry: () => void; size?: LoadStateSize })
-```
-
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×12 files · ×15 uses
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×13 files · ×16 uses
 
 ```tsx
 export type StatusTone
 ```
 
 `attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge.
+
+**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×12 files · ×14 uses
+
+```tsx
+export function LoadFailure({ message, onRetry, size = "panel" }: { message: ReactNode; onRetry: () => void; size?: LoadStateSize })
+```
 
 **`PRIMARY_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:8` · constant · ×11 files · ×12 uses
 
@@ -617,6 +617,14 @@ export const PlotElement
 
 Memoized: a canvas renders its plots anew on every frame of a pan or zoom
 
+**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:43-62` · function · ×8 files · ×8 uses
+
+```tsx
+export function usePillPopover(onClose: () => void = closeNothing): PillPopoverState
+```
+
+Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the panel back on the trigger, then runs `onClose`.
+
 **`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:47-101` · interface · ×7 files · ×28 uses
 
 ```tsx
@@ -631,6 +639,29 @@ export function LibraryNote({ children }: { children: ReactNode })
 
 A quiet line in place of cards.
 
+**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:83-161` · function · ×7 files · ×14 uses
+
+```tsx
+export function PillPopover({
+  popover, triggerLabel, triggerContent, triggerClassName, disabled, label, placement = "above", align = "start", panelClassName, onKeyDown, portal, children,
+}: PanelPlacement & {
+  popover: PillPopoverState
+  /** Accessible name of the trigger, `label` that of the panel. */
+  triggerLabel: string
+  triggerContent: ReactNode
+  triggerClassName?: string
+  disabled?: boolean
+  label: string
+  placement?: "above" | "below"
+  panelClassName?: string
+  /** Keys pressed on the trigger or inside the panel. */
+  onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void
+  children: ReactNode
+})
+```
+
+Pill trigger toggling an animated panel above or below it, `children` fill the panel.
+
 **`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:209-213` · function · ×7 files · ×9 uses
 
 ```ts
@@ -638,14 +669,6 @@ export function navigateView(id: string, params: Partial<SnapParams>)
 ```
 
 Point the view at something else of its kind; its content stays mounted.
-
-**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:43-62` · function · ×7 files · ×7 uses
-
-```tsx
-export function usePillPopover(onClose: () => void = closeNothing): PillPopoverState
-```
-
-Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the panel back on the trigger, then runs `onClose`.
 
 **`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:395-425` · function · ×6 files · ×6 uses
 
@@ -683,29 +706,6 @@ The top row of a card's page: where the page belongs and its actions.
 ```tsx
 export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk, onPoint }: PassagesProps)
 ```
-
-**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:83-161` · function · ×6 files · ×12 uses
-
-```tsx
-export function PillPopover({
-  popover, triggerLabel, triggerContent, triggerClassName, disabled, label, placement = "above", align = "start", panelClassName, onKeyDown, portal, children,
-}: PanelPlacement & {
-  popover: PillPopoverState
-  /** Accessible name of the trigger, `label` that of the panel. */
-  triggerLabel: string
-  triggerContent: ReactNode
-  triggerClassName?: string
-  disabled?: boolean
-  label: string
-  placement?: "above" | "below"
-  panelClassName?: string
-  /** Keys pressed on the trigger or inside the panel. */
-  onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void
-  children: ReactNode
-})
-```
-
-Pill trigger toggling an animated panel above or below it, `children` fill the panel.
 
 **`QUIET_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:10` · constant · ×6 files · ×10 uses
 
@@ -2180,10 +2180,10 @@ A markdown editor for a composer's draft that grows with its text. Changed props
 **`ComposerSendButton`** · `src/frontend/components/ui/Composer.tsx:78-98` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = false, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; hasFollowUp?: boolean; onStop?: () => void; onSend: () => void })
+export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = false, canOpenNext = false, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; hasFollowUp?: boolean; canOpenNext?: boolean; onStop?: () => void; onSend: () => void })
 ```
 
-Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names Alt+Enter in the tooltip.
+Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names Alt+Enter in the tooltip, `canOpenNext` Ctrl+Enter.
 
 **`Container`** · `src/frontend/components/ui/ContainerCard.tsx:26-50` · function · ×1 files · ×4 uses
 
@@ -2573,13 +2573,13 @@ export function StatusCard({ name, children }: { name: string; children: ReactNo
 
 The card around a `StatusCardHead` and what belongs below it.
 
-**`SubmitKey`** · `src/frontend/components/ui/ComposerEditor.tsx:40` · type · ×1 files · ×1 uses
+**`SubmitKey`** · `src/frontend/components/ui/ComposerEditor.tsx:40` · type · ×1 files · ×2 uses
 
 ```tsx
 export type SubmitKey
 ```
 
-What submitted the draft: Enter or Ctrl+Enter, or Alt+Enter.
+The key that submitted the draft.
 
 **`TREE_META_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:21` · constant · ×1 files · ×1 uses
 

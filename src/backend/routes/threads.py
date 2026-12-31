@@ -56,6 +56,7 @@ from lib.host_files.file_roots import FileRoots
 from lib.machine_sync import machines, usage_sync
 from lib.model_access import genai_host, pi_session_files, usage_report
 from lib.model_access.completions import THUMBNAIL_MIME, image_thumbnail
+from lib.model_access.generated_models import SubagentReport, SubagentRow
 from lib.storage.postgres_pool import get_postgres_pool
 from lib.threads import (
     engine,
@@ -396,7 +397,7 @@ def get_unmerged(owners: Owners, pool: Pool) -> list[str]:
 
 @http_router.get("/subagents")
 async def get_with_subagents(owners: Owners) -> list[str]:
-    """The listed threads a subagent of the factory still works for."""
+    """The listed threads a subagent still works for: one of its own or of the factory."""
     return await user_threads.with_running_subagents(owners)
 
 
@@ -568,6 +569,17 @@ async def get_tool_output(thread_id: OwnedThread, call_id: str, response: Respon
     # An ended call's output never changes
     response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
     return ToolOutputAnswer(output=output)
+
+
+@http_router.get("/{thread_id}/subagents")
+async def get_subagents(thread_id: OwnedThread) -> list[SubagentRow]:
+    """The subagents the thread started, oldest first, ended ones included."""
+    return await genai_host.subagents(thread_id)
+
+
+@http_router.get("/{thread_id}/subagents/{subagent_id}/report")
+async def get_subagent_report(thread_id: OwnedThread, subagent_id: str) -> SubagentReport:
+    return await genai_host.subagent_report(thread_id, subagent_id)
 
 
 @http_router.get("/{thread_id}/history")

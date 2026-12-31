@@ -153,11 +153,11 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×32 | ×36 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×31 | ×38 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×21 | ×24 | Current time in ms, renewed every `intervalMs` while `active`. | `src/frontend/hooks/useNowMs.ts:7-15` |
-| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×20 | ×32 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
+| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×21 | ×33 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes. | `src/frontend/hooks/useResetOnChange.ts:7-13` |
+| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×13 | ×15 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×12 | ×13 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
-| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×12 | ×14 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
-| [`useQuietResource`](hooks/useResource.ts.md#interface-useQuietResource) | function | ×11 | ×16 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
+| [`useQuietResource`](hooks/useResource.ts.md#interface-useQuietResource) | function | ×12 | ×17 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×10 | ×12 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:13-26` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×8 | ×8 | `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:47-49` |
@@ -274,7 +274,7 @@ export function useNowMs(intervalMs = 60_000, active = true): number
 
 Current time in ms, renewed every `intervalMs` while `active`.
 
-**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:64-83` · function · ×20 files · ×32 uses
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:64-83` · function · ×21 files · ×33 uses
 
 ```ts
 export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
@@ -290,15 +290,7 @@ export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 
 Call `reset(value)` during render whenever `value` changes.
 
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×12 files · ×13 uses
-
-```ts
-export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
-```
-
-Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the resize.
-
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-74` · function · ×12 files · ×14 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-74` · function · ×13 files · ×15 uses
 
 ```ts
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, runsOnActivation = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
@@ -310,7 +302,15 @@ Run `load` at once and then every `intervalMs`, never twice at the same time.
 - `load` gets a signal that aborts when polling stops, so a late result can be dropped
 - `load` may be an inline closure: the latest one is called
 
-**`useQuietResource`** · `src/frontend/hooks/useResource.ts:59-61` · function · ×11 files · ×16 uses
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×12 files · ×13 uses
+
+```ts
+export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
+```
+
+Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the resize.
+
+**`useQuietResource`** · `src/frontend/hooks/useResource.ts:59-61` · function · ×12 files · ×17 uses
 
 ```ts
 export function useQuietResource<T>(resource: Resource<T>, enabled = true): T | undefined

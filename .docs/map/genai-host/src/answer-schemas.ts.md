@@ -34,6 +34,7 @@ Facts:
 - [`genai-host/src/memory/routes.ts`](memory/routes.ts.md)
 - [`genai-host/src/server.ts`](server.ts.md)
 - [`genai-host/src/tools/process.ts`](tools/process.ts.md)
+- [`genai-host/src/tools/subagents.ts`](tools/subagents.ts.md)
 - [`genai-host/src/zettelkasten/routes.ts`](zettelkasten/routes.ts.md)
 - [`genai-host/src/zettelkasten/store.ts`](zettelkasten/store.ts.md)
 
@@ -41,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Answer`](#interface-Answer) | type | ×10 | ×22 | The type of the answer `PYTHON_MODELS` lists under `Name`. | `genai-host/src/answer-schemas.ts:256` |
-| [`PYTHON_MODELS`](#interface-PYTHON_MODELS) | constant | ×0 | ×0 | What Python code reads, by class name. | `genai-host/src/answer-schemas.ts:206-253` |
+| [`Answer`](#interface-Answer) | type | ×11 | ×24 | The type of the answer `PYTHON_MODELS` lists under `Name`. | `genai-host/src/answer-schemas.ts:267` |
+| [`PYTHON_MODELS`](#interface-PYTHON_MODELS) | constant | ×0 | ×0 | What Python code reads, by class name. | `genai-host/src/answer-schemas.ts:215-264` |
 
 <a id="interface-Answer"></a>
 
-**`Answer`** · `genai-host/src/answer-schemas.ts:256` · type · ×10 files · ×22 uses
+**`Answer`** · `genai-host/src/answer-schemas.ts:267` · type · ×11 files · ×24 uses
 
 ```ts
 export type Answer<Name extends keyof typeof PYTHON_MODELS>
@@ -56,7 +57,7 @@ The type of the answer `PYTHON_MODELS` lists under `Name`.
 
 <a id="interface-PYTHON_MODELS"></a>
 
-**`PYTHON_MODELS`** · `genai-host/src/answer-schemas.ts:206-253` · constant · ×0 files · ×0 uses
+**`PYTHON_MODELS`** · `genai-host/src/answer-schemas.ts:215-264` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PYTHON_MODELS

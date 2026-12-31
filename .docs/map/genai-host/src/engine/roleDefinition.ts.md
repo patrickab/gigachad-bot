@@ -38,6 +38,7 @@ Facts:
 - [`genai-host/src/engine/factoryGrants.ts`](factoryGrants.ts.md)
 - [`genai-host/src/json.ts`](../json.ts.md)
 - [`genai-host/src/tools/plugins.ts`](../tools/plugins.ts.md)
+- [`genai-host/src/tools/subagents.ts`](../tools/subagents.ts.md)
 
 ## Imported by
 
@@ -50,47 +51,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×3 | ×3 |  | `genai-host/src/engine/roleDefinition.ts:25` |
-| [`PlaceOptions`](#interface-PlaceOptions) | type | ×2 | ×2 | `globalPlaceFile`: undefined reads `~/.config/agents/place.md`, null no global file. `hasPlugins`: whether the… | `genai-host/src/engine/roleDefinition.ts:49-53` |
-| [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×2 |  | `genai-host/src/engine/roleDefinition.ts:78-92` |
-| [`placeSetup`](#interface-placeSetup) | function | ×2 | ×2 | Rejects when `place` names a tool server other than `toolServer` or agent-factory's. | `genai-host/src/engine/roleDefinition.ts:136-146` |
-| [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×2 | ×2 | Rejects also when `options.hasPlugins` does. | `genai-host/src/engine/roleDefinition.ts:59-76` |
-| [`Deviations`](#interface-Deviations) | type | ×1 | ×1 | What one thread changes about its role and places. | `genai-host/src/engine/roleDefinition.ts:34-41` |
-| [`ThreadConfig`](#interface-ThreadConfig) | type | ×1 | ×4 |  | `genai-host/src/engine/roleDefinition.ts:43` |
-| [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×1 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `genai-host/src/engine/roleDefinition.ts:149-161` |
-| [`PlaceSetup`](#interface-PlaceSetup) | type | ×0 | ×0 | An agent definition still without tool server grants, and the tools each server is to be granted. | `genai-host/src/engine/roleDefinition.ts:56` |
-| [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | Replaces each skills folder by its skills: Claude takes only folders that hold a `SKILL.md`. | `genai-host/src/engine/roleDefinition.ts:164-177` |
+| [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×3 | ×3 |  | `genai-host/src/engine/roleDefinition.ts:26` |
+| [`placeSetup`](#interface-placeSetup) | function | ×3 | ×3 | Rejects when `place` names a tool server other than `toolServer` or agent-factory's. | `genai-host/src/engine/roleDefinition.ts:138-152` |
+| [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×3 | ×3 | Rejects also when `options.hasPlugins` does. | `genai-host/src/engine/roleDefinition.ts:61-78` |
+| [`PlaceOptions`](#interface-PlaceOptions) | type | ×2 | ×2 | `globalPlaceFile`: undefined reads `~/.config/agents/place.md`, null no global file. `hasPlugins`: whether the… | `genai-host/src/engine/roleDefinition.ts:51-55` |
+| [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×2 |  | `genai-host/src/engine/roleDefinition.ts:80-94` |
+| [`Deviations`](#interface-Deviations) | type | ×1 | ×1 | What one thread changes about its role and places. | `genai-host/src/engine/roleDefinition.ts:36-43` |
+| [`ThreadConfig`](#interface-ThreadConfig) | type | ×1 | ×4 |  | `genai-host/src/engine/roleDefinition.ts:45` |
+| [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×1 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `genai-host/src/engine/roleDefinition.ts:155-167` |
+| [`PlaceSetup`](#interface-PlaceSetup) | type | ×0 | ×0 | An agent definition still without tool server grants, and the tools each server is to be granted. | `genai-host/src/engine/roleDefinition.ts:58` |
+| [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | Replaces each skills folder by its skills: Claude takes only folders that hold a `SKILL.md`. | `genai-host/src/engine/roleDefinition.ts:170-183` |
 
 <a id="interface-ROLES_DIRECTORY"></a>
 
-**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:25` · constant · ×3 files · ×3 uses
+**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:26` · constant · ×3 files · ×3 uses
 
 ```ts
 export const ROLES_DIRECTORY
 ```
 
-<a id="interface-PlaceOptions"></a>
-
-**`PlaceOptions`** · `genai-host/src/engine/roleDefinition.ts:49-53` · type · ×2 files · ×2 uses
-
-```ts
-export type PlaceOptions
-```
-
-`globalPlaceFile`: undefined reads `~/.config/agents/place.md`, null no global file.
-`hasPlugins`: whether the workspace's project has a gigachad plugin; left out, none has.
-
-<a id="interface-parseDeviations"></a>
-
-**`parseDeviations`** · `genai-host/src/engine/roleDefinition.ts:78-92` · function · ×2 files · ×2 uses
-
-```ts
-export function parseDeviations(value: unknown): Deviations
-```
-
 <a id="interface-placeSetup"></a>
 
-**`placeSetup`** · `genai-host/src/engine/roleDefinition.ts:136-146` · function · ×2 files · ×2 uses
+**`placeSetup`** · `genai-host/src/engine/roleDefinition.ts:138-152` · function · ×3 files · ×3 uses
 
 ```ts
 export async function placeSetup(place: ResolvedPlace, toolServer?: ToolServer): Promise<PlaceSetup>
@@ -100,7 +82,7 @@ Rejects when `place` names a tool server other than `toolServer` or agent-factor
 
 <a id="interface-resolveThreadPlace"></a>
 
-**`resolveThreadPlace`** · `genai-host/src/engine/roleDefinition.ts:59-76` · function · ×2 files · ×2 uses
+**`resolveThreadPlace`** · `genai-host/src/engine/roleDefinition.ts:61-78` · function · ×3 files · ×3 uses
 
 ```ts
 export async function resolveThreadPlace(
@@ -114,9 +96,28 @@ export async function resolveThreadPlace(
 
 Rejects also when `options.hasPlugins` does.
 
+<a id="interface-PlaceOptions"></a>
+
+**`PlaceOptions`** · `genai-host/src/engine/roleDefinition.ts:51-55` · type · ×2 files · ×2 uses
+
+```ts
+export type PlaceOptions
+```
+
+`globalPlaceFile`: undefined reads `~/.config/agents/place.md`, null no global file.
+`hasPlugins`: whether the workspace's project has a gigachad plugin; left out, none has.
+
+<a id="interface-parseDeviations"></a>
+
+**`parseDeviations`** · `genai-host/src/engine/roleDefinition.ts:80-94` · function · ×2 files · ×2 uses
+
+```ts
+export function parseDeviations(value: unknown): Deviations
+```
+
 <a id="interface-Deviations"></a>
 
-**`Deviations`** · `genai-host/src/engine/roleDefinition.ts:34-41` · type · ×1 files · ×1 uses
+**`Deviations`** · `genai-host/src/engine/roleDefinition.ts:36-43` · type · ×1 files · ×1 uses
 
 ```ts
 export type Deviations
@@ -126,7 +127,7 @@ What one thread changes about its role and places.
 
 <a id="interface-ThreadConfig"></a>
 
-**`ThreadConfig`** · `genai-host/src/engine/roleDefinition.ts:43` · type · ×1 files · ×4 uses
+**`ThreadConfig`** · `genai-host/src/engine/roleDefinition.ts:45` · type · ×1 files · ×4 uses
 
 ```ts
 export type ThreadConfig
@@ -134,7 +135,7 @@ export type ThreadConfig
 
 <a id="interface-grantedAgent"></a>
 
-**`grantedAgent`** · `genai-host/src/engine/roleDefinition.ts:149-161` · function · ×1 files · ×1 uses
+**`grantedAgent`** · `genai-host/src/engine/roleDefinition.ts:155-167` · function · ×1 files · ×1 uses
 
 ```ts
 export async function grantedAgent(
@@ -149,7 +150,7 @@ export async function grantedAgent(
 
 <a id="interface-PlaceSetup"></a>
 
-**`PlaceSetup`** · `genai-host/src/engine/roleDefinition.ts:56` · type · ×0 files · ×0 uses
+**`PlaceSetup`** · `genai-host/src/engine/roleDefinition.ts:58` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlaceSetup
@@ -159,7 +160,7 @@ An agent definition still without tool server grants, and the tools each server 
 
 <a id="interface-expandedSkills"></a>
 
-**`expandedSkills`** · `genai-host/src/engine/roleDefinition.ts:164-177` · function · ×0 files · ×0 uses
+**`expandedSkills`** · `genai-host/src/engine/roleDefinition.ts:170-183` · function · ×0 files · ×0 uses
 
 ```ts
 export async function expandedSkills(skills: readonly { name: string; path: string }[]): Promise<{ name: string; path: string }[]>

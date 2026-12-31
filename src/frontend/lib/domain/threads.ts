@@ -256,6 +256,10 @@ export type SendMode = Schemas["SendBody"]["mode"]
 /** An image the user attaches to a message, its bytes base64-encoded. */
 export type OutgoingImage = Schemas["OutgoingImage"]
 
+/** A subagent a thread started; a completed one has a report. */
+export type Subagent = Schemas["SubagentRow"]
+export type SubagentReport = Schemas["SubagentReport"]
+
 /** A thread's factory workspace, null when it has none, and its preview. */
 export type ThreadWorkspaceState = Schemas["ThreadWorkspaceState"]
 

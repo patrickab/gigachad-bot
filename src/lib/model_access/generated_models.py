@@ -60,6 +60,22 @@ class RunningTerminalAnswer(ContractModel):
     terminal: RunningTerminal | None
 
 
+class SubagentRow(ContractModel):
+    """A subagent a thread started; a completed one has a report."""
+
+    id: str
+    title: str
+    model: str
+    state: Literal["queued", "running", "completed", "failed", "cancelled"]
+    created_at: str
+    ended_at: str | None
+    error: str | None
+
+
+class SubagentReport(ContractModel):
+    text: str
+
+
 class PreviewModels(ContractModel):
     """What a preview's model calls run on, as gateway ids: `model`, and the `picked` ones where they are asked for."""
 

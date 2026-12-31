@@ -58,20 +58,20 @@ Other parts of the app can stage a chip, a labeled text appended to the next mes
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatInputHandle`](composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:103-113` |
+| [`ChatInputHandle`](composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` |
 | [`CompleteDraft`](composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×3 | ×4 |  | `src/frontend/features/conversation/composer/CompletionMenu.tsx:26` |
-| [`SendOutcome`](composer/ChatInput.tsx.md#interface-SendOutcome) | type | ×3 | ×8 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:40` |
-| [`AttachMenuItem`](composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:97-101` |
-| [`ChatInput`](composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:117-376` |
-| [`ComposerMessage`](composer/ChatInput.tsx.md#interface-ComposerMessage) | interface | ×2 | ×2 | A submitted draft. | `src/frontend/features/conversation/composer/ChatInput.tsx:29-38` |
-| [`SendAnswer`](composer/ChatInput.tsx.md#interface-SendAnswer) | interface | ×2 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:42-47` |
+| [`SendOutcome`](composer/ChatInput.tsx.md#interface-SendOutcome) | type | ×3 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:42` |
+| [`AttachMenuItem`](composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:101-105` |
+| [`ChatInput`](composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:121-381` |
+| [`ComposerMessage`](composer/ChatInput.tsx.md#interface-ComposerMessage) | interface | ×2 | ×2 | A submitted draft. | `src/frontend/features/conversation/composer/ChatInput.tsx:29-40` |
+| [`SendAnswer`](composer/ChatInput.tsx.md#interface-SendAnswer) | interface | ×2 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:44-49` |
 | [`appendComposerDraft`](composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×2 | ×2 |  | `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` |
 | [`composerDraftText`](composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×2 | ×2 | The message the composer of `draftKey` would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:58-61` |
 | [`forgetComposerDraft`](composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
 | [`moveComposerDraft`](composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×3 | Move the text, chips, attachments and comments of `from` behind those of `to`. Attachments `fitting` leaves out are… | `src/frontend/features/conversation/composer/useComposerDraft.ts:48-55` |
 | [`tabDraftKey`](composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
 | [`COMPOSER_MENU_CLASS`](composer/ComposerControls.tsx.md#interface-COMPOSER_MENU_CLASS) | constant | ×1 | ×1 |  | `src/frontend/features/conversation/composer/ComposerControls.tsx:11` |
-| [`ChatContext`](composer/ChatInput.tsx.md#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:90-95` |
+| [`ChatContext`](composer/ChatInput.tsx.md#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:94-99` |
 | [`ComposerChip`](composer/composerChips.ts.md#interface-ComposerChip) | interface | ×1 | ×3 |  | `src/frontend/features/conversation/composer/composerChips.ts:6-10` |
 | [`ComposerCompletion`](composer/CompletionMenu.tsx.md#interface-ComposerCompletion) | interface | ×1 | ×3 | Applying it replaces `from` to `to` of the draft with `insert`, caret at `from + caretOffset`. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:19-24` |
 | [`DraftPicker`](composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown instead of suggestions. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:100-107` |
@@ -82,7 +82,7 @@ Other parts of the app can stage a chip, a labeled text appended to the next mes
 | [`useComposerChips`](composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of the composer of `draftKey`, null keeps them in memory only. | `src/frontend/features/conversation/composer/composerChips.ts:74-85` |
 | [`useComposerDraft`](composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×1 | ×1 | The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. | `src/frontend/features/conversation/composer/useComposerDraft.ts:64-70` |
 
-**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:103-113` · interface · ×7 files · ×9 uses
+**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` · interface · ×7 files · ×9 uses
 
 ```tsx
 export interface ChatInputHandle
@@ -94,25 +94,25 @@ export interface ChatInputHandle
 export type CompleteDraft
 ```
 
-**`SendOutcome`** · `src/frontend/features/conversation/composer/ChatInput.tsx:40` · type · ×3 files · ×8 uses
+**`SendOutcome`** · `src/frontend/features/conversation/composer/ChatInput.tsx:42` · type · ×3 files · ×9 uses
 
 ```tsx
 export type SendOutcome
 ```
 
-**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:97-101` · interface · ×2 files · ×2 uses
+**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:101-105` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface AttachMenuItem
 ```
 
-**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:117-376` · constant · ×2 files · ×2 uses
+**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:121-381` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ChatInput
 ```
 
-**`ComposerMessage`** · `src/frontend/features/conversation/composer/ChatInput.tsx:29-38` · interface · ×2 files · ×2 uses
+**`ComposerMessage`** · `src/frontend/features/conversation/composer/ChatInput.tsx:29-40` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface ComposerMessage
@@ -120,7 +120,7 @@ export interface ComposerMessage
 
 A submitted draft.
 
-**`SendAnswer`** · `src/frontend/features/conversation/composer/ChatInput.tsx:42-47` · interface · ×2 files · ×3 uses
+**`SendAnswer`** · `src/frontend/features/conversation/composer/ChatInput.tsx:44-49` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface SendAnswer
@@ -170,7 +170,7 @@ The draft key of the chat a tab shows: by its history file once it has one.
 export const COMPOSER_MENU_CLASS
 ```
 
-**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:90-95` · interface · ×1 files · ×3 uses
+**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:94-99` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface ChatContext

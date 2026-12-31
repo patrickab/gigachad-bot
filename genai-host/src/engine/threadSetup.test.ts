@@ -382,3 +382,16 @@ test("a role that cannot be built calls no setAgent, notices once and lets each 
   expect(thread.notices.map((notice) => notice.session)).toEqual([THREAD]);
   expect(thread.engineCalls.filter((call) => call === "send")).toHaveLength(2);
 });
+
+test("a thread that has gigachad's spawn_subagent does not get the factory extension's tool of that name", async () => {
+  const limitWith = async (gigachadTools: string[]) => {
+    const role = roleFile({ gigachadTools });
+    const rolesDirectory = temporaryFolder();
+    writeFileSync(join(rolesDirectory, "guide.md"), "Guide");
+    writeFileSync(join(rolesDirectory, "worker.role.md"), role);
+    const place = await resolveThreadPlace(temporaryFolder(), "worker", {}, { rolesDirectory, globalPlaceFile: null });
+    return (await placeSetup(place, { name: "gigachad" } as RunningToolServer)).agent.toolLimit;
+  };
+  expect(await limitWith(["terminal", "spawn_subagent"])).toEqual({ except: ["spawn_subagent"] });
+  expect(await limitWith(["terminal"])).toBeUndefined();
+});

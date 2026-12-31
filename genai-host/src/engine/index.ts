@@ -98,6 +98,8 @@ export type ServedTools = {
   started?(): void;
   /** Called after each deletion. */
   sessionDeleted?(session: SessionId): void;
+  /** Called after a session was archived, not when it comes back. */
+  sessionArchived?(session: SessionId): void;
 };
 
 export type EngineBridge = {
@@ -299,6 +301,7 @@ export function createEngineBridge({
     };
     const result = await (ownThreadsGuard ? ownThreadsGuard({ method, args, engine, run }) : run());
     if (method === "deleteSession") await cleanUpAfterDeletion(args[0] as SessionId);
+    if (method === "archive" && args[1] === true) served?.tools.sessionArchived?.(args[0] as SessionId);
     return result;
   }
 

@@ -19,11 +19,13 @@ import {
 import type { ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { PLUGIN_TOOLS } from "../tools/plugins.ts";
+import { SPAWN_SUBAGENT_TOOL_NAME } from "../tools/subagents.ts";
 import type { ThreadAgent } from "./agents.ts";
 import { FACTORY_SERVER, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
 
 export const ROLES_DIRECTORY = resolve(import.meta.dir, "../../../roles");
 
+const PI_HARNESS = "pi-bare";
 const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
 const ROLE_FILE_SUFFIX = ".role.md";
 const SKILL_FILE = "SKILL.md";
@@ -135,14 +137,18 @@ function roleFilePath(roleName: unknown, rolesDirectory: string): string {
 /** Rejects when `place` names a tool server other than `toolServer` or agent-factory's. */
 export async function placeSetup(place: ResolvedPlace, toolServer?: ToolServer): Promise<PlaceSetup> {
   const definition = await completedDefinition(place);
+  const gigachadTools = gigachadServerTools(place, toolServer);
+  // agent-factory's Pi extension registers a tool of the same name, whose reports wake no session
+  const hasOwnSubagents = place.harness === PI_HARNESS && gigachadTools?.includes(SPAWN_SUBAGENT_TOOL_NAME);
   const agent: AgentDefinition = {
     ...definition,
     tools: [...definition.tools],
     mcpServers: [...definition.mcpServers],
     skills: await expandedSkills(definition.skills),
     contextFiles: [...definition.contextFiles],
+    ...(hasOwnSubagents ? { toolLimit: { except: [SPAWN_SUBAGENT_TOOL_NAME] } } : {}),
   };
-  return { agent, gigachadTools: gigachadServerTools(place, toolServer), factoryTools: place.serverTools[FACTORY_SERVER] };
+  return { agent, gigachadTools, factoryTools: place.serverTools[FACTORY_SERVER] };
 }
 
 /** `setup`'s definition with a fresh grant per server it lists, issued for `role`. */

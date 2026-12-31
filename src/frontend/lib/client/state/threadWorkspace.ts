@@ -1,7 +1,7 @@
 // Shared values about threads' factory work: each thread's workspace with its preview, polled while a view watches it,
 // the threads with unmerged work, the threads whose subagents still work, and the last report of each thread.
-import type { Briefing, ThreadWorkspaceState } from "@/lib/domain/threads"
-import { fetchBriefings, readSubagentThreads, readThreadWorkspace, readUnmergedThreads } from "../api"
+import type { Briefing, Subagent, SubagentReport, ThreadWorkspaceState } from "@/lib/domain/threads"
+import { fetchBriefings, readSubagentReport, readSubagentThreads, readThreadSubagents, readThreadWorkspace, readUnmergedThreads } from "../api"
 import { createResource, resourceFamily } from "./resource"
 import { KEEP_EQUAL } from "./resources"
 
@@ -25,6 +25,18 @@ export const subagentThreadsResource = createResource<string[]>(
   (signal) => readSubagentThreads(signal),
   KEEP_EQUAL,
 )
+
+/** The subagents each thread started, by its id. */
+export const threadSubagentsResource = resourceFamily<Subagent[]>(
+  (threadId, signal) => readThreadSubagents(threadId, signal),
+  KEEP_EQUAL,
+)
+
+/** The whole report of a completed subagent, by `<thread id>/<subagent id>`. */
+export const subagentReportResource = resourceFamily<SubagentReport>((key, signal) => {
+  const [threadId = "", subagentId = ""] = key.split("/")
+  return readSubagentReport(threadId, subagentId, signal)
+})
 
 /** The last report of each thread that has one, by its id. */
 export const briefingsResource = createResource<Record<string, Briefing>>(

@@ -57,6 +57,7 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`schedule.ts`](tools/schedule.ts.md)               | The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs. |
 | [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
 | [`sessionLog.ts`](tools/sessionLog.ts.md)           | The `session_log` tool: the agent reports where its session's task stands, for the briefing above its chat. |
+| [`subagents.ts`](tools/subagents.ts.md)             | The `spawn_subagent` tool of app threads: a hidden session on the thread's folder for one task, over harness-bridge's… |
 | [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
 | [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
 | [`workspace.ts`](tools/workspace.ts.md)             | The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in. |
@@ -87,14 +88,15 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:12-25` |
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 |  | `genai-host/src/tools/browserStream.ts:27-46` |
 | [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 | Two tools instead of one per action: a thread's tools are fixed by its grant | `genai-host/src/tools/plugins.ts:16` |
+| [`SPAWN_SUBAGENT_TOOL_NAME`](tools/subagents.ts.md#interface-SPAWN_SUBAGENT_TOOL_NAME) | constant | ×1 | ×2 |  | `genai-host/src/tools/subagents.ts:15` |
 | [`TOOL_FACTORIES`](tools/index.ts.md#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:20` |
-| [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:20` |
-| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:55-64` |
+| [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:22` |
+| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:58-69` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×1 | The running app's browsers. | `genai-host/src/tools/browserSessions.ts:111-115` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 |  | `genai-host/src/tools/childEnv.ts:35-44` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:81-249` |
 | [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:123-130` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:66-157` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:71-174` |
 | [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 |  | `genai-host/src/tools/backend.ts:68-70` |
 | [`toolsStateDir`](tools/process.ts.md#interface-toolsStateDir) | constant | ×1 | ×1 |  | `genai-host/src/tools/process.ts:43` |
 
@@ -147,19 +149,25 @@ export const PLUGIN_TOOLS: readonly string[]
 
 Two tools instead of one per action: a thread's tools are fixed by its grant
 
+**`SPAWN_SUBAGENT_TOOL_NAME`** · `genai-host/src/tools/subagents.ts:15` · constant · ×1 files · ×2 uses
+
+```ts
+export const SPAWN_SUBAGENT_TOOL_NAME
+```
+
 **`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_FACTORIES: readonly ToolFactory[]
 ```
 
-**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:20` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:22` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_STATE_PATH
 ```
 
-**`ToolHost`** · `genai-host/src/tools/host.ts:55-64` · type · ×1 files · ×2 uses
+**`ToolHost`** · `genai-host/src/tools/host.ts:58-69` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolHost
@@ -193,7 +201,7 @@ export async function runningTerminal(session: SessionId, socketPath = DEFAULT_O
 
 Where the running processes of `session` can be attached to, null when none runs.
 
-**`startToolHost`** · `genai-host/src/tools/host.ts:66-157` · function · ×1 files · ×1 uses
+**`startToolHost`** · `genai-host/src/tools/host.ts:71-174` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

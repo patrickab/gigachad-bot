@@ -37,6 +37,7 @@ gigachad-bot and agent-factory use this library so that their code does not have
 | [`roles/`](src/roles.md)               | Loads reusable agent descriptions (roles) from files and starts agent sessions from them. |
 | [`schema/`](src/schema.md)             | Passes Pi's schema library on to consumers whose own code is to name no Pi package. |
 | [`skills/`](src/skills.md)             | Looks up the user's personal skills on disk, so a person can list them and call one by name. |
+| [`subagents/`](src/subagents.md)       | ? |
 | [`tools/`](src/tools.md)               | The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP. |
 | [`contract.ts`](src/contract.ts.md)    | Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions. |
 | [`files.ts`](src/files.ts.md)          | File helpers of harness-bridge: replace-by-rename writes, reads that accept a missing file, and change detection. |

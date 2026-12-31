@@ -23,6 +23,7 @@ import type { ContextBreakdown } from "./contextUsage"
 import { ContextUsagePopover } from "./ContextUsagePopover"
 import { AgentLine } from "@/features/factory/panel/AgentLine"
 import { useAgentWindow, type OpenAgentWindow } from "@/features/factory/panel/agentWindow"
+import { SubagentsPopover } from "./ThreadSubagents"
 import { RepoWikiPanel, useRepoDocsFolder } from "./RepoWiki"
 import { useThreadUsage } from "@/features/threads/threadUsage"
 
@@ -50,6 +51,8 @@ export interface PiPanelHeader {
   sessionName?: string
   controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null; harnessSessionId?: string | null }
   activeAgents?: readonly FactoryAgentRow[]
+  /** The thread whose subagents show beside the context use. */
+  threadId?: string
   harnessChoice?: HarnessChoice
 }
 
@@ -259,7 +262,10 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
     {slots.model && createPortal(<>
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={shownHarnessChoice} />}
     </>, slots.model)}
-    {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} harnessSessionId={header.controls.harnessSessionId} activeAgents={header.activeAgents} />, slots.usage)}
+    {slots.usage && header && createPortal(<>
+      {header.threadId && <SubagentsPopover threadId={header.threadId} />}
+      <PiUsage stats={header.controls.stats} context={header.controls.context} harnessSessionId={header.controls.harnessSessionId} activeAgents={header.activeAgents} />
+    </>, slots.usage)}
   </>
 }
 
@@ -292,6 +298,7 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHea
       {/* A long model name gives way in a narrow panel */}
       {shown && <div className="min-w-0 [&_*]:min-w-0 [&_button]:max-w-full"><PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={header?.harnessChoice} /></div>}
       <div className="ml-auto flex shrink-0 items-center">
+        {header?.threadId && <SubagentsPopover threadId={header.threadId} />}
         <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} harnessSessionId={header?.controls.harnessSessionId} activeAgents={header?.activeAgents} />
         {actions}
       </div>

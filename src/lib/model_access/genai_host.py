@@ -45,6 +45,8 @@ from lib.model_access.generated_models import (
     SignInFlow,
     StoreItemDetail,
     StoreItemPage,
+    SubagentReport,
+    SubagentRow,
     Topic,
     TopicNode,
     ZettelkastenDone,
@@ -266,6 +268,17 @@ async def running_terminal(thread_id: str) -> RunningTerminal | None:
     """Where the thread's running `terminal` processes can be attached to, None when none runs."""
     answer = await _request("GET", "/tools/running-terminal", RunningTerminalAnswer, params={"session": thread_id})
     return answer.terminal
+
+
+async def subagents(thread_id: str) -> list[SubagentRow]:
+    """The subagents the thread started, oldest first, ended ones included."""
+    return await _request("GET", "/tools/subagents", list[SubagentRow], params={"session": thread_id})
+
+
+async def subagent_report(thread_id: str, subagent_id: str) -> SubagentReport:
+    """The whole report of the thread's subagent; rejected with 404 when it has none."""
+    params: dict[str, str | int] = {"session": thread_id, "id": subagent_id}
+    return await _request("GET", "/tools/subagents/report", SubagentReport, params=params)
 
 
 async def preview_models() -> PreviewModels | None:

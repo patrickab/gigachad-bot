@@ -123,6 +123,7 @@ class FakeEngine:
         self.status: engine.ThreadStatus = "idle"
         self.running_threads: set[str] = set()  # besides all of them with `status`
         self.interrupted: list[str] = []
+        self.with_subagents: set[str] = set()
         self.worktree = True
         self.create_failure: Exception | None = None
         self.move_failure: Exception | None = None
@@ -155,7 +156,13 @@ class FakeEngine:
 
     async def interrupt(self, thread_id: str) -> None:
         self.interrupted.append(thread_id)
-        self.running_threads.remove(thread_id)
+        self.running_threads.discard(thread_id)
+
+    async def threads_with_subagents(self) -> set[str]:
+        return self.with_subagents
+
+    async def cancel_subagents(self, thread_id: str) -> None:
+        self.with_subagents.discard(thread_id)
 
     async def fork(self, thread_id: str, checkpoint_id: str) -> engine.ThreadSummary:
         fork_id = f"{thread_id}-fork"
@@ -1767,6 +1774,25 @@ def test_archive_and_delete_are_refused_while_a_fork_works_in_the_workspace(
     assert (refused.status_code, released_while_working, interrupted_while_working) == (409, False, [])
     assert "an untitled session" in refused.json()["detail"]
     assert client.request(method, f"/api/threads/{thread_id}{path}", json=body).status_code == 204
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])
+def test_archive_and_delete_end_the_starting_threads_subagents_before_the_release(
+    client, folders, fake_engine, factory, monkeypatch, method, path, body
+):
+    thread_id = _start(client, folders)
+    fake_engine.with_subagents = {thread_id}
+    releases_at_cancel = []
+
+    async def cancel_subagents(cancelled_id: str) -> None:
+        releases_at_cancel.append(factory.actions().count("workspaces.release"))
+        await fake_engine.cancel_subagents(cancelled_id)
+
+    monkeypatch.setattr(engine, "cancel_subagents", cancel_subagents)
+    response = client.request(method, f"/api/threads/{thread_id}{path}", json=body)
+
+    assert response.status_code == 204, response.text
+    assert (releases_at_cancel, factory.view["state"]) == ([0], "released")
 
 
 def test_a_delete_the_engine_would_refuse_changes_nothing(client, folders, fake_engine, factory, pool, user):

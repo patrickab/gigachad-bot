@@ -2,6 +2,25 @@
 
 # 2026-12-31
 
+## feat(threads): general subagents that wake their session once
+
+*Interactive session*
+
+- **Ctrl+Enter** sends your message and opens the next session of the inbox. Enter sends and stays
+- Agents in the app can start **subagents** on any model, e.g. Sonnet, and give each the tools it needs
+- Your session **wakes once**, after its last subagent finished, and answers with all reports
+- The people icon in the top bar, or the Subagents tab on the phone, lists a session's subagents with state, model and report, also after they ended
+- A session's worktree is neither merged, synced nor released while its subagents work in it
+
+<details><summary>What changed</summary>
+
+- New `harness-bridge/subagents`: queue of 4 per session, own store, goes on after a restart of genai-host
+- App sessions use it instead of the factory's scouts. The factory's own agents and Pi in a terminal keep the scouts
+- Archiving or deleting a session cancels its subagents, which is repeated until they stopped
+- A child session whose subagents still work does not count as stopped
+
+</details>
+
 ## feat(sidebar): show usage details at the cursor on a percentage
 
 *Interactive session*

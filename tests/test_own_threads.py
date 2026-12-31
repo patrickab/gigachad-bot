@@ -89,6 +89,7 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
     fake_engine("items", [])
     fake_engine("pending_messages", [])
     fake_engine("list_threads", [])
+    fake_engine("threads_with_subagents", set())
     resolution = {"harness": "pi", "model": "sonnet", "thinking": None, "serverTools": {}}
     fake_engine("resolve", engine.Resolution.model_validate(resolution | {"provenance": [], "layers": [], "version": "v"}))
 
@@ -263,12 +264,19 @@ def test_without_the_switch_every_thread_can_be_sent_to(client, effects, monkeyp
 
 
 @pytest.mark.parametrize("session_id", [OWN, "pi-own"], ids=["thread id", "harness session id"])
-def test_a_thread_with_a_working_subagent_is_found_by_either_id(client, monkeypatch, tmp_path, session_id):
+@pytest.mark.parametrize("source", ["sessions_with_subagents", "threads_with_subagents"], ids=["factory", "own"])
+def test_a_thread_with_a_working_subagent_is_found_by_either_id(client, monkeypatch, tmp_path, source, session_id):
     async def list_threads(thread_ids: list[str]) -> list[engine.ThreadSummary]:
         harness_ids = {OWN: "pi-own", FOREIGN: "pi-foreign"}
         return [thread_summary(each, cwd=str(tmp_path), harness_session_id=harness_ids[each]) for each in thread_ids]
 
     monkeypatch.setattr(engine, "list_threads", list_threads)
-    monkeypatch.setattr(user_threads, "sessions_with_subagents", lambda: {session_id, "pi-of-nobody"})
+    working = {"sessions_with_subagents": set(), "threads_with_subagents": set(), source: {session_id, "pi-of-nobody"}}
+
+    async def threads_with_subagents() -> set[str]:
+        return working["threads_with_subagents"]
+
+    monkeypatch.setattr(user_threads, "sessions_with_subagents", lambda: working["sessions_with_subagents"])
+    monkeypatch.setattr(engine, "threads_with_subagents", threads_with_subagents)
 
     assert client.get("/api/threads/subagents").json() == [OWN]

@@ -189,6 +189,8 @@ class FakeEngine:
         self.status: engine.ThreadStatus = "idle"
         self.status_by_thread: dict[str, engine.ThreadStatus] = {}  # where it differs from `status`
         self.unreadable: dict[str, Exception] = {}  # by thread
+        self.with_subagents: set[str] = set()
+        self.subagents_failure: Exception | None = None
         self.commands: list[str] = []
         self.told: list[tuple[str, str]] = []  # (thread, the user's line)
         self.texts: list[str] = []
@@ -202,6 +204,11 @@ class FakeEngine:
         self.latest = TURN
         self.pending: list[engine.PendingMessage] = []
         self.queued_outcome: engine.TurnOutcome | None = None  # how the turn of a queued message ended, unknown when None
+
+    async def threads_with_subagents(self) -> set[str]:
+        if self.subagents_failure is not None:
+            raise self.subagents_failure
+        return self.with_subagents
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         if thread_id in self.unreadable:
@@ -1844,6 +1851,25 @@ def test_a_merge_waits_until_every_session_of_the_worktree_is_idle(
     assert landings_while_at_work == []
     assert shown == [_scheduled_merge(waits_for)] * 2
     assert (len(factory.landings), _notices(pool)) == (1, [])
+
+
+def test_a_merge_waits_for_the_subagents_of_an_idle_session(client, pool, factory, fake_engine):
+    fake_engine.outcome = FIXED
+    fake_engine.with_subagents = {THREAD}
+    _click_merge(client)
+    _advance(pool, rounds=3)
+    landings_while_at_work = list(factory.landings)
+    shown = _workspace(client)["follow_up"]
+    fake_engine.subagents_failure = engine.EngineUnavailable("restarting")
+    _advance(pool)
+    landings_while_unknown = list(factory.landings)
+    fake_engine.subagents_failure = None
+    fake_engine.with_subagents = set()
+    _advance(pool)
+
+    assert (landings_while_at_work, landings_while_unknown) == ([], [])
+    assert shown == _scheduled_merge([_at_work(THREAD)])
+    assert len(factory.landings) == 1
 
 
 def test_the_next_try_after_a_fix_waits_for_a_running_fork(client, pool, factory, fake_engine):

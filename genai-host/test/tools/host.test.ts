@@ -1,7 +1,7 @@
 // The tool host: which tools each caller reaches, its messages, running sessions and tool factory hooks.
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import type { Server } from "bun";
-import { writeFileSync } from "node:fs";
+import { $, type Server } from "bun";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EngineError, type AgentDefinition, type Engine, type Json, type SessionId } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
@@ -510,4 +510,60 @@ test("a chat lists and calls the chat tools alone, under the chat it names, and 
   expect(shown).toContain('"structuredContent":{"role":"chat"}');
   expect(sessions).toEqual(["chat-7" as SessionId]);
   expect(refused).toContain("Tool terminal is not available to this caller");
+});
+
+/** A host whose thread in `workspace` started one subagent that runs until it is interrupted. */
+async function hostWithRunningSubagent(workspace: string) {
+  const turnEnded = Promise.withResolvers<{ status: "interrupted" }>();
+  const deleted: SessionId[] = [];
+  const engine = {
+    getSession: async (id: SessionId) => ({ id, workspace, harness: "pi-bare", model: "m", thinking: null, isReadOnly: false }),
+    createSession: async () => ({ id: "child" }),
+    sendOnce: async () => ({ turn: "turn", isRepeat: false }),
+    sentTurn: async () => "turn",
+    awaitTurn: () => turnEnded.promise,
+    interrupt: async () => turnEnded.resolve({ status: "interrupted" }),
+    deleteSession: async (id: SessionId) => void deleted.push(id),
+  } as unknown as Engine;
+  const host = await startToolHost({
+    engine, backendToken: BACKEND_TOKEN, factories: [], port: 0, statePath: join(temporaryFolder(), "tool-server.json"), fixedToken: TERMINAL_TOKEN,
+  });
+  cleanups.push(() => host.close());
+  const client = await connectSession(host.server, THREAD_ID, "coding");
+  await client.callTool("spawn_subagent", { title: "Look", task: "look" });
+  const states = async () => {
+    const url = new URL(`http://host/tools/subagents?session=${THREAD_ID}`);
+    return ((await (await host.handle(new Request(url), url))!.json()) as { state: string }[]).map(({ state }) => state);
+  };
+  return { host, states, deleted, turnEnded: turnEnded.promise };
+}
+
+test("archiving a thread cancels its running subagents and keeps them listed", async () => {
+  const { host, states, deleted, turnEnded } = await hostWithRunningSubagent(temporaryFolder());
+  expect(await states()).toEqual(["running"]);
+
+  host.sessionArchived(THREAD_ID);
+  await turnEnded;
+  expect(await states()).toEqual(["cancelled"]);
+  expect(deleted).toEqual([]);
+});
+
+test("deleting a thread stops and removes its subagents", async () => {
+  const { host, states, deleted, turnEnded } = await hostWithRunningSubagent(temporaryFolder());
+
+  host.sessionDeleted(THREAD_ID);
+  await turnEnded;
+  await waitFor("the removal", async () => (await states()).length === 0);
+  expect(deleted).toEqual(["child" as SessionId]);
+});
+
+test("a subagent starts in a project whose place lists gigachad's own tools", async () => {
+  const workspace = temporaryFolder();
+  mkdirSync(join(workspace, ".agents"));
+  writeFileSync(join(workspace, ".agents", "place.md"), "---\nserverTools:\n  gigachad: [zettelkasten_search]\n---\n");
+  // A place file counts as committed on the default branch
+  await $`git init --quiet -b main && git add . && git -c user.name=Test -c user.email=test@example.org commit --quiet -m place`.cwd(workspace);
+
+  const { states } = await hostWithRunningSubagent(workspace);
+  expect(await states()).toEqual(["running"]);
 });

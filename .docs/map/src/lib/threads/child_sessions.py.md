@@ -41,7 +41,7 @@ Sessions an agent session starts to work for it, each an ordinary thread of the 
 | [`listed`](#interface-listed) | function | ×0 | ×0 |  | `src/lib/threads/child_sessions.py:134-144` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/child_sessions.py:46` |
 | [`message`](#interface-message) | function | ×0 | ×0 | Send *text* to the child, after its running turn, and wait for its next result. | `src/lib/threads/child_sessions.py:118-131` |
-| [`run_forever`](#interface-run_forever) | function | ×0 | ×0 |  | `src/lib/threads/child_sessions.py:343-344` |
+| [`run_forever`](#interface-run_forever) | function | ×0 | ×0 |  | `src/lib/threads/child_sessions.py:348-349` |
 | [`start`](#interface-start) | function | ×0 | ×0 | Start a child on *task* and return its thread id; without a *model* it takes the parent's. | `src/lib/threads/child_sessions.py:88-115` |
 | [`tick`](#interface-tick) | function | ×0 | ×0 | Wake every parent whose awaited children stopped or were deleted. | `src/lib/threads/child_sessions.py:194-215` |
 
@@ -131,7 +131,7 @@ Send *text* to the child, after its running turn, and wait for its next result.
 
 <a id="interface-run_forever"></a>
 
-**`run_forever`** · `src/lib/threads/child_sessions.py:343-344` · function · ×0 files · ×0 uses
+**`run_forever`** · `src/lib/threads/child_sessions.py:348-349` · function · ×0 files · ×0 uses
 
 ```python
 async def run_forever(pool: ConnectionPool) -> None

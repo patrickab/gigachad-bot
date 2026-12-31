@@ -36,6 +36,7 @@ Facts:
 - [`src/frontend/features/mobile/thread/ThreadFactory.tsx`](ThreadFactory.tsx.md)
 - [`src/frontend/features/mobile/thread/shown.tsx`](shown.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
+- [`src/frontend/features/pi/ThreadSubagents.tsx`](../../pi/ThreadSubagents.tsx.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](../../pi/useThreadWork.ts.md)
 - [`src/frontend/features/sign-in/SignInControl.tsx`](../../sign-in/SignInControl.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadScreen`](#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:51-117` |
+| [`ThreadScreen`](#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:52-122` |
 
 <a id="interface-ThreadScreen"></a>
 
-**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:51-117` · function · ×1 files · ×1 uses
+**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:52-122` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadScreen({ threadId }: { threadId: string })

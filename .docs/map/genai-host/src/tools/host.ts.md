@@ -48,6 +48,7 @@ Facts:
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 - [`genai-host/src/tools/intercom.ts`](intercom.ts.md)
 - [`genai-host/src/tools/process.ts`](process.ts.md)
+- [`genai-host/src/tools/subagents.ts`](subagents.ts.md)
 
 ## Imported by
 
@@ -57,15 +58,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:20` |
-| [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:55-64` |
-| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:66-157` |
-| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/host.ts:19` |
-| [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/host.ts:39-53` |
+| [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:22` |
+| [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:58-69` |
+| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:71-174` |
+| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/host.ts:21` |
+| [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/host.ts:42-56` |
 
 <a id="interface-TOOL_SERVER_STATE_PATH"></a>
 
-**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:20` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:22` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_STATE_PATH
@@ -73,7 +74,7 @@ export const TOOL_SERVER_STATE_PATH
 
 <a id="interface-ToolHost"></a>
 
-**`ToolHost`** · `genai-host/src/tools/host.ts:55-64` · type · ×1 files · ×2 uses
+**`ToolHost`** · `genai-host/src/tools/host.ts:58-69` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolHost
@@ -81,7 +82,7 @@ export type ToolHost
 
 <a id="interface-startToolHost"></a>
 
-**`startToolHost`** · `genai-host/src/tools/host.ts:66-157` · function · ×1 files · ×1 uses
+**`startToolHost`** · `genai-host/src/tools/host.ts:71-174` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({
@@ -98,7 +99,7 @@ export async function startToolHost({
 
 <a id="interface-TOOL_SERVER_NAME"></a>
 
-**`TOOL_SERVER_NAME`** · `genai-host/src/tools/host.ts:19` · constant · ×0 files · ×0 uses
+**`TOOL_SERVER_NAME`** · `genai-host/src/tools/host.ts:21` · constant · ×0 files · ×0 uses
 
 ```ts
 export const TOOL_SERVER_NAME
@@ -106,7 +107,7 @@ export const TOOL_SERVER_NAME
 
 <a id="interface-ToolHostOptions"></a>
 
-**`ToolHostOptions`** · `genai-host/src/tools/host.ts:39-53` · type · ×0 files · ×0 uses
+**`ToolHostOptions`** · `genai-host/src/tools/host.ts:42-56` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolHostOptions

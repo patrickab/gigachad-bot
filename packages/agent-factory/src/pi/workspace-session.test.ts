@@ -7,7 +7,7 @@ import { expect, mock, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { ExtensionContext, TurnEndEvent } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, TurnEndEvent } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../actions/namespaces.ts";
 import { registerRepo } from "../base/home.ts";
 import { git, until } from "../base/base-test-kit.ts";
@@ -18,6 +18,7 @@ import { landWorkspace } from "../workspace/workspace-land.ts";
 import { findWorkspace, isTurnRunning, updateWorkspace } from "../workspace/workspaces.ts";
 import { commit } from "../wave/wave-test-kit.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
+import workspaceTurnExtension from "./workspace-turn-extension.ts";
 
 const runners = useInProcessRunners();
 useCoreFixture();
@@ -49,6 +50,26 @@ test("a running turn keeps outside syncs away, syncs at its step, and lets them 
   commit(repo, "c.txt", "c\n", "edit c");
   await syncMovedTarget(repo, "main");
   expect(existsSync(join(path, "c.txt"))).toBe(true);
+});
+
+test("a subagent's turn keeps the target's syncs and its parent's step from changing the worktree", async () => {
+  const { repo, path } = await openWorkspace();
+  const hooks = new Map<string, (event: unknown, ctx: ExtensionContext) => Promise<void>>();
+  workspaceTurnExtension({ on: (event: string, hook: never) => void hooks.set(event, hook) } as unknown as ExtensionAPI);
+  const subagentContext = { cwd: path, sessionManager: { getSessionId: () => "subagent" } } as unknown as ExtensionContext;
+  const parent = createWorkspaceSession();
+  await parent.agentStart(contextIn(path));
+  await hooks.get("agent_start")!({}, subagentContext);
+  commit(repo, "b.txt", "b\n", "edit b");
+
+  await parent.turnEnd(stepEnd, contextIn(path));
+  await parent.rest();
+  await syncMovedTarget(repo, "main");
+  expect(existsSync(join(path, "b.txt"))).toBe(false);
+
+  await hooks.get("agent_settled")!({}, subagentContext);
+  await syncMovedTarget(repo, "main");
+  expect(existsSync(join(path, "b.txt"))).toBe(true);
 });
 
 test("a conflict at the last step carries the run on", async () => {

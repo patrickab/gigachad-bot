@@ -11,6 +11,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 - `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below; also the logins of Pi's model providers (`providerLogins`), of a further Claude subscription (`claudeAccountLogin`) and of connectors (`piConnectorLogins`, kept in Pi's `mcp-auth.json`)
 - `harness-bridge/tools`: the tool server kit, documented below
 - `harness-bridge/message-pools`: agents that share a pool message each other (`openMessagePools`), documented in [.docs/message-pools.md](.docs/message-pools.md)
+- `harness-bridge/subagents`: a session starts hidden sessions for one task each and is woken once after the last (`openSubagents`), see [Subagents](#subagents-harness-bridgesubagents)
 - `harness-bridge/failed-browser-command`: what an agent reads after a browser command failed on the page
 - `harness-bridge/schema`: the schema builders, types and `compile` of Pi's schema library, so that a consumer's own code names no Pi package
 - `harness-bridge/conformance`: the suites every engine implementation runs (`runConformance`), documented under "Conformance suite" below
@@ -1290,6 +1291,18 @@ On `/mcp`:
 - `engine.fork` copies the source's definition: a fork calls with its source's token and resolves to the source's session
 - No session end in the engine contract yet: the consumer must call `server.revoke(session)` itself
 - Event stream entries live in memory only: after a restart of the consumer every cursor answers 410
+
+## Subagents (`harness-bridge/subagents`)
+
+A session (the parent) starts hidden sessions for one task each. `openSubagents` queues and follows them and gives the parent their reports.
+
+- **The host decides** what a subagent is: `start` takes its whole agent definition, model and folder
+- **Reports**: added to the parent's conversation without starting a turn; the one that leaves none of the parent's subagents queued or running starts one. All of a parent's subagents are one group. A long report is cut and names the file with the whole text
+- **Ended** means completed, failed or cancelled, so a failure never holds back the wake-up. A run that cannot start while the engine answers is failed after a few attempts; an unreachable engine is waited for
+- **Limit**: `RUNNING_LIMIT` per parent, not per host; further ones queue
+- **Restart**: everything is stored before `start` answers; the next `openSubagents` on the same `statePath` follows the running ones on. When the engine's own service ends, their turns fail and are reported so
+- **Deleted parent**: `forgetAll` cancels its subagents and removes them with their sessions and reports, as does a report whose parent is `not_found`. `cancelAll` keeps them, for one put away
+- **One opener per `statePath`** across processes, as for message pools
 
 ## Message pools (`harness-bridge/message-pools`)
 

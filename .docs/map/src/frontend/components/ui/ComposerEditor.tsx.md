@@ -48,7 +48,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`ComposerEditor`](#interface-ComposerEditor) | constant | ×2 | ×2 | A markdown editor for a composer's draft that grows with its text. Changed props keep caret and undo history. | `src/frontend/components/ui/ComposerEditor.tsx:62-147` |
 | [`ComposerEditorHandle`](#interface-ComposerEditorHandle) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ComposerEditor.tsx:32-37` |
-| [`SubmitKey`](#interface-SubmitKey) | type | ×1 | ×1 | What submitted the draft: Enter or Ctrl+Enter, or Alt+Enter. | `src/frontend/components/ui/ComposerEditor.tsx:40` |
+| [`SubmitKey`](#interface-SubmitKey) | type | ×1 | ×2 | The key that submitted the draft. | `src/frontend/components/ui/ComposerEditor.tsx:40` |
 
 <a id="interface-ComposerEditor"></a>
 
@@ -70,10 +70,10 @@ export interface ComposerEditorHandle
 
 <a id="interface-SubmitKey"></a>
 
-**`SubmitKey`** · `src/frontend/components/ui/ComposerEditor.tsx:40` · type · ×1 files · ×1 uses
+**`SubmitKey`** · `src/frontend/components/ui/ComposerEditor.tsx:40` · type · ×1 files · ×2 uses
 
 ```tsx
 export type SubmitKey
 ```
 
-What submitted the draft: Enter or Ctrl+Enter, or Alt+Enter.
+The key that submitted the draft.

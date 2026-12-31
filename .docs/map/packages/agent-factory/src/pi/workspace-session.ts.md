@@ -42,17 +42,18 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/pi/index.ts`](index.ts.md)
+- [`packages/agent-factory/src/pi/workspace-turn-extension.ts`](workspace-turn-extension.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createWorkspaceSession`](#interface-createWorkspaceSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/workspace-session.ts:47-106` |
+| [`createWorkspaceSession`](#interface-createWorkspaceSession) | function | ×2 | ×2 |  | `packages/agent-factory/src/pi/workspace-session.ts:47-106` |
 | [`WorkspaceSession`](#interface-WorkspaceSession) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/workspace-session.ts:21-27` |
 
 <a id="interface-createWorkspaceSession"></a>
 
-**`createWorkspaceSession`** · `packages/agent-factory/src/pi/workspace-session.ts:47-106` · function · ×1 files · ×1 uses
+**`createWorkspaceSession`** · `packages/agent-factory/src/pi/workspace-session.ts:47-106` · function · ×2 files · ×2 uses
 
 ```ts
 export function createWorkspaceSession(): WorkspaceSession

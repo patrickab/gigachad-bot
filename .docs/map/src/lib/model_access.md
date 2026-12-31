@@ -49,8 +49,8 @@ Backend routes and other modules of the app reach models through this package, s
 | [`PromptStore`](model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 |  | `src/lib/model_access/prompt_store.py:69-174` |
 | [`DEFAULT_MODEL_DEFAULTS`](model_access/model_provider_store.py.md#interface-DEFAULT_MODEL_DEFAULTS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:29` |
 | [`DEFAULT_PROVIDERS`](model_access/model_provider_store.py.md#interface-DEFAULT_PROVIDERS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:23-27` |
-| [`Login`](model_access/generated_models.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:78-84` |
-| [`LoginMethod`](model_access/generated_models.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:70` |
+| [`Login`](model_access/generated_models.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:94-100` |
+| [`LoginMethod`](model_access/generated_models.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:86` |
 | [`MODEL_DEFAULTS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_DEFAULTS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:19` |
 | [`MODEL_PROVIDERS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_PROVIDERS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:18` |
 | [`MODEL_TAB_ORDER_FILE`](model_access/model_provider_store.py.md#interface-MODEL_TAB_ORDER_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:20` |
@@ -59,9 +59,11 @@ Backend routes and other modules of the app reach models through this package, s
 | [`SessionHeader`](model_access/pi_session_files.py.md#interface-SessionHeader) | class | ×1 | ×1 | A session file's header; `title` only where OMP stores one. | `src/lib/model_access/pi_session_files.py:44-53` |
 | [`SessionSource`](model_access/pi_session_files.py.md#interface-SessionSource) | constant | ×1 | ×1 |  | `src/lib/model_access/pi_session_files.py:40` |
 | [`SessionTranscript`](model_access/pi_session_files.py.md#interface-SessionTranscript) | class | ×1 | ×3 |  | `src/lib/model_access/pi_session_files.py:75-78` |
-| [`SignInFlow`](model_access/generated_models.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:118-126` |
-| [`StoreItemDetail`](model_access/generated_models.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:155-169` |
-| [`StoreItemPage`](model_access/generated_models.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:172-175` |
+| [`SignInFlow`](model_access/generated_models.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:134-142` |
+| [`StoreItemDetail`](model_access/generated_models.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:171-185` |
+| [`StoreItemPage`](model_access/generated_models.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:188-191` |
+| [`SubagentReport`](model_access/generated_models.py.md#interface-SubagentReport) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:75-76` |
+| [`SubagentRow`](model_access/generated_models.py.md#interface-SubagentRow) | class | ×1 | ×1 | A subagent a thread started; a completed one has a report. | `src/lib/model_access/generated_models.py:63-72` |
 | [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:172` |
 | [`UsageReset`](model_access/provider_usage.py.md#interface-UsageReset) | class | ×1 | ×1 |  | `src/lib/model_access/provider_usage.py:39-43` |
 | [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:86-87` |
@@ -98,13 +100,13 @@ DEFAULT_MODEL_DEFAULTS
 DEFAULT_PROVIDERS
 ```
 
-**`Login`** · `src/lib/model_access/generated_models.py:78-84` · class · ×1 files · ×1 uses
+**`Login`** · `src/lib/model_access/generated_models.py:94-100` · class · ×1 files · ×1 uses
 
 ```python
 class Login(ContractModel)
 ```
 
-**`LoginMethod`** · `src/lib/model_access/generated_models.py:70` · constant · ×1 files · ×1 uses
+**`LoginMethod`** · `src/lib/model_access/generated_models.py:86` · constant · ×1 files · ×1 uses
 
 ```python
 LoginMethod
@@ -164,23 +166,37 @@ SessionSource
 class SessionTranscript
 ```
 
-**`SignInFlow`** · `src/lib/model_access/generated_models.py:118-126` · class · ×1 files · ×3 uses
+**`SignInFlow`** · `src/lib/model_access/generated_models.py:134-142` · class · ×1 files · ×3 uses
 
 ```python
 class SignInFlow(ContractModel)
 ```
 
-**`StoreItemDetail`** · `src/lib/model_access/generated_models.py:155-169` · class · ×1 files · ×3 uses
+**`StoreItemDetail`** · `src/lib/model_access/generated_models.py:171-185` · class · ×1 files · ×3 uses
 
 ```python
 class StoreItemDetail(ContractModel)
 ```
 
-**`StoreItemPage`** · `src/lib/model_access/generated_models.py:172-175` · class · ×1 files · ×1 uses
+**`StoreItemPage`** · `src/lib/model_access/generated_models.py:188-191` · class · ×1 files · ×1 uses
 
 ```python
 class StoreItemPage(ContractModel)
 ```
+
+**`SubagentReport`** · `src/lib/model_access/generated_models.py:75-76` · class · ×1 files · ×1 uses
+
+```python
+class SubagentReport(ContractModel)
+```
+
+**`SubagentRow`** · `src/lib/model_access/generated_models.py:63-72` · class · ×1 files · ×1 uses
+
+```python
+class SubagentRow(ContractModel)
+```
+
+A subagent a thread started; a completed one has a report.
 
 **`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:172` · constant · ×1 files · ×1 uses
 

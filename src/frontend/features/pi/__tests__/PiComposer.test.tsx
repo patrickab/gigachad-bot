@@ -112,7 +112,7 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "and this" }, mode: "steer" })))
   })
 
-  it("steps through the inbox with Ctrl+Enter and Alt+Enter on an empty composer only, and stops at its end", async () => {
+  it("steps through the inbox with Ctrl+Enter and Alt+Enter on an empty composer, and stops at its end", async () => {
     const row = (threadId: string) => ({ key: threadId, thread: { threadId, cwd: "/git/proj" } }) as Awaited<ReturnType<typeof inboxOrder>>[number]
     vi.mocked(inboxOrder).mockResolvedValue([row("before"), row("front"), row("after")])
     const opened = vi.fn()
@@ -156,6 +156,78 @@ describe("PiComposer", () => {
     await press({ ctrlKey: true })
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
     expect(opened).toHaveBeenCalledTimes(2)
+  })
+
+  describe("Ctrl+Enter with a draft", () => {
+    type Rows = Awaited<ReturnType<typeof inboxOrder>>
+    const row = (threadId: string) => ({ key: threadId, thread: { threadId, cwd: "/git/proj" } }) as Rows[number]
+
+    function renderInTab() {
+      const opened = vi.fn()
+      const sending = Promise.withResolvers<SendOutcome>()
+      const onSubmit = vi.fn(() => sending.promise)
+      vi.mocked(inboxOrder).mockResolvedValue([row("front"), row("after")])
+      const workspaceItem: Tab["workspaceItem"] = { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } }
+      const { unmount } = render(<TabContext.Provider value={fakeTabContext({ workspaceItem }, { setWorkspaceItem: (item) => opened(item?.pi?.threadId) })}>
+        <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={undefined} statusLines={{}} insertion={null} onInserted={vi.fn()} onSubmit={onSubmit} onAbort={async () => []} onAnswerDialog={vi.fn()} />
+      </TabContext.Provider>)
+      const press = (keys: { ctrlKey?: boolean }) => act(async () => { pressKey(composerEditor(), "Enter", keys) })
+      const settle = (outcome: SendOutcome) => act(async () => sending.resolve(outcome))
+      return { opened, onSubmit, press, settle, unmount }
+    }
+
+    it("opens the session that was next before the send, once it is sent", async () => {
+      const { opened, onSubmit, press, settle } = renderInTab()
+      typeInto(composerEditor(), "hello")
+      await press({ ctrlKey: true })
+      expect(onSubmit).toHaveBeenCalledOnce()
+      expect(opened).not.toHaveBeenCalled()
+      vi.mocked(inboxOrder).mockResolvedValue([row("after"), row("front"), row("other")])
+      await settle("sent")
+      expect(opened).toHaveBeenCalledExactlyOnceWith("after")
+    })
+
+    it("stays with Enter alone", async () => {
+      const { opened, press, settle } = renderInTab()
+      typeInto(composerEditor(), "hello")
+      await press({})
+      await settle("sent")
+      expect(opened).not.toHaveBeenCalled()
+    })
+
+    it("stays when the send is refused, with the draft back", async () => {
+      const { opened, press, settle } = renderInTab()
+      typeInto(composerEditor(), "hello")
+      await press({ ctrlKey: true })
+      await settle("refused")
+      expect(opened).not.toHaveBeenCalled()
+      expect(draftText(composerEditor())).toBe("hello")
+    })
+
+    it("stays when the user typed on meanwhile", async () => {
+      const { opened, press, settle } = renderInTab()
+      typeInto(composerEditor(), "hello")
+      await press({ ctrlKey: true })
+      typeInto(composerEditor(), "one more thing")
+      await settle("sent")
+      expect(opened).not.toHaveBeenCalled()
+    })
+
+    it("takes no tab the user has left the session in meanwhile", async () => {
+      const { opened, press, settle, unmount } = renderInTab()
+      typeInto(composerEditor(), "hello")
+      await press({ ctrlKey: true })
+      unmount()
+      await settle("sent")
+      expect(opened).not.toHaveBeenCalled()
+    })
+
+    it("sends no draft while the key is held on from the session before", async () => {
+      const { onSubmit } = renderInTab()
+      typeInto(composerEditor(), "an unfinished draft")
+      await act(async () => { fireEvent.keyDown(composerEditor(), { key: "Enter", ctrlKey: true, repeat: true }) })
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
   })
 
   it("stays in the session while an upload runs, also one started while the inbox was read", async () => {

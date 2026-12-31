@@ -39,18 +39,19 @@ Facts:
 ## Imported by
 
 - [`genai-host/src/tools/host.ts`](host.ts.md)
+- [`genai-host/src/tools/subagents.ts`](subagents.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`knownSession`](#interface-knownSession) | function | ×1 | ×2 | The engine's summary of `session`, undefined when it does not know the session. | `genai-host/src/tools/intercom.ts:53-61` |
+| [`knownSession`](#interface-knownSession) | function | ×2 | ×3 | The engine's summary of `session`, undefined when it does not know the session. | `genai-host/src/tools/intercom.ts:53-61` |
 | [`openIntercom`](#interface-openIntercom) | function | ×1 | ×1 | Rejects when the state in `stateDirectory` cannot be read. | `genai-host/src/tools/intercom.ts:40-50` |
 | [`INTERCOM_TOOL_NAME`](#interface-INTERCOM_TOOL_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/intercom.ts:10` |
 
 <a id="interface-knownSession"></a>
 
-**`knownSession`** · `genai-host/src/tools/intercom.ts:53-61` · function · ×1 files · ×2 uses
+**`knownSession`** · `genai-host/src/tools/intercom.ts:53-61` · function · ×2 files · ×3 uses
 
 ```ts
 export async function knownSession(engine: SessionLookup, session: SessionId): Promise<SessionSummary | undefined>

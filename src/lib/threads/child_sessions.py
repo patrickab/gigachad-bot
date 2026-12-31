@@ -6,7 +6,7 @@
 - A child the user deleted, or whose task the user removed, still wakes its parent
 - Several backend processes run this: what counts or wakes the children of a parent holds that parent's lock
 - A child cannot start children, and a parent waits for `MAX_WORKING_CHILDREN` at most
-- A child stopped by a usage limit goes on by itself (`limit_resumes`), so the parent keeps waiting for it
+- A child stopped by a usage limit (`limit_resumes`) or whose subagents work goes on by itself, so the parent keeps waiting for it
 """
 
 from __future__ import annotations
@@ -196,7 +196,7 @@ async def tick(pool: ConnectionPool) -> None:
     await asyncio.to_thread(_forget_deleted, pool)
     children = await asyncio.to_thread(_children, pool)
     awaited = [child for child in children if child.awaited_turn_id and not own_threads.is_foreign_thread(child.parent_thread_id)]
-    limited = await asyncio.to_thread(limit_resumes.waiting_thread_ids, pool) if awaited else set()
+    resuming_ids = await _resuming_thread_ids(pool) if awaited else set()
     asked_ids = {thread_id for child in awaited for thread_id in (child.thread_id, child.parent_thread_id)}
     threads = {thread.thread_id: thread for thread in await engine.list_threads(asked_ids)}
     archived_ids = {thread_id for thread_id, thread in threads.items() if thread.archived}
@@ -204,7 +204,7 @@ async def tick(pool: ConnectionPool) -> None:
         child
         for child in awaited
         if child.parent_thread_id not in archived_ids
-        and (child.is_deleted or (child.thread_id not in limited and _has_stopped(threads.get(child.thread_id))))
+        and (child.is_deleted or (child.thread_id not in resuming_ids and _has_stopped(threads.get(child.thread_id))))
     ]
     for parent_thread_id, siblings in groupby(stopped, key=lambda child: child.parent_thread_id):
         try:
@@ -228,9 +228,14 @@ async def _tell_results(pool: ConnectionPool, parent_thread_id: str, stopped: li
 
 async def _has_untold_result(pool: ConnectionPool, child: _Child) -> bool:
     """Whether the awaited child stopped and its parent is about to be woken with the result."""
-    if child.thread_id in await asyncio.to_thread(limit_resumes.waiting_thread_ids, pool):
+    if child.thread_id in await _resuming_thread_ids(pool):
         return False
     return _has_stopped(await engine.get_thread(child.thread_id)) and await _result(child) is not None
+
+
+async def _resuming_thread_ids(pool: ConnectionPool) -> set[str]:
+    """The threads that go on by themselves although no turn runs: once there is quota again, or their subagents ended."""
+    return set(await asyncio.to_thread(limit_resumes.waiting_thread_ids, pool)) | await engine.threads_with_subagents()
 
 
 def _has_stopped(thread: engine.ThreadSummary | None) -> bool:

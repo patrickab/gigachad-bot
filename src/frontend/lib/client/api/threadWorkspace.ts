@@ -1,7 +1,7 @@
 // Calls to a thread's workspace, the branch and folder it works in, and its preview.
 // They reject with ApiError 409 for a thread without one, and with the factory's `code` and `message` for its refusals.
 import type { BranchChanges, DiffStart } from "@/lib/domain/files"
-import type { ThreadId, ThreadWorkspaceState } from "@/lib/domain/threads"
+import type { Subagent, SubagentReport, ThreadId, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { apiClient, dataOf } from "../http/request"
 
 const threadParams = (threadId: ThreadId) => ({ path: { thread_id: threadId } })
@@ -19,6 +19,16 @@ export function readUnmergedThreads(signal?: AbortSignal): Promise<ThreadId[]> {
 /** The ids of the user's threads whose background subagents still work, also while the thread itself is idle. */
 export function readSubagentThreads(signal?: AbortSignal): Promise<ThreadId[]> {
   return dataOf(apiClient.GET("/api/threads/subagents", { signal }))
+}
+
+/** The subagents the thread started, oldest first, ended ones included. */
+export function readThreadSubagents(threadId: ThreadId, signal?: AbortSignal): Promise<Subagent[]> {
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/subagents", { params: threadParams(threadId), signal }))
+}
+
+export function readSubagentReport(threadId: ThreadId, subagentId: string, signal?: AbortSignal): Promise<SubagentReport> {
+  const params = { path: { thread_id: threadId, subagent_id: subagentId } }
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/subagents/{subagent_id}/report", { params, signal }))
 }
 
 export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState> {

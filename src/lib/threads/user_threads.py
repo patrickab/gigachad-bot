@@ -236,7 +236,7 @@ async def side_questions(owners: ThreadOwners, secrets: ThreadSecrets, thread_id
 
 async def with_running_subagents(owners: ThreadOwners) -> list[str]:
     """The user's listed threads a subagent still works for, also after their turn ended."""
-    session_ids = await asyncio.to_thread(sessions_with_subagents)
+    session_ids = await asyncio.to_thread(sessions_with_subagents) | await engine.threads_with_subagents()
     if not session_ids:
         return []
     summaries = await engine.list_threads(await asyncio.to_thread(owners.listed))

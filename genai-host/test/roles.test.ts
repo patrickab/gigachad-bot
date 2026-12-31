@@ -46,7 +46,9 @@ async function piExtensionsOfRole(roleFile: string): Promise<string[]> {
 }
 
 const roleFiles = (await readdir(ROLES_DIR)).filter((name) => name.endsWith(".role.md"));
-const threadRoleFiles = roleFiles.filter((fileName) => join(ROLES_DIR, fileName) !== BASE_ROLE);
+// A subagent is no thread the user talks to
+const SUBAGENT_ROLE_FILE = "subagent.role.md";
+const threadRoleFiles = roleFiles.filter((fileName) => join(ROLES_DIR, fileName) !== BASE_ROLE && fileName !== SUBAGENT_ROLE_FILE);
 
 async function placeFixture(): Promise<{ workspace: string; globalFile: string }> {
   const workspace = temporaryFolder();
@@ -77,6 +79,14 @@ describe("role files", () => {
     const role = await loadRole(CODING_ROLE);
     expect(role.defaults.harness as string).toBe(PI_HARNESS);
     expect(await piExtensionsOfRole(CODING_ROLE)).toContain(GATEWAY_EXTENSION);
+  });
+
+  test("a subagent reaches the parent's models and has neither a tool server nor the factory's extension", async () => {
+    const { definition, serverTools } = await resolveRole("subagent");
+    const extensions = piExtensionPaths(definition.extras);
+    expect(extensions).toContain(GATEWAY_EXTENSION);
+    expect(extensions.filter((path) => path.includes("/factory/"))).toEqual([]);
+    expect(serverTools).toEqual({});
   });
 
   test("coding turns on Pi's codemode on its Pi harness", async () => {

@@ -911,6 +911,18 @@ async def interrupt(thread_id: ThreadId) -> None:
     await _call("interrupt", thread_id)
 
 
+async def threads_with_subagents() -> set[ThreadId]:
+    """The threads with a subagent queued, running, ended but not reported yet, or cancelled with its turn not ended yet."""
+    path = "/tools/subagents/busy-threads"
+    response = await _request("GET", path)
+    return set(_validated(list[str], response.json(), path))
+
+
+async def cancel_subagents(thread_id: ThreadId) -> None:
+    """Cancel the thread's subagents; one whose turn still ends stays in `threads_with_subagents` until then."""
+    await _request("POST", "/tools/subagents/cancel", params={"session": thread_id})
+
+
 async def set_model(thread_id: ThreadId, model: ModelRef) -> None:
     """Switch the thread's model and thinking level from its next turn; another harness is refused."""
     session = await _call_as(_Session, "getSession", thread_id)

@@ -47,6 +47,7 @@ Facts:
 - [`genai-host/src/tools/schedule.ts`](schedule.ts.md)
 - [`genai-host/src/tools/secrets.ts`](secrets.ts.md)
 - [`genai-host/src/tools/sessionLog.ts`](sessionLog.ts.md)
+- [`genai-host/src/tools/subagents.ts`](subagents.ts.md)
 - [`genai-host/src/tools/web.ts`](web.ts.md)
 - [`genai-host/src/tools/widget.ts`](widget.ts.md)
 - [`genai-host/src/tools/workspace.ts`](workspace.ts.md)
@@ -60,7 +61,7 @@ Facts:
 | [`ToolDeps`](#interface-ToolDeps) | type | ×9 | ×12 |  | `genai-host/src/tools/deps.ts:6-32` |
 | [`answerUnlessRefused`](#interface-answerUnlessRefused) | function | ×6 | ×15 | The text `ask` answers; a refusal of the backend becomes the tool's error answer, anything else is thrown. | `genai-host/src/tools/deps.ts:61-68` |
 | [`refusal`](#interface-refusal) | constant | ×5 | ×26 |  | `genai-host/src/tools/deps.ts:58` |
-| [`AppThreadTool`](#interface-AppThreadTool) | type | ×2 | ×4 | A tool only threads started in the app may get, never a Pi running in a terminal. | `genai-host/src/tools/deps.ts:71` |
+| [`AppThreadTool`](#interface-AppThreadTool) | type | ×3 | ×6 | A tool only threads started in the app may get, never a Pi running in a terminal. | `genai-host/src/tools/deps.ts:71` |
 | [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result. | `genai-host/src/tools/deps.ts:45` |
 | [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:47-54` |
 | [`isForAppThreadsOnly`](#interface-isForAppThreadsOnly) | function | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:73-75` |
@@ -102,7 +103,7 @@ export const refusal
 
 <a id="interface-AppThreadTool"></a>
 
-**`AppThreadTool`** · `genai-host/src/tools/deps.ts:71` · type · ×2 files · ×4 uses
+**`AppThreadTool`** · `genai-host/src/tools/deps.ts:71` · type · ×3 files · ×6 uses
 
 ```ts
 export type AppThreadTool

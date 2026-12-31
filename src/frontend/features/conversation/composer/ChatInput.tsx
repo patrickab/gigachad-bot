@@ -35,6 +35,8 @@ export interface ComposerMessage {
   attachments: Attachment[]
   /** Submitted with Alt+Enter. */
   isFollowUp: boolean
+  /** Submitted with Ctrl+Enter. */
+  opensNext: boolean
 }
 
 export type SendOutcome = "sent" | "sentWithoutComments" | "refused"
@@ -58,6 +60,8 @@ interface ChatInputProps {
   onCancel?: () => void
   /** Enter and the send button submit while streaming too, the button stops only with an empty draft. */
   sendWhileStreaming?: boolean
+  /** Whether Ctrl+Enter opens the next session, which the send button then names. */
+  canOpenNext?: boolean
   slug?: string | null
   placeholder?: string
   /** Suggestions while typing. */
@@ -123,6 +127,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   isStreaming,
   onCancel,
   sendWhileStreaming = false,
+  canOpenNext = false,
   slug = null,
   placeholder,
   complete,
@@ -178,14 +183,14 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     focus: () => editorRef.current?.focus(),
   }), [drafts.add, attachments, isUploading, setText, takeFiles])
 
-  const submit = (isFollowUp: boolean) => {
+  const submit = (key: SubmitKey) => {
     const typed = text.trim()
     if (drafts.extractionChoice || isUploading || (!typed && attachments.length === 0 && chips.chips.length === 0 && !hasComments)) return
     completions.close()
     const textWithoutComments = withChips(typed, chips.chips)
     const comments = commentsMessage(commentsFor(commentsKey))
     const message = [textWithoutComments, comments].filter(Boolean).join("\n\n")
-    const { leavesOut = [], outcome } = onSend({ text: message, textWithoutComments, typed, attachments, isFollowUp }) ?? SENT
+    const { leavesOut = [], outcome } = onSend({ text: message, textWithoutComments, typed, attachments, isFollowUp: key === "altEnter", opensNext: key === "ctrlEnter" }) ?? SENT
     if (outcome === "refused") return
     const returnUnsent = takeDraft(typed, leavesOut)
     if (outcome !== "sent") void Promise.resolve(outcome).then(returnUnsent, () => returnUnsent("refused"))
@@ -211,7 +216,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   // Escape layers (completion menu, dialogs) take Escape first, the editor blurs on a free one
   const handleKeyDown = (event: KeyboardEvent) => draftPicker.handleKey(event) || completions.handleKey(event)
   const submitByKey = (key: SubmitKey) => {
-    if (!submitBlocked) submit(key === "altEnter")
+    if (!submitBlocked) submit(key)
   }
 
   // While the backend is down files are ignored: the user still has them, and the status line names the outage
@@ -358,7 +363,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
             <div className="flex items-center gap-0.5">
               {trailing}
               <ComposerMicButton value={text} onValueChange={setText} disabled={disabled || isBackendDown} />
-              <ComposerSendButton isStreaming={showStop} busy={extracting || isUploading} ready={canSend && !disabled && !isBackendDown} hasFollowUp={sendWhileStreaming} onStop={onCancel} onSend={() => submit(false)} />
+              <ComposerSendButton isStreaming={showStop} busy={extracting || isUploading} ready={canSend && !disabled && !isBackendDown} hasFollowUp={sendWhileStreaming} canOpenNext={canOpenNext} onStop={onCancel} onSend={() => submit("enter")} />
             </div>
           </div>
         </div>
