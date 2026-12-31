@@ -5,19 +5,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { ArrowLeft } from "lucide-react"
+import { BARLESS_CLASS, rightPanel } from "@/components/ui/center"
 import { CoverCenterButton } from "@/components/ui/CoverCenterButton"
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { useStore } from "@/hooks/useStore"
 import { createStore } from "@/lib/store"
+import { cn } from "@/lib/utils"
 
 /** What the sidebar shows while claimed: the view's content, the app's navigation again, or nothing. */
 interface Shown { isOpen: boolean; isCovering: boolean }
 
 export interface SidebarClaim extends Shown {
   host: HTMLElement
-  /** A list to choose from and a chat are slim, content is wide. */
-  holds: "list" | "chat" | "content"
+  /** A chat is slim, content is wide, and a companion of the view (the diff's changed files) leaves the sidebar as wide as it was. */
+  holds: "companion" | "chat" | "content"
   /** What content leaves free besides the center. */
   reservedWidth: number
   show: (shown: Partial<Shown>) => void
@@ -131,8 +133,9 @@ export function SidebarTakeoverContent({ claim, title, detail, children }: {
   detail?: string
   children: ReactNode
 }) {
+  const isBarless = useStore(rightPanel, (panel) => panel?.isBarless === true) && claim.holds === "companion"
   return createPortal(<>
-    <div className="flex shrink-0 items-center gap-1.5 py-2 pl-2 pr-2">
+    <div className={cn("flex shrink-0 items-center gap-1.5 py-2 pl-2 pr-2", isBarless && BARLESS_CLASS)}>
       <IconButton icon={ArrowLeft} label="Back to navigation" onClick={() => claim.show({ isCovering: false })} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium leading-tight text-ink">{title}</div>

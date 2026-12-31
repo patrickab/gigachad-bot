@@ -26,15 +26,24 @@ export const leftCover = createStore<CenterCover | null>(null)
 export const rightPanel = createStore<CenterCover & {
   /** It shows what the tab itself opened there, e.g. a workbench's editor, not a pinned tab. */
   isOwnerShown: boolean
+  /** The tab it shows covers the center by itself, until the user pulls it off. */
+  isCentered: boolean
+  /** It and the left sidebar form one view that needs no bars above it, the session's diff. */
+  isBarless: boolean
   collapse: () => void
 } | null>(null)
 
 /** The left sidebar lies open beside the center. A right panel over the center then meets it, and both look like one card. */
 export const isSidebarBeside = createStore(false)
 
-/** Bring the center back into view. Tells whether it was covered. */
-export function uncoverCenter(): boolean {
-  const covers = [leftCover.get(), rightPanel.get()].filter((cover) => cover?.isCovering)
+/** Hides a bar of such a view. Touch keeps it: it has no key to close the view with. */
+export const BARLESS_CLASS = "not-pointer-coarse:hidden"
+
+/** Bring the center back into view, with `isCenteredKept` not from under a centered tab. Tells whether it was covered. */
+export function uncoverCenter({ isCenteredKept = false } = {}): boolean {
+  const right = rightPanel.get()
+  const isRightKept = isCenteredKept && right?.isCentered
+  const covers = [leftCover.get(), isRightKept ? null : right].filter((cover) => cover?.isCovering)
   covers.forEach((cover) => cover?.setCovering(false))
   return covers.length > 0
 }

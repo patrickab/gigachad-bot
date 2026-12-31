@@ -49,7 +49,7 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
   const workspace = state?.workspace
   if (!workspace || workspace.state === "landed" || workspace.state === "released") return null
   return (
-    <PinnedPanel id={DIFF_TAB_ID} label="Diff" icon={GitCompare} place="result" onClose={onClose} revealKey={String(revision)}>
+    <PinnedPanel id={DIFF_TAB_ID} label="Diff" icon={GitCompare} place="result" isCentered onClose={onClose} revealKey={String(revision)}>
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2 px-3 py-1.5 text-xs text-ink-muted">
           <span className="min-w-0 truncate">{workspace.branch} → {workspace.target}</span>

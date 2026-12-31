@@ -33,9 +33,9 @@ type SidebarLayer = "navigation" | "list" | "chat" | "content"
 function useSidebarLayer(): SidebarLayer {
   const takeover = useStore(sidebarTakeover, (claim) => claim?.isCovering ? claim.holds : null)
   const view = useSidebarView()
-  if (takeover) return takeover
-  if (!view) return "navigation"
-  return isSidebarTool(view) ? "list" : "content"
+  if (takeover && takeover !== "companion") return takeover
+  if (view && isSidebarTool(view)) return "list"
+  return view && !takeover ? "content" : "navigation"
 }
 
 function watchWindow(onChange: () => void) {

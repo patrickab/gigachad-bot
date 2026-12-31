@@ -41,12 +41,17 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
   const { isCoveringCenter, isJoined } = useSidebar()
   // What the user picked shows in the center, e.g. another session
   const shown = shownItem(tab)
-  const inCenter = `${tab.id} ${shown?.path ?? ""} ${shown?.pi?.threadId ?? ""}`
-  const lastInCenter = useRef(inCenter)
+  const inCenter = `${shown?.path ?? ""} ${shown?.pi?.threadId ?? ""}`
+  const lastTabId = useRef(tab.id)
+  const lastInCenter = useRef(new Map([[tab.id, inCenter]]))
   useEffect(() => {
-    if (lastInCenter.current !== inCenter) uncoverCenter()
-    lastInCenter.current = inCenter
-  }, [inCenter])
+    const isTabSwitched = lastTabId.current !== tab.id
+    const isItemChanged = lastInCenter.current.get(tab.id) !== inCenter
+    // A tab come back to shows its diff as it was left
+    if (isTabSwitched || isItemChanged) uncoverCenter({ isCenteredKept: !isItemChanged })
+    lastTabId.current = tab.id
+    lastInCenter.current.set(tab.id, inCenter)
+  }, [tab.id, inCenter])
   // A session names its repository itself; a chat without a project goes on with the last one
   const repoInFront = () => tab.workspaceItem?.pi ? null : projects.find(({ slug }) => slug === tab.projectSlug)?.folder ?? lastModeRepo()
   return (

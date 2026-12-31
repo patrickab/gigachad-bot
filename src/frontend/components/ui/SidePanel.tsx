@@ -33,6 +33,8 @@ interface SideCard {
   maxWidth?: number
   /** Its inner edge meets the other sidebar: a card behind both has the shadow and the look of one. */
   isJoined?: boolean
+  /** Joined without a bar at its top (`BARLESS_CLASS`): the line between both cards then runs all the way up. */
+  isBarless?: boolean
 }
 
 /** As wide as its parent. Its top 44 px pull it down: what is to be pressed there needs `relative z-20`. */
@@ -171,6 +173,7 @@ export function SidePanel({ open, onShut, label, className, children, ref, ...pl
   const isSheet = side === "bottom"
   const isResizable = !isSheet && placement.onWidthChange !== undefined
   const joinedSide = placement.side !== "bottom" && placement.isJoined ? placement.side : null
+  const isBarless = placement.side !== "bottom" && placement.isBarless
   const { cardExtent, contentExtent, handleEdgePointerDown, handleGripPointerDown } = usePanelExtent(placement, open, onShut)
   const gutter = useTransform(cardExtent, (px) => Math.min(GUTTER_PX, px))
   // Stretched it lies over the center instead of squeezing it
@@ -200,7 +203,7 @@ export function SidePanel({ open, onShut, label, className, children, ref, ...pl
         </div>
       )}
       {/* Below the heads, which read as one bar */}
-      {joinedSide === "right" && <div aria-hidden className="absolute bottom-0 left-0 top-10 z-10 w-px bg-divider" />}
+      {joinedSide === "right" && <div aria-hidden className={cn("absolute bottom-0 left-0 top-10 z-10 w-px bg-divider", isBarless && "not-pointer-coarse:top-0")} />}
       {isResizable && (
         <div
           role="separator"

@@ -1,10 +1,18 @@
 import { act, cleanup, render } from "@testing-library/react"
+import { Blocks } from "lucide-react"
 import { useLayoutEffect } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { centerNeeds, leftCover, uncoverCenter } from "@/components/ui/center"
-import { sidebarTakeover } from "@/components/ui/SidebarTakeover"
+import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
+import { dockView, openView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
+import { sidebarTakeover, type SidebarClaim } from "@/components/ui/SidebarTakeover"
 import { DEVICE_SETTINGS, readDeviceSetting, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 import { SidebarProvider, useSidebar } from "../SidebarContext"
+
+const TOOL = defineSnapView({
+  kind: "tool", noun: "tool", icon: Blocks, useTitle: () => "tool", showsFile: false,
+  sidebarTool: { order: 1, scope: "app", windowSize: { width: 700, height: 500 } },
+})
 
 const sidebar = {} as ReturnType<typeof useSidebar>
 function Probe() {
@@ -14,7 +22,7 @@ function Probe() {
 }
 
 /** Puts `holds` over the navigation as a view of the tab in front does. */
-function layOver(holds: "list" | "content") {
+function layOver(holds: SidebarClaim["holds"]) {
   const show = (shown: { isOpen?: boolean; isCovering?: boolean }) => {
     const claim = sidebarTakeover.get()
     if (claim) sidebarTakeover.set({ ...claim, ...shown })
@@ -30,7 +38,7 @@ function open(windowWidth: number) {
 beforeEach(() => writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, false))
 afterEach(() => {
   cleanup()
-  act(() => sidebarTakeover.set(null))
+  act(() => { sidebarTakeover.set(null); openViews.set([]) })
   localStorage.clear()
   vi.unstubAllGlobals()
 })
@@ -38,11 +46,11 @@ afterEach(() => {
 it("gives the navigation its default width back once what lay over it is gone", () => {
   open(1440)
   act(() => sidebar.setWidth(450))
-  layOver("list")
+  layOver("chat")
   act(() => sidebar.setWidth(333))
   act(() => sidebarTakeover.set(null))
   expect(sidebar.width).toBe(280)
-  layOver("list")
+  layOver("chat")
   expect(sidebar.width).toBe(333)
 })
 
@@ -73,9 +81,26 @@ it("closes content pulled off a center it has no room beside, and keeps its widt
   expect(readDeviceSetting(DEVICE_SETTINGS.sidebarContentShare)).toBe(shareBefore)
 })
 
+it("stays as wide as it was while a diff's changed files lie over the navigation, and afterwards", () => {
+  open(1440)
+  act(() => sidebar.setWidth(350))
+  layOver("companion")
+  expect(sidebar.width).toBe(350)
+  act(() => sidebarTakeover.set(null))
+  expect(sidebar.width).toBe(350)
+})
+
+it("keeps the width of a sidebar tool while a diff's changed files lie over it", () => {
+  open(1440)
+  act(() => dockView(openView(TOOL.kind, { path: "", projectSlug: null }), SIDEBAR_DOCK))
+  act(() => sidebar.setWidth(410))
+  layOver("companion")
+  expect(sidebar.width).toBe(410)
+})
+
 it("never lets a list take the center", () => {
   open(700)
-  layOver("list")
+  layOver("companion")
   expect(sidebar.isCoveringCenter).toBe(false)
   expect(leftCover.get()).toBeNull()
 })

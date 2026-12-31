@@ -2,6 +2,22 @@
 
 # 2026-12-31
 
+## feat(diff): give a session's diff the chat's place, without bars
+
+*Interactive session*
+
+- Opening a session's diff now hides the chat and joins the diff to the left sidebar, so it gets the whole width
+- The left sidebar keeps its width while a diff is open and after it closes
+- The bars above the joined diff are gone: `d` closes it, Escape or dragging its edge brings the chat back beside it
+- Touch devices keep the bars
+
+<details><summary>What changed</summary>
+
+- A diff's list of changed files claims the sidebar as a "companion", which keeps the width of what lies beneath
+- A pinned panel tab can ask to cover the center while it shows
+
+</details>
+
 ## style(ui): soften all text like ink on paper
 
 *Interactive session*

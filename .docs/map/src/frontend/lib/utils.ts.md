@@ -72,6 +72,7 @@ Facts:
 - [`src/frontend/components/ui/SaveAsModal.tsx`](../components/ui/SaveAsModal.tsx.md)
 - [`src/frontend/components/ui/SessionCard.tsx`](../components/ui/SessionCard.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../components/ui/SidePanel.tsx.md)
+- [`src/frontend/components/ui/SidebarTakeover.tsx`](../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/Skeleton.tsx`](../components/ui/Skeleton.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../components/ui/StatusDot.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../components/ui/StyledSelect.tsx.md)
@@ -333,7 +334,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×166 | ×460 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×167 | ×463 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×73 | ×98 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×48 | ×66 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×18 | ×18 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
@@ -352,7 +353,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×166 files · ×460 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×167 files · ×463 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

@@ -8,7 +8,7 @@ import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { createPortal } from "react-dom"
 import dynamic from "next/dynamic"
 import { PictureInPicture2, X, type LucideIcon } from "lucide-react"
-import { centerNeeds, centerYield, isSidebarBeside, MIN_PANEL_PX, rightPanel } from "@/components/ui/center"
+import { BARLESS_CLASS, centerNeeds, centerYield, isSidebarBeside, MIN_PANEL_PX, rightPanel } from "@/components/ui/center"
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { PillTabs } from "@/components/ui/PillTabs"
@@ -61,6 +61,8 @@ interface PinnedTab {
   /** Without it the tab has no close button. */
   onClose?: () => void
   isHeld: boolean
+  /** It takes the main surface's place as soon as it shows. */
+  isCentered: boolean
   detach?: TabDetach
 }
 
@@ -418,10 +420,21 @@ export function FilePanelSlot() {
   // Dragged over the main surface by the user
   const [isDraggedOver, setDraggedOver] = useState(false)
   if (!expanded && isDraggedOver) setDraggedOver(false)
+  const isCenteredShown = expanded && pinnedTabs.some(({ id, isCentered }) => id === shownTab && isCentered)
+  // Pulled off the main surface by the user, until the tab shows anew
+  const [isPulledOff, setPulledOff] = useState(false)
+  if (!isCenteredShown && isPulledOff) setPulledOff(false)
+  // A centered tab leaves `isDraggedOver` to the tab it covers
+  const askToCover = useCallback((isAsked: boolean) => {
+    if (isCenteredShown) setPulledOff(!isAsked)
+    if (!isCenteredShown || !isAsked) setDraggedOver(isAsked)
+  }, [isCenteredShown])
   const centerWidth = useStore(centerNeeds)
   const isRoomShort = isUserOpened && sharedWidth > 0 && sharedWidth - (ownerWidth ?? MIN_PANEL_PX) < centerWidth
-  const isCovering = expanded && (isDraggedOver || isRoomShort)
+  const isCenteredCovering = isCenteredShown && !isPulledOff
+  const isCovering = expanded && (isDraggedOver || isRoomShort || isCenteredCovering)
   const hasSidebarBeside = useStore(isSidebarBeside)
+  const isBarless = isCenteredCovering && hasSidebarBeside
   // By itself it keeps the same distance to both edges of the window
   const coveringWidth = hasSidebarBeside ? sharedWidth : sharedWidth - SIDE_CARD_INSET_PX.side
 
@@ -430,14 +443,16 @@ export function FilePanelSlot() {
     rightPanel.set({
       isCovering,
       isOwnerShown: !isPinnedShown,
+      isCentered: isCenteredCovering,
+      isBarless,
       collapse,
       setCovering: (isAsked) => {
-        setDraggedOver(isAsked)
+        askToCover(isAsked)
         if (!isAsked && isRoomShort) collapse()
       },
     })
     return () => rightPanel.set(null)
-  }, [isTabActive, isCovering, isPinnedShown, isRoomShort, collapse])
+  }, [isTabActive, isCovering, isPinnedShown, isCenteredCovering, isBarless, isRoomShort, collapse, askToCover])
 
   useLayoutEffect(() => {
     const row = panel.current?.parentElement
@@ -467,20 +482,22 @@ export function FilePanelSlot() {
     const isRoomLeft = width <= widest
     const yieldCenter = centerYield.get()
     if (!isRoomLeft && !isPinnedShown && yieldCenter) return yieldCenter("right")
-    setDraggedOver(!isRoomLeft)
+    askToCover(!isRoomLeft)
     if (!isRoomLeft) return
     // Pulled off a main surface it has no room beside
     if (isRoomShort) return collapse()
+    // Pulled off, a centered tab takes the width the user last chose
+    if (isCenteredCovering) return
     setOpenWidth(width)
     if (sharedWidth > 0 && ownerWidth === null) setOpenShare(width / sharedWidth)
   }
 
   return (
-    <SidePanel ref={panel} side="right" open={expanded} width={isCovering ? coveringWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} isJoined={isCovering && hasSidebarBeside} label="File panel"
+    <SidePanel ref={panel} side="right" open={expanded} width={isCovering ? coveringWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} isJoined={isCovering && hasSidebarBeside} isBarless={isBarless} label="File panel"
       className={isCovering ? `${COVERS_CENTER_CLASS} absolute inset-y-0 right-0` : undefined}>
-      {ownerId === null && <PanelHeader owner={null} />}
+      {ownerId === null && <div className={cn("shrink-0", isBarless && BARLESS_CLASS)}><PanelHeader owner={null} /></div>}
       {ownerId === null && pinnedTabs.length === 0 && <p className="flex flex-1 items-center justify-center text-xs text-ink-faint">Nothing open</p>}
-      <div ref={setSlot} className={cn("flex min-h-0 flex-col", !isPinnedShown && ownerId !== null && "flex-1")} />
+      <div ref={setSlot} className={cn("flex min-h-0 flex-col", !isPinnedShown && ownerId !== null && "flex-1", isBarless && BARLESS_CLASS)} />
       <div ref={setPinnedSlot} className={cn("min-h-0 flex-1 flex-col", isPinnedShown ? "flex" : "hidden")} />
     </SidePanel>
   )
@@ -599,8 +616,9 @@ export function FilePanel({ label, onClose, actions, width, bare = false, childr
  *
  * - A new non-null `revealKey` reveals it as opened by the app, see `PanelOpener`. For the user: `usePanelView` or `useRevealPanelTab`
  * - `isHeld`: the app opens nothing over it once it was revealed, picked or pressed
+ * - `isCentered`: it takes the main surface's place while it shows, until the user pulls it off
  */
-export function PinnedPanel({ id, label, icon, place, isActive = false, onClose, isHeld = false, detach, revealKey = null, children }: {
+export function PinnedPanel({ id, label, icon, place, isActive = false, onClose, isHeld = false, isCentered = false, detach, revealKey = null, children }: {
   id: string
   label: string
   icon: LucideIcon
@@ -608,6 +626,7 @@ export function PinnedPanel({ id, label, icon, place, isActive = false, onClose,
   isActive?: boolean
   onClose?: () => void
   isHeld?: boolean
+  isCentered?: boolean
   detach?: TabDetach
   revealKey?: string | null
   children: ReactNode
@@ -619,11 +638,11 @@ export function PinnedPanel({ id, label, icon, place, isActive = false, onClose,
   const detachLabel = detach?.label
   useEffect(
     () => pin({
-      id, label, icon, place, isActive, isHeld,
+      id, label, icon, place, isActive, isHeld, isCentered,
       onClose: isClosable ? () => handlers.current.onClose?.() : undefined,
       detach: detachLabel === undefined ? undefined : { label: detachLabel, onClick: () => handlers.current.detach?.onClick(), onPress: (event) => handlers.current.detach?.onPress(event) },
     }),
-    [id, label, icon, place, isActive, isHeld, isClosable, detachLabel, pin],
+    [id, label, icon, place, isActive, isHeld, isCentered, isClosable, detachLabel, pin],
   )
   useEffect(() => {
     if (revealKey !== null) revealTab(id, "app", isHeld)
