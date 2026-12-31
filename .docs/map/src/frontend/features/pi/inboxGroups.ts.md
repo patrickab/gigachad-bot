@@ -37,10 +37,10 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`INBOX_GROUPS`](#interface-INBOX_GROUPS) | constant | ×1 | ×3 |  | `src/frontend/features/pi/inboxGroups.ts:11` |
 | [`InboxGroup`](#interface-InboxGroup) | type | ×1 | ×4 |  | `src/frontend/features/pi/inboxGroups.ts:12` |
-| [`inboxGroup`](#interface-inboxGroup) | function | ×1 | ×3 | Reviews, merges, waves and subagents run without the user, so they count as running | `src/frontend/features/pi/inboxGroups.ts:15-21` |
+| [`inboxGroup`](#interface-inboxGroup) | function | ×1 | ×2 | Reviews, merges, waves and subagents run without the user, so they count as running | `src/frontend/features/pi/inboxGroups.ts:15-21` |
 | [`isInboxDue`](#interface-isInboxDue) | function | ×1 | ×2 |  | `src/frontend/features/pi/inboxGroups.ts:34-37` |
 | [`needOf`](#interface-needOf) | function | ×1 | ×1 |  | `src/frontend/features/pi/inboxGroups.ts:23-28` |
-| [`useInboxSessions`](#interface-useInboxSessions) | function | ×1 | ×1 | Every session with its status, merges and factory work included. | `src/frontend/features/pi/inboxGroups.ts:40-50` |
+| [`useInboxSessions`](#interface-useInboxSessions) | function | ×1 | ×1 | Every session with its status, merges and factory work included. | `src/frontend/features/pi/inboxGroups.ts:40-49` |
 | [`workspaceStanding`](#interface-workspaceStanding) | function | ×1 | ×1 |  | `src/frontend/features/pi/inboxGroups.ts:30-32` |
 
 <a id="interface-INBOX_GROUPS"></a>
@@ -61,10 +61,10 @@ export type InboxGroup
 
 <a id="interface-inboxGroup"></a>
 
-**`inboxGroup`** · `src/frontend/features/pi/inboxGroups.ts:15-21` · function · ×1 files · ×3 uses
+**`inboxGroup`** · `src/frontend/features/pi/inboxGroups.ts:15-21` · function · ×1 files · ×2 uses
 
 ```ts
-export function inboxGroup({ waiting, failed, running, workspaceJob, mergeFailure, openDecisions, factoryWork, hasSubagents }: SessionStatus, pinned: boolean): InboxGroup
+export function inboxGroup({ waiting, failed, running, workspaceJob, mergeFailure, factoryWork, hasSubagents }: SessionStatus, pinned: boolean): InboxGroup
 ```
 
 Reviews, merges, waves and subagents run without the user, so they count as running
@@ -74,7 +74,7 @@ Reviews, merges, waves and subagents run without the user, so they count as runn
 **`isInboxDue`** · `src/frontend/features/pi/inboxGroups.ts:34-37` · function · ×1 files · ×2 uses
 
 ```ts
-export function isInboxDue(row: SessionRow, { waiting, unread, running, workspaceJob, mergeFailure, openDecisions, factoryWork, hasSubagents }: SessionStatus, isUnmerged: boolean, now: number): boolean
+export function isInboxDue(row: SessionRow, { waiting, unread, running, workspaceJob, mergeFailure, factoryWork, hasSubagents }: SessionStatus, isUnmerged: boolean, now: number): boolean
 ```
 
 <a id="interface-needOf"></a>
@@ -87,7 +87,7 @@ export function needOf(status: SessionStatus, group: InboxGroup): string | null
 
 <a id="interface-useInboxSessions"></a>
 
-**`useInboxSessions`** · `src/frontend/features/pi/inboxGroups.ts:40-50` · function · ×1 files · ×1 uses
+**`useInboxSessions`** · `src/frontend/features/pi/inboxGroups.ts:40-49` · function · ×1 files · ×1 uses
 
 ```ts
 export function useInboxSessions()

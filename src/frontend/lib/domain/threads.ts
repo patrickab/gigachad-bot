@@ -207,16 +207,6 @@ export function threadTurnKey(firstItem: ThreadItem): string {
 /** Tool output for people, which the agent never reads; `at` is an ISO time. */
 export type UiPart = Omit<Schemas["UiPart"], "content"> & { content: Json }
 
-/** What a session's agent reported: `status` its bottom line, `done` Markdown; `answeredAt`: when the user next wrote to it. */
-export type SessionLogEntry = Schemas["SessionLogEntry"]
-/** What a session's agent left to the user; open until `answeredAt` is set. */
-export type SessionDecision = Schemas["SessionDecision"]
-/** A session's newest report and how many decisions call for the user. */
-export type Briefing = Schemas["Briefing"]
-/** Reports newest first, decisions oldest first. */
-export type SessionLog = Schemas["SessionLogAnswer"]
-
-
 /** What a backend older than this page leaves out of a thread's summary. */
 type FieldsUnknownToOlderBackends = "agent" | "harnessSessionId" | "isSupervisor"
 

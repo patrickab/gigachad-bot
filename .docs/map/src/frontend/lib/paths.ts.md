@@ -100,7 +100,6 @@ Facts:
 - [`src/frontend/features/pi/repo-map/RepoDocs.tsx`](../features/pi/repo-map/RepoDocs.tsx.md)
 - [`src/frontend/features/pi/repo-map/RepoMapSidebar.tsx`](../features/pi/repo-map/RepoMapSidebar.tsx.md)
 - [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](../features/pi/repo-map/snapRepoMapView.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../features/schedules/TaskForm.tsx.md)
@@ -136,7 +135,7 @@ Facts:
 | [`isInside`](#interface-isInside) | function | ×17 | ×27 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:78-81` |
 | [`dirName`](#interface-dirName) | function | ×16 | ×23 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
 | [`kindOf`](#interface-kindOf) | function | ×13 | ×17 |  | `src/frontend/lib/paths.ts:53-59` |
-| [`shortPath`](#interface-shortPath) | function | ×12 | ×20 |  | `src/frontend/lib/paths.ts:14-16` |
+| [`shortPath`](#interface-shortPath) | function | ×11 | ×19 |  | `src/frontend/lib/paths.ts:14-16` |
 | [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | Unchanged when `path` is not below `base`. | `src/frontend/lib/paths.ts:84-87` |
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | A relative path like `project/notes.md` is a stored key, not a file on disk. | `src/frontend/lib/paths.ts:67` |
 | [`appPath`](#interface-appPath) | function | ×7 | ×9 | `path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix. | `src/frontend/lib/paths.ts:29-31` |
@@ -189,7 +188,7 @@ export function kindOf(path: string): FileKind
 
 <a id="interface-shortPath"></a>
 
-**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×12 files · ×20 uses
+**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×11 files · ×19 uses
 
 ```ts
 export function shortPath(path: string): string

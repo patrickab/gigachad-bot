@@ -2,22 +2,21 @@
 
 Paces a repeated read that change notices trigger: never two at once, and a rest between them.
 
-The backend announces changes of the agent factory's state and of agent threads, and each notice makes views read again. This helper keeps a burst of notices from becoming a burst of reads.
+The backend sends a notice when the agent factory's state changes, up to twice a second, and each notice makes views read again. This helper keeps a burst of notices from becoming a burst of reads; the factory notice stream, the shared factory reads and the hook for a view's own factory read use it.
 
 Consumes:
 - A run function that answers a promise when it started work, and undefined when it started none
 
 Provides:
 - Any number of asks during a run become one more run after it and its rest
-- An ask that skips the rest, for a change nothing announced; during a run it makes the next one follow at once
 - Stopping drops the run that waits and starts none afterwards
-- The 2 s rest that readers of factory state share
+- The rest of 2 s that the notice stream and the notice hook share
 
 Invariants:
-- Two runs of one paced function never overlap
+- Two runs of one function never overlap
 
 State:
-- Per paced function: whether it runs, whether another run was asked for, whether the rest is skipped, when the last one ended, and the waiting timer
+- Per paced function: whether it runs, whether another run was asked for, when the last one ended, and the waiting timer
 
 Facts:
 - A run that answers undefined counts as no work and takes no rest
@@ -32,20 +31,19 @@ Facts:
 
 - [`src/frontend/lib/client/index.ts`](../index.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](../state/factoryReads.ts.md)
-- [`src/frontend/lib/client/state/threadChanges.ts`](../state/threadChanges.ts.md)
 - [`src/frontend/lib/client/streams/factoryChanges.ts`](factoryChanges.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pacedRuns`](#interface-pacedRuns) | function | ×5 | ×5 | `run` with at least `restMs` between the end of a run and the next one. A run that answers undefined did nothing and… | `src/frontend/lib/client/streams/pacedRuns.ts:16-58` |
+| [`pacedRuns`](#interface-pacedRuns) | function | ×4 | ×4 | `run` with at least `restMs` between the end of a run and the next one. A run that answers undefined did nothing and… | `src/frontend/lib/client/streams/pacedRuns.ts:14-50` |
 | [`NOTICE_REST_MS`](#interface-NOTICE_REST_MS) | constant | ×3 | ×3 | The rest between two reads of factory state: each takes seconds and starts a process on the host. | `src/frontend/lib/client/streams/pacedRuns.ts:4` |
-| [`PacedRuns`](#interface-PacedRuns) | interface | ×3 | ×5 |  | `src/frontend/lib/client/streams/pacedRuns.ts:6-13` |
+| [`PacedRuns`](#interface-PacedRuns) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/pacedRuns.ts:6-11` |
 
 <a id="interface-pacedRuns"></a>
 
-**`pacedRuns`** · `src/frontend/lib/client/streams/pacedRuns.ts:16-58` · function · ×5 files · ×5 uses
+**`pacedRuns`** · `src/frontend/lib/client/streams/pacedRuns.ts:14-50` · function · ×4 files · ×4 uses
 
 ```ts
 export function pacedRuns(run: () => unknown, restMs: () => number): PacedRuns
@@ -65,7 +63,7 @@ The rest between two reads of factory state: each takes seconds and starts a pro
 
 <a id="interface-PacedRuns"></a>
 
-**`PacedRuns`** · `src/frontend/lib/client/streams/pacedRuns.ts:6-13` · interface · ×3 files · ×5 uses
+**`PacedRuns`** · `src/frontend/lib/client/streams/pacedRuns.ts:6-11` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PacedRuns

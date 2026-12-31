@@ -3235,26 +3235,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/threads/briefings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Briefings
-         * @description The briefing of each of the user's threads that has a report, by thread id.
-         */
-        get: operations["get_briefings_api_threads_briefings_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/threads/unmerged": {
         parameters: {
             query?: never;
@@ -3935,66 +3915,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/threads/{thread_id}/log": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Session Log
-         * @description What the thread's agent reported, newest first, every decision it asked for and the history by topic.
-         */
-        get: operations["get_session_log_api_threads__thread_id__log_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/threads/{thread_id}/log/seen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Mark Reports Seen
-         * @description The user closed the news: its reports become history.
-         */
-        post: operations["mark_reports_seen_api_threads__thread_id__log_seen_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/threads/{thread_id}/log/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject Decision
-         * @description The user closed a decision without an answer; one already answered stays as it is.
-         */
-        post: operations["reject_decision_api_threads__thread_id__log_reject_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/threads/{thread_id}/ui-parts": {
         parameters: {
             query?: never;
@@ -4468,46 +4388,6 @@ export interface paths {
          * @description Show the user a tool call's output in the thread: harness-bridge's `UiOnlyPart`, its `session` and `role` ignored.
          */
         post: operations["post_ui_part_api_internal_tools_threads__thread_id__ui_parts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/internal/tools/threads/{thread_id}/log": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Session Report
-         * @description Append the agent's report to its session's log; 409 when it settles a decision never asked.
-         */
-        post: operations["post_session_report_api_internal_tools_threads__thread_id__log_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/internal/tools/threads/{thread_id}/log/topics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Session Topics
-         * @description What the agent wrote of each topic, for it to go on from.
-         */
-        get: operations["get_session_topics_api_internal_tools_threads__thread_id__log_topics_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5516,30 +5396,6 @@ export interface components {
             /** Branch Message Idx */
             branch_message_idx: number;
         };
-        /**
-         * Briefing
-         * @description A session's newest report and how many of its decisions wait.
-         */
-        Briefing: {
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /** Status */
-            status: string;
-            /** Answeredat */
-            answeredAt: string | null;
-            /** Opendecisions */
-            openDecisions: number;
-        };
-        /** BriefingsAnswer */
-        BriefingsAnswer: {
-            /** Briefings */
-            briefings: {
-                [key: string]: components["schemas"]["Briefing"];
-            };
-        };
         /** BuiltinToolsCount */
         BuiltinToolsCount: {
             /** Tokens */
@@ -6117,33 +5973,6 @@ export interface components {
         DecidedList: {
             /** Entries */
             entries: components["schemas"]["DecidedEntry"][];
-        };
-        /**
-         * Decision
-         * @description What waits for the user; `code`, its reference point in the chat, tells a decision (`D4`), question (`Q2`) or to-do (`A5`).
-         */
-        Decision: {
-            /** Code */
-            code: string;
-            /** Question */
-            question: string;
-            /**
-             * Background
-             * @default
-             */
-            background: string;
-            /** Options */
-            options?: string[];
-            /**
-             * Recommendation
-             * @default
-             */
-            recommendation: string;
-            /**
-             * About
-             * @default
-             */
-            about: string;
         };
         /** DefaultWorktreeBody */
         DefaultWorktreeBody: {
@@ -7978,16 +7807,6 @@ export interface components {
             /** Levels */
             levels: string[];
         };
-        /** RejectedDecisionBody */
-        RejectedDecisionBody: {
-            /** Code */
-            code: string;
-            /**
-             * Askedat
-             * Format: date-time
-             */
-            askedAt: string;
-        };
         /**
          * Relief
          * @description What a call that reached the limit does next: repeat with `key` until `until`, or without one on Pi's login.
@@ -8471,14 +8290,6 @@ export interface components {
             /** Requests */
             requests: components["schemas"]["SecretRequest"][];
         };
-        /** SeenReportsBody */
-        SeenReportsBody: {
-            /**
-             * Until
-             * Format: date-time
-             */
-            until: string;
-        };
         /** SelectQuestion */
         SelectQuestion: {
             /** Id */
@@ -8512,99 +8323,6 @@ export interface components {
             message_key?: string | null;
         };
         /**
-         * SessionDecision
-         * @description A decision with what became of it: open until `answered_at` is set.
-         */
-        SessionDecision: {
-            /** Code */
-            code: string;
-            /** Question */
-            question: string;
-            /** Background */
-            background: string;
-            /** Options */
-            options: string[];
-            /** Recommendation */
-            recommendation: string;
-            /** About */
-            about: string;
-            /**
-             * Askedat
-             * Format: date-time
-             */
-            askedAt: string;
-            /** Answer */
-            answer: string;
-            /** Answeredat */
-            answeredAt: string | null;
-            /** Topic */
-            topic: string;
-        };
-        /** SessionLogAnswer */
-        SessionLogAnswer: {
-            /** Entries */
-            entries: components["schemas"]["SessionLogEntry"][];
-            /** Decisions */
-            decisions: components["schemas"]["SessionDecision"][];
-            /** Topics */
-            topics: components["schemas"]["SessionTopic"][];
-        };
-        /** SessionLogEntry */
-        SessionLogEntry: {
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /** Status */
-            status: string;
-            /** Done */
-            done: string;
-            /** Answeredat */
-            answeredAt: string | null;
-            /** Topic */
-            topic: string;
-        };
-        /**
-         * SessionReport
-         * @description One report: where the session stands, what got done since the last one and which decisions opened or closed.
-         */
-        SessionReport: {
-            /** Status */
-            status: string;
-            /**
-             * Done
-             * @default
-             */
-            done: string;
-            /**
-             * Topic
-             * @default
-             */
-            topic: string;
-            /** History */
-            history?: string[];
-            /** Decisions */
-            decisions?: components["schemas"]["Decision"][];
-            /** Settled */
-            settled?: components["schemas"]["SettledDecision"][];
-        };
-        /**
-         * SessionTopic
-         * @description What the session did on one subject, in the few lines its agent keeps of it.
-         */
-        SessionTopic: {
-            /** Title */
-            title: string;
-            /** History */
-            history: string[];
-            /**
-             * Updatedat
-             * Format: date-time
-             */
-            updatedAt: string;
-        };
-        /**
          * SettingChange
          * @description A value and when it was chosen; `value` is None once it was removed, a document's value is its text.
          */
@@ -8616,16 +8334,6 @@ export interface components {
              * Format: date-time
              */
             changed_at: string;
-        };
-        /**
-         * SettledDecision
-         * @description A decision that no longer waits: what the user decided in the chat, or why it is moot.
-         */
-        SettledDecision: {
-            /** Code */
-            code: string;
-            /** Answer */
-            answer: string;
         };
         /**
          * ShareAccessState
@@ -16952,39 +16660,6 @@ export interface operations {
             };
         };
     };
-    get_briefings_api_threads_briefings_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BriefingsAnswer"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_unmerged_api_threads_unmerged_get: {
         parameters: {
             query?: never;
@@ -18280,115 +17955,6 @@ export interface operations {
             };
         };
     };
-    get_session_log_api_threads__thread_id__log_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionLogAnswer"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    mark_reports_seen_api_threads__thread_id__log_seen_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SeenReportsBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reject_decision_api_threads__thread_id__log_reject_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RejectedDecisionBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_ui_parts_api_threads__thread_id__ui_parts_get: {
         parameters: {
             query?: never;
@@ -19384,74 +18950,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_session_report_api_internal_tools_threads__thread_id__log_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SessionReport"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_session_topics_api_internal_tools_threads__thread_id__log_topics_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionTopic"][];
-                };
             };
             /** @description Validation Error */
             422: {

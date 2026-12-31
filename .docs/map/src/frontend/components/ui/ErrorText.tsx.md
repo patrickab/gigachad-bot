@@ -67,7 +67,6 @@ Provides:
 - [`src/frontend/features/mobile/review/DiffView.tsx`](../../features/mobile/review/DiffView.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionActions.tsx`](../../features/mobile/sessions/SessionActions.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../../features/mobile/sessions/SessionsScreen.tsx.md)
-- [`src/frontend/features/mobile/thread/ThreadBriefing.tsx`](../../features/mobile/thread/ThreadBriefing.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../../features/mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../../features/mobile/thread/ThreadConversation.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadFactory.tsx`](../../features/mobile/thread/ThreadFactory.tsx.md)
@@ -101,9 +100,6 @@ Provides:
 - [`src/frontend/features/pi/repo-map/RepoGraph.tsx`](../../features/pi/repo-map/RepoGraph.tsx.md)
 - [`src/frontend/features/pi/repo-map/RepoMapSidebar.tsx`](../../features/pi/repo-map/RepoMapSidebar.tsx.md)
 - [`src/frontend/features/pi/repo-map/RepoNodePage.tsx`](../../features/pi/repo-map/RepoNodePage.tsx.md)
-- [`src/frontend/features/pi/session-page/News.tsx`](../../features/pi/session-page/News.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../features/pi/session-page/SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../../features/pi/session-page/SessionOverview.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../features/pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../../features/projects/ProjectDashboard.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../../features/schedules/ScheduledTasks.tsx.md)
@@ -121,7 +117,6 @@ Provides:
 - [`src/frontend/features/store/StoreDetail.tsx`](../../features/store/StoreDetail.tsx.md)
 - [`src/frontend/features/store/StoreTabView.tsx`](../../features/store/StoreTabView.tsx.md)
 - [`src/frontend/features/store/piPackages.tsx`](../../features/store/piPackages.tsx.md)
-- [`src/frontend/features/threads/DecisionCard.tsx`](../../features/threads/DecisionCard.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../../features/threads/SecretRequestCard.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../../features/workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../../features/workbench/FileChat.tsx.md)
@@ -134,11 +129,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](#interface-ErrorText) | function | ×114 | ×374 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](#interface-ErrorText) | function | ×109 | ×360 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 
 <a id="interface-ErrorText"></a>
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×114 files · ×374 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×109 files · ×360 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })

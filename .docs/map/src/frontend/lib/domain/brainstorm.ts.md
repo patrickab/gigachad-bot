@@ -45,11 +45,8 @@ Facts:
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](../../features/factory/panel/usePlanPages.ts.md)
 - [`src/frontend/features/factory/panel/useSessionWaves.ts`](../../features/factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/features/pi/BrainstormDiffNotice.tsx`](../../features/pi/BrainstormDiffNotice.tsx.md)
-- [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](../../features/pi/factory/FactoryCompanion.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryPage.tsx`](../../features/pi/factory/FactoryPage.tsx.md)
 - [`src/frontend/features/pi/factory/factoryPaths.ts`](../../features/pi/factory/factoryPaths.ts.md)
-- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../../features/pi/session-page/OpenDecisions.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../../features/pi/session-page/SessionOverview.tsx.md)
 - [`src/frontend/lib/client/state/brainstormReader.ts`](../client/state/brainstormReader.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](factoryAnswers.ts.md)
 
@@ -57,8 +54,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormRef`](#interface-BrainstormRef) | type | ×11 | ×12 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
-| [`Brainstorm`](#interface-Brainstorm) | type | ×6 | ×22 | The `brainstorm.get` answer, also part of `waves.list`. | `src/frontend/lib/domain/brainstorm.ts:55-59` |
+| [`BrainstormRef`](#interface-BrainstormRef) | type | ×8 | ×8 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
+| [`Brainstorm`](#interface-Brainstorm) | type | ×5 | ×21 | The `brainstorm.get` answer, also part of `waves.list`. | `src/frontend/lib/domain/brainstorm.ts:55-59` |
 | [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×5 | ×52 |  | `src/frontend/lib/domain/brainstorm.ts:52` |
 | [`BrainstormSpecification`](#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:48` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`. Record fields are optional: an item written before a field existed lacks it. | `src/frontend/lib/domain/brainstorm.ts:40-43` |
@@ -81,7 +78,7 @@ Facts:
 
 <a id="interface-BrainstormRef"></a>
 
-**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×11 files · ×12 uses
+**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×8 files · ×8 uses
 
 ```ts
 export type BrainstormRef
@@ -91,7 +88,7 @@ The repository and store of a session's brainstorm.
 
 <a id="interface-Brainstorm"></a>
 
-**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:55-59` · type · ×6 files · ×22 uses
+**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:55-59` · type · ×5 files · ×21 uses
 
 ```ts
 export type Brainstorm

@@ -4,7 +4,6 @@
 // - A switch of tabs renders nothing of it but the few small parts that depend on being in front
 "use client"
 
-import dynamic from "next/dynamic"
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import type { OutgoingText } from "@/hooks/useOutgoing"
@@ -16,23 +15,17 @@ import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerD
 import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
-import type { BrainstormRef } from "@/lib/domain/brainstorm"
-import { enterFromOverview } from "./factory/snapFactoryView"
-import { leaveOverview, useIsOverviewShown } from "./session-page/shownOverviews"
-import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
-import { useOverviewOnEntry } from "./session-page/useOverviewOnEntry"
 import { piDraftKey } from "./composerInput"
 import { forkOf, ThreadAsk } from "./ThreadAsk"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type ModelRef,
-  type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, briefingsResource, liveThread,
+  type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, liveThread,
   type PiFileScope, type ThreadItem,
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, sessionSkillText, SKILL_CALL } from "@/lib/domain/threads"
 import { useStore } from "@/hooks/useStore"
-import { cn } from "@/lib/utils"
 import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 import { owedLeads, sendModeOf, withLead } from "@/lib/workbenchLead"
 import { typedPrompt } from "@/features/threads/skillText"
@@ -225,12 +218,6 @@ function ThreadRecording({ threadId, sendWatch }: { threadId: string; sendWatch:
   return null
 }
 
-/** Shows and leaves the overview. A component of its own, as it follows the tab in front: a switch of tabs must not render the view. */
-function OverviewOnEntry({ threadId, isSearching }: { threadId: string; isSearching: boolean }) {
-  useOverviewOnEntry(threadId, isSearching)
-  return null
-}
-
 /** Follows the live transcript. While the thread runs in a tab that is not shown, it stands still. */
 function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omit<ComponentProps<typeof ThreadTranscript>, "transcript">) {
   const isLive = useThreadSelector(threadId, selectIsLive)
@@ -243,8 +230,6 @@ function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omi
   return <ThreadTranscript transcript={transcript} onLoadEarlier={hasEarlier ? loadEarlier : undefined} {...props} />
 }
 
-const LazySessionOverview = dynamic(() => import("./session-page/SessionOverview").then((m) => ({ default: m.SessionOverview })), { ssr: false })
-
 export interface ThreadViewProps {
   threadId: string
   cwd: string
@@ -254,8 +239,6 @@ export interface ThreadViewProps {
   renderHeader?: (header: ThreadHeaderProps) => ReactNode
   /** Before the composer's controls, after its "+" menu. */
   composerLeading?: (header: ThreadHeaderProps) => ReactNode
-  /** Where the decisions of the thread's briefing find the factory records they name; its folder's by default. */
-  brainstormRef?: BrainstormRef
   /** Before the composer's dictation button. */
   composerTrailing?: (header: ThreadHeaderProps) => ReactNode
   /** Goes into the composer once it is enabled. */
@@ -284,7 +267,7 @@ export interface ThreadViewProps {
  * and shows why above the composer.
  */
 export function ThreadView({
-  threadId, cwd, files, layout = "docked", renderHeader, composerLeading, brainstormRef, composerTrailing, insertion, onInserted, lead: ownLead, onLeadSent,
+  threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead: ownLead, onLeadSent,
   firstSubmit = null, onFirstSubmitted, outgoing = null, onShell, onSideQuestion, turnActions, search,
   contextBreakdown, aside,
 }: ThreadViewProps) {
@@ -323,10 +306,7 @@ export function ThreadView({
     if (wasRunning.current && !isRunning) markActivity()
     wasRunning.current = isRunning
   }, [isRunning, markActivity])
-  const composerRef = useRef<ChatInputHandle>(null)
-  const isOverview = useIsOverviewShown(threadId)
-  const briefingRef = useMemo(() => brainstormRef ?? { repo: cwd, store: cwd }, [brainstormRef, cwd])
-  const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit && !isOverview)
+  const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit)
   const { mountColumn } = dock
 
   const showError = useCallback((reason: unknown) => setNotice({ id: String(Date.now()), text: describeError(reason), tone: "error" }), [])
@@ -411,10 +391,9 @@ export function ThreadView({
     // A led command would no longer open the message, and so not be expanded
     const isLeadOwed = !commandCall && lead !== sentLead.current
     const ledText = withLead(text, isLeadOwed ? lead : undefined)
-    // The session's own skill is unknown to the library: Pi expands it by its full name. Its line breaks stay, since a decision's answer needs its own line
+    // The session's own skill is unknown to the library: Pi expands it by its full name.
     const sentText = commandCall?.source === "skill" ? sessionSkillText(text, listed).trim() : ledText
     await followUps.send(sentText, images, sendModeOf(mode, isRunning))
-    void briefingsResource.load().catch(() => {})
     if (ledText !== text) {
       sentLead.current = lead ?? null
       leadSent?.()
@@ -426,7 +405,6 @@ export function ThreadView({
     setNotice(null)
     forgetCompactionFailure()
     markActivity()
-    leaveOverview(threadId)
     // A message into a running turn is not measured as a send and must not end the wait for an earlier one
     const isSend = action.kind === "prompt" && !isRunning
     if (isSend) sendWatch.start()
@@ -529,22 +507,15 @@ export function ThreadView({
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader?.(header)}
         <ThreadRecording threadId={threadId} sendWatch={sendWatch} />
-        <OverviewOnEntry threadId={threadId} isSearching={search?.header !== undefined} />
-        {/* Stays mounted below the overview, so the chat is there at once and where it was left */}
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className={cn("contents", isOverview && "invisible")} inert={isOverview}>
-            <LiveThreadTranscript
-              threadId={threadId}
-              fileLinks={fileLinks}
-              paddingBottom={dock.paddingBottom}
-              onColumnChange={setColumn}
-              turnActions={reportingTurnActions}
-              search={search}
-              interactive
-            />
-          </div>
-          {isOverview && <LazySessionOverview threadId={threadId} brainstormRef={briefingRef} column={column} paddingBottom={dock.paddingBottom} focusComposer={() => composerRef.current?.focus()} />}
-        </div>
+        <LiveThreadTranscript
+          threadId={threadId}
+          fileLinks={fileLinks}
+          paddingBottom={dock.paddingBottom}
+          onColumnChange={setColumn}
+          turnActions={reportingTurnActions}
+          search={search}
+          interactive
+        />
         {column && (
           <Passages
             key={threadId}
@@ -553,13 +524,11 @@ export function ThreadView({
             read={readAnswerPassage}
             documentKey={REPLY.key}
             isPartial
-            isShown={!isOverview}
             renderAsk={(ask) => <ThreadAsk {...ask} open={forkOf(() => Promise.resolve(threadId))} />}
           />
         )}
         <ComposerDock dock={dock}>
           <PiComposer
-            inputRef={composerRef}
             sessionKey={threadId}
             files={files ?? { cwd }}
             running={isRunning}
@@ -577,7 +546,6 @@ export function ThreadView({
             leading={composerLeading?.(header)}
             trailing={composerTrailing?.(header)}
             onSubmit={submit}
-            onEmptyEnter={isOverview ? () => enterFromOverview(threadId) : undefined}
             onAbort={interrupt}
             onAnswerDialog={answerDialog}
           />

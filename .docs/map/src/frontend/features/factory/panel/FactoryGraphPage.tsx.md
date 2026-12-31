@@ -33,18 +33,17 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](../../pi/factory/FactoryCompanion.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../pi/session-page/SessionLog.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryPage.tsx`](../../pi/factory/FactoryPage.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryGraphPage`](#interface-FactoryGraphPage) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` |
+| [`FactoryGraphPage`](#interface-FactoryGraphPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` |
 
 <a id="interface-FactoryGraphPage"></a>
 
-**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` · function · ×2 files · ×2 uses
+**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem, viewSwitch }: {

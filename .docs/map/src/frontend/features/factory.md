@@ -97,66 +97,53 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 - [`src/frontend/features/pi/`](pi.md)
 - [`src/frontend/features/pi/factory/`](pi/factory.md)
 - [`src/frontend/features/pi/repo-map/`](pi/repo-map.md)
-- [`src/frontend/features/pi/session-page/`](pi/session-page.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isWaveFinal`](factory/panel/waveTone.ts.md#interface-isWaveFinal) | constant | ×5 | ×8 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
-| [`DocumentTarget`](factory/panel/brainstormDocument.ts.md#interface-DocumentTarget) | interface | ×4 | ×5 | `documentId` is the id of a card, or of a wave or task, which has no document. | `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` |
-| [`OVERVIEW_TAB`](factory/panel/brainstormDocument.ts.md#interface-OVERVIEW_TAB) | constant | ×4 | ×7 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
 | [`DocumentTab`](factory/panel/brainstormDocument.ts.md#interface-DocumentTab) | type | ×3 | ×4 | OVERVIEW_TAB or a specification's record id. | `src/frontend/features/factory/panel/brainstormDocument.ts:7` |
 | [`DocumentView`](factory/panel/brainstormDocument.ts.md#interface-DocumentView) | type | ×3 | ×4 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:15` |
-| [`PlanCard`](factory/panel/brainstormOverview.ts.md#interface-PlanCard) | interface | ×3 | ×6 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:78-102` |
+| [`isWaveFinal`](factory/panel/waveTone.ts.md#interface-isWaveFinal) | constant | ×3 | ×6 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
 | [`isWaveFinal`](factory/panel/waveTone.ts.md#interface-isWaveFinal) | re-export | ×3 | ×6 | from src/frontend/features/factory/panel/waveTone.ts | `src/frontend/features/factory/states.ts:74` |
 | [`parseFactoryPath`](factory/items.ts.md#interface-parseFactoryPath) | function | ×3 | ×3 |  | `src/frontend/features/factory/items.ts:12-15` |
-| [`useAgentWindow`](factory/panel/agentWindow.ts.md#interface-useAgentWindow) | function | ×3 | ×3 | Null where there is no place to open an agent's page, as on the phone. | `src/frontend/features/factory/panel/agentWindow.ts:15-17` |
 | [`useFactoryTasks`](factory/useFactoryTasks.ts.md#interface-useFactoryTasks) | function | ×3 | ×3 | The unfinished and recently finished tasks of the repo at path `repo`, newest first, and its waves; null reads nothing. | `src/frontend/features/factory/useFactoryTasks.ts:32-46` |
-| [`waveTone`](factory/panel/waveTone.ts.md#interface-waveTone) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/waveTone.ts:7-12` |
 | [`AgentWindowContext`](factory/panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/agentWindow.ts:12` |
-| [`ConventionalTitle`](factory/panel/PlanTree.tsx.md#interface-ConventionalTitle) | function | ×2 | ×2 | A conventional commit title with its scope, else its type, as a tag. | `src/frontend/features/factory/panel/PlanTree.tsx:343-351` |
-| [`FactoryGraphPage`](factory/panel/FactoryGraphPage.tsx.md#interface-FactoryGraphPage) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` |
+| [`DocumentTarget`](factory/panel/brainstormDocument.ts.md#interface-DocumentTarget) | interface | ×2 | ×2 | `documentId` is the id of a card, or of a wave or task, which has no document. | `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` |
 | [`FactorySetupDialog`](factory/panel/setup/FactorySetupDialog.tsx.md#interface-FactorySetupDialog) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:18-26` |
 | [`factoryItem`](factory/items.ts.md#interface-factoryItem) | function | ×2 | ×2 | The item of the board of the repo at path `repo`, with `taskId` of one of its tasks. | `src/frontend/features/factory/items.ts:8-10` |
 | [`openAgent`](factory/snapAgentView.tsx.md#interface-openAgent) | function | ×2 | ×2 | Shows the agent `handle` beside the tab in front. | `src/frontend/features/factory/snapAgentView.tsx:27-29` |
 | [`taskStatusLine`](factory/states.ts.md#interface-taskStatusLine) | function | ×2 | ×2 | The shown state, the round once the first one started, and until when the task waits for a rate limit. | `src/frontend/features/factory/states.ts:38-44` |
 | [`taskTone`](factory/states.ts.md#interface-taskTone) | function | ×2 | ×2 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:56-60` |
+| [`useAgentWindow`](factory/panel/agentWindow.ts.md#interface-useAgentWindow) | function | ×2 | ×2 | Null where there is no place to open an agent's page, as on the phone. | `src/frontend/features/factory/panel/agentWindow.ts:15-17` |
 | [`waveName`](factory/waveTree.ts.md#interface-waveName) | function | ×2 | ×2 | The last segment of the wave's tag. | `src/frontend/features/factory/waveTree.ts:38-40` |
+| [`waveTone`](factory/panel/waveTone.ts.md#interface-waveTone) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/waveTone.ts:7-12` |
 | [`waveTone`](factory/panel/waveTone.ts.md#interface-waveTone) | re-export | ×2 | ×2 | from src/frontend/features/factory/panel/waveTone.ts | `src/frontend/features/factory/states.ts:74` |
 | [`AGENT_VIEW`](factory/panel/agentWindow.ts.md#interface-AGENT_VIEW) | constant | ×1 | ×2 | The kind under which an agent's page is known to the snap views. | `src/frontend/features/factory/panel/agentWindow.ts:7` |
 | [`AgentLine`](factory/panel/AgentLine.tsx.md#interface-AgentLine) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/AgentLine.tsx:25-38` |
-| [`BrainstormData`](factory/panel/useBrainstorm.ts.md#interface-BrainstormData) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` |
 | [`FINISHED_STATES`](factory/states.ts.md#interface-FINISHED_STATES) | constant | ×1 | ×2 |  | `src/frontend/features/factory/states.ts:35` |
 | [`FactoryDocs`](factory/panel/FactoryDocs.tsx.md#interface-FactoryDocs) | function | ×1 | ×1 | `onOpenPart` gets the role whose view holds the part. | `src/frontend/features/factory/panel/FactoryDocs.tsx:121-135` |
+| [`FactoryGraphPage`](factory/panel/FactoryGraphPage.tsx.md#interface-FactoryGraphPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` |
 | [`FactoryItemPage`](factory/panel/FactoryItemPage.tsx.md#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:44-146` |
 | [`FactorySidebar`](factory/panel/FactorySidebar.tsx.md#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` |
 | [`LazyChangelogView`](factory/LazyFactory.ts.md#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:16-19` |
 | [`LazyFactorySurface`](factory/LazyFactory.ts.md#interface-LazyFactorySurface) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:6-9` |
+| [`OVERVIEW_TAB`](factory/panel/brainstormDocument.ts.md#interface-OVERVIEW_TAB) | constant | ×1 | ×3 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
 | [`OpenAgentWindow`](factory/panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 | Takes the factory's handle of the agent: `coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ... | `src/frontend/features/factory/panel/agentWindow.ts:10` |
-| [`OverviewActions`](factory/panel/BrainstormCards.tsx.md#interface-OverviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` |
-| [`OverviewCard`](factory/panel/brainstormOverview.ts.md#interface-OverviewCard) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:103` |
 | [`PlanDiscussion`](factory/panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×2 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` |
-| [`RefusalNotice`](factory/panel/BrainstormCards.tsx.md#interface-RefusalNotice) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` |
 | [`SessionFactory`](factory/panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 |  | `src/frontend/features/factory/panel/useSessionWaves.ts:11-23` |
 | [`SlimTreeContext`](factory/panel/PlanTree.tsx.md#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:52` |
-| [`SpecificationDetails`](factory/panel/BrainstormDocument.tsx.md#interface-SpecificationDetails) | function | ×1 | ×1 | What a specification asks for and the work on it, its texts edited in place. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:181-193` |
-| [`SpecificationLine`](factory/panel/brainstormOverview.ts.md#interface-SpecificationLine) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:37-47` |
 | [`WAITING_STATES`](factory/states.ts.md#interface-WAITING_STATES) | constant | ×1 | ×1 | States that wait on the supervisor or the user. | `src/frontend/features/factory/states.ts:26` |
 | [`WaveAnalytics`](factory/panel/WaveAnalytics.tsx.md#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` |
-| [`isOwnedBy`](factory/panel/brainstormOverview.ts.md#interface-isOwnedBy) | constant | ×1 | ×1 | Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. | `src/frontend/features/factory/panel/brainstormOverview.ts:106-107` |
 | [`knownState`](factory/states.ts.md#interface-knownState) | function | ×1 | ×1 | `unknown` for a state this frontend does not know. | `src/frontend/features/factory/states.ts:13-15` |
 | [`sessionPlaceholder`](factory/useTaskSession.ts.md#interface-sessionPlaceholder) | function | ×1 | ×1 | What stands in the place of the transcript, null when there are messages to draw. | `src/frontend/features/factory/useTaskSession.ts:22-26` |
 | [`shownState`](factory/states.ts.md#interface-shownState) | function | ×1 | ×3 | The state the screens show for `task`: `interrupted` before any other, `starting` until it has one. | `src/frontend/features/factory/states.ts:7-10` |
 | [`startTask`](factory/useFactoryTasks.ts.md#interface-startTask) | function | ×1 | ×1 | Resolves once the factory accepted the task and its repo's list was read again; rejects with the refusal. | `src/frontend/features/factory/useFactoryTasks.ts:166-169` |
 | [`statusTone`](factory/states.ts.md#interface-statusTone) | function | ×1 | ×1 |  | `src/frontend/features/factory/states.ts:46-53` |
 | [`taskBrief`](factory/taskBrief.ts.md#interface-taskBrief) | function | ×1 | ×1 | `lastMessage` shows as the final message once the task is finished. | `src/frontend/features/factory/taskBrief.ts:7-14` |
-| [`useBrainstorm`](factory/panel/useBrainstorm.ts.md#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after a failed read, the last answer stays. | `src/frontend/features/factory/panel/useBrainstorm.ts:48-107` |
-| [`useCardRuns`](factory/panel/cardRuns.ts.md#interface-useCardRuns) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/cardRuns.ts:15-39` |
 | [`useFactoryRepos`](factory/useFactoryRepos.ts.md#interface-useFactoryRepos) | function | ×1 | ×1 | Answers the registered repo at a directory; registers its checkout first when the factory does not know it yet. | `src/frontend/features/factory/useFactoryRepos.ts:13-25` |
 | [`useOlderTasks`](factory/useFactoryTasks.ts.md#interface-useOlderTasks) | function | ×1 | ×1 | The finished tasks of `repo` that `current` lacks, read only while `isWanted`: the factory then looks at every task… | `src/frontend/features/factory/useFactoryTasks.ts:49-58` |
 | [`useOpenedTask`](factory/useFactoryTasks.ts.md#interface-useOpenedTask) | function | ×1 | ×1 | The opened task `id`: `task` is its row in a list already read, at once, `detail` the whole task once read. A task no… | `src/frontend/features/factory/useFactoryTasks.ts:136-140` |
-| [`usePlanPages`](factory/panel/usePlanPages.ts.md#interface-usePlanPages) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/usePlanPages.ts:23-42` |
 | [`useSessionWaves`](factory/panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi… | `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` |
 | [`useSetupQuestion`](factory/panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` |
 | [`useTaskReview`](factory/taskReview.ts.md#interface-useTaskReview) | function | ×1 | ×1 | The diff of task `taskId` and the pending review comments on it, which are kept across reloads. | `src/frontend/features/factory/taskReview.ts:22-53` |
@@ -164,26 +151,6 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`useTaskTimeline`](factory/useTaskTimeline.ts.md#interface-useTaskTimeline) | function | ×1 | ×1 | The timeline of task `taskId`, in append order; key the owner by the task. | `src/frontend/features/factory/useTaskTimeline.ts:79-101` |
 | [`useWaveDetail`](factory/useFactoryTasks.ts.md#interface-useWaveDetail) | function | ×1 | ×1 | The whole wave `id`; `wave` is its row, undefined until listed. | `src/frontend/features/factory/useFactoryTasks.ts:143-145` |
 | [`withImages`](factory/requestImages.tsx.md#interface-withImages) | function | ×1 | ×1 | `text` followed by the stored images' paths: the factory takes text only, the coder opens the paths. | `src/frontend/features/factory/requestImages.tsx:9-11` |
-
-**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×5 files · ×8 uses
-
-```ts
-export const isWaveFinal
-```
-
-**`DocumentTarget`** · `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` · interface · ×4 files · ×5 uses
-
-```ts
-export interface DocumentTarget
-```
-
-`documentId` is the id of a card, or of a wave or task, which has no document.
-
-**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:5` · constant · ×4 files · ×7 uses
-
-```ts
-export const OVERVIEW_TAB
-```
 
 **`DocumentTab`** · `src/frontend/features/factory/panel/brainstormDocument.ts:7` · type · ×3 files · ×4 uses
 
@@ -199,10 +166,10 @@ OVERVIEW_TAB or a specification's record id.
 export type DocumentView
 ```
 
-**`PlanCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:78-102` · interface · ×3 files · ×6 uses
+**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×3 files · ×6 uses
 
 ```ts
-export interface PlanCard extends CardBase
+export const isWaveFinal
 ```
 
 **`isWaveFinal`** · `src/frontend/features/factory/states.ts:74` · re-export · ×3 files · ×6 uses
@@ -214,14 +181,6 @@ Defined in [`src/frontend/features/factory/panel/waveTone.ts`](factory/panel/wav
 ```ts
 export function parseFactoryPath(path: string): { repo: string; taskId: string | null }
 ```
-
-**`useAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:15-17` · function · ×3 files · ×3 uses
-
-```ts
-export function useAgentWindow(): OpenAgentWindow | null
-```
-
-Null where there is no place to open an agent's page, as on the phone.
 
 **`useFactoryTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:32-46` · function · ×3 files · ×3 uses
 
@@ -235,40 +194,19 @@ The unfinished and recently finished tasks of the repo at path `repo`, newest fi
 - Kept current while a view of the repo is visible; `refresh` reads again after a change this page made
 - A failed read keeps the last tasks and waves
 
-**`waveTone`** · `src/frontend/features/factory/panel/waveTone.ts:7-12` · function · ×3 files · ×3 uses
-
-```ts
-export function waveTone(wave: FactoryWaveRow): StatusTone
-```
-
 **`AgentWindowContext`** · `src/frontend/features/factory/panel/agentWindow.ts:12` · constant · ×2 files · ×4 uses
 
 ```ts
 export const AgentWindowContext
 ```
 
-**`ConventionalTitle`** · `src/frontend/features/factory/panel/PlanTree.tsx:343-351` · function · ×2 files · ×2 uses
+**`DocumentTarget`** · `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` · interface · ×2 files · ×2 uses
 
-```tsx
-export function ConventionalTitle({ title, className }: { title: string; className?: string })
+```ts
+export interface DocumentTarget
 ```
 
-A conventional commit title with its scope, else its type, as a tag.
-
-**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` · function · ×2 files · ×2 uses
-
-```tsx
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem, viewSwitch }: {
-  brainstormRef: BrainstormRef
-  origin: string | null
-  /** The ids the page's session owns records as. */
-  ownIds: readonly string[]
-  isShown: boolean
-  onOpenItem: (target: DocumentTarget, title: string) => void
-  /** Leads back to what the graph is a view of. */
-  viewSwitch?: ReactNode
-})
-```
+`documentId` is the id of a card, or of a wave or task, which has no document.
 
 **`FactorySetupDialog`** · `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:18-26` · function · ×2 files · ×2 uses
 
@@ -308,6 +246,14 @@ export function taskTone(task: Pick<FactoryTask, "state" | "interrupted" | "runn
 
 Tone of a task's dot: its state's, pulsing only while a runner holds the task.
 
+**`useAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:15-17` · function · ×2 files · ×2 uses
+
+```ts
+export function useAgentWindow(): OpenAgentWindow | null
+```
+
+Null where there is no place to open an agent's page, as on the phone.
+
 **`waveName`** · `src/frontend/features/factory/waveTree.ts:38-40` · function · ×2 files · ×2 uses
 
 ```ts
@@ -315,6 +261,12 @@ export function waveName(wave: Pick<FactoryWaveRow, "tag">): string
 ```
 
 The last segment of the wave's tag.
+
+**`waveTone`** · `src/frontend/features/factory/panel/waveTone.ts:7-12` · function · ×2 files · ×2 uses
+
+```ts
+export function waveTone(wave: FactoryWaveRow): StatusTone
+```
 
 **`waveTone`** · `src/frontend/features/factory/states.ts:74` · re-export · ×2 files · ×2 uses
 
@@ -334,12 +286,6 @@ The kind under which an agent's page is known to the snap views.
 export function AgentLine({ role, name, tier, tokens, cost, onOpen, size = "dense" }: AgentLineProps): ReactNode
 ```
 
-**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` · interface · ×1 files · ×1 uses
-
-```ts
-export interface BrainstormData
-```
-
 **`FINISHED_STATES`** · `src/frontend/features/factory/states.ts:35` · constant · ×1 files · ×2 uses
 
 ```ts
@@ -353,6 +299,21 @@ export function FactoryDocs({ repo, shownPart, onOpenPart }: { repo: string; sho
 ```
 
 `onOpenPart` gets the role whose view holds the part.
+
+**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` · function · ×1 files · ×1 uses
+
+```tsx
+export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem, viewSwitch }: {
+  brainstormRef: BrainstormRef
+  origin: string | null
+  /** The ids the page's session owns records as. */
+  ownIds: readonly string[]
+  isShown: boolean
+  onOpenItem: (target: DocumentTarget, title: string) => void
+  /** Leads back to what the graph is a view of. */
+  viewSwitch?: ReactNode
+})
+```
 
 **`FactoryItemPage`** · `src/frontend/features/factory/panel/FactoryItemPage.tsx:44-146` · function · ×1 files · ×1 uses
 
@@ -410,6 +371,12 @@ export const LazyChangelogView
 export const LazyFactorySurface
 ```
 
+**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:5` · constant · ×1 files · ×3 uses
+
+```ts
+export const OVERVIEW_TAB
+```
+
 **`OpenAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:10` · type · ×1 files · ×1 uses
 
 ```ts
@@ -418,18 +385,6 @@ export type OpenAgentWindow
 
 Takes the factory's handle of the agent: `coder:<taskId>`, `orchestrator:<waveId>`, ...
 
-**`OverviewActions`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` · interface · ×1 files · ×1 uses
-
-```tsx
-export interface OverviewActions
-```
-
-**`OverviewCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:103` · type · ×1 files · ×2 uses
-
-```ts
-export type OverviewCard
-```
-
 **`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` · interface · ×1 files · ×2 uses
 
 ```tsx
@@ -437,12 +392,6 @@ export interface PlanDiscussion
 ```
 
 The chat a document is discussed with.
-
-**`RefusalNotice`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` · function · ×1 files · ×1 uses
-
-```tsx
-export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismiss: () => void })
-```
 
 **`SessionFactory`** · `src/frontend/features/factory/panel/useSessionWaves.ts:11-23` · interface · ×1 files · ×5 uses
 
@@ -458,20 +407,6 @@ export const SlimTreeContext
 
 Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways.
 
-**`SpecificationDetails`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:181-193` · function · ×1 files · ×1 uses
-
-```tsx
-export function SpecificationDetails({ line, actions }: { line: SpecificationLine; actions: OverviewActions })
-```
-
-What a specification asks for and the work on it, its texts edited in place.
-
-**`SpecificationLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:37-47` · interface · ×1 files · ×1 uses
-
-```ts
-export interface SpecificationLine
-```
-
 **`WAITING_STATES`** · `src/frontend/features/factory/states.ts:26` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -485,14 +420,6 @@ States that wait on the supervisor or the user.
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode
 ```
-
-**`isOwnedBy`** · `src/frontend/features/factory/panel/brainstormOverview.ts:106-107` · constant · ×1 files · ×1 uses
-
-```ts
-export const isOwnedBy
-```
-
-Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none.
 
 **`knownState`** · `src/frontend/features/factory/states.ts:13-15` · function · ×1 files · ×1 uses
 
@@ -544,23 +471,6 @@ export function taskBrief(
 
 `lastMessage` shows as the final message once the task is finished.
 
-**`useBrainstorm`** · `src/frontend/features/factory/panel/useBrainstorm.ts:48-107` · function · ×1 files · ×1 uses
-
-```ts
-export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData
-```
-
-The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after a failed read, the last answer stays.
-
-- Changes run as the session `origin`; the factory refuses one without it
-- An add or edit settles once the brainstorm was read again, a purge with its call; each rejects as its call did
-
-**`useCardRuns`** · `src/frontend/features/factory/panel/cardRuns.ts:15-39` · function · ×1 files · ×1 uses
-
-```ts
-export function useCardRuns(): CardRuns
-```
-
 **`useFactoryRepos`** · `src/frontend/features/factory/useFactoryRepos.ts:13-25` · function · ×1 files · ×1 uses
 
 ```ts
@@ -585,12 +495,6 @@ export function useOpenedTask(id: string): { task: FactoryTask | undefined; deta
 
 The opened task `id`: `task` is its row in a list already read, at once, `detail` the whole task once read. A task no list
 holds is its detail. `task` stays current only while the caller keeps its list read (`useFactoryTasks`).
-
-**`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:23-42` · function · ×1 files · ×1 uses
-
-```ts
-export function usePlanPages(brainstormRef: BrainstormRef | null, origin: string | null, isShown: boolean)
-```
 
 **`useSessionWaves`** · `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` · function · ×1 files · ×3 uses
 

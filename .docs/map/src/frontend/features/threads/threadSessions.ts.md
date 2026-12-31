@@ -44,8 +44,6 @@ Facts:
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/inboxGroups.ts`](../pi/inboxGroups.ts.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../pi/session-page/SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../pi/session-page/SessionOverview.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../schedules/TaskForm.tsx.md)
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](WorkspaceSteps.tsx.md)
@@ -54,18 +52,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSessionRows`](#interface-useSessionRows) | function | ×12 | ×14 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
+| [`useSessionRows`](#interface-useSessionRows) | function | ×11 | ×13 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
 | [`useSessionStatuses`](#interface-useSessionStatuses) | function | ×6 | ×6 | The status of every row by its key, kept current while the page is visible. | `src/frontend/features/threads/threadSessions.ts:125-130` |
 | [`sessionStatusMark`](#interface-sessionStatusMark) | function | ×5 | ×5 | The dot of a session at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:76-95` |
-| [`useThreadSessionStatus`](#interface-useThreadSessionStatus) | function | ×3 | ×3 | The status of thread `threadId`, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:25-30` |
 | [`isSessionNamed`](#interface-isSessionNamed) | function | ×2 | ×2 | Whether every word of `query` stands in the title or folder of `row`, ignoring case. | `src/frontend/features/threads/threadSessions.ts:33-36` |
+| [`useThreadSessionStatus`](#interface-useThreadSessionStatus) | function | ×2 | ×2 | The status of thread `threadId`, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:25-30` |
 | [`SessionStatusMark`](#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot. | `src/frontend/features/threads/threadSessions.ts:39-45` |
 | [`sessionGroupMark`](#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:98-101` |
 | [`useNowUntil`](#interface-useNowUntil) | function | ×1 | ×2 | The current time in ms, updated when the earliest of `untils` still ahead passes. | `src/frontend/features/threads/threadSessions.ts:109-118` |
 
 <a id="interface-useSessionRows"></a>
 
-**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:18-22` · function · ×12 files · ×14 uses
+**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:18-22` · function · ×11 files · ×13 uses
 
 ```ts
 export function useSessionRows(): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
@@ -97,16 +95,6 @@ The dot of a session at `now`, null while idle, read and cold.
 - Subagents still at work hide no failure either
 - Ready: the prompt cache is warm, so going on is cheap
 
-<a id="interface-useThreadSessionStatus"></a>
-
-**`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:25-30` · function · ×3 files · ×3 uses
-
-```ts
-export function useThreadSessionStatus(threadId: string | null): SessionStatus
-```
-
-The status of thread `threadId`, idle and read for null or a thread not listed.
-
 <a id="interface-isSessionNamed"></a>
 
 **`isSessionNamed`** · `src/frontend/features/threads/threadSessions.ts:33-36` · function · ×2 files · ×2 uses
@@ -116,6 +104,16 @@ export function isSessionNamed(row: SessionRow, query: string): boolean
 ```
 
 Whether every word of `query` stands in the title or folder of `row`, ignoring case.
+
+<a id="interface-useThreadSessionStatus"></a>
+
+**`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:25-30` · function · ×2 files · ×2 uses
+
+```ts
+export function useThreadSessionStatus(threadId: string | null): SessionStatus
+```
+
+The status of thread `threadId`, idle and read for null or a thread not listed.
 
 <a id="interface-SessionStatusMark"></a>
 

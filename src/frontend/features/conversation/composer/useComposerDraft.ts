@@ -40,7 +40,7 @@ export function appendComposerDraft(draftKey: string, text: string): void {
 }
 
 /** Change the text of `draftKey` without following it, as `useComposerDraft` does. */
-export function updateComposerDraft(draftKey: string, update: (draft: string) => string): void {
+function updateComposerDraft(draftKey: string, update: (draft: string) => string): void {
   textStore.write(draftKey, update(textStore.read(draftKey)))
 }
 

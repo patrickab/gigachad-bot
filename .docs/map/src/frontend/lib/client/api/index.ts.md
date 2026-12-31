@@ -85,7 +85,6 @@ Facts:
 | [`fetchAgents`](pi.ts.md#interface-fetchAgents) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/api/index.ts:25` |
 | [`fetchBackendConfig`](system.ts.md#interface-fetchBackendConfig) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchBranchMeta`](chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:7` |
-| [`fetchBriefings`](threads.ts.md#interface-fetchBriefings) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchChatTools`](chat.ts.md#interface-fetchChatTools) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`fetchClaudeAccounts`](system.ts.md#interface-fetchClaudeAccounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchClaudeApiKeys`](system.ts.md#interface-fetchClaudeApiKeys) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
@@ -234,12 +233,6 @@ Defined in [`src/frontend/lib/client/api/system.ts`](system.ts.md#interface-fetc
 **`fetchBranchMeta`** · `src/frontend/lib/client/api/index.ts:7` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](chat.ts.md#interface-fetchBranchMeta)
-
-<a id="interface-fetchBriefings"></a>
-
-**`fetchBriefings`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchBriefings)
 
 <a id="interface-fetchChatTools"></a>
 

@@ -57,8 +57,6 @@ const ON_DEMAND_PANELS = [
   "features/plugins/PluginTab",
   "features/projects/ProjectDashboard",
   "features/schedules/ScheduledTasks",
-  "features/pi/session-page/SessionLog",
-  "features/pi/session-page/BriefingPanel",
   "features/settings/ModelSettingsPanel",
   "features/settings/PromptEditor",
   "features/store/StoreWindow",

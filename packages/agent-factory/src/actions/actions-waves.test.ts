@@ -108,17 +108,6 @@ describe("waves", () => {
     expect(await callAction("waves.list", { repo, parts: ["waveRows"] })).toMatchObject({ waveRows: [{ id, origin: "session-a" }] });
   });
 
-  test("repos.landings answers the merged waves of a session under either of its ids, not one still open", async () => {
-    const repo = await registeredRepo();
-    const [merged, open] = [crypto.randomUUID(), crypto.randomUUID()];
-    for (const id of [merged, open]) await createWave(declaration(id, { repo, plan: null, title: `feat: ${id}`, origin: "session-a", createdAt: new Date().toISOString() }));
-    await appendWaveEvent(merged, { kind: "stage", stage: "merged", reason: null });
-
-    const { landings } = await callAction("repos.landings", { origins: ["thread-a", "session-a", "session-a"] });
-
-    expect(landings).toMatchObject([{ repo, title: `feat: ${merged}`, wave: { id: merged } }]);
-  });
-
   test("waves.list's text of an answer in parts names the parts instead of claiming there are no waves", () => {
     const { card } = actionView("waves.list", { parts: ["cost"] }, { version: 2, cost: 2 });
     expect(card).toMatchObject({ title: "waves.list: cost" });

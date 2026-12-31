@@ -13,7 +13,6 @@ import type { PiInsertion } from "../PiComposer"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { cancelInteraction, startInteraction, startPageRecording } from "@/lib/perf"
 import { owedLeads } from "@/lib/workbenchLead"
-import { showOverview } from "../session-page/shownOverviews"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
 
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -25,8 +24,6 @@ vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {} }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchPiFiles: vi.fn(async () => []),
-  fetchBriefings: async () => { throw new Error("No reports in this test") },
-  fetchSessionLog: async () => ({ entries: [], decisions: [], topics: [] }),
   fetchThreadCommands: vi.fn(async () => []),
   fetchThreadSecrets: vi.fn(async () => []),
   sendToThread: vi.fn((_threadId: string, ...message: Parameters<typeof fake.send>) => fake.send(...message)),
@@ -115,18 +112,6 @@ describe("ThreadView", () => {
     expect(screen.getAllByText("Summarize the paper").length).toBeGreaterThan(0)
     expect(screen.getByText("The paper studies frogs.")).toBeTruthy()
     expect(screen.getByText(/paper\.txt/)).toBeTruthy()
-  })
-
-  it("gives way to the overview, until a message goes out", async () => {
-    fake.items = [{ kind: "assistant", itemId: "a1", text: "The paper studies frogs." }]
-    showOverview("t1")
-    render(<ThreadView threadId="t1" cwd="/work" />)
-    expect(await screen.findByRole("region", { name: "Session overview" })).toBeTruthy()
-    expect(screen.getByText("The paper studies frogs.").closest("[inert]")).not.toBeNull()
-
-    sendText("go on")
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Session overview" })).toBeNull())
-    expect(screen.getByText("The paper studies frogs.").closest("[inert]")).toBeNull()
   })
 
   it("shows why the secret requests could not be read, until a later read succeeds", async () => {

@@ -37,8 +37,8 @@ export interface SidebarTool {
   windowSize: { width: number; height: number }
   /** Lies below the inbox of sessions instead of covering it. */
   keepsInbox?: boolean
-  /** What opens beside the tab together with the mode and stays when Escape closes the mode's other pages; null for nothing now. */
-  companion?: () => SnapViewKind | null
+  /** What opens beside the tab together with the mode and stays when Escape closes the mode's other pages. */
+  companion?: () => SnapViewKind
   /** False when it has nothing for the session in front: it then opens for a project only. Absent for always. */
   isOfferedToSession?: () => boolean
 }

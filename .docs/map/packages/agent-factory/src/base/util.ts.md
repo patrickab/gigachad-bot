@@ -269,7 +269,7 @@ Facts:
 | [`oneLine`](#interface-oneLine) | function | ×24 | ×47 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:158-160` |
 | [`isRecord`](#interface-isRecord) | function | ×20 | ×58 |  | `packages/agent-factory/src/base/util.ts:100-102` |
 | [`unlessRemoved`](#interface-unlessRemoved) | function | ×16 | ×19 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:54-61` |
-| [`plural`](#interface-plural) | function | ×15 | ×62 |  | `packages/agent-factory/src/base/util.ts:162-164` |
+| [`plural`](#interface-plural) | function | ×15 | ×61 |  | `packages/agent-factory/src/base/util.ts:162-164` |
 | [`isBusy`](#interface-isBusy) | re-export | ×14 | ×17 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×22 |  | `packages/agent-factory/src/base/util.ts:232-234` |
 | [`outputTail`](#interface-outputTail) | function | ×13 | ×26 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:122-124` |
@@ -368,7 +368,7 @@ What `read` answers, null when what it names was removed.
 
 <a id="interface-plural"></a>
 
-**`plural`** · `packages/agent-factory/src/base/util.ts:162-164` · function · ×15 files · ×62 uses
+**`plural`** · `packages/agent-factory/src/base/util.ts:162-164` · function · ×15 files · ×61 uses
 
 ```ts
 export function plural(count: number, word: string): string

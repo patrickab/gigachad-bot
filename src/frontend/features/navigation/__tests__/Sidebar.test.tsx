@@ -87,7 +87,6 @@ vi.mock("@/lib/client/api", async (importOriginal) => {
     browseDirectories: vi.fn(async () => ({ path: "/home/me", parent: null, directories: [] })),
     addFileRoot: vi.fn(), createArchitectureSource: vi.fn(), createWorktree: vi.fn(), fetchProviderUsage: vi.fn(async () => ({ reports: [] })),
     readSubagentThreads: vi.fn(async () => []), readUnmergedThreads: vi.fn(async () => []), removeFileRoot: vi.fn(),
-    fetchBriefings: async () => ({}),
   }
 })
 vi.mock("@/lib/client/api/documents", async (importOriginal) => ({

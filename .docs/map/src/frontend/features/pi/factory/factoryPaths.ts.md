@@ -26,18 +26,16 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](FactoryCompanion.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](FactoryOverview.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryPage.tsx`](FactoryPage.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
-- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../session-page/OpenDecisions.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../session-page/SessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`itemPath`](#interface-itemPath) | constant | ×6 | ×7 |  | `src/frontend/features/pi/factory/factoryPaths.ts:16-17` |
+| [`itemPath`](#interface-itemPath) | constant | ×4 | ×5 |  | `src/frontend/features/pi/factory/factoryPaths.ts:16-17` |
 | [`FactoryItem`](#interface-FactoryItem) | interface | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:6-14` |
 | [`parseItemPath`](#interface-parseItemPath) | function | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:22-25` |
 | [`itemKey`](#interface-itemKey) | constant | ×1 | ×1 | What stays the same while the page of an entry shows another part of it. | `src/frontend/features/pi/factory/factoryPaths.ts:20` |
@@ -45,7 +43,7 @@ Facts:
 
 <a id="interface-itemPath"></a>
 
-**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:16-17` · constant · ×6 files · ×7 uses
+**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:16-17` · constant · ×4 files · ×5 uses
 
 ```ts
 export const itemPath

@@ -60,7 +60,6 @@ Facts:
 - [`genai-host/src/tools/process.ts`](tools/process.ts.md)
 - [`genai-host/src/tools/runners.ts`](tools/runners.ts.md)
 - [`genai-host/src/tools/secrets.ts`](tools/secrets.ts.md)
-- [`genai-host/src/tools/sessionLog.ts`](tools/sessionLog.ts.md)
 - [`genai-host/src/tools/web.ts`](tools/web.ts.md)
 - [`genai-host/src/tools/widget.ts`](tools/widget.ts.md)
 - [`genai-host/src/tools/zettelkasten.ts`](tools/zettelkasten.ts.md)
@@ -74,7 +73,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×39 | False for null and arrays. | `genai-host/src/json.ts:11-13` |
 | [`errorMessage`](#interface-errorMessage) | function | ×17 | ×33 |  | `genai-host/src/json.ts:20-22` |
-| [`asRecord`](#interface-asRecord) | function | ×8 | ×15 | `value` when `isRecord` holds for it, else an empty object. | `genai-host/src/json.ts:16-18` |
+| [`asRecord`](#interface-asRecord) | function | ×7 | ×13 | `value` when `isRecord` holds for it, else an empty object. | `genai-host/src/json.ts:16-18` |
 | [`readIfPresent`](#interface-readIfPresent) | function | ×7 | ×18 |  | `genai-host/src/json.ts:24-31` |
 | [`jsonFileRecord`](#interface-jsonFileRecord) | function | ×6 | ×6 | A value kept in the JSON file `path`, readable by its owner only; in memory without `path`. | `genai-host/src/json.ts:56-72` |
 | [`writeAtomically`](#interface-writeAtomically) | function | ×4 | ×7 |  | `genai-host/src/json.ts:33-39` |
@@ -101,7 +100,7 @@ export function errorMessage(error: unknown): string
 
 <a id="interface-asRecord"></a>
 
-**`asRecord`** · `genai-host/src/json.ts:16-18` · function · ×8 files · ×15 uses
+**`asRecord`** · `genai-host/src/json.ts:16-18` · function · ×7 files · ×13 uses
 
 ```ts
 export function asRecord(value: unknown): Record<string, unknown>

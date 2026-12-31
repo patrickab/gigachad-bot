@@ -50,7 +50,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`refresh`](#interface-refresh) | function | ×9 | ×11 | Invalidate `resource` and wait for the re-read of a subscribed value. A failed read keeps the value and rejects nothing. | `src/frontend/lib/client/state/resource.ts:208-212` |
-| [`createResource`](#interface-createResource) | function | ×6 | ×25 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:50-181` |
+| [`createResource`](#interface-createResource) | function | ×6 | ×24 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:50-181` |
 | [`resourceFamily`](#interface-resourceFamily) | function | ×6 | ×12 | Share `read`'s result per key, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:191-205` |
 | [`Resource`](#interface-Resource) | interface | ×4 | ×12 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:4-19` |
 | [`onResourcesReset`](#interface-onResourcesReset) | function | ×4 | ×4 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:228-230` |
@@ -73,7 +73,7 @@ Invalidate `resource` and wait for the re-read of a subscribed value. A failed r
 
 <a id="interface-createResource"></a>
 
-**`createResource`** · `src/frontend/lib/client/state/resource.ts:50-181` · function · ×6 files · ×25 uses
+**`createResource`** · `src/frontend/lib/client/state/resource.ts:50-181` · function · ×6 files · ×24 uses
 
 ```ts
 export function createResource<T>(

@@ -62,7 +62,6 @@ The layout of the `/m` pages renders `MobileClient.tsx`, which sets up the data 
 - [`src/frontend/features/editor/diff/`](editor/diff.md)
 - [`src/frontend/features/factory/`](factory.md)
 - [`src/frontend/features/pi/`](pi.md)
-- [`src/frontend/features/pi/session-page/`](pi/session-page.md)
 - [`src/frontend/features/settings/`](settings.md)
 - [`src/frontend/features/sign-in/`](sign-in.md)
 - [`src/frontend/features/threads/`](threads.md)

@@ -214,7 +214,6 @@ Facts:
 - [`src/frontend/features/mobile/files/SourceEditor.tsx`](../features/mobile/files/SourceEditor.tsx.md)
 - [`src/frontend/features/mobile/review/DiffView.tsx`](../features/mobile/review/DiffView.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../features/mobile/sessions/SessionsScreen.tsx.md)
-- [`src/frontend/features/mobile/thread/ThreadBriefing.tsx`](../features/mobile/thread/ThreadBriefing.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../features/mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../features/mobile/thread/ThreadConversation.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](../features/mobile/thread/ThreadRequests.tsx.md)
@@ -261,8 +260,8 @@ Facts:
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../features/pi/ThreadWorkspaceControls.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](../features/pi/factory/FactoryCompanion.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../features/pi/factory/FactoryOverview.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryPage.tsx`](../features/pi/factory/FactoryPage.tsx.md)
 - [`src/frontend/features/pi/factoryCard.ts`](../features/pi/factoryCard.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/findings/FindingActions.tsx`](../features/pi/findings/FindingActions.tsx.md)
@@ -273,9 +272,6 @@ Facts:
 - [`src/frontend/features/pi/repo-map/RepoMapSidebar.tsx`](../features/pi/repo-map/RepoMapSidebar.tsx.md)
 - [`src/frontend/features/pi/repo-map/RepoNodePage.tsx`](../features/pi/repo-map/RepoNodePage.tsx.md)
 - [`src/frontend/features/pi/repo-map/repoGraphs.ts`](../features/pi/repo-map/repoGraphs.ts.md)
-- [`src/frontend/features/pi/session-page/News.tsx`](../features/pi/session-page/News.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../features/pi/session-page/SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/useSessionLog.ts`](../features/pi/session-page/useSessionLog.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../features/pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../features/pi/useThreadTurnActions.ts.md)
@@ -304,14 +300,10 @@ Facts:
 - [`src/frontend/features/store/libraryItems.ts`](../features/store/libraryItems.ts.md)
 - [`src/frontend/features/store/piPackages.tsx`](../features/store/piPackages.tsx.md)
 - [`src/frontend/features/store/useCatalogue.ts`](../features/store/useCatalogue.ts.md)
-- [`src/frontend/features/threads/BulletLine.tsx`](../features/threads/BulletLine.tsx.md)
-- [`src/frontend/features/threads/DecisionCard.tsx`](../features/threads/DecisionCard.tsx.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](../features/threads/PendingMessages.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../features/threads/SecretRequestCard.tsx.md)
-- [`src/frontend/features/threads/SessionHistory.tsx`](../features/threads/SessionHistory.tsx.md)
 - [`src/frontend/features/threads/WorkspaceProgress.tsx`](../features/threads/WorkspaceProgress.tsx.md)
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](../features/threads/WorkspaceSteps.tsx.md)
-- [`src/frontend/features/threads/useRejections.ts`](../features/threads/useRejections.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/features/threads/useThreadSecrets.ts`](../features/threads/useThreadSecrets.ts.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../features/workbench/DocumentChat.tsx.md)
@@ -350,8 +342,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×177 | ×490 |  | `src/frontend/lib/utils.ts:6-8` |
-| [`errorMessage`](#interface-errorMessage) | function | ×78 | ×103 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
+| [`cn`](#interface-cn) | function | ×171 | ×473 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`errorMessage`](#interface-errorMessage) | function | ×75 | ×100 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×49 | ×67 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×19 | ×19 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
@@ -369,7 +361,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×177 files · ×490 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×171 files · ×473 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -377,7 +369,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:26-28` · function · ×78 files · ×103 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:26-28` · function · ×75 files · ×100 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string

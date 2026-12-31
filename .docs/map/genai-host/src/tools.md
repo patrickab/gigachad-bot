@@ -60,7 +60,6 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`runners.ts`](tools/runners.ts.md)                           | The agent tools that reserve a place for a job on one of the user's machines and tell the agent how to run it there. |
 | [`schedule.ts`](tools/schedule.ts.md)                         | The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs. |
 | [`secrets.ts`](tools/secrets.ts.md)                           | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
-| [`sessionLog.ts`](tools/sessionLog.ts.md)                     | The `session_log` tool: the agent reports the checkpoints of its session, for its log and the cards at the end of its… |
 | [`subagents.ts`](tools/subagents.ts.md)                       | The `spawn_subagent` tool of app threads: a hidden session on the thread's folder for one task, over harness-bridge's… |
 | [`web.ts`](tools/web.ts.md)                                   | The agent tools for searching the web and reading a web page as Markdown. |
 | [`widget.ts`](tools/widget.ts.md)                             | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
@@ -93,7 +92,7 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 |  | `genai-host/src/tools/browserStream.ts:27-46` |
 | [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 | Two tools instead of one per action: a thread's tools are fixed by its grant | `genai-host/src/tools/plugins.ts:16` |
 | [`SPAWN_SUBAGENT_TOOL_NAME`](tools/subagents.ts.md#interface-SPAWN_SUBAGENT_TOOL_NAME) | constant | ×1 | ×2 |  | `genai-host/src/tools/subagents.ts:15` |
-| [`TOOL_FACTORIES`](tools/index.ts.md#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:21` |
+| [`TOOL_FACTORIES`](tools/index.ts.md#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:20` |
 | [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:23` |
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:59-70` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×1 | The running app's browsers. | `genai-host/src/tools/browserSessions.ts:113-117` |
@@ -159,7 +158,7 @@ Two tools instead of one per action: a thread's tools are fixed by its grant
 export const SPAWN_SUBAGENT_TOOL_NAME
 ```
 
-**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:21` · constant · ×1 files · ×1 uses
+**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_FACTORIES: readonly ToolFactory[]

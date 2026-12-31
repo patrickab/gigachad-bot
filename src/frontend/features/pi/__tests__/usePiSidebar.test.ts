@@ -9,7 +9,6 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import { isInside } from "@/lib/paths"
 import { piSessionRepository } from "@/features/threads/sessionCheckouts"
 import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
-import { shownOverviews, showOverview } from "../session-page/shownOverviews"
 import { unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
 
 const front = { item: null as WorkspaceItem | null }
@@ -101,11 +100,10 @@ describe("deleting a session from the sidebar", () => {
   })
 })
 
-it("a press on the session in front leaves its overview, one on another session opens that", async () => {
+it("opens another session on a press, not the one in front", async () => {
   backend.repositories = repositories
   backend.threads = [thread("shown", "/git/proj"), thread("other", "/git/proj")]
   front.item = threadItem(backend.threads[0]!, null)
-  showOverview("shown")
   const onOpen = vi.fn()
   const { result } = renderHook(() => usePiSidebar({ readFront, onOpen }))
   const sessions = () => result.current.directoryCode("/git/proj", "proj", null).children ?? []
@@ -113,7 +111,7 @@ it("a press on the session in front leaves its overview, one on another session 
   const press = (label: string) => act(async () => { sessions().find((item) => item.label === label)!.onSelect!() })
 
   await press("shown")
-  expect([shownOverviews.get().shown, onOpen.mock.calls.length]).toEqual([undefined, 0])
+  expect(onOpen).not.toHaveBeenCalled()
   await press("other")
   expect(onOpen).toHaveBeenCalledOnce()
 })

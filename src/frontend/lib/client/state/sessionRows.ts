@@ -57,8 +57,6 @@ export interface SessionStatus {
   workspaceJob?: WorkspaceJob
   /** Why the merge of its work stands still until the user acts; known like `workspaceJob`. */
   mergeFailure?: string
-  /** How many decisions of the session wait for the user, from all its reports; known only to lists that read the reports. */
-  openDecisions?: number
   /** Absent while no wave of the session is at work; known only to lists that read the waves. */
   factoryWork?: FactoryWork
   /** Whether subagents it started still work, which may outlast its own turn; absent where nothing reads them. */

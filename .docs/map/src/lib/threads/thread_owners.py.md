@@ -44,7 +44,6 @@ Facts:
 - [`src/lib/threads/factory_sessions.py`](factory_sessions.py.md)
 - [`src/lib/threads/limit_resumes.py`](limit_resumes.py.md)
 - [`src/lib/threads/scheduled_tasks.py`](scheduled_tasks.py.md)
-- [`src/lib/threads/session_log.py`](session_log.py.md)
 - [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_configs.py`](thread_configs.py.md)
 - [`src/lib/threads/thread_imports.py`](thread_imports.py.md)
@@ -60,9 +59,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadOwners`](#interface-ThreadOwners) | class | ×14 | ×33 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
-| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×13 | ×22 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
+| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×12 | ×20 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`SparePlace`](#interface-SparePlace) | class | ×2 | ×6 | What a spare thread was started for, in the order of its columns; '' stands for no branch or agent. | `src/lib/threads/thread_owners.py:68-75` |
-| [`announce_change`](#interface-announce_change) | function | ×2 | ×6 | Tell every worker that the thread's entry in the lists changed, once *connection*'s transaction commits. | `src/lib/threads/thread_owners.py:78-80` |
+| [`announce_change`](#interface-announce_change) | function | ×1 | ×1 | Tell every worker that the thread's entry in the lists changed, once *connection*'s transaction commits. | `src/lib/threads/thread_owners.py:78-80` |
 | [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The threads the backends of this host created; `OSError` when their file exists but cannot be read. | `src/lib/threads/thread_owners.py:45-50` |
 | [`thread_changes`](#interface-thread_changes) | function | ×1 | ×1 | Yields the ids given to `announce_change` from now on, of every user and by any worker. | `src/lib/threads/thread_owners.py:84-87` |
 | [`CHANGES_CHANNEL`](#interface-CHANGES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_owners.py:35` |
@@ -84,7 +83,7 @@ The threads one user owns.
 
 <a id="interface-ThreadNotOwned"></a>
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×13 files · ×22 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×12 files · ×20 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -104,7 +103,7 @@ What a spare thread was started for, in the order of its columns; '' stands for 
 
 <a id="interface-announce_change"></a>
 
-**`announce_change`** · `src/lib/threads/thread_owners.py:78-80` · function · ×2 files · ×6 uses
+**`announce_change`** · `src/lib/threads/thread_owners.py:78-80` · function · ×1 files · ×1 uses
 
 ```python
 def announce_change(connection: Connection, thread_id: str) -> None

@@ -199,7 +199,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── runners.ts                        The agent tools that reserve a place for a job on one of the user's machines and tell the agent how to run it there.
 │   │   │   ├── schedule.ts                       The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs.
 │   │   │   ├── secrets.ts                        The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
-│   │   │   ├── sessionLog.ts                     The `session_log` tool: the agent reports the checkpoints of its session, for its log and the cards at the end of its…
 │   │   │   ├── subagents.ts                      The `spawn_subagent` tool of app threads: a hidden session on the thread's folder for one task, over harness-bridge's…
 │   │   │   ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
 │   │   │   ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
@@ -525,7 +524,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── cards.ts                      Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them.
 │   │   │   │   ├── plan-answer.ts                Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost.
 │   │   │   │   ├── plan-card.ts                  Builds the short card that tells the supervisor a plan has landed on its target branch.
-│   │   │   │   ├── session-landings.ts           Collects what one session landed, newest first, each with its changelog text: its merged waves and workspaces.
 │   │   │   │   ├── session-widget.ts             Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling.
 │   │   │   │   ├── task-detail.ts                Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect.
 │   │   │   │   ├── tree-input.ts                 Gathers from the factory's state everything the work tree and agents table show, and what notifications judge.
@@ -1861,7 +1859,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── thread/                       One agent session on the phone: its live conversation, worktree changes, factory work and subagents.
 │   │   │   │   │   ├── ImageViewer.tsx           The phone's full-screen view of one session image: swiping walks the others, Back closes it. Its state lies above the…
 │   │   │   │   │   ├── ShownView.tsx             The phone's full-screen view of a widget, file or app preview that an agent session shows.
-│   │   │   │   │   ├── ThreadBriefing.tsx        The session's briefing above the phone's message field: its bottom line, which unfolds to the news, the open decisions…
 │   │   │   │   │   ├── ThreadChanges.tsx         The phone view of an agent thread's worktree: its state, merge and review actions, preview and diff with comments.
 │   │   │   │   │   ├── ThreadConversation.tsx    An agent's conversation on the phone: live transcript, notices and questions, message field and model choice
 │   │   │   │   │   ├── ThreadFactory.tsx         The phone thread view of the factory work a session supervises: its waves and the agents at work for it.
@@ -1966,11 +1963,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── composerInput.ts              Decides what a message typed to a Pi agent means and suggests `/` commands, `$` skills and `@` files while typing
 │   │   │   │   ├── contextUsage.ts               Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar
 │   │   │   │   ├── factory/                      Shows the agent factory beside an agent thread: its repository's plans, single entries, analytics and agent docs.
-│   │   │   │   │   ├── FactoryCompanion.tsx      The page beside the factory's sidebar: the work of the session in front, the graph of the repository's plans and the…
 │   │   │   │   │   ├── FactoryOverview.tsx       The sidebar's factory overview for the thread in front: its repository's plans and links to factory pages.
+│   │   │   │   │   ├── FactoryPage.tsx           The page beside the factory's sidebar: the graph of the plans it lists and the factory's analytics.
 │   │   │   │   │   ├── ThreadAnalytics.tsx       Gives the factory's analytics page the waves of one thread to pick from.
 │   │   │   │   │   ├── ThreadItemPage.tsx        Shows a plan's page or the graph of all plans on behalf of a thread, whose session makes the changes.
 │   │   │   │   │   ├── factoryPaths.ts           Encodes and reads the path of a factory page: which entry, of which repository, changed from which thread.
+│   │   │   │   │   ├── snapFactoryPage.tsx       Registers the page beside the factory view: the graph of the repository's plans and the factory's analytics.
 │   │   │   │   │   └── snapFactoryView.tsx       Registers the factory's views: the sidebar overview and the pages for plans, analytics and agent docs.
 │   │   │   │   ├── factoryCard.ts                Reads and checks the event cards the agent factory attaches to its notices, and derives what their view needs
 │   │   │   │   ├── factoryView.tsx               Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card
@@ -2001,19 +1999,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── repoWiki.ts               Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
 │   │   │   │   │   └── snapRepoMapView.tsx       The repo map as a mode of the left sidebar: its lists there, the graph or a text in the middle, what the map tells of a…
 │   │   │   │   ├── searchFocus.ts                Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.
-│   │   │   │   ├── session-page/                 ?
-│   │   │   │   │   ├── News.tsx                  The news of a session: what was reported since the user last wrote, until they close it.
-│   │   │   │   │   ├── OpenCount.tsx             The way from a chat to what waits for the user's answer, in the composer's row.
-│   │   │   │   │   ├── OpenDecisions.tsx         The open decisions of a session, on its overview and in its log. A picked answer waits as a chip in the session's…
-│   │   │   │   │   ├── Orchestrators.tsx         The running orchestrators of a session: one row per wave, unfolding to the specification it builds.
-│   │   │   │   │   ├── SessionLog.tsx            Shows what one session works on and did: running orchestrators, then reports, decisions and landings by day.
-│   │   │   │   │   ├── SessionOverview.tsx       The calm view a session opens on while something waits for the user: only that, on the blank background.
-│   │   │   │   │   ├── sessionLog.ts             Sorts a session's reports, decisions and landings into days, and builds the chip that answers a decision.
-│   │   │   │   │   ├── shownOverviews.ts         The threads whose overview stands in place of their chat.
-│   │   │   │   │   ├── snapSessionLog.tsx        Registers a session's work and log as views that open beside the chat.
-│   │   │   │   │   ├── useOverviewOnEntry.ts     When the overview of a session stands in place of its chat.
-│   │   │   │   │   ├── useSessionLandings.ts     What landed of a session's work, read from the factory.
-│   │   │   │   │   └── useSessionLog.ts          The reports and decisions of a session, kept current.
 │   │   │   │   ├── types.ts                      Defines the shapes of Pi's custom messages, commands, models and blocking dialogs as the Pi tab reads them.
 │   │   │   │   ├── usePiSidebar.tsx              Builds the sidebar's Sessions folders with status, pins and deletes, and says what deleting a session does
 │   │   │   │   ├── useSkillCommands.ts           Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library.
@@ -2074,25 +2059,19 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── storeTabs.ts                  Lists the tabs of the store window in the order shown.
 │   │   │   │   └── useCatalogue.ts               Loads the pages of a store tab's search and repeats them after something changed.
 │   │   │   ├── threads/                          Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
-│   │   │   │   ├── BulletLine.tsx                One line of what waits for the user: its bullet unfolds the details where it has any.
-│   │   │   │   ├── DecisionCard.tsx              What a session's agent left to the user, one line each: pressing a line shows its answers, its bullet unfolds the…
 │   │   │   │   ├── PasskeyApproval.tsx           What the user answers when an agent wants to use the passkey of a site or to register one of its own there.
 │   │   │   │   ├── PendingMessages.tsx           The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now.
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
-│   │   │   │   ├── SessionHistory.tsx            A session's reports as the user reads them: the news one line each, and what they have seen as short lists by topic…
 │   │   │   │   ├── WorkspaceProgress.tsx         Shows how far a workspace's merge or full run is: the share done, the time left and the list of checks.
 │   │   │   │   ├── WorkspaceSteps.tsx            Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone
-│   │   │   │   ├── decisionAnswers.ts            How a picked answer travels: as a line of the user's message, which the backend reads (`ANSWER_ARROW` in…
 │   │   │   │   ├── mergeSteps.ts                 Turns a workspace's record into the steps to its target: review and fix rounds, merge and full run
 │   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.
 │   │   │   │   ├── sessionCheckouts.ts           Decides which checkout, folder and worktree an agent session is shown under, on desktop and phone.
-│   │   │   │   ├── sessionHistory.ts             What a session's log becomes once it is read: a report is news until the user writes again or closes it, then its…
 │   │   │   │   ├── skillText.ts                  Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed.
 │   │   │   │   ├── threadLists.ts                Gives components the catalogue of agent engines and their models.
 │   │   │   │   ├── threadSessions.ts             Gives components the live session list, each session's status dot and the match of a search by title and folder.
 │   │   │   │   ├── threadUsage.ts                Gives components an agent thread's token and cost totals, kept current while the thread is shown.
 │   │   │   │   ├── threadWorkspace.ts            Gives components the state of an agent thread's workspace, its status label and actions, and the unmerged threads.
-│   │   │   │   ├── useRejections.ts              Closing decisions without an answer: one leaves its list at once and comes back with the reason when that is refused.
 │   │   │   │   ├── useSupervisedWork.ts          Tells the session inbox which supervising sessions have factory waves building, reviewing or merging.
 │   │   │   │   ├── useThread.ts                  Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it.
 │   │   │   │   ├── useThreadBranches.ts          Gives the start screen the git branches a new agent session in a folder can start from.
@@ -2230,7 +2209,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── resource.ts               The shared cache for a value read from the backend, so many views share one copy and one request.
 │   │   │   │   │   ├── resources.ts              Holds the app-wide backend values (models, agents, projects, documents, mounts, chats) and keeps them current.
 │   │   │   │   │   ├── sessionRows.ts            Provides the rows of every agent session list, with status dots, unread marks, forks and search.
-│   │   │   │   │   ├── threadChanges.ts          Keeps values current that change with a thread: hears which threads changed and paces the reads this causes, among them…
+│   │   │   │   │   ├── threadChanges.ts          Hears which threads changed, for the lists of sessions.
 │   │   │   │   │   ├── threadLists.ts            Shares the catalogue of agent engines and their models with all views, and starts or forks agent threads.
 │   │   │   │   │   ├── threadTypes.ts            Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread.
 │   │   │   │   │   ├── threadUsage.ts            Shares an agent thread's token and cost sums between views and adds each ended turn to them.
@@ -2552,7 +2531,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │           ├── review_translations.py            Has a cheap model restate a code review's findings in plain language for the user.
 │           ├── scheduled_tasks.py                Stores users' scheduled agent prompts and their runs, and works out when each is next due.
 │           ├── secret_allow_list.py              Reads the owner's file of named secrets that agents' tools may use without asking.
-│           ├── session_log.py                    What a session's agent reports of its work: every report is an entry of the session's log, the newest its briefing.
 │           ├── spare_threads.py                  Threads prepared ahead of use, so a new thread need not wait for its worktree and its agent's process.
 │           ├── task_scheduler.py                 Starts the scheduled agent tasks that are due and records how each run ends.
 │           ├── thread_configs.py                 Stores each agent thread's role, agent and own changes to the default settings.
@@ -2628,8 +2606,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── quick-overview.md                     Chat prompt "Quick Overview": the shortest answer that still gives a correct picture of a topic.
 │   │   └── tutor.md                              Chat prompt "Tutor": guides a learner to understand and answer by themselves instead of handing out solutions.
 │   ├── thread/                                   Prompt text that tells the models in chats and agent threads about drawing diagrams.
-│   │   ├── diagrams.md                           Prompt text telling models in chats and agent threads when and how to reply with a diagram or mind map.
-│   │   └── session-log.md                        ?
+│   │   └── diagrams.md                           Prompt text telling models in chats and agent threads when and how to reply with a diagram or mind map.
 │   └── workbench/                                Instructions for the AI agents that work beside an open document in the app, one prompt per document type.
 │       ├── canvas.md                             Instructions for the agent that answers questions about a whiteboard canvas beside it.
 │       ├── latex.md                              Instructions for the agent beside a LaTeX project on what the workbench sends, shows and builds.

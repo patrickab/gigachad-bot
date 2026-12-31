@@ -17,14 +17,12 @@ defaults:
 skills: [../skills/gigachad-plugin]
 # Pi's default tools; a bare launch with extensions keeps only the built-ins listed here.
 tools: [read, bash, edit, write]
-# What gigachad's chat draws from a reply, and how its briefing shortens one. A terminal has neither, so they
-# are not in the owner's global prompts.
+# What gigachad's chat draws from a reply. A terminal draws none of it, so this is not in the owner's global prompts.
 contextFiles:
   - role:../templates/thread/diagrams.md
-  - role:../templates/thread/session-log.md
 # gigachad's tool server (genai-host `src/tools/`), the thread's own browser among its tools.
 serverTools:
-  gigachad: [terminal, web_search, web_fetch, intercom, spawn_subagent, request_secret, list_secrets, use_passkey, create_passkey, browser, show_widget, show_preview, show_plot, session_log, plugin_list, plugin_call, request_gpu_runner, request_cpu_runner, request_ci_runner, schedule_task, list_scheduled_tasks, delete_scheduled_task]
+  gigachad: [terminal, web_search, web_fetch, intercom, spawn_subagent, request_secret, list_secrets, use_passkey, create_passkey, browser, show_widget, show_preview, show_plot, plugin_list, plugin_call, request_gpu_runner, request_cpu_runner, request_ci_runner, schedule_task, list_scheduled_tasks, delete_scheduled_task]
 harness:
   pi-bare:
     # Pi's codemode tool: scripts batch tool calls so only what they return reaches the context. Only the Pi engine honours it.

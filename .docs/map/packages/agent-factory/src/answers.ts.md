@@ -174,7 +174,6 @@ Facts:
 - [`packages/agent-factory/src/views/brainstorm-settled.ts`](views/brainstorm-settled.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](views/cards.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](views/plan-answer.ts.md)
-- [`packages/agent-factory/src/views/session-landings.ts`](views/session-landings.ts.md)
 - [`packages/agent-factory/src/views/session-widget.ts`](views/session-widget.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](views/task-detail.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](views/tree-input.ts.md)
@@ -327,8 +326,8 @@ Facts:
 | [`ComparedGroup`](#interface-ComparedGroup) | type | ×2 | ×6 | The figures of the waves whose coders ran on `coderModels`; null: all waves of the side. | `packages/agent-factory/src/answers.ts:1262-1275` |
 | [`ErrorLog`](#interface-ErrorLog) | type | ×2 | ×3 | Provider events in scope, oldest first; `incidents` count events of kind stop_reason or slow_response, `byProvider`… | `packages/agent-factory/src/answers.ts:1050-1055` |
 | [`FolderWaits`](#interface-FolderWaits) | type | ×2 | ×3 | Per role with a `slot_wait` span in scope: how long its launches waited for their folder. `peakInUse` and `cap`: the… | `packages/agent-factory/src/answers.ts:1046` |
-| [`FormChange`](#interface-FormChange) | interface | ×2 | ×6 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `packages/agent-factory/src/answers.ts:1716-1720` |
-| [`FormFields`](#interface-FormFields) | type | ×2 | ×2 | The fields of one key by their path below it, `""` being the key itself. | `packages/agent-factory/src/answers.ts:1710` |
+| [`FormChange`](#interface-FormChange) | interface | ×2 | ×6 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `packages/agent-factory/src/answers.ts:1709-1713` |
+| [`FormFields`](#interface-FormFields) | type | ×2 | ×2 | The fields of one key by their path below it, `""` being the key itself. | `packages/agent-factory/src/answers.ts:1703` |
 | [`GateKind`](#interface-GateKind) | type | ×2 | ×3 |  | `packages/agent-factory/src/answers.ts:984` |
 | [`HandOverCounts`](#interface-HandOverCounts) | type | ×2 | ×7 | The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. | `packages/agent-factory/src/answers.ts:966-978` |
 | [`InsightOutlier`](#interface-InsightOutlier) | type | ×2 | ×4 | An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `&lt;type>:&lt;id>`… | `packages/agent-factory/src/answers.ts:949` |
@@ -382,7 +381,7 @@ Facts:
 | [`BrainstormSettledPlan`](#interface-BrainstormSettledPlan) | type | ×1 | ×1 | An ended plan as its closed row shows it. | `packages/agent-factory/src/answers.ts:1398-1409` |
 | [`COMMIT_TITLE_RE`](#interface-COMMIT_TITLE_RE) | constant | ×1 | ×1 | A conventional commit subject: the form the title of a task or wave must have. | `packages/agent-factory/src/answers.ts:717` |
 | [`CONTROL_CHAR_RE`](#interface-CONTROL_CHAR_RE) | constant | ×1 | ×1 | Control characters but the newline (tab included); a NUL cannot even pass as an argument. | `packages/agent-factory/src/answers.ts:720` |
-| [`ConfigForm`](#interface-ConfigForm) | interface | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:1722-1740` |
+| [`ConfigForm`](#interface-ConfigForm) | interface | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:1715-1733` |
 | [`DecisionOption`](#interface-DecisionOption) | type | ×1 | ×1 | One way to decide an ask; exactly one option of an ask is `recommended: true`. | `packages/agent-factory/src/answers.ts:303` |
 | [`ExplainerState`](#interface-ExplainerState) | interface | ×1 | ×6 | What the explainer of one repository's findings does (`explainers.wake`, `explainers.cleanUp`, `explainers.get`). | `packages/agent-factory/src/answers.ts:1651-1664` |
 | [`FEEDBACK_KINDS`](#interface-FEEDBACK_KINDS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:248` |
@@ -394,7 +393,7 @@ Facts:
 | [`FiguresTaskRow`](#interface-FiguresTaskRow) | type | ×1 | ×1 | A task that left `pending`; merged is state "done". | `packages/agent-factory/src/answers.ts:1502-1510` |
 | [`FiguresWaveRow`](#interface-FiguresWaveRow) | type | ×1 | ×2 |  | `packages/agent-factory/src/answers.ts:1487-1500` |
 | [`FiguresWorkspaceReviewRow`](#interface-FiguresWorkspaceReviewRow) | type | ×1 | ×2 | A workspace's review; `id` and `session` are the reviewer's session. | `packages/agent-factory/src/answers.ts:1544` |
-| [`FormField`](#interface-FormField) | interface | ×1 | ×2 | How a value of `factory.yaml` is shown in the setup form; every row of the factory's tables of keys and settings has to… | `packages/agent-factory/src/answers.ts:1698-1707` |
+| [`FormField`](#interface-FormField) | interface | ×1 | ×2 | How a value of `factory.yaml` is shown in the setup form; every row of the factory's tables of keys and settings has to… | `packages/agent-factory/src/answers.ts:1691-1700` |
 | [`GateTime`](#interface-GateTime) | type | ×1 | ×2 | Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those… | `packages/agent-factory/src/answers.ts:1007` |
 | [`GraphCommit`](#interface-GraphCommit) | type | ×1 | ×1 | A merged task's commit: git's short hash and its subject line. | `packages/agent-factory/src/answers.ts:767` |
 | [`GraphNodeKind`](#interface-GraphNodeKind) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:760` |
@@ -428,10 +427,9 @@ Facts:
 | [`ScoutRow`](#interface-ScoutRow) | type | ×1 | ×1 | A scout as a view row: `usage` its own calls (cost in dollars, unrounded; null: unknown), `context` the tokens its… | `packages/agent-factory/src/answers.ts:526` |
 | [`ScoutState`](#interface-ScoutState) | type | ×1 | ×3 |  | `packages/agent-factory/src/answers.ts:257` |
 | [`ScoutView`](#interface-ScoutView) | interface | ×1 | ×1 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `packages/agent-factory/src/answers.ts:262-297` |
-| [`SessionLanding`](#interface-SessionLanding) | type | ×1 | ×4 | One merge a session brought about, of `repos.landings`. | `packages/agent-factory/src/answers.ts:1691` |
 | [`Severity`](generated-answers.ts.md#interface-Severity) | re-export | ×1 | ×1 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:15` |
 | [`SeverityCount`](#interface-SeverityCount) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:1482` |
-| [`ShownField`](#interface-ShownField) | type | ×1 | ×2 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `packages/agent-factory/src/answers.ts:1713` |
+| [`ShownField`](#interface-ShownField) | type | ×1 | ×2 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `packages/agent-factory/src/answers.ts:1706` |
 | [`SummaryWave`](#interface-SummaryWave) | type | ×1 | ×2 | A wave a finding or the costliest list names; `figure`: its own figure in words. | `packages/agent-factory/src/answers.ts:1209` |
 | [`TASK_ACTIONS`](#interface-TASK_ACTIONS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:309` |
 | [`TaskData`](#interface-TaskData) | interface | ×1 | ×2 | What the `factory-task` entry records of a task. | `packages/agent-factory/src/answers.ts:121-136` |
@@ -455,8 +453,8 @@ Facts:
 | [`factoryIdFaults`](#interface-factoryIdFaults) | function | ×1 | ×4 | One fault per kind of factory ID or trailer `text` holds: a repository's history names none. | `packages/agent-factory/src/answers.ts:736-742` |
 | [`titleLimitFaults`](#interface-titleLimitFaults) | function | ×1 | ×1 | The faults of length and characters, which a title of any form has to be free of. | `packages/agent-factory/src/answers.ts:745-750` |
 | [`ErrorRow`](#interface-ErrorRow) | type | ×0 | ×0 |  | `packages/agent-factory/src/answers.ts:1048` |
-| [`FormControl`](#interface-FormControl) | type | ×0 | ×0 | `yaml`: a section without a sensible field, edited as YAML text. `commands`: argv lists, `words`: one argv or a list of… | `packages/agent-factory/src/answers.ts:1694` |
-| [`FormGroup`](#interface-FormGroup) | type | ×0 | ×0 |  | `packages/agent-factory/src/answers.ts:1695` |
+| [`FormControl`](#interface-FormControl) | type | ×0 | ×0 | `yaml`: a section without a sensible field, edited as YAML text. `commands`: argv lists, `words`: one argv or a list of… | `packages/agent-factory/src/answers.ts:1687` |
+| [`FormGroup`](#interface-FormGroup) | type | ×0 | ×0 |  | `packages/agent-factory/src/answers.ts:1688` |
 | [`GATE_KINDS`](#interface-GATE_KINDS) | constant | ×0 | ×0 | `merge_batch`: one run for several merges of the queue, recorded for the merge that ran it. | `packages/agent-factory/src/answers.ts:983` |
 | [`GatePhase`](#interface-GatePhase) | type | ×0 | ×0 |  | `packages/agent-factory/src/answers.ts:115` |
 | [`GraphAgent`](#interface-GraphAgent) | type | ×0 | ×0 | An agent node's launch (null while none is recorded), first-request cache share and its `contexts.get` handle. | `packages/agent-factory/src/answers.ts:769` |
@@ -1421,7 +1419,7 @@ pi-slot (coders).
 
 <a id="interface-FormChange"></a>
 
-**`FormChange`** · `packages/agent-factory/src/answers.ts:1716-1720` · interface · ×2 files · ×6 uses
+**`FormChange`** · `packages/agent-factory/src/answers.ts:1709-1713` · interface · ×2 files · ×6 uses
 
 ```ts
 export interface FormChange
@@ -1431,7 +1429,7 @@ One changed value: `yaml` is a section's text, `value` any other; neither or nul
 
 <a id="interface-FormFields"></a>
 
-**`FormFields`** · `packages/agent-factory/src/answers.ts:1710` · type · ×2 files · ×2 uses
+**`FormFields`** · `packages/agent-factory/src/answers.ts:1703` · type · ×2 files · ×2 uses
 
 ```ts
 export type FormFields
@@ -1946,7 +1944,7 @@ Control characters but the newline (tab included); a NUL cannot even pass as an 
 
 <a id="interface-ConfigForm"></a>
 
-**`ConfigForm`** · `packages/agent-factory/src/answers.ts:1722-1740` · interface · ×1 files · ×1 uses
+**`ConfigForm`** · `packages/agent-factory/src/answers.ts:1715-1733` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ConfigForm
@@ -2052,7 +2050,7 @@ A workspace's review; `id` and `session` are the reviewer's session.
 
 <a id="interface-FormField"></a>
 
-**`FormField`** · `packages/agent-factory/src/answers.ts:1698-1707` · interface · ×1 files · ×2 uses
+**`FormField`** · `packages/agent-factory/src/answers.ts:1691-1700` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FormField
@@ -2368,18 +2366,6 @@ export interface ScoutView
 
 A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone.
 
-<a id="interface-SessionLanding"></a>
-
-**`SessionLanding`** · `packages/agent-factory/src/answers.ts:1691` · type · ×1 files · ×4 uses
-
-```ts
-export type SessionLanding
-```
-
-One merge a session brought about, of `repos.landings`.
-- `at`: ISO time of the merge; `text`: its changelog entry in Markdown
-- `wave`: null for work of the session itself
-
 <a id="interface-Severity"></a>
 
 **`Severity`** · `packages/agent-factory/src/answers.ts:15` · re-export · ×1 files · ×1 uses
@@ -2396,7 +2382,7 @@ export type SeverityCount
 
 <a id="interface-ShownField"></a>
 
-**`ShownField`** · `packages/agent-factory/src/answers.ts:1713` · type · ×1 files · ×2 uses
+**`ShownField`** · `packages/agent-factory/src/answers.ts:1706` · type · ×1 files · ×2 uses
 
 ```ts
 export type ShownField
@@ -2611,7 +2597,7 @@ export type ErrorRow
 
 <a id="interface-FormControl"></a>
 
-**`FormControl`** · `packages/agent-factory/src/answers.ts:1694` · type · ×0 files · ×0 uses
+**`FormControl`** · `packages/agent-factory/src/answers.ts:1687` · type · ×0 files · ×0 uses
 
 ```ts
 export type FormControl
@@ -2621,7 +2607,7 @@ export type FormControl
 
 <a id="interface-FormGroup"></a>
 
-**`FormGroup`** · `packages/agent-factory/src/answers.ts:1695` · type · ×0 files · ×0 uses
+**`FormGroup`** · `packages/agent-factory/src/answers.ts:1688` · type · ×0 files · ×0 uses
 
 ```ts
 export type FormGroup

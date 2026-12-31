@@ -1,7 +1,7 @@
 // The sidebar's inbox: the recent sessions and those that still need attention, grouped by what they need.
 // Unmerged work keeps its session listed: its idle worktree is released, and nothing else would tell of its branch.
 import { useState } from "react"
-import { Archive, ChevronRight, GitBranch, Pencil, Pin, History } from "lucide-react"
+import { Archive, ChevronRight, GitBranch, Pencil, Pin } from "lucide-react"
 import { Collapse } from "@/components/ui/Collapse"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineText } from "@/components/ui/InlineText"
@@ -15,13 +15,12 @@ import { TimeLeft, timeLeftMs } from "@/features/threads/WorkspaceProgress"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { archiveSessionRow, briefingsResource, currentReadMarks, renameSessionRow, sessionRowsResource, sessionStatus, subagentThreadsResource, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
+import { archiveSessionRow, currentReadMarks, renameSessionRow, sessionRowsResource, sessionStatus, subagentThreadsResource, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { shortPath } from "@/lib/paths"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { pressSessionInFront } from "./factory/snapFactoryView"
-import { showSessionLog } from "./session-page/snapSessionLog"
 import { INBOX_GROUPS, inboxGroup, isInboxDue, needOf, useInboxSessions, workspaceStanding, type InboxGroup } from "./inboxGroups"
 import { PiStatusDot } from "./usePiSidebar"
 
@@ -38,7 +37,6 @@ export async function inboxOrder(): Promise<SessionRow[]> {
   ])
   const unmerged = new Set(unmergedIds)
   const withSubagents = new Set(subagentThreadsResource.get())
-  const briefings = briefingsResource.get()
   const marks = currentReadMarks()
   const factoryWorkOf = heldSupervisedWork()
   const now = Date.now()
@@ -46,13 +44,13 @@ export async function inboxOrder(): Promise<SessionRow[]> {
   for (const row of listed) {
     if (row.thread.archived) continue
     const workspace = threadWorkspaceResource(row.key).get()?.workspace
-    const status = { ...sessionStatus(row, marks[row.key]), ...workspaceStanding(workspace), factoryWork: factoryWorkOf(row), hasSubagents: withSubagents.has(row.key), openDecisions: briefings?.[row.key]?.openDecisions }
+    const status = { ...sessionStatus(row, marks[row.key]), ...workspaceStanding(workspace), factoryWork: factoryWorkOf(row), hasSubagents: withSubagents.has(row.key) }
     if (isInboxDue(row, status, unmerged.has(row.key), now)) groups.get(inboxGroup(status, row.pinned))?.push(row)
   }
   return [...groups.values()].flat()
 }
 
-/** Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its work, for a factory session with its factory. */
+/** Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its chat, for a factory session with its factory. */
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem, isSupervisor: boolean) => void }) {
   const { listed, statusOf, workspaces, unmerged } = useInboxSessions()
   const repositories = usePiRepositories()
@@ -118,7 +116,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
         <Collapse open={isOpen}><ul>
           {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} need={needOf(statusOf(row), group)} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
             project={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
-            onOpen={() => piThreadOf(tab) === row.key ? pressSessionInFront(row.key, piSessionFolder(row, repositories)) : onOpenItem?.(threadItem(row.thread, null), row.thread.isSupervisor ?? false)} isRenaming={renaming?.key === row.key}
+            onOpen={() => piThreadOf(tab) === row.key ? pressSessionInFront(piSessionFolder(row, repositories)) : onOpenItem?.(threadItem(row.thread, null), row.thread.isSupervisor ?? false)} isRenaming={renaming?.key === row.key}
             onStartRename={() => setRenaming({ key: row.key, group })} onRename={(title) => rename(row, title)}
             onEndRename={() => setRenaming((current) => current?.key === row.key ? null : current)} onArchive={() => void archive(row)} />)}
         </ul></Collapse>
@@ -147,7 +145,6 @@ interface InboxRowProps {
 function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
   useWatchedThreadWorkspace(row.key)
   const progress = workspace?.state === "landing" ? workspace.gate_progress ?? null : null
-  const decisionCount = status.openDecisions ?? 0
   const mark = <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} progress={progress} />
   if (isRenaming) {
     return <li className="flex h-7 items-center gap-2 px-2">
@@ -157,7 +154,7 @@ function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFr
   }
   return <li>
     <ListRow title={row.title} mark={mark} isShown={isFront} onOpen={onOpen} note={need} end={compactElapsed(Date.parse(row.updatedAt), now)}
-      meta={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{progress && timeLeftMs(progress, now) !== null ? <TimeLeft progress={progress} /> : inboxGroup(status, row.pinned) === "Needs you" && decisionCount > 0 ? `${decisionCount} open` : project}</>}
-      actions={[{ icon: History, label: `Log of ${row.title}`, onClick: () => showSessionLog(row) }, { icon: Pencil, label: `Rename ${row.title}`, onClick: onStartRename }, { icon: Archive, label: `Archive ${row.title}`, onClick: onArchive }]} />
+      meta={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{progress && timeLeftMs(progress, now) !== null ? <TimeLeft progress={progress} /> : project}</>}
+      actions={[{ icon: Pencil, label: `Rename ${row.title}`, onClick: onStartRename }, { icon: Archive, label: `Archive ${row.title}`, onClick: onArchive }]} />
   </li>
 }

@@ -4,7 +4,7 @@
 "use client"
 
 import { GitBranch } from "lucide-react"
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useRef, useState } from "react"
 import { useMarkTabActivity } from "@/contexts/TabContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { ReadsAfterFirstPaint } from "@/contexts/FirstPaintContext"
@@ -35,13 +35,12 @@ import { PiRepoLabel, PiTopBar, ThreadComposerUsage, type HarnessChoice, type Pi
 import { useThreadSearch } from "./searchFocus"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
-import { threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
+import { threadModelControls, ThreadView, type ThreadViewProps } from "./ThreadView"
 import { useThreadBrowser } from "./useThreadBrowser"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
 import { useThreadWork } from "./useThreadWork"
 import { PublishFrontThread } from "./frontThread"
 import { pickedElementChip, type PickedElement } from "./previewPick"
-import { OpenCount } from "./session-page/OpenCount"
 import { findingsView } from "./findings/snapFindingsView"
 import { toggleMode } from "@/components/ui/snap-view/sidebarTools"
 import { usePlainKeys } from "@/hooks/usePlainKeys"
@@ -180,8 +179,6 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   const turnActions = useThreadTurnActions(threadId)
   const sideQuestion = useThreadSideQuestion(threadId)
   const factory = useThreadWork(threadId)
-  // The factory names a brainstorm only for a planning session; any other names records of its repository's
-  const brainstormRef = useMemo(() => factory.brainstorm ?? { repo, store: repo }, [factory.brainstorm, repo])
   const workspace = useThreadWorkspace(threadId)
   // A Fix from the findings or an element of the preview takes the composer first, the owner's `insertion` waits meanwhile
   const [panelInsertion, setPanelInsertion] = useState<PiInsertion | null>(null)
@@ -200,8 +197,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={{ ...header, activeAgents: factory.activeAgents }} modelProps={modelProps} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}</span>}
-        brainstormRef={brainstormRef}
-        composerTrailing={() => <><OpenCount threadId={threadId} /><ThreadComposerUsage threadId={threadId} subCost={factory.cost} /></>}
+        composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
         onShell={onShell}

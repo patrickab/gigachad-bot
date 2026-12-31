@@ -24,8 +24,8 @@ Provides:
 
 ## Imported by
 
-- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](factory/FactoryCompanion.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](factory/FactoryOverview.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryPage.tsx`](factory/FactoryPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](findings/FindingsOverview.tsx.md)
 
 ## Interfaces

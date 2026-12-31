@@ -27,18 +27,17 @@ Facts:
 
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
-- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCardRuns`](#interface-useCardRuns) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/cardRuns.ts:15-39` |
+| [`useCardRuns`](#interface-useCardRuns) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/cardRuns.ts:15-39` |
 | [`CardRuns`](#interface-CardRuns) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/cardRuns.ts:7-13` |
 
 <a id="interface-useCardRuns"></a>
 
-**`useCardRuns`** · `src/frontend/features/factory/panel/cardRuns.ts:15-39` · function · ×3 files · ×3 uses
+**`useCardRuns`** · `src/frontend/features/factory/panel/cardRuns.ts:15-39` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCardRuns(): CardRuns

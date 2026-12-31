@@ -2,6 +2,24 @@
 
 # 2026-12-31
 
+## refactor(pi): open sessions straight in their chat
+
+*Interactive session*
+
+- **Sessions:** a click opens the chat directly, without a preview, Work panel or session log
+- **Decisions:** they stand only in the agent's replies with their codes, the reporting tool is gone
+- **Inbox:** open decisions no longer move a session to "Needs you"; questions, failed turns and failed merges still do
+- **Factory view:** press a session with plans or waves again to open it, once more to close it; graph and analytics stay beside it
+- **Phone:** no briefing above the message field
+
+<details><summary>What changed</summary>
+
+- Removed the `session_log` tool, its prompt, store, routes and client code
+- Removed the factory action `repos.landings`, which only fed the session log
+- The tables `thread_log_entries`, `thread_decisions` and `thread_topics` stay with their data, unused
+
+</details>
+
 ## fix(perf): leave the setup question's answer time out of send figures
 
 *Brainstorm plan perf-round-2026-12-31-1712*

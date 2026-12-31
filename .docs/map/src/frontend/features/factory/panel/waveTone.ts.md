@@ -14,19 +14,17 @@ The tone of a wave's dot, and whether the wave has ended.
 ## Imported by
 
 - [`src/frontend/features/factory/states.ts`](../states.ts.md)
-- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../pi/session-page/SessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isWaveFinal`](#interface-isWaveFinal) | constant | ×6 | ×8 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
-| [`waveTone`](#interface-waveTone) | function | ×4 | ×3 |  | `src/frontend/features/factory/panel/waveTone.ts:7-12` |
+| [`isWaveFinal`](#interface-isWaveFinal) | constant | ×4 | ×6 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
+| [`waveTone`](#interface-waveTone) | function | ×3 | ×2 |  | `src/frontend/features/factory/panel/waveTone.ts:7-12` |
 
 <a id="interface-isWaveFinal"></a>
 
-**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×6 files · ×8 uses
+**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×4 files · ×6 uses
 
 ```ts
 export const isWaveFinal
@@ -34,7 +32,7 @@ export const isWaveFinal
 
 <a id="interface-waveTone"></a>
 
-**`waveTone`** · `src/frontend/features/factory/panel/waveTone.ts:7-12` · function · ×4 files · ×3 uses
+**`waveTone`** · `src/frontend/features/factory/panel/waveTone.ts:7-12` · function · ×3 files · ×2 uses
 
 ```ts
 export function waveTone(wave: FactoryWaveRow): StatusTone
