@@ -32,7 +32,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`FindingRef`](#interface-FindingRef) | type | ×3 | ×21 |  | `src/frontend/lib/client/api/findings.ts:8` |
 | [`FindingsPanel`](#interface-FindingsPanel) | type | ×3 | ×11 |  | `src/frontend/lib/client/api/findings.ts:6` |
-| [`FindingHead`](#interface-FindingHead) | type | ×2 | ×17 |  | `src/frontend/lib/client/api/findings.ts:9` |
+| [`FindingHead`](#interface-FindingHead) | type | ×2 | ×16 |  | `src/frontend/lib/client/api/findings.ts:9` |
 | [`Explanation`](#interface-Explanation) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:11` |
 | [`FindingDetails`](#interface-FindingDetails) | type | ×1 | ×3 |  | `src/frontend/lib/client/api/findings.ts:10` |
 | [`PanelSection`](#interface-PanelSection) | type | ×1 | ×1 | A collapsed section, filled only when asked for. | `src/frontend/lib/client/api/findings.ts:15` |
@@ -63,7 +63,7 @@ export type FindingsPanel
 
 <a id="interface-FindingHead"></a>
 
-**`FindingHead`** · `src/frontend/lib/client/api/findings.ts:9` · type · ×2 files · ×17 uses
+**`FindingHead`** · `src/frontend/lib/client/api/findings.ts:9` · type · ×2 files · ×16 uses
 
 ```ts
 export type FindingHead

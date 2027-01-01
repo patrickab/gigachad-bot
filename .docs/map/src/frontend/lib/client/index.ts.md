@@ -402,7 +402,7 @@ Facts:
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:18` |
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | re-export | ×2 | ×5 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:9` |
 | [`FactoryTopic`](streams/factoryChanges.ts.md#interface-FactoryTopic) | re-export | ×2 | ×3 | from src/frontend/lib/client/streams/factoryChanges.ts | `src/frontend/lib/client/index.ts:14` |
-| [`FindingHead`](api/findings.ts.md#interface-FindingHead) | re-export | ×2 | ×17 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:9` |
+| [`FindingHead`](api/findings.ts.md#interface-FindingHead) | re-export | ×2 | ×16 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:9` |
 | [`HostChoice`](api/system.ts.md#interface-HostChoice) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:9` |
 | [`IDLE_SESSION_STATUS`](state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`LoginMethod`](api/logins.ts.md#interface-LoginMethod) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/logins.ts | `src/frontend/lib/client/index.ts:9` |
@@ -1168,7 +1168,7 @@ Defined in [`src/frontend/lib/client/streams/factoryChanges.ts`](streams/factory
 
 <a id="interface-FindingHead"></a>
 
-**`FindingHead`** · `src/frontend/lib/client/index.ts:9` · re-export · ×2 files · ×17 uses
+**`FindingHead`** · `src/frontend/lib/client/index.ts:9` · re-export · ×2 files · ×16 uses
 
 Defined in [`src/frontend/lib/client/api/findings.ts`](api/findings.ts.md#interface-FindingHead)
 

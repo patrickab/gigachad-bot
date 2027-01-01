@@ -26,7 +26,7 @@ openSnapView(plotView, { path, projectSlug })
 
 ## A tool of the sidebar
 
-`sidebarTool: { order, scope, altKey, windowSize }` makes a kind a **mode** (`sidebarTools.ts`): its list in the left sidebar with everything opened from it. `keepsInbox` leaves the inbox of sessions above that list. `companion` names a view that opens with the mode and outlasts the first Escape, which closes the other pages; each tab has its own. `isOfferedToSession` answers false when the tool has nothing for the session in front: `toggleMode`, and so its Alt key, then opens it only for a project, while `enterMode` and `openSidebarTool` do not ask.
+`sidebarTool: { order, scope, altKey }` makes a kind a **mode** (`sidebarTools.ts`): its list in the left sidebar with everything opened from it. `keepsInbox` leaves the inbox of sessions above that list. `companion` names a view that opens with the mode and outlasts the first Escape, which closes the other pages; each tab has its own. `isOfferedToSession` answers false when the tool has nothing for the session in front: `toggleMode`, and so its Alt key, then opens it only for a project, while `enterMode` and `openSidebarTool` do not ask.
 
 | Region | Holds | Opened with |
 |---|---|---|
@@ -34,22 +34,22 @@ openSnapView(plotView, { path, projectSlug })
 | Stage (middle, over the chat) | one large view, a `CenterCard` like a session's diff: it slides in and back, its content stays until it is gone. A kind with `isBarless` has no bar there, except on touch | `showStage` |
 | Inspector (side panel) | details of what was picked | `showContent` |
 
-- `scope` decides where its button is: `app` in the sidebar's head (memory, zettelkasten), `project` in the project's strip (factory, findings), `settings` in the settings menu (scheduled tasks), `composer` has none: the repo name in a session's composer opens it (repo map)
-- One way out: `leaveMode` closes the list and all views opened from it (`OpenView.mode`) and puts the sidebar back. A view taken out as a window stays
+- `scope` decides where its button is: `project` in the project's strip (factory, findings), `settings` in the settings menu (memory, zettelkasten, scheduled tasks), `composer` has none: the repo name in a session's composer opens it (repo map)
+- One way out: `leaveMode` closes the list and all views opened from it (`OpenView.mode`) and puts the sidebar back. A page taken out as a window stays
 - Each tab has its own mode, with its own pages of it: two tabs may show the same one. The sidebar follows the tab in front
-- A project's mode shows that project (`repo` of its view), or the session in front while it belongs to it. The view keeps its `repo` as a window and in a tab
+- A project's mode shows that project (`repo` of its view), or the session in front while it belongs to it.
 - `ModeKeys` is the keyboard: Alt+`altKey` toggles, arrows walk the list, Escape closes the pages beside a stage, the stage, then the mode, then what the tab shows (`stepOutOfTab`: a workbench or notebook saves and closes). Its Escape is heard last, after menus, windows and a running turn
 
-- Its button opens it in the sidebar, is lit while the tool is open anywhere, and closes it. The head itself never changes
+- Its button or shortcut opens it in the sidebar. Escape, its shortcut or the sidebar's button in the top bar (`SidebarToggleButton`) closes it: the sidebar has no head, and a tool never floats
 - One tool takes the place of another, which closes and later opens again at its `path`. Any other view in the sidebar, e.g. a canvas, is covered and returns once the tool leaves
-- Its content is made of `components/ui/Library.tsx` (search, sections, cards) and `ListRow.tsx`, a page to edit of `EditorPage.tsx`, so it looks alike in the sidebar and in a window
+- Its content is made of `components/ui/Library.tsx` (search, sections, cards) and `ListRow.tsx`, a page to edit of `EditorPage.tsx`
 - It opens tabs with `useOpenItem()`
 
 ## Views and workspaces
 
 - **View**: one thing to look at, defined once with `defineSnapView`
 - **Workspace**: a tab. Its center is one view, its side panel holds what was opened beside it
-- **Overview**: a view with a button in the sidebar's head. An entry opens beside the workspace in front
+- **Overview**: a view with a shortcut or a button. An entry opens beside the workspace in front
 
 Every view with a `render` can fill a tab: `viewTabItem` makes the item, `TabView` shows it. A kind with a surface of its own (canvas, document, workbench, plugin) names it in `tabItem`. In a tab the view's `id` belongs to no open view, yet `navigateView`, `closeView` and `useIsContentShown` work with it.
 
@@ -83,7 +83,7 @@ The Markdown workbench's document holds unsaved text, which ends with its compon
 | `sidebarTools.ts` | The sidebar's tools: opening, closing, taking each other's place |
 | `content.ts` | Opening an overview's entry beside the tab in front, and which one is on screen |
 | `TabView.tsx` | A view as the center of a tab |
-| `SidebarView.tsx` | The left sidebar and its head; the side panel's tabs are `features/editor/DockedViews.tsx` |
+| `SidebarView.tsx` | The view docked in the left sidebar; the side panel's tabs are `features/editor/DockedViews.tsx` |
 
 ## The frame's look
 

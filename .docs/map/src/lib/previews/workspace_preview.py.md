@@ -10,7 +10,7 @@ Consumes:
 - The machine's `warm_previews` setting
 
 Provides:
-- A fixed address for the agent (`agent_url`, through the preview's own gate) and a shared-gate URL for the user's browser
+- A fixed address for the agent (`agent_url`, through the preview's own gate when the section has one) and a shared-gate URL for the user's browser
 - Start, stop, keep-alive, status, idle stop and removal of a workspace's preview
 
 Invariants:
@@ -21,10 +21,16 @@ State:
 - One state.json per workspace under the preview state root, key `live-<workspace id>`
 
 Facts:
-- Every start except the restart after a crash makes a fresh database copy; a stop drops it
+- With `database: copy` every start except the restart after a crash makes a fresh copy; a stop drops it
+- The copy is made by a separate process (this module run as a script), which also starts the preview; it stands in the state's processes until it is done, and the preview reads `starting` meanwhile
+- That process runs the setup, starts the processes marked `keeps_running` before the copy (they hold no data) and the others after it, so a `keeps_running` process must work without the database at first
+- While it copies, it requests the page so that a development server compiles it early; those requests end with the process, answered or not
+- A process that ends before the copy is done, the copying one or one started early, fails the preview
+- After a copy `ready_timeout_s` counts from the copy's end
+- A stop's SIGTERM is turned into an interrupt in the copying process, which also cancels a running `CREATE DATABASE`
 - A user's stop leaves a ready preview running while an agent's browser has it open
 - An open page through the preview's own gate keeps it from the idle stop
-- A ready preview reads `ready` while its processes live, without an HTTP probe
+- A ready preview reads `ready` while its processes live, without an HTTP probe unless the caller asks for one
 
 ## Directory
 

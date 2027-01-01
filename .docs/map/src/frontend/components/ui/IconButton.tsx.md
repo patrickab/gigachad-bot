@@ -27,7 +27,6 @@ Provides:
 - [`src/frontend/components/ui/PopoverSelector.tsx`](PopoverSelector.tsx.md)
 - [`src/frontend/components/ui/ReplacedTexts.tsx`](ReplacedTexts.tsx.md)
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](SidebarTakeover.tsx.md)
-- [`src/frontend/components/ui/snap-view/SidebarView.tsx`](snap-view/SidebarView.tsx.md)
 - [`src/frontend/features/editor/EditorSidebar.tsx`](../../features/editor/EditorSidebar.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/MarkdownEditor.tsx`](../../features/editor/MarkdownEditor.tsx.md)
@@ -66,11 +65,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×45 | ×87 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
+| [`IconButton`](#interface-IconButton) | function | ×44 | ×86 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×45 files · ×87 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×44 files · ×86 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, isPressed, className }: IconButtonProps)

@@ -32,6 +32,8 @@ Facts:
 - [`src/frontend/components/ui/MenuPopover.tsx`](../../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/components/ui/Switch.tsx`](../../components/ui/Switch.tsx.md)
 - [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
+- [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
+- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/useShowsSessions.ts`](../../contexts/useShowsSessions.ts.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](ServerAddress.tsx.md)
@@ -50,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:66-259` |
+| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:67-257` |
 
 <a id="interface-SettingsMenu"></a>
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:66-259` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:67-257` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -62,7 +64,6 @@ export function SettingsMenu({
   config,
   onConfigChange,
   onEditPrompts,
-  onOpenSchedules,
   onOpenStore,
   onOpenMachines,
   onOpenVaultAccess,

@@ -151,8 +151,8 @@ Beside the hooks, `lazyView.tsx` loads a view's code when it is first rendered a
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×40 | ×75 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
+| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×39 | ×64 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
-| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×38 | ×64 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×33 | ×37 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×32 | ×39 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×22 | ×34 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:65-86` |
@@ -235,6 +235,14 @@ export function useEventListener<K extends keyof WindowEventMap>(target: "window
 
 Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element mounted when listening starts.
 
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×39 files · ×64 uses
+
+```ts
+export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
+```
+
+`select` must return a primitive or a reference the value holds, never a new object.
+
 **`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×38 files · ×40 uses
 
 ```ts
@@ -242,14 +250,6 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 ```
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
-
-**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×38 files · ×64 uses
-
-```ts
-export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
-```
-
-`select` must return a primitive or a reference the value holds, never a new object.
 
 **`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×33 files · ×37 uses
 

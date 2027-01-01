@@ -5,9 +5,7 @@
 import { Activity, memo, useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { SidePanel } from "@/components/ui/SidePanel"
 import { cn } from "@/lib/utils"
-import { SidebarHead } from "@/components/ui/snap-view/SidebarView"
 import { useOffersSidebar } from "@/components/ui/SidebarTakeover"
-import { useHostAccess } from "@/contexts/SettingsContext"
 import { TabContext, useTab, type TabContextValue } from "@/contexts/TabContext"
 import { addFileRoot, cloneFileRoot } from "@/lib/client"
 import { FileMountPicker } from "./FileMountPicker"
@@ -29,10 +27,9 @@ const SidebarContent = memo(function SidebarContent({ mode, frontTab, body }: Si
   </Activity>
 }, (previous, next) => next.collapsed && previous.mode === next.mode)
 
-/** `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). */
+/** `cover` fills the panel in the content's place, up to its top edge when it brings a bar or ledge of its own (`coverHasHead`). */
 export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyProps & { cover?: ReactNode; coverHasHead?: boolean }) {
-  const { collapsed, toggleCollapsed, width, setWidth, maxWidth, isCoveringCenter, isJoined } = useSidebar()
-  const hostAccess = useHostAccess()
+  const { collapsed, width, setWidth, maxWidth, isCoveringCenter, isJoined } = useSidebar()
   const frontTab = useTab()
   const tabId = frontTab.tab.id
   const panel = useRef<HTMLElement>(null)
@@ -50,9 +47,8 @@ export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyPr
 
   const isCovered = Boolean(cover)
   return <>
-    <SidePanel ref={panel} side="left" open={!collapsed} width={width} onWidthChange={setWidth} maxWidth={maxWidth} isJoined={isJoined} movesCenter={!isCoveringCenter} label="Sidebar" className={cn("z-10", isCoveringCenter && "absolute inset-y-0 left-0")}
+    <SidePanel ref={panel} side="left" open={!collapsed} width={width} onWidthChange={setWidth} maxWidth={maxWidth} isJoined={isJoined} movesCenter={!isCoveringCenter} label="Sidebar" className={cn("z-10", !coverHasHead && "pt-2", isCoveringCenter && "absolute inset-y-0 left-0")}
       onShut={() => setContent((current) => current === "visible" ? "hidden" : current)}>
-      {content !== "unopened" && !coverHasHead && <SidebarHead hasTools={hostAccess} onCollapse={toggleCollapsed} />}
       {content !== "unopened" && <SidebarContent mode={isCovered ? "hidden" : content} collapsed={collapsed || isCovered} frontTab={frontTab}
         body={{ ...props, onAddFileMount: openFileMountPicker }} />}
       {cover}

@@ -3,19 +3,26 @@
 Starts and stops a preview's processes, ports, database and state, whatever kind of preview it is.
 
 Consumes:
-- The `preview` section of a folder's `factory.yaml` and the development database server
+- The `preview` section of a folder's `factory.yaml`, and the development database server or the one `GIGACHAD_PREVIEW_DATABASE_URL` names
+- The machine settings or `GIGACHAD_PREVIEW_URL` for the preview gate's address
 
 Provides:
+- The schema of the `preview` section and its live variant
 - State per preview, two cross-process locks, port allocation and the gate URL
+- Setup and start of a section's processes, appended to the preview's state as each starts, so a caller can start a section in parts
 - Removal of a preview, also of one whose state cannot be read
 
 Invariants:
 - The preview's lock is taken before the shared lock
 - No process group is signalled from another boot or when its pid now belongs to a later process; a group whose leader is gone is still signalled
 
+State:
+- `state.json` and logs per preview under `factory-previews/<key>` in the app's state folder; the preview locks lie apart in `factory-preview-locks`
+
 Facts:
 - Stopping a preview with an unreadable state removes its database and directory but does not end its processes; the warning logs the pids `state.json` still names, an empty list when none can be read from it
-- It recognises an agent session's private agent folder by the path pattern harness-bridge uses
+- A preview process gets only a few inherited variables; a `PI_CODING_AGENT_DIR` among them is set to the user's agent folder, not an agent session's private one
+- `keeps_running` is only declared here: app slots and live previews decide what it does
 
 ## Directory
 

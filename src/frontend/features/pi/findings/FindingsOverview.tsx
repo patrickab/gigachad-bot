@@ -8,9 +8,9 @@ import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
-import { LIBRARY_CLASS, LIBRARY_ICON_CLASS, LibraryCard, LibraryCards, LibraryNote, LibraryScroll, LibrarySearch, LibrarySection } from "@/components/ui/Library"
+import { LIBRARY_CLASS, LIBRARY_ICON_CLASS, LibraryCard, LibraryCards, LibraryNote, LibraryScroll, LibrarySection } from "@/components/ui/Library"
 import { StyledSelect } from "@/components/ui/StyledSelect"
-import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
+import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { usePolling } from "@/hooks/usePolling"
 import { readFindingsPanel, type FindingHead, type FindingsPanel, type PanelSection } from "@/lib/client"
@@ -27,6 +27,7 @@ const REFRESH_MS = 10_000
 const SCOPES = [["local", "Local"], ["global", "Global"]] as const
 const NO_SESSIONS: readonly string[] = []
 const QUICK_WINS = "quick wins"
+const SWITCH_CLASSES = { className: "flex gap-3", buttonClass: "text-xs font-medium transition-colors", activeClass: "text-ink" }
 
 interface OverviewProps {
   /** Checkout of the project it was opened for, null to follow the session in front. */
@@ -88,7 +89,6 @@ function RepositoryFindings({ thread, ownIds, isShown, shownPath, onOpen }: { th
     }
   }, { intervalMs: REFRESH_MS, active: isShown, restartKey: [readKey, chosenExploration, readCount, ...open, ...pendingKeys].join(" ") })
 
-  const [query, setQuery] = useState("")
   const onCleanUpAnswered = (isStarted: boolean) => {
     if (isStarted) changeRead((read) => ({ ...read, isCleanUpRunning: true }))
     readAgain()
@@ -96,16 +96,14 @@ function RepositoryFindings({ thread, ownIds, isShown, shownPath, onOpen }: { th
 
   return (
     <FindingActionsContext value={actions}>
-      <LibrarySearch label="Search findings" query={query} onQuery={setQuery} actions={(
-        <ViewSwitch label="Findings of" value={scope} onChange={setScope} options={SCOPES} {...ROW_SWITCH_CLASSES} />
-      )} />
       <LibraryScroll>
+        <div className="px-2 pb-2"><ViewSwitch label="Findings of" value={scope} onChange={setScope} options={SCOPES} {...SWITCH_CLASSES} /></div>
         <ErrorText className="px-2">{error !== null && `Could not read the findings: ${error}`}</ErrorText>
         <ErrorText className="px-2">{actionError}</ErrorText>
         {panel === null && error === null && <LoadingPlaceholder />}
         {panel !== null && (
           <Findings
-            panel={panel} query={query} isFallback={scope === "local" && panel.scope === "repository"} isShown={(finding) => shownPath === findingPath(repo, finding)}
+            panel={panel} isFallback={scope === "local" && panel.scope === "repository"} isShown={(finding) => shownPath === findingPath(repo, finding)}
             onOpen={(finding) => onOpen(repo, finding)} onChooseExploration={setChosenExploration} onShowClosed={setClosedShown}
             cleanUp={<CleanUpButton repo={repo} isRunning={panel.isCleanUpRunning} onAnswered={onCleanUpAnswered} />}
           />
@@ -116,12 +114,8 @@ function RepositoryFindings({ thread, ownIds, isShown, shownPath, onOpen }: { th
   )
 }
 
-const isMatch = ({ number, title, place, category }: FindingHead, query: string) =>
-  query.toLowerCase().split(/\s+/).every((word) => `${number} ${title} ${place} ${category}`.toLowerCase().includes(word))
-
-function Findings({ panel, query, isFallback, isShown, onOpen, onChooseExploration, onShowClosed, cleanUp }: {
+function Findings({ panel, isFallback, isShown, onOpen, onChooseExploration, onShowClosed, cleanUp }: {
   panel: FindingsPanel
-  query: string
   /** The session has none, so these are the repository's. */
   isFallback: boolean
   isShown: (finding: FindingHead) => boolean
@@ -144,7 +138,7 @@ function Findings({ panel, query, isFallback, isShown, onOpen, onChooseExplorati
   // A filter without findings left has no control to undo it, so it no longer counts
   const level = chosenLevel !== null && all.some((finding) => isAtLevel(finding, chosenLevel)) ? chosenLevel : null
   const category = chosenCategory !== null && all.some((finding) => finding.category === chosenCategory) ? chosenCategory : null
-  const shown = all.filter((finding) => isMatch(finding, query.trim()) && (level === null || isAtLevel(finding, level)) && (category === null || finding.category === category))
+  const shown = all.filter((finding) => (level === null || isAtLevel(finding, level)) && (category === null || finding.category === category))
   const chooseSource = (next: FindingSource) => {
     setSource(next)
     setLevel(null)
@@ -155,7 +149,7 @@ function Findings({ panel, query, isFallback, isShown, onOpen, onChooseExplorati
     <div className="flex min-w-0 flex-col gap-2">
       {isFallback && <LibraryNote>This session has no findings. These are the repository&apos;s.</LibraryNote>}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-2">
-        <ViewSwitch label="Kind of findings" value={source} onChange={chooseSource} className="flex gap-3" buttonClass="text-xs font-medium transition-colors" activeClass="text-ink"
+        <ViewSwitch label="Kind of findings" value={source} onChange={chooseSource} {...SWITCH_CLASSES}
           options={[["reported", `Reported ${reportedCount}`], ["explored", `Explored ${explored.refs.length}`]]} />
         {cleanUp}
       </div>

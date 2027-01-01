@@ -29,12 +29,10 @@ export interface SnapViewKind {
 
 export interface SidebarTool {
   order: number
-  /** Whose content it shows. The sidebar's head has a button for an app tool only, a project's strip for its own; settings and a session's composer open the rest. */
-  scope: "app" | "project" | "settings" | "composer"
+  /** Where its button lies: in a project's strip, the settings menu or a session's composer. */
+  scope: "project" | "settings" | "composer"
   /** Opens it with Alt, from anywhere. */
   altKey?: string
-  /** Size in px of the window it first gets when it is taken out of the sidebar. */
-  windowSize: { width: number; height: number }
   /** Lies below the inbox of sessions instead of covering it. */
   keepsInbox?: boolean
   /** What opens beside the tab together with the mode and stays when Escape closes the mode's other pages. */

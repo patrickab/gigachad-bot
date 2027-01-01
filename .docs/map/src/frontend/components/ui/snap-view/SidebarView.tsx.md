@@ -21,8 +21,6 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/CoverCenterButton.tsx`](../CoverCenterButton.tsx.md)
-- [`src/frontend/components/ui/IconButton.tsx`](../IconButton.tsx.md)
-- [`src/frontend/components/ui/PanelToggleButton.tsx`](../PanelToggleButton.tsx.md)
 - [`src/frontend/components/ui/snap-view/Ledge.tsx`](Ledge.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapBar.tsx`](SnapBar.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](SnapContent.tsx.md)
@@ -37,21 +35,19 @@ Facts:
 
 - [`src/frontend/app/_components/AppSidebar.tsx`](../../../app/_components/AppSidebar.tsx.md)
 - [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](ModeKeys.tsx.md)
-- [`src/frontend/features/navigation/Sidebar.tsx`](../../../features/navigation/Sidebar.tsx.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../../../features/navigation/SidebarContext.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSidebarView`](#interface-useSidebarView) | function | ×2 | ×2 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:22-24` |
-| [`NAVIGATOR_ATTRIBUTE`](#interface-NAVIGATOR_ATTRIBUTE) | constant | ×1 | ×2 | Marks the list of the open mode, which the arrow keys walk. | `src/frontend/components/ui/snap-view/SidebarView.tsx:19` |
-| [`SidebarHead`](#interface-SidebarHead) | function | ×1 | ×1 | The sidebar's top row. Dragging it takes a docked tool out. | `src/frontend/components/ui/snap-view/SidebarView.tsx:27-49` |
-| [`SidebarView`](#interface-SidebarView) | function | ×1 | ×1 | `view` filling the left sidebar: one with a ledge has just that, any other that is no tool a bar with a button for… | `src/frontend/components/ui/snap-view/SidebarView.tsx:52-82` |
+| [`useSidebarView`](#interface-useSidebarView) | function | ×2 | ×2 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:20-22` |
+| [`NAVIGATOR_ATTRIBUTE`](#interface-NAVIGATOR_ATTRIBUTE) | constant | ×1 | ×2 | Marks the list of the open mode, which the arrow keys walk. | `src/frontend/components/ui/snap-view/SidebarView.tsx:17` |
+| [`SidebarView`](#interface-SidebarView) | function | ×1 | ×1 | `view` filling the left sidebar: one with a ledge has just that, any other that is no tool a bar with a button for… | `src/frontend/components/ui/snap-view/SidebarView.tsx:25-55` |
 
 <a id="interface-useSidebarView"></a>
 
-**`useSidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:22-24` · function · ×2 files · ×2 uses
+**`useSidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:20-22` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useSidebarView(): OpenView | null
@@ -61,7 +57,7 @@ The view docked in the left sidebar, null without one.
 
 <a id="interface-NAVIGATOR_ATTRIBUTE"></a>
 
-**`NAVIGATOR_ATTRIBUTE`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:19` · constant · ×1 files · ×2 uses
+**`NAVIGATOR_ATTRIBUTE`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:17` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const NAVIGATOR_ATTRIBUTE
@@ -69,19 +65,9 @@ export const NAVIGATOR_ATTRIBUTE
 
 Marks the list of the open mode, which the arrow keys walk.
 
-<a id="interface-SidebarHead"></a>
-
-**`SidebarHead`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:27-49` · function · ×1 files · ×1 uses
-
-```tsx
-export function SidebarHead({ hasTools, onCollapse }: { hasTools: boolean; onCollapse: () => void })
-```
-
-The sidebar's top row. Dragging it takes a docked tool out.
-
 <a id="interface-SidebarView"></a>
 
-**`SidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:52-82` · function · ×1 files · ×1 uses
+**`SidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:25-55` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SidebarView({ view, onCollapse }: { view: OpenView; onCollapse: () => void })

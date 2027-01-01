@@ -37,8 +37,6 @@ Facts:
 
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](../../components/ui/SidebarTakeover.tsx.md)
-- [`src/frontend/components/ui/snap-view/SidebarView.tsx`](../../components/ui/snap-view/SidebarView.tsx.md)
-- [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/SidebarBody.tsx`](SidebarBody.tsx.md)
@@ -55,14 +53,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). | `src/frontend/features/navigation/Sidebar.tsx:33-63` |
+| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, up to its top edge when it brings a bar or ledge of its own… | `src/frontend/features/navigation/Sidebar.tsx:31-59` |
 
 <a id="interface-Sidebar"></a>
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:33-63` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:31-59` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyProps & { cover?: ReactNode; coverHasHead?: boolean })
 ```
 
-`cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`).
+`cover` fills the panel in the content's place, up to its top edge when it brings a bar or ledge of its own (`coverHasHead`).

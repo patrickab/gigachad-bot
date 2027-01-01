@@ -1,17 +1,19 @@
-import { act, cleanup, render } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Blocks } from "lucide-react"
 import { useLayoutEffect } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { centerNeeds, leftCover, rightPanel, uncoverCenter } from "@/components/ui/center"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { dockView, openView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
+import { enterMode } from "@/components/ui/snap-view/sidebarTools"
 import { sidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { DEVICE_SETTINGS, readDeviceSetting, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 import { SidebarProvider, useSidebar } from "../SidebarContext"
+import { SidebarToggleButton } from "../SidebarToggleButton"
 
 const TOOL = defineSnapView({
   kind: "tool", noun: "tool", icon: Blocks, useTitle: () => "tool", showsFile: false,
-  sidebarTool: { order: 1, scope: "app", windowSize: { width: 700, height: 500 } },
+  sidebarTool: { order: 1, scope: "settings" },
 })
 
 const DOCUMENT = defineSnapView({ kind: "text", noun: "text", icon: Blocks, useTitle: () => "text" })
@@ -129,4 +131,16 @@ it("narrows content when the chat beside it needs more room", () => {
   expect(sidebar).toMatchObject({ isCoveringCenter: false, width: 380 })
   act(() => centerNeeds.set(needsBefore))
   expect(sidebar.width).toBe(500)
+})
+
+it("leaves an open tool with the top bar's button, and closes the sidebar with the next press", () => {
+  render(<SidebarProvider><Probe /><SidebarToggleButton /></SidebarProvider>)
+  act(() => enterMode(TOOL))
+  fireEvent.click(screen.getByRole("button", { name: "Close tool" }))
+  expect(openViews.get()).toEqual([])
+  expect(sidebar.collapsed).toBe(false)
+  fireEvent.click(screen.getByRole("button", { name: "Close sidebar" }))
+  expect(sidebar.collapsed).toBe(true)
+  fireEvent.click(screen.getByRole("button", { name: "Open sidebar" }))
+  expect(sidebar.collapsed).toBe(false)
 })

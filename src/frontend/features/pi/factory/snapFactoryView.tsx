@@ -64,7 +64,7 @@ export const factoryView = defineSnapView({
   render: ({ id, path, repo = null }) => <Overview id={id} projectRepo={repo} revealDecisionId={path || null} onRevealed={() => navigateView(id, { path: "" })} />,
   showsFile: false,
   sidebarTool: {
-    order: 3, scope: "project", altKey: "p", windowSize: { width: 1080, height: 760 }, keepsInbox: true,
+    order: 3, scope: "project", altKey: "p", keepsInbox: true,
     companion: () => factoryPageView,
     isOfferedToSession: () => !isSessionWithoutFactory(),
   },

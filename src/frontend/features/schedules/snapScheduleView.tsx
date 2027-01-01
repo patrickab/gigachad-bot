@@ -36,5 +36,5 @@ export const scheduleView = defineSnapView({
   useTitle: () => "Scheduled tasks",
   render: ({ id }) => <TasksOverview id={id} />,
   showsFile: false,
-  sidebarTool: { order: 4, scope: "settings", windowSize: { width: 900, height: 680 } },
+  sidebarTool: { order: 4, scope: "settings" },
 })

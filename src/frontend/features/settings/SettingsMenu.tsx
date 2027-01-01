@@ -4,13 +4,15 @@
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, CalendarClock, MessagesSquare, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, KeyRound, Settings, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
+import { Blend, MessagesSquare, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, KeyRound, Settings, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
 import { ThemeSection } from "./ThemeSection"
 import { SMALL_FIELD_CLASS, SMALL_ICON_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Field } from "@/components/ui/Field"
 import { MenuPopover } from "@/components/ui/MenuPopover"
+import { sidebarToolKinds } from "@/components/ui/snap-view/defineSnapView"
+import { enterMode } from "@/components/ui/snap-view/sidebarTools"
 import { cn } from "@/lib/utils"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useUserSetting } from "@/lib/settings/userSettings"
@@ -25,7 +27,6 @@ interface SettingsMenuProps {
   config: TabConfig
   onConfigChange: (config: Partial<TabConfig>) => void
   onEditPrompts: () => void
-  onOpenSchedules: () => void
   onOpenStore: () => void
   onOpenMachines: () => void
   onOpenVaultAccess: () => void
@@ -68,7 +69,6 @@ export function SettingsMenu({
   config,
   onConfigChange,
   onEditPrompts,
-  onOpenSchedules,
   onOpenStore,
   onOpenMachines,
   onOpenVaultAccess,
@@ -207,14 +207,12 @@ export function SettingsMenu({
 
             {hostAccess && (
               <div className={SECTION_CLASS}>
-                <button
-                  type="button"
-                  onClick={() => { onOpenSchedules(); close() }}
-                  className={ACTION_ROW_CLASS}
-                >
-                  <CalendarClock className="h-3.5 w-3.5" />
-                  Scheduled tasks
-                </button>
+                {sidebarToolKinds().filter(({ sidebarTool }) => sidebarTool?.scope === "settings").map((tool) => (
+                  <button key={tool.kind} type="button" onClick={() => { enterMode(tool); close() }} className={ACTION_ROW_CLASS}>
+                    <tool.icon className="h-3.5 w-3.5" />
+                    <span className="inline-block first-letter:uppercase">{tool.noun}</span>
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={() => { onOpenStore(); close() }}

@@ -368,7 +368,7 @@ async function feedFindings(url: string): Promise<string> {
   await writeExploration(root);
   if (existsSync(threadFolder)) await copySampleFiles(threadFolder);
   const count = REPORTED_SAMPLES.length + EXPLORED_SAMPLES.length;
-  return `${count} sample findings of ${REPOSITORY} are in the preview. Open a thread in a ${REPOSITORY} folder, then the findings from the sidebar's head or with i.`;
+  return `${count} sample findings of ${REPOSITORY} are in the preview. Open a thread in a ${REPOSITORY} folder, then the findings from the project's row in the sidebar or with i.`;
 }
 
 const [url, ...extraArguments] = process.argv.slice(2);

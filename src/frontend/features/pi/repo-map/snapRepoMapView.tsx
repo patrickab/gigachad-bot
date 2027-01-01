@@ -117,7 +117,7 @@ export const repoMapView = defineSnapView({
   useTitle: () => "Repo map",
   render: ({ id, path, repo = null }) => <LazySidebar id={id} view={path as RepoView | ""} projectRepo={repo} />,
   showsFile: false,
-  sidebarTool: { order: 5, scope: "composer", windowSize: { width: 420, height: 680 } },
+  sidebarTool: { order: 5, scope: "composer" },
 })
 
 /** Fills the middle with what `view` starts with. */
