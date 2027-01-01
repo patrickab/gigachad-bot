@@ -103,7 +103,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
     {INBOX_GROUPS.map((group) => {
       const members = arrangement.get(group)?.map((key) => rowOf.get(key)!)
       const isOpen = !shutGroups.includes(group)
-      return members && members.length > 0 && <section key={group} aria-label={group} data-needs-user={group === "Needs you" || undefined}>
+      return members && members.length > 0 && <section key={group} aria-label={group}>
         <h2>
           <button type="button" aria-expanded={isOpen} onClick={() => toggleGroup(group)} className="flex h-7 w-full items-center gap-2 rounded px-2 text-xs font-medium text-ink-subtle transition-colors hover:text-ink">
             <ChevronRight aria-hidden className={cn("h-3 w-3 shrink-0 transition-transform", isOpen && "rotate-90")} />

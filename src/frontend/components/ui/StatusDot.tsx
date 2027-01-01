@@ -5,9 +5,6 @@ import { cn } from "@/lib/utils"
 /** `attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge. */
 export type StatusTone = "idle" | "active" | "attention" | "decision" | "error" | "done" | "ready" | "landing"
 
-/** Marked with `data-needs-user`, which the fade while typing spares (app/globals.css). */
-const USER_TONES: ReadonlySet<StatusTone> = new Set<StatusTone>(["attention", "decision", "error"])
-
 const TONE_CLASS: Record<StatusTone, string> = {
   idle: "bg-ink-faint",
   active: "bg-working animate-pulse",
@@ -47,7 +44,7 @@ export function StatusDot({ tone, share = 0, label, icon: Icon, className }: {
   /** Says the state to a screen reader and as the dot's tooltip, where no text beside the dot does. */
   label?: string
 }) {
-  const spoken = { ...(label ? { role: "img", "aria-label": label, title: label } : { "aria-hidden": true }), "data-needs-user": USER_TONES.has(tone) || undefined }
+  const spoken = label ? { role: "img", "aria-label": label, title: label } : { "aria-hidden": true }
   if (share > 0) {
     return (
       <span {...spoken} data-share={Math.round(share * 100)} className={cn("relative inline-flex h-1.5 w-1.5 shrink-0", TONE_INK[tone], className)}>

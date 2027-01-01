@@ -84,7 +84,6 @@ Facts:
 - [`src/frontend/lib/domain/workbench.ts`](../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/hostHandoff.ts`](../../lib/hostHandoff.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
-- [`src/frontend/lib/typingFocus.ts`](../../lib/typingFocus.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/packages/chat-ui/src/hints.css`](../../packages/chat-ui/src/hints.css.md)
 - [`src/frontend/packages/chat-ui/src/hints.ts`](../../packages/chat-ui/src/hints.ts.md)
@@ -97,11 +96,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppShell.tsx:60-302` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppShell.tsx:59-300` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:60-302` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:59-300` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

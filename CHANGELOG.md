@@ -2,6 +2,19 @@
 
 # 2027-01-02
 
+## style(frontend): keep all colours unchanged while typing
+
+*Interactive session*
+
+- Nothing fades any more while you type a message: the top bar and the sidebars keep their colours
+
+<details><summary>What changed</summary>
+
+- The typing fade is removed completely, with the `data-needs-user` mark that only it used
+- Notifications about finished work are still held back while you type
+
+</details>
+
 ## feat(pi): show in the chat again what was pruned from context
 
 *Interactive session*

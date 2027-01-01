@@ -39,7 +39,6 @@ import { useSettings } from "@/contexts/SettingsContext"
 import { ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { useEventListener } from "@/hooks/useEventListener"
-import { installTypingFocus } from "@/lib/typingFocus"
 import { takeHostHandoff } from "@/lib/hostHandoff"
 import { startPiNotifications } from "@/features/pi/notifications"
 import { fileItem, newPiItem, piThreadOf, showingItem, threadItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -242,7 +241,6 @@ export function AppShell() {
   useEffect(() => watchDocumentLists(), [])
 
   useEffect(() => installClickHints(), [])
-  useEffect(() => installTypingFocus(), [])
 
   // Loaded ahead of the first conversation, which would show plain text until then
   useEffect(() => {
