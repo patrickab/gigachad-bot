@@ -1442,6 +1442,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── SaveAsModal.tsx               Small dialog asking for one name, e.g. to save a chat; Enter submits.
 │   │   │       ├── SelectionCard.tsx             Floating card beside selected text, closed by Escape or a press outside.
 │   │   │       ├── SessionCard.tsx               Entry of one agent session or chat in a picker: state, title, age and place or search snippet.
+│   │   │       ├── SessionDot.tsx                The dot of a session's state, the same wherever a session or its work shows: a pulsing dot for what goes on, a still…
 │   │   │       ├── SidePanel.tsx                 The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls.
 │   │   │       ├── SidebarTakeover.tsx           Lets the view in front fill the app's left sidebar while it is on screen, e.g. a diff with its file list.
 │   │   │       ├── Skeleton.tsx                  Shimmering placeholder block shown where content is still loading.
@@ -1959,10 +1960,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── SessionInbox.tsx              The sidebar's inbox: agent sessions that need attention or are recent, grouped, with log, rename and archive.
 │   │   │   │   ├── ShellOutput.tsx               Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output.
 │   │   │   │   ├── SubagentMessages.tsx          Shows messages from subagents and other sessions in the transcript as folded one-line cards.
+│   │   │   │   ├── ThreadAgents.tsx              The agents working for a thread, its subagents and its factory agents, as one list behind one count in the top bar.
 │   │   │   │   ├── ThreadAsk.tsx                 Answers a question about a selected passage beside it, through a hidden thread that leaves the chat alone.
 │   │   │   │   ├── ThreadPlot.tsx                Draws a plot an agent showed with `show_plot` in the transcript, under its title.
 │   │   │   │   ├── ThreadPreviewPanel.tsx        The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running.
-│   │   │   │   ├── ThreadSubagents.tsx           The subagents a thread started, ended ones included: each one's state and model, and its report on a press.
+│   │   │   │   ├── ThreadSubagents.tsx           The subagents a thread started, ended ones included, and the report or error of one.
 │   │   │   │   ├── ThreadTranscript.tsx          Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 │   │   │   │   ├── ThreadView.tsx                The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.
 │   │   │   │   ├── ThreadWidgets.tsx             Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel.

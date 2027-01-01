@@ -156,9 +156,9 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×171 | ×471 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×173 | ×475 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×74 | ×99 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
-| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×53 | ×87 |  | `src/frontend/lib/paths.ts:3-6` |
+| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×53 | ×89 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×49 | ×67 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×32 | ×56 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | function | ×32 | ×56 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
@@ -202,11 +202,11 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×19 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`shortPath`](lib/paths.ts.md#interface-shortPath) | function | ×11 | ×19 |  | `src/frontend/lib/paths.ts:14-16` |
 | [`AgentType`](lib/factory-answers/answers.ts.md#interface-AgentType) | type | ×10 | ×23 |  | `src/frontend/lib/factory-answers/answers.ts:786` |
+| [`FactoryWaveRow`](lib/domain/factory.ts.md#interface-FactoryWaveRow) | type | ×10 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`ProjectListItem`](lib/domain/projects.ts.md#interface-ProjectListItem) | type | ×10 | ×18 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
 | [`ThreadWorkspace`](lib/domain/threads.ts.md#interface-ThreadWorkspace) | type | ×10 | ×28 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
 | [`isKeyOwnedByTarget`](lib/utils.ts.md#interface-isKeyOwnedByTarget) | function | ×10 | ×11 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
 | [`readStorage`](lib/storage.ts.md#interface-readStorage) | function | ×10 | ×11 |  | `src/frontend/lib/storage.ts:4-10` |
-| [`FactoryWaveRow`](lib/domain/factory.ts.md#interface-FactoryWaveRow) | type | ×9 | ×22 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`Message`](lib/domain/types.ts.md#interface-Message) | type | ×9 | ×64 |  | `src/frontend/lib/domain/types.ts:120-127` |
 | [`StrokeData`](lib/drawing.ts.md#interface-StrokeData) | interface | ×9 | ×25 |  | `src/frontend/lib/drawing.ts:4-14` |
 | [`WorkGraph`](lib/factory-answers/generated-answers.ts.md#interface-WorkGraph) | re-export | ×9 | ×16 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
@@ -214,14 +214,14 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`copyText`](packages/chat-ui/src/copyText.ts.md#interface-copyText) | re-export | ×9 | ×10 | from src/frontend/packages/chat-ui/src/copyText.ts | `src/frontend/lib/copyText.ts:2` |
 | [`BrainstormRef`](lib/domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×8 | ×8 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`CanvasShape`](lib/domain/canvasDocument.ts.md#interface-CanvasShape) | interface | ×8 | ×33 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
+| [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×8 | ×13 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
+| [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×8 | ×13 |  | `src/frontend/lib/client/state/factoryViews.ts:40-71` |
 | [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | type | ×8 | ×19 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
 | [`ProjectDocument`](lib/domain/projects.ts.md#interface-ProjectDocument) | type | ×8 | ×17 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
 | [`RootDiffFiles`](lib/domain/files.ts.md#interface-RootDiffFiles) | type | ×8 | ×12 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
 | [`isDiskPath`](lib/paths.ts.md#interface-isDiskPath) | constant | ×8 | ×12 | A relative path like `project/notes.md` is a stored key, not a file on disk. | `src/frontend/lib/paths.ts:67` |
 | [`prefersReducedMotion`](lib/utils.ts.md#interface-prefersReducedMotion) | function | ×8 | ×11 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`EdgeStyle`](lib/domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
-| [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×7 | ×12 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
-| [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×7 | ×12 |  | `src/frontend/lib/client/state/factoryViews.ts:38-67` |
 | [`FileTreeNode`](lib/domain/files.ts.md#interface-FileTreeNode) | type | ×7 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
 | [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | re-export | ×7 | ×17 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`ModelsResponse`](lib/domain/types.ts.md#interface-ModelsResponse) | type | ×7 | ×16 |  | `src/frontend/lib/domain/types.ts:137` |
@@ -389,7 +389,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`DiagramColor`](lib/domain/canvasDocument.ts.md#interface-DiagramColor) | type | ×3 | ×9 |  | `src/frontend/lib/domain/canvasDocument.ts:78` |
 | [`DiagramLook`](lib/domain/diagramGeometry.ts.md#interface-DiagramLook) | type | ×3 | ×7 | How diagrams are drawn: with hand-traced outlines and handwriting, or exact. | `src/frontend/lib/domain/diagramGeometry.ts:7` |
 | [`FALLBACK_ASPECT`](lib/domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×3 | ×4 | Height / width of an image or PDF until its real aspect is measured. | `src/frontend/lib/domain/canvasDocument.ts:9` |
-| [`FactoryAgentRow`](lib/domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×6 | A row of the agents table; `agent` is null before a launch is recorded. | `src/frontend/lib/domain/factory.ts:152` |
+| [`FactoryAgentRow`](lib/domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×10 | A row of the agents table; `agent` is null before a launch is recorded. | `src/frontend/lib/domain/factory.ts:152` |
 | [`FactoryTaskDetail`](lib/domain/factory.ts.md#interface-FactoryTaskDetail) | type | ×3 | ×5 |  | `src/frontend/lib/domain/factory.ts:101` |
 | [`FindingRef`](lib/client/api/findings.ts.md#interface-FindingRef) | type | ×3 | ×21 |  | `src/frontend/lib/client/api/findings.ts:8` |
 | [`FindingRef`](lib/client/api/findings.ts.md#interface-FindingRef) | re-export | ×3 | ×21 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:9` |
@@ -515,6 +515,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`FactoryTopic`](lib/client/streams/factoryChanges.ts.md#interface-FactoryTopic) | re-export | ×2 | ×3 | from src/frontend/lib/client/streams/factoryChanges.ts | `src/frontend/lib/client/index.ts:14` |
 | [`FactoryTopic`](lib/client/streams/factoryChanges.ts.md#interface-FactoryTopic) | type | ×2 | ×3 | What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id. | `src/frontend/lib/client/streams/factoryChanges.ts:12-20` |
 | [`FactoryWave`](lib/domain/factory.ts.md#interface-FactoryWave) | type | ×2 | ×2 | Tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:149` |
+| [`FactoryWaveListParts`](lib/domain/factory.ts.md#interface-FactoryWaveListParts) | type | ×2 | ×5 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:161` |
 | [`FileState`](../../packages/memory-store/ts/repo_map/notes/types.ts.md#interface-FileState) | re-export | ×2 | ×3 | from packages/memory-store/ts/repo_map/notes/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
 | [`FindingHead`](lib/client/api/findings.ts.md#interface-FindingHead) | type | ×2 | ×16 |  | `src/frontend/lib/client/api/findings.ts:9` |
 | [`FindingHead`](lib/client/api/findings.ts.md#interface-FindingHead) | re-export | ×2 | ×16 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:9` |
@@ -577,6 +578,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`StoreItemDetail`](lib/client/api/library.ts.md#interface-StoreItemDetail) | type | ×2 | ×2 |  | `src/frontend/lib/client/api/library.ts:7` |
 | [`StoreItemDetail`](lib/client/api/library.ts.md#interface-StoreItemDetail) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/library.ts | `src/frontend/lib/client/index.ts:9` |
 | [`StoredImage`](lib/domain/latex.ts.md#interface-StoredImage) | type | ×2 | ×7 | A picture stored next to a document. | `src/frontend/lib/domain/latex.ts:36` |
+| [`Subagent`](lib/domain/threads.ts.md#interface-Subagent) | type | ×2 | ×7 | A subagent a thread started; a completed one has a report. | `src/frontend/lib/domain/threads.ts:250` |
 | [`TIERS`](lib/factory-answers/answers.ts.md#interface-TIERS) | constant | ×2 | ×2 | The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's:… | `src/frontend/lib/factory-answers/answers.ts:205` |
 | [`ThemeName`](lib/palette.ts.md#interface-ThemeName) | type | ×2 | ×2 |  | `src/frontend/lib/palette.ts:11` |
 | [`ThreadCommand`](lib/domain/threads.ts.md#interface-ThreadCommand) | type | ×2 | ×5 | A command of the harness or its extensions, such as Pi's `/compact`; `description` is empty when it has none. | `src/frontend/lib/domain/threads.ts:229` |
@@ -869,9 +871,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`FactoryTier`](lib/domain/factory.ts.md#interface-FactoryTier) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:38` |
 | [`FactoryTimeline`](lib/domain/factory.ts.md#interface-FactoryTimeline) | interface | ×1 | ×1 | `tasks.timeline`: the entries after `since`, `next` the cursor for the following read. | `src/frontend/lib/domain/factory.ts:137-140` |
 | [`FactoryViewRead`](lib/client/state/factoryViews.ts.md#interface-FactoryViewRead) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
-| [`FactoryViewRead`](lib/client/state/factoryViews.ts.md#interface-FactoryViewRead) | interface | ×1 | ×1 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:20-27` |
+| [`FactoryViewRead`](lib/client/state/factoryViews.ts.md#interface-FactoryViewRead) | interface | ×1 | ×1 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:22-29` |
 | [`FactoryWaveList`](lib/domain/factory.ts.md#interface-FactoryWaveList) | type | ×1 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:157` |
-| [`FactoryWaveListParts`](lib/domain/factory.ts.md#interface-FactoryWaveListParts) | type | ×1 | ×4 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:161` |
 | [`FactoryWaveMessage`](lib/domain/factory.ts.md#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message`; `question` is the orchestrator's question the message answered, null when none was open. | `src/frontend/lib/domain/factory.ts:180-183` |
 | [`FactoryWaveReview`](lib/domain/factory.ts.md#interface-FactoryWaveReview) | type | ×1 | ×3 | A review of a wave's whole diff. | `src/frontend/lib/domain/factory.ts:147` |
 | [`FactoryWaveStage`](lib/domain/factory.ts.md#interface-FactoryWaveStage) | type | ×1 | ×1 | A rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:143` |
@@ -962,10 +963,11 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`RouterName`](lib/domain/edgeRouting.ts.md#interface-RouterName) | type | ×1 | ×2 | "settled" routes whole diagrams, "quick" the few connections a drag moves, which must not wait behind a whole diagram. | `src/frontend/lib/domain/edgeRouting.ts:54` |
 | [`RuntimeBreakdown`](lib/factory-answers/answers.ts.md#interface-RuntimeBreakdown) | type | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:1009-1015` |
 | [`SESSION_WAVE_PARTS`](lib/client/state/factoryViews.ts.md#interface-SESSION_WAVE_PARTS) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
-| [`SESSION_WAVE_PARTS`](lib/client/state/factoryViews.ts.md#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:15` |
+| [`SESSION_WAVE_PARTS`](lib/client/state/factoryViews.ts.md#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:16` |
 | [`SEVERITY_NAMES`](lib/domain/severities.ts.md#interface-SEVERITY_NAMES) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/severities.ts:8` |
 | [`STROKE_OPTIONS`](lib/drawing.ts.md#interface-STROKE_OPTIONS) | constant | ×1 | ×1 |  | `src/frontend/lib/drawing.ts:47-52` |
 | [`ScheduleDraft`](lib/domain/schedules.ts.md#interface-ScheduleDraft) | interface | ×1 | ×4 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:14-28` |
+| [`ScoutState`](lib/factory-answers/answers.ts.md#interface-ScoutState) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:258` |
 | [`SearchKind`](lib/perf/interactions.ts.md#interface-SearchKind) | re-export | ×1 | ×1 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:13` |
 | [`SearchKind`](lib/perf/interactions.ts.md#interface-SearchKind) | type | ×1 | ×1 |  | `src/frontend/lib/perf/interactions.ts:9` |
 | [`SearchResult`](lib/repo-map/palette-lib.ts.md#interface-SearchResult) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/palette-lib.ts:20-28` |
@@ -987,11 +989,11 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`SpecificationOutcome`](lib/factory-answers/answers.ts.md#interface-SpecificationOutcome) | type | ×1 | ×4 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:1059-1065` |
 | [`StandstillFigure`](lib/factory-answers/answers.ts.md#interface-StandstillFigure) | type | ×1 | ×5 | The standstills of a plan ("" without one) by one cause that began in one week; `ms`: summed. | `src/frontend/lib/factory-answers/answers.ts:1287-1294` |
 | [`StandstillInsight`](lib/factory-answers/answers.ts.md#interface-StandstillInsight) | type | ×1 | ×1 | How often and how long waves stood still: stretches of at least 5 minutes in which nothing of a wave ran, nobody was… | `src/frontend/lib/factory-answers/answers.ts:1296-1302` |
+| [`State`](lib/factory-answers/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `src/frontend/lib/factory-answers/answers.ts:30` |
 | [`StoreItemIdentity`](lib/client/api/library.ts.md#interface-StoreItemIdentity) | type | ×1 | ×2 | What tells an item from every other, installed or not. | `src/frontend/lib/client/api/library.ts:11` |
 | [`StoreItemIdentity`](lib/client/api/library.ts.md#interface-StoreItemIdentity) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/library.ts | `src/frontend/lib/client/index.ts:9` |
 | [`StoreItemKind`](lib/client/api/library.ts.md#interface-StoreItemKind) | type | ×1 | ×2 |  | `src/frontend/lib/client/api/library.ts:9` |
 | [`StoreItemKind`](lib/client/api/library.ts.md#interface-StoreItemKind) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/library.ts | `src/frontend/lib/client/index.ts:9` |
-| [`Subagent`](lib/domain/threads.ts.md#interface-Subagent) | type | ×1 | ×5 | A subagent a thread started; a completed one has a report. | `src/frontend/lib/domain/threads.ts:250` |
 | [`SummaryWave`](lib/factory-answers/answers.ts.md#interface-SummaryWave) | type | ×1 | ×1 | A wave a finding or the costliest list names; `figure`: its own figure in words. | `src/frontend/lib/factory-answers/answers.ts:1210` |
 | [`TEXT_DEFAULT_HEIGHT`](lib/domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_HEIGHT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:13` |
 | [`TEXT_DEFAULT_WIDTH`](lib/domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
@@ -1604,7 +1606,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`zettelkastenNotes`](lib/client/api/zettelkasten.ts.md#interface-zettelkastenNotes) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:9` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×171 files · ×471 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×173 files · ×475 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -1618,7 +1620,7 @@ export function errorMessage(cause: unknown, fallback: string): string
 
 `fallback` unless `cause` is an `Error` with a non-empty message.
 
-**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×53 files · ×87 uses
+**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×53 files · ×89 uses
 
 ```ts
 export function baseName(path: string): string
@@ -1903,6 +1905,14 @@ export function shortPath(path: string): string
 export type AgentType
 ```
 
+**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×10 files · ×23 uses
+
+```ts
+export type FactoryWaveRow
+```
+
+A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional.
+
 **`ProjectListItem`** · `src/frontend/lib/domain/projects.ts:27` · type · ×10 files · ×18 uses
 
 ```ts
@@ -1933,14 +1943,6 @@ True for key events typed into an element that takes every key while focused (`d
 ```ts
 export function readStorage(key: string): string | null
 ```
-
-**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×9 files · ×22 uses
-
-```ts
-export type FactoryWaveRow
-```
-
-A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional.
 
 **`Message`** · `src/frontend/lib/domain/types.ts:120-127` · type · ×9 files · ×64 uses
 
@@ -1983,6 +1985,16 @@ export interface CanvasShape
 ```
 
 A labelled shape of a diagram, part of the export.
+
+**`FACTORY_VIEWS`** · `src/frontend/lib/client/index.ts:22` · re-export · ×8 files · ×13 uses
+
+Defined in [`src/frontend/lib/client/state/factoryViews.ts`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS)
+
+**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:40-71` · constant · ×8 files · ×13 uses
+
+```ts
+export const FACTORY_VIEWS
+```
 
 **`ModelRef`** · `src/frontend/lib/domain/threads.ts:74` · type · ×8 files · ×19 uses
 
@@ -2033,16 +2045,6 @@ export type EdgeStyle
 ```
 
 How connections are drawn: a preference of the window or canvas hosting the graph.
-
-**`FACTORY_VIEWS`** · `src/frontend/lib/client/index.ts:22` · re-export · ×7 files · ×12 uses
-
-Defined in [`src/frontend/lib/client/state/factoryViews.ts`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS)
-
-**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:38-67` · constant · ×7 files · ×12 uses
-
-```ts
-export const FACTORY_VIEWS
-```
 
 **`FileTreeNode`** · `src/frontend/lib/domain/files.ts:13` · type · ×7 files · ×20 uses
 
@@ -3143,7 +3145,7 @@ export const FALLBACK_ASPECT
 
 Height / width of an image or PDF until its real aspect is measured.
 
-**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:152` · type · ×3 files · ×6 uses
+**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:152` · type · ×3 files · ×10 uses
 
 ```ts
 export type FactoryAgentRow
@@ -3978,6 +3980,14 @@ export type FactoryWave
 
 Tasks on one branch, reviewed and merged as a whole.
 
+**`FactoryWaveListParts`** · `src/frontend/lib/domain/factory.ts:161` · type · ×2 files · ×5 uses
+
+```ts
+export type FactoryWaveListParts
+```
+
+`waves.list` read with `parts`: only the parts asked for are there.
+
 **`FileState`** · `src/frontend/lib/domain/repoMap.ts:2` · re-export · ×2 files · ×3 uses
 
 Defined in [`packages/memory-store/ts/repo_map/notes/types.ts`](../../packages/memory-store/ts/repo_map/notes/types.ts.md#interface-FileState)
@@ -4368,6 +4378,14 @@ A picture stored next to a document.
 - `path` is absolute, `placeholder_path` its image folder and file name
 - `reference` is the line to insert into the document
 - `changed` are the absolute paths of other files that were rewritten for it
+
+**`Subagent`** · `src/frontend/lib/domain/threads.ts:250` · type · ×2 files · ×7 uses
+
+```ts
+export type Subagent
+```
+
+A subagent a thread started; a completed one has a report.
 
 **`TIERS`** · `src/frontend/lib/factory-answers/answers.ts:205` · constant · ×2 files · ×2 uses
 
@@ -6302,7 +6320,7 @@ export interface FactoryTimeline
 
 Defined in [`src/frontend/lib/client/state/factoryViews.ts`](lib/client/state/factoryViews.ts.md#interface-FactoryViewRead)
 
-**`FactoryViewRead`** · `src/frontend/lib/client/state/factoryViews.ts:20-27` · interface · ×1 files · ×1 uses
+**`FactoryViewRead`** · `src/frontend/lib/client/state/factoryViews.ts:22-29` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryViewRead<A extends FactoryReadAction = FactoryReadAction>
@@ -6317,14 +6335,6 @@ export type FactoryWaveList
 ```
 
 `waves.list`; `brainstorm` is null outside a factory session.
-
-**`FactoryWaveListParts`** · `src/frontend/lib/domain/factory.ts:161` · type · ×1 files · ×4 uses
-
-```ts
-export type FactoryWaveListParts
-```
-
-`waves.list` read with `parts`: only the parts asked for are there.
 
 **`FactoryWaveMessage`** · `src/frontend/lib/domain/factory.ts:180-183` · interface · ×1 files · ×1 uses
 
@@ -6904,7 +6914,7 @@ export type RuntimeBreakdown
 
 Defined in [`src/frontend/lib/client/state/factoryViews.ts`](lib/client/state/factoryViews.ts.md#interface-SESSION_WAVE_PARTS)
 
-**`SESSION_WAVE_PARTS`** · `src/frontend/lib/client/state/factoryViews.ts:15` · constant · ×1 files · ×1 uses
+**`SESSION_WAVE_PARTS`** · `src/frontend/lib/client/state/factoryViews.ts:16` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SESSION_WAVE_PARTS
@@ -6931,6 +6941,12 @@ export interface ScheduleDraft
 ```
 
 What the form holds; only the fields of its `frequency` count.
+
+**`ScoutState`** · `src/frontend/lib/factory-answers/answers.ts:258` · type · ×1 files · ×1 uses
+
+```ts
+export type ScoutState
+```
 
 **`SearchKind`** · `src/frontend/lib/perf/index.ts:13` · re-export · ×1 files · ×1 uses
 
@@ -7060,6 +7076,16 @@ export type StandstillInsight
 
 How often and how long waves stood still: stretches of at least 5 minutes in which nothing of a wave ran, nobody was asked and it waited for no other wave.
 
+**`State`** · `src/frontend/lib/factory-answers/answers.ts:30` · type · ×1 files · ×1 uses
+
+```ts
+export type State
+```
+
+`waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a
+task of a wave passed its gates and waits for the wave's reviewer (`review-each.ts`), whose
+verdict comes as `/factory reviewed`.
+
 **`StoreItemIdentity`** · `src/frontend/lib/client/api/library.ts:11` · type · ×1 files · ×2 uses
 
 ```ts
@@ -7081,14 +7107,6 @@ export type StoreItemKind
 **`StoreItemKind`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/library.ts`](lib/client/api/library.ts.md#interface-StoreItemKind)
-
-**`Subagent`** · `src/frontend/lib/domain/threads.ts:250` · type · ×1 files · ×5 uses
-
-```ts
-export type Subagent
-```
-
-A subagent a thread started; a completed one has a report.
 
 **`SummaryWave`** · `src/frontend/lib/factory-answers/answers.ts:1210` · type · ×1 files · ×1 uses
 

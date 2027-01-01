@@ -65,6 +65,7 @@ Facts:
 - [`src/frontend/features/pi/PreviewBody.tsx`](../../features/pi/PreviewBody.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ShellOutput.tsx`](../../features/pi/ShellOutput.tsx.md)
+- [`src/frontend/features/pi/ThreadAgents.tsx`](../../features/pi/ThreadAgents.tsx.md)
 - [`src/frontend/features/pi/ThreadAsk.tsx`](../../features/pi/ThreadAsk.tsx.md)
 - [`src/frontend/features/pi/ThreadSubagents.tsx`](../../features/pi/ThreadSubagents.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../features/pi/ThreadTranscript.tsx.md)
@@ -135,6 +136,7 @@ Facts:
 | [`selectableHarnesses`](#interface-selectableHarnesses) | function | ×5 | ×6 | The harnesses a thread may start on or switch to: available, with models, and without a system prompt or tools of their… | `src/frontend/lib/domain/threads.ts:319-321` |
 | [`AgentChoice`](#interface-AgentChoice) | type | ×4 | ×9 | An agent a new thread can start with; `source` may hold values this client does not know. | `src/frontend/lib/domain/threads.ts:86` |
 | [`PI_HARNESS`](#interface-PI_HARNESS) | constant | ×4 | ×8 | The id of Pi as gigachad runs it, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:306` |
+| [`Subagent`](#interface-Subagent) | type | ×4 | ×9 | A subagent a thread started; a completed one has a report. | `src/frontend/lib/domain/threads.ts:250` |
 | [`ThreadCommand`](#interface-ThreadCommand) | type | ×4 | ×6 | A command of the harness or its extensions, such as Pi's `/compact`; `description` is empty when it has none. | `src/frontend/lib/domain/threads.ts:229` |
 | [`ThreadUsage`](#interface-ThreadUsage) | type | ×4 | ×8 | The thread's token and cost sums; `costUsd` is null when the harness reports none. | `src/frontend/lib/domain/threads.ts:68` |
 | [`ToolStatusLine`](#interface-ToolStatusLine) | type | ×4 | ×7 | A status line a tool server set on a thread. | `src/frontend/lib/domain/threads.ts:56` |
@@ -147,7 +149,6 @@ Facts:
 | [`SKILL_CALL`](#interface-SKILL_CALL) | constant | ×3 | ×3 | Matches a text that opens with `$&lt;name>`, whether or not a skill has that name. | `src/frontend/lib/domain/threads.ts:232` |
 | [`ShortenedOutput`](#interface-ShortenedOutput) | interface | ×3 | ×3 | Where the whole of a shortened tool output is read (`fetchToolOutput`), and how long it is. | `src/frontend/lib/domain/threads.ts:123-127` |
 | [`SkillSummary`](#interface-SkillSummary) | type | ×3 | ×2 | A skill of the user's library, called as `$&lt;name>`. | `src/frontend/lib/domain/threads.ts:241` |
-| [`Subagent`](#interface-Subagent) | type | ×3 | ×7 | A subagent a thread started; a completed one has a report. | `src/frontend/lib/domain/threads.ts:250` |
 | [`ThreadContextFold`](#interface-ThreadContextFold) | type | ×3 | ×2 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:166-175` |
 | [`ThreadDefaults`](#interface-ThreadDefaults) | type | ×3 | ×3 | What a new thread starts on without a model pick; `modelPlace` is the place whose settings chose the model. | `src/frontend/lib/domain/threads.ts:77` |
 | [`ThreadSearchResult`](#interface-ThreadSearchResult) | type | ×3 | ×2 | The hits of a search in one thread; a hit's `itemId` is null when the engine names no item. | `src/frontend/lib/domain/threads.ts:226` |
@@ -441,6 +442,16 @@ export const PI_HARNESS
 
 The id of Pi as gigachad runs it, loading only what the thread's role lists.
 
+<a id="interface-Subagent"></a>
+
+**`Subagent`** · `src/frontend/lib/domain/threads.ts:250` · type · ×4 files · ×9 uses
+
+```ts
+export type Subagent
+```
+
+A subagent a thread started; a completed one has a report.
+
 <a id="interface-ThreadCommand"></a>
 
 **`ThreadCommand`** · `src/frontend/lib/domain/threads.ts:229` · type · ×4 files · ×6 uses
@@ -548,16 +559,6 @@ export type SkillSummary
 ```
 
 A skill of the user's library, called as `$<name>`.
-
-<a id="interface-Subagent"></a>
-
-**`Subagent`** · `src/frontend/lib/domain/threads.ts:250` · type · ×3 files · ×7 uses
-
-```ts
-export type Subagent
-```
-
-A subagent a thread started; a completed one has a report.
 
 <a id="interface-ThreadContextFold"></a>
 

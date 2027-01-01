@@ -72,7 +72,7 @@ For threads, `threadChanges.ts` hears over the thread socket, which it follows o
 | [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×20 | ×69 |  | `src/frontend/lib/client/state/liveThread.ts:26-41` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×17 | ×22 |  | `src/frontend/lib/client/state/liveThread.ts:85-92` |
 | [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×12 | ×54 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:24-32` |
-| [`FACTORY_VIEWS`](state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×7 | ×12 |  | `src/frontend/lib/client/state/factoryViews.ts:38-67` |
+| [`FACTORY_VIEWS`](state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×8 | ×13 |  | `src/frontend/lib/client/state/factoryViews.ts:40-71` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×7 | ×10 |  | `src/frontend/lib/client/state/threadTypes.ts:16-23` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×7 | ×7 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:128-136` |
 | [`refresh`](state/resource.ts.md#interface-refresh) | function | ×7 | ×7 | Invalidate `resource` and wait for the re-read of a subscribed value. A failed read keeps the value and rejects nothing. | `src/frontend/lib/client/state/resource.ts:208-212` |
@@ -123,13 +123,13 @@ For threads, `threadChanges.ts` hears over the thread socket, which it follows o
 | [`Dialog`](state/threadTypes.ts.md#interface-Dialog) | type | ×1 | ×1 | An open request for the user's answer: an extension dialog (select, confirm, input). | `src/frontend/lib/client/state/threadTypes.ts:14` |
 | [`FactoryReadAction`](state/factoryReads.ts.md#interface-FactoryReadAction) | type | ×1 | ×1 |  | `src/frontend/lib/client/state/factoryReads.ts:16` |
 | [`FactoryReadAnswers`](state/factoryReads.ts.md#interface-FactoryReadAnswers) | type | ×1 | ×2 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:14` |
-| [`FactoryViewRead`](state/factoryViews.ts.md#interface-FactoryViewRead) | interface | ×1 | ×1 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:20-27` |
+| [`FactoryViewRead`](state/factoryViews.ts.md#interface-FactoryViewRead) | interface | ×1 | ×1 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:22-29` |
 | [`FactoryWork`](state/sessionRows.ts.md#interface-FactoryWork) | interface | ×1 | ×7 | What the factory does for a session that started waves: whether it builds one, and whether it reviews or merges one. | `src/frontend/lib/client/state/sessionRows.ts:43-46` |
 | [`FileMove`](state/fileEvents.ts.md#interface-FileMove) | interface | ×1 | ×1 | A file that changed its path: `from` and `to` are absolute paths. | `src/frontend/lib/client/state/fileEvents.ts:5-8` |
 | [`LiveNotice`](state/liveThread.ts.md#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:19-24` |
 | [`LiveThread`](state/liveThread.ts.md#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:43-53` |
 | [`ResourceFamily`](state/resource.ts.md#interface-ResourceFamily) | interface | ×1 | ×5 | One resource per key, created on first use. | `src/frontend/lib/client/state/resource.ts:184-188` |
-| [`SESSION_WAVE_PARTS`](state/factoryViews.ts.md#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:15` |
+| [`SESSION_WAVE_PARTS`](state/factoryViews.ts.md#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:16` |
 | [`SessionNode`](state/sessionRows.ts.md#interface-SessionNode) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:34-37` |
 | [`announceFileClosed`](state/fileEvents.ts.md#interface-announceFileClosed) | function | ×1 | ×1 | Tell every `onFileClosed` listener that no tab shows the file at `path` any more. | `src/frontend/lib/client/state/fileEvents.ts:73-75` |
 | [`backendConfigResource`](state/resources.ts.md#interface-backendConfigResource) | constant | ×1 | ×1 | The backend's config for this login: default models, host access, Neovim, the animated background. | `src/frontend/lib/client/state/resources.ts:26` |
@@ -191,7 +191,7 @@ export interface SessionRow
 
 One row of a session list: a thread.
 
-**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:38-67` · constant · ×7 files · ×12 uses
+**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:40-71` · constant · ×8 files · ×13 uses
 
 ```ts
 export const FACTORY_VIEWS
@@ -584,7 +584,7 @@ export type FactoryReadAnswers
 
 The factory reads views share, by action, with the answer each gives.
 
-**`FactoryViewRead`** · `src/frontend/lib/client/state/factoryViews.ts:20-27` · interface · ×1 files · ×1 uses
+**`FactoryViewRead`** · `src/frontend/lib/client/state/factoryViews.ts:22-29` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryViewRead<A extends FactoryReadAction = FactoryReadAction>
@@ -630,7 +630,7 @@ export interface ResourceFamily<T>
 
 One resource per key, created on first use.
 
-**`SESSION_WAVE_PARTS`** · `src/frontend/lib/client/state/factoryViews.ts:15` · constant · ×1 files · ×1 uses
+**`SESSION_WAVE_PARTS`** · `src/frontend/lib/client/state/factoryViews.ts:16` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SESSION_WAVE_PARTS

@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/ThreadSubagents.tsx`
 
-The subagents a thread started, ended ones included: each one's state and model, and its report on a press.
+The subagents a thread started, ended ones included, and the report or error of one.
 
 ## Directory
 
@@ -10,54 +10,49 @@ The subagents a thread started, ended ones included: each one's state and model,
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
-- [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
-- [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 
 ## Imported by
 
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../mobile/thread/ThreadScreen.tsx.md)
-- [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
+- [`src/frontend/features/pi/ThreadAgents.tsx`](ThreadAgents.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SubagentList`](#interface-SubagentList) | function | ×1 | ×1 | Newest first. | `src/frontend/features/pi/ThreadSubagents.tsx:92-114` |
-| [`SubagentsPopover`](#interface-SubagentsPopover) | function | ×1 | ×2 | A spinner with the number at work, or how many there were once all ended; nothing for a thread without subagents. | `src/frontend/features/pi/ThreadSubagents.tsx:64-89` |
-| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×1 | ×1 | Oldest first. Read at once when a spawn call starts or ends, and polled fast only while one is open or a subagent works. | `src/frontend/features/pi/ThreadSubagents.tsx:46-61` |
-
-<a id="interface-SubagentList"></a>
-
-**`SubagentList`** · `src/frontend/features/pi/ThreadSubagents.tsx:92-114` · function · ×1 files · ×1 uses
-
-```tsx
-export function SubagentList({ threadId, subagents }: { threadId: string; subagents: readonly Subagent[] })
-```
-
-Newest first.
-
-<a id="interface-SubagentsPopover"></a>
-
-**`SubagentsPopover`** · `src/frontend/features/pi/ThreadSubagents.tsx:64-89` · function · ×1 files · ×2 uses
-
-```tsx
-export function SubagentsPopover({ threadId }: { threadId: string })
-```
-
-A spinner with the number at work, or how many there were once all ended; nothing for a thread without subagents.
+| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×2 | ×2 | Oldest first. Read at once when a spawn call starts or ends, and polled fast only while one is open or a subagent works. | `src/frontend/features/pi/ThreadSubagents.tsx:35-50` |
+| [`SubagentDetails`](#interface-SubagentDetails) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadSubagents.tsx:55-58` |
+| [`hasSubagentDetails`](#interface-hasSubagentDetails) | constant | ×1 | ×1 | Whether there is a report or an error to show. | `src/frontend/features/pi/ThreadSubagents.tsx:53` |
 
 <a id="interface-useThreadSubagents"></a>
 
-**`useThreadSubagents`** · `src/frontend/features/pi/ThreadSubagents.tsx:46-61` · function · ×1 files · ×1 uses
+**`useThreadSubagents`** · `src/frontend/features/pi/ThreadSubagents.tsx:35-50` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useThreadSubagents(threadId: string): readonly Subagent[]
 ```
 
 Oldest first. Read at once when a spawn call starts or ends, and polled fast only while one is open or a subagent works.
+
+<a id="interface-SubagentDetails"></a>
+
+**`SubagentDetails`** · `src/frontend/features/pi/ThreadSubagents.tsx:55-58` · function · ×1 files · ×1 uses
+
+```tsx
+export function SubagentDetails({ threadId, subagent }: { threadId: string; subagent: Subagent })
+```
+
+<a id="interface-hasSubagentDetails"></a>
+
+**`hasSubagentDetails`** · `src/frontend/features/pi/ThreadSubagents.tsx:53` · constant · ×1 files · ×1 uses
+
+```tsx
+export const hasSubagentDetails
+```
+
+Whether there is a report or an error to show.

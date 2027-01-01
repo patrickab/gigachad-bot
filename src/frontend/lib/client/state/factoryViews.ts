@@ -6,6 +6,7 @@ import type { FactoryReadAction } from "./factoryReads"
 
 /** The least time between the end of a read a factory notice caused and the next one: a running factory notices all the time. */
 const LEAST_REST_MS = 10_000
+const ENDED_AGENTS_REST_MS = 30_000
 /** A release status changes rarely. */
 const RELEASE_REST_MS = 30_000
 
@@ -13,6 +14,7 @@ const RELEASE_REST_MS = 30_000
 const WAVE_ROW_PARTS = ["waveRows"] as const satisfies readonly WavesListPart[]
 /** The parts of `waves.list` a session's readers show. */
 export const SESSION_WAVE_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"] as const satisfies readonly WavesListPart[]
+const SESSION_AGENT_PARTS = ["agents"] as const satisfies readonly WavesListPart[]
 
 declare const IS_DECLARED: unique symbol
 
@@ -52,6 +54,8 @@ export const FACTORY_VIEWS = {
   /** A session's factory work: its top bar, panel and phone view. */
   sessionWork: {
     waves: (sessionId: string) => declareRead("waves.list", { origin: sessionId, parts: SESSION_WAVE_PARTS }),
+    /** The session's agents of the last 24 hours, ended ones included: up to hundreds, so read only where they show. */
+    agents: (sessionId: string) => declareRead("waves.list", { origin: sessionId, parts: SESSION_AGENT_PARTS }, ENDED_AGENTS_REST_MS),
   },
   /** The inbox's supervisor sessions: every session's waves in one read, as rows that name their session. */
   inbox: {

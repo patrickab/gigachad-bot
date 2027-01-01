@@ -14,6 +14,8 @@ export interface ThreadWork {
   waves: SessionFactory["waves"]
   brainstorm: SessionFactory["brainstorm"]
   activeAgents: FactoryAgentRow[]
+  /** The ids the factory ran agents for, however long ago: only these are worth a read of their ended agents. At most three. */
+  agentOrigins: string[]
   /** What the factory ran for the thread cost in dollars, null while no read knows it. */
   cost: number | null
   /** It started waves or plans in its chat: the factory view is for such sessions only. Null until that is known. */
@@ -51,6 +53,10 @@ function knownCost(factories: readonly SessionFactory[]): number | null {
   return costs.length === 0 ? null : costs.reduce((total, cost) => total + cost, 0)
 }
 
+// A known cost alone tells of agents outside waves that ended
+const hasAgents = ({ waves, activeAgents, brainstorm, cost }: SessionFactory) =>
+  waves.length > 0 || activeAgents.length > 0 || brainstorm !== null || cost !== null
+
 const isGoodRead = (id: string | null, factory: SessionFactory) => id === null || (factory.isRead && factory.error === null)
 
 // The harness's session id is the factory's origin. The thread id is read too (a brainstorm opened before the harness started),
@@ -83,11 +89,16 @@ export function useThreadWork(threadId: string): ThreadWork {
   const activeAgents = useMemo(() => mergeById(own.activeAgents, thread.activeAgents, imported.activeAgents), [own.activeAgents, thread.activeAgents, imported.activeAgents])
   const brainstorm = own.brainstorm ?? thread.brainstorm ?? imported.brainstorm
   const isRead = isGoodRead(origin, own) && isGoodRead(otherThreadId, thread) && isGoodRead(otherImportedId, imported)
+  const hasOwnAgents = hasAgents(own)
+  const hasThreadAgents = hasAgents(thread)
+  const hasImportedAgents = hasAgents(imported)
+  const agentOrigins = useMemo(() => [hasOwnAgents && origin, hasThreadAgents && otherThreadId, hasImportedAgents && otherImportedId].filter((id) => typeof id === "string"),
+    [hasOwnAgents, hasThreadAgents, hasImportedAgents, origin, otherThreadId, otherImportedId])
   const hasFactoryWork = isSupervisor || brainstorm !== null || waves.length > 0
   // Before the thread is loaded its other ids are unknown, and work may be recorded under them
   const isKnown = hasFactoryWork || (isLoaded && isRead)
   return {
-    origin, otherOwnIds, waves, activeAgents, brainstorm,
+    origin, otherOwnIds, waves, activeAgents, agentOrigins, brainstorm,
     isFactorySession: isKnown ? hasFactoryWork : null,
     cost: knownCost([own, thread, imported]),
     isRead,

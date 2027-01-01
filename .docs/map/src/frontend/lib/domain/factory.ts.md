@@ -88,6 +88,7 @@ Facts:
 - [`src/frontend/features/mobile/factory/WaveScreen.tsx`](../../features/mobile/factory/WaveScreen.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](../../features/pi/FactoryCard.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
+- [`src/frontend/features/pi/ThreadAgents.tsx`](../../features/pi/ThreadAgents.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](../../features/pi/useThreadWork.ts.md)
 - [`src/frontend/features/threads/useSupervisedWork.ts`](../../features/threads/useSupervisedWork.ts.md)
@@ -101,15 +102,16 @@ Facts:
 | [`formatCost`](#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
 | [`formatDuration`](#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`FactoryTask`](#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
-| [`FactoryWaveRow`](#interface-FactoryWaveRow) | type | ×10 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
+| [`FactoryWaveRow`](#interface-FactoryWaveRow) | type | ×11 | ×24 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`formatTokens`](#interface-formatTokens) | function | ×7 | ×16 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
 | [`FactoryTimelineEntry`](#interface-FactoryTimelineEntry) | type | ×4 | ×8 |  | `src/frontend/lib/domain/factory.ts:134` |
 | [`FactoryUsage`](#interface-FactoryUsage) | type | ×4 | ×8 | `input` is uncached input tokens; `cost` is dollars rounded to cents. | `src/frontend/lib/domain/factory.ts:97` |
 | [`FactoryWaveDetail`](#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:166-171` |
 | [`TASK_STATE_LABELS`](#interface-TASK_STATE_LABELS) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/factory.ts:76-87` |
 | [`waveStageLabel`](#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:197-200` |
-| [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×3 | ×6 | A row of the agents table; `agent` is null before a launch is recorded. | `src/frontend/lib/domain/factory.ts:152` |
+| [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×3 | ×10 | A row of the agents table; `agent` is null before a launch is recorded. | `src/frontend/lib/domain/factory.ts:152` |
 | [`FactoryTaskDetail`](#interface-FactoryTaskDetail) | type | ×3 | ×5 |  | `src/frontend/lib/domain/factory.ts:101` |
+| [`FactoryWaveListParts`](#interface-FactoryWaveListParts) | type | ×3 | ×7 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:161` |
 | [`compactStateLabel`](#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:92-94` |
 | [`formatAge`](#interface-formatAge) | function | ×3 | ×3 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
 | [`ConfigForm`](../factory-answers/answers.ts.md#interface-ConfigForm) | re-export | ×2 | ×5 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
@@ -121,7 +123,6 @@ Facts:
 | [`FactoryScout`](#interface-FactoryScout) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:153` |
 | [`FactoryTimelineData`](#interface-FactoryTimelineData) | type | ×2 | ×5 |  | `src/frontend/lib/domain/factory.ts:132` |
 | [`FactoryWave`](#interface-FactoryWave) | type | ×2 | ×2 | Tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:149` |
-| [`FactoryWaveListParts`](#interface-FactoryWaveListParts) | type | ×2 | ×6 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:161` |
 | [`FormChange`](../factory-answers/answers.ts.md#interface-FormChange) | re-export | ×2 | ×2 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
 | [`ShownField`](../factory-answers/answers.ts.md#interface-ShownField) | re-export | ×2 | ×7 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
 | [`FACTORY_REPO`](#interface-FACTORY_REPO) | constant | ×1 | ×2 | The factory's own repository, whose master `release.promote` promotes. | `src/frontend/lib/domain/factory.ts:19` |
@@ -192,7 +193,7 @@ A row of `tasks.list`.
 
 <a id="interface-FactoryWaveRow"></a>
 
-**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×10 files · ×23 uses
+**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×11 files · ×24 uses
 
 ```ts
 export type FactoryWaveRow
@@ -258,7 +259,7 @@ A wave's stage in words: "interrupted" replaces it, a blocked wave's reason foll
 
 <a id="interface-FactoryAgentRow"></a>
 
-**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:152` · type · ×3 files · ×6 uses
+**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:152` · type · ×3 files · ×10 uses
 
 ```ts
 export type FactoryAgentRow
@@ -273,6 +274,16 @@ A row of the agents table; `agent` is null before a launch is recorded.
 ```ts
 export type FactoryTaskDetail
 ```
+
+<a id="interface-FactoryWaveListParts"></a>
+
+**`FactoryWaveListParts`** · `src/frontend/lib/domain/factory.ts:161` · type · ×3 files · ×7 uses
+
+```ts
+export type FactoryWaveListParts
+```
+
+`waves.list` read with `parts`: only the parts asked for are there.
 
 <a id="interface-compactStateLabel"></a>
 
@@ -367,16 +378,6 @@ export type FactoryWave
 ```
 
 Tasks on one branch, reviewed and merged as a whole.
-
-<a id="interface-FactoryWaveListParts"></a>
-
-**`FactoryWaveListParts`** · `src/frontend/lib/domain/factory.ts:161` · type · ×2 files · ×6 uses
-
-```ts
-export type FactoryWaveListParts
-```
-
-`waves.list` read with `parts`: only the parts asked for are there.
 
 <a id="interface-FormChange"></a>
 

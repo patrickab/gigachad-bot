@@ -164,8 +164,8 @@ Beside the hooks, `lazyView.tsx` loads a view's code when it is first rendered a
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×12 | ×14 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:14-28` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×8 | ×8 | `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:48-50` |
+| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×7 | ×11 | The answer of a view's declared read (null reads nothing), kept current while the page, the app tab and the view itself… | `src/frontend/hooks/useFactoryRead.ts:25-43` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×7 | ×8 | Throws `message` when used outside the provider. | `src/frontend/hooks/useRequiredContext.ts:7-11` |
-| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the page, the app tab and the view itself… | `src/frontend/hooks/useFactoryRead.ts:25-43` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×6 | ×6 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:29-31` |
 | [`usePaletteKey`](hooks/usePaletteKey.ts.md#interface-usePaletteKey) | function | ×6 | ×7 | A key that changes with the custom theme, once its colors rest rather than on every step of a slider. | `src/frontend/hooks/usePaletteKey.ts:13-15` |
 | [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×6 | ×6 | Load, edit and save one file the backend serves, and follow the changes others make to it. | `src/frontend/hooks/useRootFileDocument.ts:140-297` |
@@ -351,15 +351,7 @@ export function useResource<T>(label: string, resource: Resource<T>, enabled = t
 
 `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded.
 
-**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:7-11` · function · ×7 files · ×8 uses
-
-```ts
-export function useRequiredContext<T>(context: Context<T | null>, message: string): T
-```
-
-Throws `message` when used outside the provider.
-
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-43` · function · ×6 files · ×8 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-43` · function · ×7 files · ×11 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(
@@ -370,6 +362,14 @@ export function useFactoryRead<A extends FactoryReadAction>(
 
 The answer of a view's declared read (null reads nothing), kept current while the page, the app tab and the view itself show.
 A failed read keeps the last `answer` and sets `error`, with the factory's own word for it in `errorCode`. `refresh` never rejects.
+
+**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:7-11` · function · ×7 files · ×8 uses
+
+```ts
+export function useRequiredContext<T>(context: Context<T | null>, message: string): T
+```
+
+Throws `message` when used outside the provider.
 
 **`usePageVisible`** · `src/frontend/hooks/usePolling.ts:29-31` · function · ×6 files · ×6 uses
 

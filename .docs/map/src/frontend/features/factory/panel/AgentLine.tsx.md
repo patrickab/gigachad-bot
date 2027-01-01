@@ -30,20 +30,19 @@ Facts:
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](DecideInbox.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)
-- [`src/frontend/features/pi/PiTopBar.tsx`](../../pi/PiTopBar.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentLine`](#interface-AgentLine) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/AgentLine.tsx:25-38` |
+| [`AgentLine`](#interface-AgentLine) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/AgentLine.tsx:25-38` |
 | [`BUTTON_SIZE_CLASS`](#interface-BUTTON_SIZE_CLASS) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/AgentLine.tsx:11` |
 | [`ControlSize`](#interface-ControlSize) | type | ×2 | ×3 | `press`: large enough to be a press target, for rows outside a dense list. | `src/frontend/features/factory/panel/AgentLine.tsx:10` |
 | [`FIELD_SIZE_CLASS`](#interface-FIELD_SIZE_CLASS) | constant | ×1 | ×1 | The text stays centred in its one line | `src/frontend/features/factory/panel/AgentLine.tsx:13` |
 
 <a id="interface-AgentLine"></a>
 
-**`AgentLine`** · `src/frontend/features/factory/panel/AgentLine.tsx:25-38` · function · ×3 files · ×3 uses
+**`AgentLine`** · `src/frontend/features/factory/panel/AgentLine.tsx:25-38` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AgentLine({ role, name, tier, tokens, cost, onOpen, size = "dense" }: AgentLineProps): ReactNode

@@ -195,7 +195,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         cwd={cwd ?? repo}
         files={{ repo }}
         layout="tab"
-        renderHeader={(header) => <PiTopBar slots={slots} header={{ ...header, activeAgents: factory.activeAgents }} modelProps={modelProps} />}
+        renderHeader={(header) => <PiTopBar slots={slots} header={{ ...header, factory }} modelProps={modelProps} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}</span>}
         composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} />}
         firstSubmit={firstSubmit}

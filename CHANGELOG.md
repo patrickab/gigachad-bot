@@ -2,6 +2,23 @@
 
 # 2027-01-01
 
+## feat(pi): show subagents and factory agents in one list
+
+*Interactive session*
+
+- Subagents and factory agents now share one list in the top bar, divided into two groups
+- Each row shows state, title, type, and tier or model
+- Agents waiting for an answer, a review or a merge are listed too
+- Finished agents fold away at the bottom; failed ones stay on top
+- One count for both: a spinner with the number working, a green check once all ended
+
+<details><summary>What changed</summary>
+
+- Finished factory agents of the last 24 hours are listed too, and a press opens their page
+- The phone's subagent view uses the same list
+
+</details>
+
 ## fix(agent-factory): keep secrets out of agents' shells and runners
 
 *Brainstorm plan agent-shells-without-secrets*

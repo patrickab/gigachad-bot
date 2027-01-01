@@ -4,7 +4,6 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import { formatCount } from "@/lib/utils"
 import { contextBar, formatShare, type ContextBreakdown } from "../contextUsage"
 import { PiUsage, type PiUsageStats } from "../PiTopBar"
-import type { FactoryAgentRow } from "@/lib/domain/factory"
 
 const count = (tokens: number, estimated = false) => ({ tokens, estimated })
 
@@ -154,20 +153,10 @@ describe("PiUsage with a breakdown", () => {
 
 describe("the top bar usage element rendered from PiUsageStats", () => {
   const withContext: PiUsageStats = { contextUsage: { tokens: 450000, percent: 45, contextWindow: 1000000 } }
-  const activeAgents = [{ id: "coder:a" }, { id: "coder:b" }] as unknown as readonly FactoryAgentRow[]
 
-  it("shows the context readout in its warning tone and the active subsessions, without cost or cached share", () => {
-    const { container } = render(<PiUsage stats={withContext} activeAgents={activeAgents} />)
-    expect(container.textContent).toContain("2")
-    expect(container.textContent).toContain("450k (45%)")
+  it("shows the context readout in its warning tone, without cost or cached share", () => {
+    const { container } = render(<PiUsage stats={withContext} />)
+    expect(container.textContent).toBe("450k (45%)")
     expect(container.querySelector(".text-warning")).not.toBeNull()
-    expect(container.textContent).not.toContain("$")
-    expect(container.textContent).not.toContain("cached")
-  })
-
-  it("shows the active count as plain text, with no popover trigger, without an agent window host", () => {
-    const { container } = render(<PiUsage stats={withContext} activeAgents={activeAgents} />)
-    expect(container.textContent).toContain("2")
-    expect(container.querySelector("button")).toBeNull()
   })
 })
