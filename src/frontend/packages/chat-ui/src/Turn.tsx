@@ -1,13 +1,9 @@
 // The cards of a conversation's turns: header, preview, question and answer regions, and their actions such as copy and fork.
-import { Children, type CSSProperties, type ReactNode, type Ref } from "react"
+import { Children, type ReactNode, type Ref } from "react"
 import { ChevronDown, ChevronRight, GitFork, Wrench } from "lucide-react"
 import { CopyFailedAlert } from "./CopyFailedAlert.tsx"
 import { copyText } from "./copyText.ts"
 import { COPY_ICONS, useActionFeedback } from "./useActionFeedback.ts"
-
-const ACTION_SIZE_PX = 22
-const ACTION_GAP_PX = 4
-const ACTION_END_GUTTER_PX = 12
 
 export type TurnRole = "question" | "answer"
 
@@ -86,7 +82,6 @@ export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, chi
 }) {
   const actionCount = Children.toArray(actions).length
   const isQuestion = role === "question"
-  const actionSpace = actionCount * ACTION_SIZE_PX + Math.max(0, actionCount - 1) * ACTION_GAP_PX + ACTION_END_GUTTER_PX
   const actionRow = actionCount > 0 && (
     <div className="gc-turn-actions" role="group" aria-label={isQuestion ? "Question actions" : "Answer actions"}>
       {actions}
@@ -96,7 +91,7 @@ export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, chi
     <div className="gc-turn-region" data-role={role}>
       {onCollapse && <span className="gc-turn-collapse-strip" aria-hidden="true" onClick={onCollapse} />}
       {icon && <span className="gc-turn-icon">{icon}</span>}
-      <div className="gc-turn-body" data-tail={tail} style={{ "--gc-turn-actions-space": `${actionSpace}px` } as CSSProperties}>
+      <div className="gc-turn-body" data-tail={tail} data-action-count={actionCount}>
         <div className="gc-turn-content">{children}</div>
         {!isQuestion && actionRow}
       </div>

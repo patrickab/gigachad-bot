@@ -1,4 +1,4 @@
-// Tests of what a Pi tab and its transcript render again while an answer streams and on a switch of tabs, with the backend faked.
+// Tests of what a Pi tab and its transcript render again while an answer streams, on typed keys and on a switch of tabs, with the backend faked.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { Profiler, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -9,6 +9,7 @@ import { PiTab } from "../PiTab"
 import { ThreadTranscript } from "../ThreadTranscript"
 import { ThreadView } from "../ThreadView"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { composerEditor, typeBurst } from "@/components/ui/__tests__/composerDriver"
 import { backend, bodiesOf, installFakeThreadBackend, PI_HARNESS, resetFakeThreadBackend, socket, type ThreadSocket } from "@/__tests__/threadBackend"
 import { assistantItem, threadSummary, userItem } from "@/__tests__/threadFixtures"
 import { PI_MODEL_PROPS } from "./piFixtures"
@@ -144,21 +145,44 @@ describe("a thread view a switch of tabs brings to the front", () => {
     renders.clear()
   })
 
-  it("renders neither its header, the turns of its loaded session nor its composer again", async () => {
+  /** A thread view of a loaded session in a tab, whose header and composer renders are counted. */
+  async function loadedThreadView(threadId: string) {
     const items = [userItem("u0", "t0", "Prompt 0"), assistantItem("a0", "t0", "Answer 0"), userItem("u1", "t1", "Prompt 1"), assistantItem("a1", "t1", "Answer 1")]
-    backend.threads.set("t-switch", { summary: threadSummary("t-switch"), items })
+    backend.threads.set(threadId, { summary: threadSummary(threadId), items })
     const { tab, isActive: _isActive, ...actions } = fakeTabContext()
     // One element, as the tab manager hands every tab the same content
-    const threadView = <ThreadView threadId="t-switch" cwd="/w/repo" layout="tab" renderHeader={() => { count("header"); return null }} />
+    const threadView = <ThreadView threadId={threadId} cwd="/w/repo" layout="tab" renderHeader={() => { count("header"); return null }} />
     const tabWhile = (isActive: boolean) => <TabProvider tab={tab} isActive={isActive} actions={actions}>{threadView}</TabProvider>
     const { rerender } = render(tabWhile(true))
     socket()
     await screen.findByText("Answer 1")
-    rerender(tabWhile(false))
+    return (isActive: boolean) => rerender(tabWhile(isActive))
+  }
+
+  it("renders neither its header nor its composer again for typed keys", async () => {
+    await loadedThreadView("t-typed")
+    const typeAndDraw = async (text: string) => {
+      typeBurst(composerEditor(), text)
+      await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+    }
+    // The first key asks for the command list, which renders the view once
+    await typeAndDraw("a")
+    await waitFor(() => expect(bodiesOf("GET", "/threads/t-typed/commands")).toHaveLength(1))
+    await act(async () => {})
+
+    const watchedRenders = () => [renders.get("header"), renders.get("PiComposer")]
+    const rendersBefore = watchedRenders()
+    await typeAndDraw(" few more keys")
+    expect(watchedRenders()).toEqual(rendersBefore)
+  })
+
+  it("renders neither its header, the turns of its loaded session nor its composer again", async () => {
+    const setActive = await loadedThreadView("t-switch")
+    setActive(false)
     await act(async () => {})
 
     const rendersInBackground = new Map(renders)
-    rerender(tabWhile(true))
+    setActive(true)
     expect(renders).toEqual(rendersInBackground)
     expect([...renders.keys()]).toEqual(expect.arrayContaining(["header", "Answer 1", "PiComposer", "inside PiComposer"]))
   })

@@ -29,6 +29,7 @@ Provides:
 - How a consumer gets an engine apart from the user's Pi sessions (`sessionsDir`) and a service that ends with its process group (`ownService`)
 - That one Pi service serves a state dir until its shutdown is complete, and the limits of that: Linux only, one network namespace, a hanging shutdown, also on a disk that does not answer, blocks the state dir
 - What the Pi service keeps durable: events are delivered before they are stored, so a killed service may lose the last ones but never a turn's end, and a client may then see `turn.ended` twice
+- How a growing message reaches a consumer: added text as `item.appended`, such an item whole once more when the message ended, and whole first to a session subscription without a cursor
 - How a turn cut off by a crash ends, when it gets an `error` notice and what of the waiting messages is lost
 - When the service removes idle session event logs, after which an older session cursor is `cursor_expired`
 - What a read-only session needs on the machine (bubblewrap, GNU `env`, unprivileged user namespaces) and what its read-only mount does not cover

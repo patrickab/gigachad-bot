@@ -20,8 +20,10 @@ Invariants:
 - A cursor resumes only the kind of event scope it came from (one session, or all)
 - The all-sessions event scope carries only session updates and deletions and the start and end of dialogs: a consumer of it hears of no item or turn event
 - Every dialog request is followed by exactly one dialog end, unless the engine's service ended in between
-- A session subscription without a cursor gets the session's still open dialogs after its live values, never an ended one; one with a cursor gets only the events after it, besides the live values
-- Every engine event about an item carries the whole item, not a delta
+- A session subscription without a cursor gets the items still being written (whole, as `item.updated`), its live values and its still open dialogs, never an ended one; `transcript` leaves unfinished items out
+- A subscription with a cursor gets the events after it, besides the live values
+- `item.added` and `item.updated` carry the whole item; `item.appended` (a streamed assistant or reasoning text) carries only added text and its offset, and a consumer that lacks the item or that much of its text ignores it
+- A finished item that had an `item.appended` arrives once more whole as `item.updated`, so a consumer ignoring `item.appended` still ends with the right item
 - Live events (current activity, output of a running tool call) are in no replay; each replaces the value before it, and every value is `null` once the turn ended
 - `btw` (a side question) and `handoff` (the work as a value of a schema) add nothing to the conversation, and no tool runs for a `btw`
 - `setAgent`, `moveSession`, `sessionUsage`, `sendOnce` and `sentTurn` need no capability, so every engine has to implement them
@@ -39,6 +41,7 @@ Invariants:
 - `attachHooks` takes hooks without `alsoTools` (`AttachedRunHooks`): which calls are gated is fixed at `createSession`
 
 Facts:
+- An older engine service sends no `item.appended`, only whole `item.updated`
 - The contract has no field for a tool choice or for provider-enforced output: how a harness gets a schema answered is its own matter
 - Role and place files cannot set an MCP server's `description`, `isOnDemand` or `signIn`: they refuse unknown server fields
 - A session's summed usage counts only completed turns of the current conversation: turns removed by a rewind, the running turn and failed or interrupted turns are missing from it
@@ -129,7 +132,7 @@ Facts:
 | [`BuiltinTool`](#interface-BuiltinTool) | type | ×8 | ×13 | `browser`: a browser the engine itself gives the session's agent, not a tool of the harness. | `packages/harness-bridge/src/contract.ts:209-219` |
 | [`McpServer`](#interface-McpServer) | type | ×8 | ×14 |  | `packages/harness-bridge/src/contract.ts:220-233` |
 | [`AgentDefinition`](#interface-AgentDefinition) | type | ×6 | ×7 |  | `packages/harness-bridge/src/contract.ts:234-256` |
-| [`Engine`](#interface-Engine) | interface | ×6 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:721-930` |
+| [`Engine`](#interface-Engine) | interface | ×6 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:733-942` |
 | [`InjectedContext`](#interface-InjectedContext) | type | ×2 | ×2 | A text for the session's agent that did not come from the user, with a one-line summary for the user. | `packages/harness-bridge/src/contract.ts:370-385` |
 | [`Notice`](#interface-Notice) | type | ×2 | ×3 |  | `packages/harness-bridge/src/contract.ts:337` |
 | [`SessionVisibility`](#interface-SessionVisibility) | type | ×2 | ×3 | Whether a consumer shows the session among the user's own; `hidden` is for one a program runs for itself, e.g. a… | `packages/harness-bridge/src/contract.ts:262` |
@@ -139,15 +142,15 @@ Facts:
 | [`InjectionSource`](#interface-InjectionSource) | type | ×1 | ×1 | Who injected a context. | `packages/harness-bridge/src/contract.ts:361-365` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:19` |
 | [`Page`](#interface-Page) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:20` |
-| [`RunHooks`](#interface-RunHooks) | type | ×1 | ×1 | Callbacks a client registers for a session on its connection, until `deleteSession` or `close`. | `packages/harness-bridge/src/contract.ts:686-709` |
+| [`RunHooks`](#interface-RunHooks) | type | ×1 | ×1 | Callbacks a client registers for a session on its connection, until `deleteSession` or `close`. | `packages/harness-bridge/src/contract.ts:698-721` |
 | [`SessionSummary`](#interface-SessionSummary) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:264-294` |
 | [`StatusLine`](#interface-StatusLine) | type | ×1 | ×1 | `text: null`: the line with this `key` (per origin) is cleared. | `packages/harness-bridge/src/contract.ts:330` |
 | [`TurnId`](#interface-TurnId) | type | ×1 | ×2 |  | `packages/harness-bridge/src/contract.ts:13` |
 | [`agentDirEntryIssue`](#interface-agentDirEntryIssue) | function | ×1 | ×1 | Why `entry` is no valid `PiExtras.agentDirEntries` entry, or `null` when it is valid. | `packages/harness-bridge/src/contract.ts:147-152` |
 | [`agentDirFileIssue`](#interface-agentDirFileIssue) | function | ×1 | ×1 | Why `path` is no valid path in `PiExtras.agentDirFiles` or a role's `agentDirCopies`, or `null` when it is valid. | `packages/harness-bridge/src/contract.ts:155-161` |
 | [`overlappingAgentDirEntry`](#interface-overlappingAgentDirEntry) | function | ×1 | ×1 | The first of `entries` that `path` equals, lies under or contains, or `null` when none does. | `packages/harness-bridge/src/contract.ts:164-173` |
-| [`AttachedRunHooks`](#interface-AttachedRunHooks) | type | ×0 | ×0 | Hooks for a session that exists: which tool calls ask `decide` was fixed when it was created. | `packages/harness-bridge/src/contract.ts:712-714` |
-| [`Awaitable`](#interface-Awaitable) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:684` |
+| [`AttachedRunHooks`](#interface-AttachedRunHooks) | type | ×0 | ×0 | Hooks for a session that exists: which tool calls ask `decide` was fixed when it was created. | `packages/harness-bridge/src/contract.ts:724-726` |
+| [`Awaitable`](#interface-Awaitable) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:696` |
 | [`BtwResult`](#interface-BtwResult) | type | ×0 | ×0 | `usage` is in no turn's or session's usage: the caller counts it. | `packages/harness-bridge/src/contract.ts:312-321` |
 | [`Checkpoint`](#interface-Checkpoint) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:531` |
 | [`CheckpointId`](#interface-CheckpointId) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:14` |
@@ -157,7 +160,7 @@ Facts:
 | [`ContextUsage`](#interface-ContextUsage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:530` |
 | [`DialogAnswer`](#interface-DialogAnswer) | type | ×0 | ×0 | `value` is one of a select's options or an input's text. | `packages/harness-bridge/src/contract.ts:554` |
 | [`DialogRequest`](#interface-DialogRequest) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:541-552` |
-| [`EngineEvent`](#interface-EngineEvent) | type | ×0 | ×0 | Every item event carries the whole item. One the harness streams (an assistant text) arrives as `item.added`, then as… | `packages/harness-bridge/src/contract.ts:560-577` |
+| [`EngineEvent`](#interface-EngineEvent) | type | ×0 | ×0 | `item.added` and `item.updated` carry the whole item. One the harness streams (an assistant or reasoning text) arrives… | `packages/harness-bridge/src/contract.ts:566-589` |
 | [`ErrorCode`](#interface-ErrorCode) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:30-41` |
 | [`HandoffResult`](#interface-HandoffResult) | type | ×0 | ×0 | `output` is valid against the asked schema. `usage` as in `BtwResult`. | `packages/harness-bridge/src/contract.ts:324` |
 | [`Harness`](#interface-Harness) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:206` |
@@ -167,25 +170,25 @@ Facts:
 | [`InjectResult`](#interface-InjectResult) | type | ×0 | ×0 | Where an injection went. A `failed` session counts as idle. | `packages/harness-bridge/src/contract.ts:391-410` |
 | [`InjectionOutcome`](#interface-InjectionOutcome) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:367` |
 | [`ItemOrigin`](#interface-ItemOrigin) | type | ×0 | ×0 | Who set a status line or raised a notice. | `packages/harness-bridge/src/contract.ts:327` |
-| [`LiveEvent`](#interface-LiveEvent) | type | ×0 | ×0 | What a session shows only while it happens (capability `liveProgress`): one value per kind, for `tool.output` per call,… | `packages/harness-bridge/src/contract.ts:585-588` |
+| [`LiveEvent`](#interface-LiveEvent) | type | ×0 | ×0 | What a session shows only while it happens (capability `liveProgress`): one value per kind, for `tool.output` per call,… | `packages/harness-bridge/src/contract.ts:597-600` |
 | [`Model`](#interface-Model) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:205` |
-| [`ModelRequest`](#interface-ModelRequest) | type | ×0 | ×0 | One request to the model within a turn: what it cost and how its answer ended. | `packages/harness-bridge/src/contract.ts:649-666` |
+| [`ModelRequest`](#interface-ModelRequest) | type | ×0 | ×0 | One request to the model within a turn: what it cost and how its answer ended. | `packages/harness-bridge/src/contract.ts:661-678` |
 | [`NamedTokenCount`](#interface-NamedTokenCount) | type | ×0 | ×0 | One named row inside a part (a tool, a skill). | `packages/harness-bridge/src/contract.ts:414` |
 | [`NoticeAction`](#interface-NoticeAction) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:332-336` |
 | [`PageOptions`](#interface-PageOptions) | type | ×0 | ×0 | Which page of a listing: from its first entry on, unless `cursor` or `skip` is given. Giving both rejects… | `packages/harness-bridge/src/contract.ts:22-28` |
 | [`PendingMessage`](#interface-PendingMessage) | type | ×0 | ×0 | A message sent with delivery `steer` or `queue` (a follow-up) that the agent has not taken yet. Until then it can be… | `packages/harness-bridge/src/contract.ts:343` |
 | [`PiExtras`](#interface-PiExtras) | type | ×0 | ×0 | The `extras` value a Pi harness (`pi-bare`) reads. | `packages/harness-bridge/src/contract.ts:94-122` |
-| [`ResourceUsage`](#interface-ResourceUsage) | type | ×0 | ×0 | What the session's processes, the children of its tools included, used since `since`; never what the engine's service… | `packages/harness-bridge/src/contract.ts:673-682` |
-| [`RunEnd`](#interface-RunEnd) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:614-621` |
-| [`RunEndDecision`](#interface-RunEndDecision) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:622-627` |
-| [`RunStep`](#interface-RunStep) | type | ×0 | ×0 | A model answer whose tool calls all ended. | `packages/harness-bridge/src/contract.ts:630-637` |
+| [`ResourceUsage`](#interface-ResourceUsage) | type | ×0 | ×0 | What the session's processes, the children of its tools included, used since `since`; never what the engine's service… | `packages/harness-bridge/src/contract.ts:685-694` |
+| [`RunEnd`](#interface-RunEnd) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:626-633` |
+| [`RunEndDecision`](#interface-RunEndDecision) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:634-639` |
+| [`RunStep`](#interface-RunStep) | type | ×0 | ×0 | A model answer whose tool calls all ended. | `packages/harness-bridge/src/contract.ts:642-649` |
 | [`SearchMatch`](#interface-SearchMatch) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:295` |
 | [`SendOnceResult`](#interface-SendOnceResult) | type | ×0 | ×0 | `turn`: the one the first `sendOnce` with the key started. `isRepeat`: this call added and started nothing. | `packages/harness-bridge/src/contract.ts:388` |
 | [`SessionActivity`](#interface-SessionActivity) | type | ×0 | ×0 | What a running session does right now; `since` is when it began. | `packages/harness-bridge/src/contract.ts:346-358` |
-| [`StepDecision`](#interface-StepDecision) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:638-646` |
+| [`StepDecision`](#interface-StepDecision) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:650-658` |
 | [`TokenCount`](#interface-TokenCount) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:412` |
-| [`ToolCallRequest`](#interface-ToolCallRequest) | type | ×0 | ×0 | A tool call waiting for the decision of `RunHooks.beforeTool`; ids and `name` as in its `tool_call` item. | `packages/harness-bridge/src/contract.ts:591-604` |
-| [`ToolDecision`](#interface-ToolDecision) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:605-612` |
+| [`ToolCallRequest`](#interface-ToolCallRequest) | type | ×0 | ×0 | A tool call waiting for the decision of `RunHooks.beforeTool`; ids and `name` as in its `tool_call` item. | `packages/harness-bridge/src/contract.ts:603-616` |
+| [`ToolDecision`](#interface-ToolDecision) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:617-624` |
 | [`TranscriptItem`](#interface-TranscriptItem) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:474-528` |
 | [`TurnUsage`](#interface-TurnUsage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:299-305` |
 | [`UnappliedDefinitionField`](#interface-UnappliedDefinitionField) | type | ×0 | ×0 | A top-level field of an agent definition that a harness cannot apply. | `packages/harness-bridge/src/contract.ts:87-91` |
@@ -269,7 +272,7 @@ export type AgentDefinition
 
 <a id="interface-Engine"></a>
 
-**`Engine`** · `packages/harness-bridge/src/contract.ts:721-930` · interface · ×6 files · ×7 uses
+**`Engine`** · `packages/harness-bridge/src/contract.ts:733-942` · interface · ×6 files · ×7 uses
 
 ```ts
 export interface Engine
@@ -360,7 +363,7 @@ export type Page<T>
 
 <a id="interface-RunHooks"></a>
 
-**`RunHooks`** · `packages/harness-bridge/src/contract.ts:686-709` · type · ×1 files · ×1 uses
+**`RunHooks`** · `packages/harness-bridge/src/contract.ts:698-721` · type · ×1 files · ×1 uses
 
 ```ts
 export type RunHooks
@@ -426,7 +429,7 @@ The first of `entries` that `path` equals, lies under or contains, or `null` whe
 
 <a id="interface-AttachedRunHooks"></a>
 
-**`AttachedRunHooks`** · `packages/harness-bridge/src/contract.ts:712-714` · type · ×0 files · ×0 uses
+**`AttachedRunHooks`** · `packages/harness-bridge/src/contract.ts:724-726` · type · ×0 files · ×0 uses
 
 ```ts
 export type AttachedRunHooks
@@ -436,7 +439,7 @@ Hooks for a session that exists: which tool calls ask `decide` was fixed when it
 
 <a id="interface-Awaitable"></a>
 
-**`Awaitable`** · `packages/harness-bridge/src/contract.ts:684` · type · ×0 files · ×0 uses
+**`Awaitable`** · `packages/harness-bridge/src/contract.ts:696` · type · ×0 files · ×0 uses
 
 ```ts
 export type Awaitable<T>
@@ -525,14 +528,20 @@ export type DialogRequest
 
 <a id="interface-EngineEvent"></a>
 
-**`EngineEvent`** · `packages/harness-bridge/src/contract.ts:560-577` · type · ×0 files · ×0 uses
+**`EngineEvent`** · `packages/harness-bridge/src/contract.ts:566-589` · type · ×0 files · ×0 uses
 
 ```ts
 export type EngineEvent
 ```
 
-Every item event carries the whole item. One the harness streams (an assistant text) arrives as `item.added`, then as
-`item.updated` of the same id while it grows.
+`item.added` and `item.updated` carry the whole item. One the harness streams (an assistant or reasoning text) arrives
+as `item.added`, and while it grows as `item.appended` (text was only added) or `item.updated` (any other change, and
+all an older engine service sends).
+- A finished item that had an `item.appended` always arrives once more whole, as `item.updated`: a consumer that
+  ignores `item.appended` ends with the right item
+- `item.appended` is replayed like the other item events
+- A `{ session }` subscription without a cursor first gets each item still being written whole, as `item.updated` with
+  the cursor of the last stored event; `transcript` leaves these items out
 
 <a id="interface-ErrorCode"></a>
 
@@ -614,7 +623,7 @@ Who set a status line or raised a notice.
 
 <a id="interface-LiveEvent"></a>
 
-**`LiveEvent`** · `packages/harness-bridge/src/contract.ts:585-588` · type · ×0 files · ×0 uses
+**`LiveEvent`** · `packages/harness-bridge/src/contract.ts:597-600` · type · ×0 files · ×0 uses
 
 ```ts
 export type LiveEvent
@@ -635,7 +644,7 @@ export type Model
 
 <a id="interface-ModelRequest"></a>
 
-**`ModelRequest`** · `packages/harness-bridge/src/contract.ts:649-666` · type · ×0 files · ×0 uses
+**`ModelRequest`** · `packages/harness-bridge/src/contract.ts:661-678` · type · ×0 files · ×0 uses
 
 ```ts
 export type ModelRequest
@@ -694,7 +703,7 @@ The `extras` value a Pi harness (`pi-bare`) reads.
 
 <a id="interface-ResourceUsage"></a>
 
-**`ResourceUsage`** · `packages/harness-bridge/src/contract.ts:673-682` · type · ×0 files · ×0 uses
+**`ResourceUsage`** · `packages/harness-bridge/src/contract.ts:685-694` · type · ×0 files · ×0 uses
 
 ```ts
 export type ResourceUsage
@@ -706,7 +715,7 @@ stays the same.
 
 <a id="interface-RunEnd"></a>
 
-**`RunEnd`** · `packages/harness-bridge/src/contract.ts:614-621` · type · ×0 files · ×0 uses
+**`RunEnd`** · `packages/harness-bridge/src/contract.ts:626-633` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunEnd
@@ -714,7 +723,7 @@ export type RunEnd
 
 <a id="interface-RunEndDecision"></a>
 
-**`RunEndDecision`** · `packages/harness-bridge/src/contract.ts:622-627` · type · ×0 files · ×0 uses
+**`RunEndDecision`** · `packages/harness-bridge/src/contract.ts:634-639` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunEndDecision
@@ -722,7 +731,7 @@ export type RunEndDecision
 
 <a id="interface-RunStep"></a>
 
-**`RunStep`** · `packages/harness-bridge/src/contract.ts:630-637` · type · ×0 files · ×0 uses
+**`RunStep`** · `packages/harness-bridge/src/contract.ts:642-649` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunStep
@@ -760,7 +769,7 @@ What a running session does right now; `since` is when it began.
 
 <a id="interface-StepDecision"></a>
 
-**`StepDecision`** · `packages/harness-bridge/src/contract.ts:638-646` · type · ×0 files · ×0 uses
+**`StepDecision`** · `packages/harness-bridge/src/contract.ts:650-658` · type · ×0 files · ×0 uses
 
 ```ts
 export type StepDecision
@@ -776,7 +785,7 @@ export type TokenCount
 
 <a id="interface-ToolCallRequest"></a>
 
-**`ToolCallRequest`** · `packages/harness-bridge/src/contract.ts:591-604` · type · ×0 files · ×0 uses
+**`ToolCallRequest`** · `packages/harness-bridge/src/contract.ts:603-616` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolCallRequest
@@ -786,7 +795,7 @@ A tool call waiting for the decision of `RunHooks.beforeTool`; ids and `name` as
 
 <a id="interface-ToolDecision"></a>
 
-**`ToolDecision`** · `packages/harness-bridge/src/contract.ts:605-612` · type · ×0 files · ×0 uses
+**`ToolDecision`** · `packages/harness-bridge/src/contract.ts:617-624` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolDecision

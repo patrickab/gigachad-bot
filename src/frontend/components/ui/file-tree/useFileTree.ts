@@ -46,7 +46,7 @@ export function useFileTree({ storageKey, defaultExpanded = [] }: { storageKey?:
     persist({ ...expanded, ...changes })
   }, [persist, expanded])
 
-  return { isExpanded, toggleBranch, expand, set }
+  return useMemo(() => ({ isExpanded, toggleBranch, expand, set }), [isExpanded, toggleBranch, expand, set])
 }
 
 function parsePaths(saved: string | null): ReadonlySet<string> {

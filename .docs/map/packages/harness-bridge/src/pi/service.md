@@ -91,7 +91,7 @@ A crash can lose the events of the last moments, not a turn's end: a turn the se
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`OperationGroup`](service/sessionMethods.ts.md#interface-OperationGroup) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:42-45` |
-| [`ServiceModule`](service/server.ts.md#interface-ServiceModule) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:63` |
+| [`ServiceModule`](service/server.ts.md#interface-ServiceModule) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:68` |
 
 **`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:42-45` · type · ×1 files · ×3 uses
 
@@ -99,7 +99,7 @@ A crash can lose the events of the last moments, not a turn's end: a turn the se
 export type OperationGroup
 ```
 
-**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:63` · type · ×1 files · ×2 uses
+**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:68` · type · ×1 files · ×2 uses
 
 ```ts
 export type ServiceModule

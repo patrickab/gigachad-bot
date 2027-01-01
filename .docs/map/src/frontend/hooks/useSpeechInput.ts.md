@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Toggling dictation, a preview split into settled and still changing words, and a flag while the last segments are transcribed
-- The transcript lands on the latest text, including edits typed during dictation
+- The transcript lands on the latest text, including edits typed during dictation; a caller whose displayed text lags passes a function that answers it at that moment
 
 Invariants:
 - Audio must be recorded at 16 kHz mono, because the backend does no conversion
@@ -41,7 +41,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSpeechInput`](#interface-useSpeechInput) | function | ×1 | ×1 | Dictates until toggled off, then appends the transcript to `text`. Meanwhile `preview` streams it and `text` stays… | `src/frontend/hooks/useSpeechInput.ts:158-280` |
+| [`useSpeechInput`](#interface-useSpeechInput) | function | ×1 | ×1 | Dictates until toggled off, then appends the transcript to `text`, or to what it answers then. Meanwhile `preview`… | `src/frontend/hooks/useSpeechInput.ts:158-281` |
 | [`DictationPreview`](#interface-DictationPreview) | interface | ×0 | ×0 |  | `src/frontend/hooks/useSpeechInput.ts:126-129` |
 | [`Segmenter`](#interface-Segmenter) | class | ×0 | ×0 | Cuts a microphone stream into segments of speech, at pauses or after `MAX_SEGMENT_SECONDS`. | `src/frontend/hooks/useSpeechInput.ts:71-110` |
 | [`agree`](#interface-agree) | function | ×0 | ×0 | Settles the words that the transcripts `previous` and `next` of a growing recording share from the start. Settled words… | `src/frontend/hooks/useSpeechInput.ts:118-124` |
@@ -49,13 +49,13 @@ Facts:
 
 <a id="interface-useSpeechInput"></a>
 
-**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:158-280` · function · ×1 files · ×1 uses
+**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:158-281` · function · ×1 files · ×1 uses
 
 ```ts
-export function useSpeechInput(text: string, setText: (text: string) => void)
+export function useSpeechInput(text: string | (() => string), setText: (text: string) => void)
 ```
 
-Dictates until toggled off, then appends the transcript to `text`. Meanwhile `preview` streams it and `text` stays editable.
+Dictates until toggled off, then appends the transcript to `text`, or to what it answers then. Meanwhile `preview` streams it and `text` stays editable.
 
 <a id="interface-DictationPreview"></a>
 

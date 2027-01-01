@@ -35,7 +35,7 @@ Facts:
 
 ## Imported by
 
-- [`perf/bench/canvas.py`](../../perf/bench/canvas.py.md)
+- [`perf/bench/static_builds.py`](../../perf/bench/static_builds.py.md)
 - [`src/backend/server.py`](server.py.md)
 
 ## Interfaces

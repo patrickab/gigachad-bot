@@ -184,13 +184,13 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`InTopBar`](ui/top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×9 | ×30 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:49-52` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×9 | ×18 | A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger. | `src/frontend/components/ui/MenuPopover.tsx:104-149` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×9 | ×14 |  | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
-| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×8 | ×31 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:50-106` |
+| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×8 | ×33 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:50-106` |
 | [`InlineConfirm`](ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×8 | ×10 |  | `src/frontend/components/ui/InlineConfirm.tsx:9-31` |
 | [`SessionDot`](ui/SessionDot.tsx.md#interface-SessionDot) | function | ×8 | ×14 | Every dot takes the same room, so that titles line up. `className` may give it another size. | `src/frontend/components/ui/SessionDot.tsx:20-34` |
 | [`showContent`](ui/snap-view/content.ts.md#interface-showContent) | function | ×8 | ×8 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without… | `src/frontend/components/ui/snap-view/content.ts:17-19` |
 | [`LibraryScroll`](ui/Library.tsx.md#interface-LibraryScroll) | function | ×7 | ×18 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
 | [`QUIET_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-QUIET_BUTTON_CLASS) | constant | ×7 | ×12 |  | `src/frontend/components/ui/controlClasses.ts:10` |
-| [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:273-349` |
+| [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:273-352` |
 | [`navigateView`](ui/snap-view/openViews.ts.md#interface-navigateView) | function | ×7 | ×8 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:249-253` |
 | [`openViews`](ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×7 | ×11 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:54` |
 | [`useIsContentShown`](ui/snap-view/content.ts.md#interface-useIsContentShown) | function | ×7 | ×8 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. | `src/frontend/components/ui/snap-view/content.ts:57-66` |
@@ -265,7 +265,7 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`ArchitectureIcon`](ui/ArchitectureIcon.tsx.md#interface-ArchitectureIcon) | function | ×2 | ×2 | Icon of layered planes, drawn like lucide icons. | `src/frontend/components/ui/ArchitectureIcon.tsx:2-14` |
 | [`BoardColumn`](ui/BoardColumn.tsx.md#interface-BoardColumn) | function | ×2 | ×4 |  | `src/frontend/components/ui/BoardColumn.tsx:27-47` |
 | [`Composer`](ui/Composer.tsx.md#interface-Composer) | function | ×2 | ×3 | The whole card. Enter submits while sending is possible, Shift+Enter breaks the line. | `src/frontend/components/ui/Composer.tsx:27-75` |
-| [`ComposerEditorHandle`](ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ComposerEditor.tsx:32-37` |
+| [`ComposerEditorHandle`](ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ComposerEditor.tsx:33-40` |
 | [`ComposerMicButton`](ui/ComposerMicButton.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Starts and stops a dictation. The transcript streams in a panel above the nearest positioned ancestor and is appended… | `src/frontend/components/ui/ComposerMicButton.tsx:14-44` |
 | [`ConnectionStatus`](ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 |  | `src/frontend/components/ui/ConnectionStatus.tsx:15-24` |
 | [`DataTable`](ui/DataTable.tsx.md#interface-DataTable) | function | ×2 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:51-110` |
@@ -316,7 +316,7 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`COVERS_CENTER_CLASS`](ui/CenterCard.tsx.md#interface-COVERS_CENTER_CLASS) | constant | ×1 | ×1 | Hides the surface before it. | `src/frontend/components/ui/CenterCard.tsx:13` |
 | [`CardMeta`](ui/ContainerCard.tsx.md#interface-CardMeta) | function | ×1 | ×1 | Renders nothing without a stage and a trailing text. | `src/frontend/components/ui/ContainerCard.tsx:10-23` |
 | [`CenterCard`](ui/CenterCard.tsx.md#interface-CenterCard) | function | ×1 | ×2 | `children` over the surface before it, a sibling with `CENTER_SURFACE_CLASS`. Unmount it on `onShut`, not when it… | `src/frontend/components/ui/CenterCard.tsx:65-74` |
-| [`ComposerEditor`](ui/ComposerEditor.tsx.md#interface-ComposerEditor) | constant | ×1 | ×1 | A markdown editor for a composer's draft that grows with its text. Changed props keep caret and undo history. | `src/frontend/components/ui/ComposerEditor.tsx:62-147` |
+| [`ComposerEditor`](ui/ComposerEditor.tsx.md#interface-ComposerEditor) | constant | ×1 | ×1 | A markdown editor for a composer's draft that grows with its text. Changed props keep caret and undo history. | `src/frontend/components/ui/ComposerEditor.tsx:77-166` |
 | [`ComposerSendButton`](ui/Composer.tsx.md#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names… | `src/frontend/components/ui/Composer.tsx:78-98` |
 | [`Container`](ui/ContainerCard.tsx.md#interface-Container) | function | ×1 | ×4 | A card whose title row opens and closes its content; the meta line always shows. | `src/frontend/components/ui/ContainerCard.tsx:26-50` |
 | [`DEFAULT_DRAG_KIND`](ui/file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:125` |
@@ -357,7 +357,7 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`SnapParams`](ui/snap-view/openViews.ts.md#interface-SnapParams) | interface | ×1 | ×2 | What a view shows; one kind shows the same `path` of the same project only once. | `src/frontend/components/ui/snap-view/openViews.ts:10-17` |
 | [`SnapWindows`](ui/snap-view/SnapWindows.tsx.md#interface-SnapWindows) | function | ×1 | ×1 | Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDocked` hears of a view docked… | `src/frontend/components/ui/snap-view/SnapWindows.tsx:201-242` |
 | [`Stage`](ui/snap-view/Stage.tsx.md#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:32-48` |
-| [`SubmitKey`](ui/ComposerEditor.tsx.md#interface-SubmitKey) | type | ×1 | ×2 | The key that submitted the draft. | `src/frontend/components/ui/ComposerEditor.tsx:40` |
+| [`SubmitKey`](ui/ComposerEditor.tsx.md#interface-SubmitKey) | type | ×1 | ×2 | The key that submitted the draft. | `src/frontend/components/ui/ComposerEditor.tsx:43` |
 | [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TreeGuides.tsx:25` |
 | [`TabView`](ui/snap-view/TabView.tsx.md#interface-TabView) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/TabView.tsx:33-38` |
 | [`TopBar`](ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a… | `src/frontend/components/ui/top-bar/TopBar.tsx:178-204` |
@@ -556,7 +556,7 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 })
 ```
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:50-106` · interface · ×8 files · ×31 uses
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:50-106` · interface · ×8 files · ×33 uses
 
 ```tsx
 export interface FileTreeItem<T = unknown>
@@ -610,13 +610,14 @@ The scrolling part below the search or a page's head.
 export const QUIET_BUTTON_CLASS
 ```
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:273-349` · function · ×7 files · ×14 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:273-352` · function · ×7 files · ×14 uses
 
 ```tsx
-export function SidePanelScroll({ className, hasTopLine = true, children }: {
+export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
   className?: string
   /** Off where nothing lies above the content in the card. */
   hasTopLine?: boolean
+  scrollerRef?: Ref<HTMLDivElement>
   children: ReactNode
 })
 ```
@@ -1304,7 +1305,7 @@ export function Composer({
 
 The whole card. Enter submits while sending is possible, Shift+Enter breaks the line.
 
-**`ComposerEditorHandle`** · `src/frontend/components/ui/ComposerEditor.tsx:32-37` · interface · ×2 files · ×2 uses
+**`ComposerEditorHandle`** · `src/frontend/components/ui/ComposerEditor.tsx:33-40` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface ComposerEditorHandle
@@ -1313,11 +1314,11 @@ export interface ComposerEditorHandle
 **`ComposerMicButton`** · `src/frontend/components/ui/ComposerMicButton.tsx:14-44` · function · ×2 files · ×2 uses
 
 ```tsx
-export function ComposerMicButton({ value, onValueChange, disabled }: { value: string; onValueChange: (value: string) => void; disabled?: boolean })
+export function ComposerMicButton({ value, onValueChange, disabled }: { value: string | (() => string); onValueChange: (value: string) => void; disabled?: boolean })
 ```
 
 Starts and stops a dictation. The transcript streams in a panel above the nearest positioned ancestor and is appended
-to `value` on stop. `disabled` blocks starting only: a running recording can always be stopped.
+to `value` (or what it answers then) on stop. `disabled` blocks starting only: a running recording can always be stopped.
 
 **`ConnectionStatus`** · `src/frontend/components/ui/ConnectionStatus.tsx:15-24` · function · ×2 files · ×2 uses
 
@@ -1698,7 +1699,7 @@ export function CenterCard({ label, isOpen, onShut, children }: { label: string;
 
 `children` over the surface before it, a sibling with `CENTER_SURFACE_CLASS`. Unmount it on `onShut`, not when it closes.
 
-**`ComposerEditor`** · `src/frontend/components/ui/ComposerEditor.tsx:62-147` · constant · ×1 files · ×1 uses
+**`ComposerEditor`** · `src/frontend/components/ui/ComposerEditor.tsx:77-166` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ComposerEditor
@@ -2023,7 +2024,7 @@ export function Stage({ children }: { children: ReactNode })
 
 `children` with the enclosing tab's stage over them. The box around needs a position.
 
-**`SubmitKey`** · `src/frontend/components/ui/ComposerEditor.tsx:40` · type · ×1 files · ×2 uses
+**`SubmitKey`** · `src/frontend/components/ui/ComposerEditor.tsx:43` · type · ×1 files · ×2 uses
 
 ```tsx
 export type SubmitKey

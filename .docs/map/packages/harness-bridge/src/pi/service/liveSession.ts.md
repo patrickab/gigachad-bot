@@ -12,6 +12,8 @@ Consumes:
 
 Provides:
 - Turn start, end and item events whose items equal the ones later read from the file, ids included
+- A streaming text that only grew is announced as `item.appended`, any other change as the whole item; at the message's end, also when Pi exits, each item that had text appended is announced whole again
+- The items of the message still being written, handed to the event log for new subscribers
 - A keyed prompt's message key goes as JSON into the marker command, so into the turn's marker, and not into the prompt the model reads
 - Turns for runs Pi starts by itself, opened by the marker the engine's extension writes, unless the owner already runs a turn
 - Steps run between two Pi events, so such a step never races the check that ends the turn
@@ -31,9 +33,10 @@ Invariants:
 - A step run in event order must not wait for a later event: it would block forever
 - The entry last taken must be kept up to date, since custom messages and compactions are looked up after it
 - The record of a handled prompt is written before a requested stop is sent: the aborted run ends the turn, and only that record holds a keyed command's message
+- The unfinished items are handed to the event log in the same step as the events that announce them, and emptied when the message ends
 
 State:
-- The kept conversation, the active turn, the streaming message and how far the file was looked at, for the life of the process
+- The kept conversation, the active turn, the streaming message, its items as last announced, which of them had text appended, and how far the file was looked at, for the life of the process
 
 Facts:
 - After an assistant answer that is no error or abort, Pi waits at turn end for the service's answer, so an unanswered `get_entries` while Pi lives blocks the whole run
@@ -100,18 +103,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveSession`](#interface-LiveSession) | class | ×15 | ×56 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:139-679` |
+| [`LiveSession`](#interface-LiveSession) | class | ×15 | ×56 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:142-709` |
 | [`TurnPrompt`](#interface-TurnPrompt) | type | ×4 | ×17 | `messageKey` goes into the turn's marker, never to the model. | `packages/harness-bridge/src/pi/service/liveSession.ts:67` |
 | [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt; `handled`: an extension took it, which may have started a run. | `packages/harness-bridge/src/pi/service/liveSession.ts:64` |
 | [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:75-84` |
-| [`isEntryAppend`](#interface-isEntryAppend) | function | ×1 | ×1 | Whether `event` tells of an entry Pi appended to the session file outside a prompt. | `packages/harness-bridge/src/pi/service/liveSession.ts:133-137` |
+| [`isEntryAppend`](#interface-isEntryAppend) | function | ×1 | ×1 | Whether `event` tells of an entry Pi appended to the session file outside a prompt. | `packages/harness-bridge/src/pi/service/liveSession.ts:136-140` |
 | [`piPromptCommand`](#interface-piPromptCommand) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:69-72` |
 | [`PREVIEW_INTERVAL_MS`](#interface-PREVIEW_INTERVAL_MS) | constant | ×0 | ×0 | The shortest time between two previews of a streaming message, unless one shows a new item. | `packages/harness-bridge/src/pi/service/liveSession.ts:106` |
-| [`PiEventObserver`](#interface-PiEventObserver) | type | ×0 | ×0 | Pi's next event waits until the observer is done. | `packages/harness-bridge/src/pi/service/liveSession.ts:122` |
+| [`PiEventObserver`](#interface-PiEventObserver) | type | ×0 | ×0 | Pi's next event waits until the observer is done. | `packages/harness-bridge/src/pi/service/liveSession.ts:125` |
 
 <a id="interface-LiveSession"></a>
 
-**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:139-679` · class · ×15 files · ×56 uses
+**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:142-709` · class · ×15 files · ×56 uses
 
 ```ts
 export class LiveSession
@@ -149,7 +152,7 @@ What the owner of a running turn hears of it.
 
 <a id="interface-isEntryAppend"></a>
 
-**`isEntryAppend`** · `packages/harness-bridge/src/pi/service/liveSession.ts:133-137` · function · ×1 files · ×1 uses
+**`isEntryAppend`** · `packages/harness-bridge/src/pi/service/liveSession.ts:136-140` · function · ×1 files · ×1 uses
 
 ```ts
 export function isEntryAppend(event: PiRecord): boolean
@@ -177,7 +180,7 @@ The shortest time between two previews of a streaming message, unless one shows 
 
 <a id="interface-PiEventObserver"></a>
 
-**`PiEventObserver`** · `packages/harness-bridge/src/pi/service/liveSession.ts:122` · type · ×0 files · ×0 uses
+**`PiEventObserver`** · `packages/harness-bridge/src/pi/service/liveSession.ts:125` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiEventObserver

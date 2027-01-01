@@ -63,7 +63,7 @@ Facts:
 | [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` |
 | [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:101-105` |
 | [`SendOutcome`](#interface-SendOutcome) | type | ×3 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:42` |
-| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:121-381` |
+| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:121-393` |
 | [`ComposerMessage`](#interface-ComposerMessage) | interface | ×2 | ×2 | A submitted draft. | `src/frontend/features/conversation/composer/ChatInput.tsx:29-40` |
 | [`SendAnswer`](#interface-SendAnswer) | interface | ×2 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:44-49` |
 | [`ChatContext`](#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:94-99` |
@@ -94,7 +94,7 @@ export type SendOutcome
 
 <a id="interface-ChatInput"></a>
 
-**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:121-381` · constant · ×2 files · ×2 uses
+**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:121-393` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ChatInput

@@ -122,6 +122,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, renderA
   headerAction?: ReactNode
 }) {
   const scrollContainer = useRef<HTMLDivElement>(null)
+  const fileList = useRef<HTMLDivElement>(null)
   const shown = files ?? NO_FILES
   const editedPath = editing?.editedPath ?? null
   const isEditing = editedPath !== null
@@ -163,9 +164,9 @@ export function DiffSurface({ files, root, review, unavailable, editing, renderA
   const placeholder = unavailable ?? (!files ? "Loading changes" : files.length === 0 ? "No changes" : null)
 
   const sidebar = <>
-    <SidePanelScroll hasTopLine={claim !== null} className="px-2 py-3">
+    <SidePanelScroll hasTopLine={claim !== null} className="px-2 py-3" scrollerRef={fileList}>
       {shown.length > 0 && <ChangeSummary files={shown} />}
-      <ChangedFiles files={shown} activePath={activePath} onSelect={selectFile} root={root} notesByPath={notesByPath} hidesLabel={claim !== null} />
+      <ChangedFiles files={shown} activePath={activePath} onSelect={selectFile} root={root} notesByPath={notesByPath} scrollerRef={fileList} hidesLabel={claim !== null} />
       {files && [...notesByPath].filter(([path]) => !files.some((file) => file.path === path)).map(([path, missingNotes]) => <div key={path} className="mt-3">
         <p className="truncate px-1 text-xs text-ink-faint">{path} · no longer in diff</p>
         <Annotations notes={missingNotes} draft={draft} showNewDraft={false} outdated actions={actions} className="pl-1" />

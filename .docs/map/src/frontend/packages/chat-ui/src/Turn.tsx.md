@@ -14,7 +14,7 @@ Provides:
 - A copy button that answers with a check or a failure mark; a failed one stays visible for that moment and is announced to screen readers
 
 Invariants:
-- The action button and gap sizes here equal those in `turn.css`: they compute the space kept free on the answer's last line
+- `turn.css` sizes the space kept free on the answer's last line by the region's `data-action-count`, with widths for up to three actions
 - Expanded or collapsed is the host's state; the components only report clicks
 
 Facts:
@@ -40,20 +40,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnPreview`](#interface-TurnPreview) | function | ×3 | ×4 | Collapsed answer: one row per tool, then the answer in a scrollable surface. A click in it does not expand the card. | `src/frontend/packages/chat-ui/src/Turn.tsx:48-69` |
-| [`TurnSurface`](#interface-TurnSurface) | function | ×3 | ×6 | Inset surface inside an expanded card: the answer, or a tool call. | `src/frontend/packages/chat-ui/src/Turn.tsx:72-74` |
-| [`CopyAction`](#interface-CopyAction) | function | ×2 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:140-150` |
-| [`ForkAction`](#interface-ForkAction) | function | ×2 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:152-154` |
-| [`TurnAction`](#interface-TurnAction) | function | ×2 | ×2 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` |
-| [`TurnCard`](#interface-TurnCard) | function | ×2 | ×2 | Card around one question and its answer. Needs `turn.css`. | `src/frontend/packages/chat-ui/src/Turn.tsx:22-34` |
-| [`TurnHeader`](#interface-TurnHeader) | function | ×2 | ×1 | Header of a collapsed turn, a click expands it. | `src/frontend/packages/chat-ui/src/Turn.tsx:37-45` |
-| [`TurnRegion`](#interface-TurnRegion) | function | ×2 | ×4 | Content and hover actions for one side of a turn. | `src/frontend/packages/chat-ui/src/Turn.tsx:77-115` |
-| [`TurnPreviewTool`](#interface-TurnPreviewTool) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:14-19` |
-| [`TurnRole`](#interface-TurnRole) | type | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:12` |
+| [`TurnPreview`](#interface-TurnPreview) | function | ×3 | ×4 | Collapsed answer: one row per tool, then the answer in a scrollable surface. A click in it does not expand the card. | `src/frontend/packages/chat-ui/src/Turn.tsx:44-65` |
+| [`TurnSurface`](#interface-TurnSurface) | function | ×3 | ×6 | Inset surface inside an expanded card: the answer, or a tool call. | `src/frontend/packages/chat-ui/src/Turn.tsx:68-70` |
+| [`CopyAction`](#interface-CopyAction) | function | ×2 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:135-145` |
+| [`ForkAction`](#interface-ForkAction) | function | ×2 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:147-149` |
+| [`TurnAction`](#interface-TurnAction) | function | ×2 | ×2 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:112-133` |
+| [`TurnCard`](#interface-TurnCard) | function | ×2 | ×2 | Card around one question and its answer. Needs `turn.css`. | `src/frontend/packages/chat-ui/src/Turn.tsx:18-30` |
+| [`TurnHeader`](#interface-TurnHeader) | function | ×2 | ×1 | Header of a collapsed turn, a click expands it. | `src/frontend/packages/chat-ui/src/Turn.tsx:33-41` |
+| [`TurnRegion`](#interface-TurnRegion) | function | ×2 | ×4 | Content and hover actions for one side of a turn. | `src/frontend/packages/chat-ui/src/Turn.tsx:73-110` |
+| [`TurnPreviewTool`](#interface-TurnPreviewTool) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:10-15` |
+| [`TurnRole`](#interface-TurnRole) | type | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:8` |
 
 <a id="interface-TurnPreview"></a>
 
-**`TurnPreview`** · `src/frontend/packages/chat-ui/src/Turn.tsx:48-69` · function · ×3 files · ×4 uses
+**`TurnPreview`** · `src/frontend/packages/chat-ui/src/Turn.tsx:44-65` · function · ×3 files · ×4 uses
 
 ```tsx
 export function TurnPreview({ tools, children }: { tools: TurnPreviewTool[]; children?: ReactNode })
@@ -63,7 +63,7 @@ Collapsed answer: one row per tool, then the answer in a scrollable surface. A c
 
 <a id="interface-TurnSurface"></a>
 
-**`TurnSurface`** · `src/frontend/packages/chat-ui/src/Turn.tsx:72-74` · function · ×3 files · ×6 uses
+**`TurnSurface`** · `src/frontend/packages/chat-ui/src/Turn.tsx:68-70` · function · ×3 files · ×6 uses
 
 ```tsx
 export function TurnSurface({ children }: { children: ReactNode })
@@ -73,7 +73,7 @@ Inset surface inside an expanded card: the answer, or a tool call.
 
 <a id="interface-CopyAction"></a>
 
-**`CopyAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:140-150` · function · ×2 files · ×1 uses
+**`CopyAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:135-145` · function · ×2 files · ×1 uses
 
 ```tsx
 export function CopyAction({ text, label }: { text: string; label: string })
@@ -81,7 +81,7 @@ export function CopyAction({ text, label }: { text: string; label: string })
 
 <a id="interface-ForkAction"></a>
 
-**`ForkAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:152-154` · function · ×2 files · ×1 uses
+**`ForkAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:147-149` · function · ×2 files · ×1 uses
 
 ```tsx
 export function ForkAction({ label, onFork }: { label: string; onFork: () => void })
@@ -89,7 +89,7 @@ export function ForkAction({ label, onFork }: { label: string; onFork: () => voi
 
 <a id="interface-TurnAction"></a>
 
-**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` · function · ×2 files · ×2 uses
+**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:112-133` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TurnAction({ label, icon, onClick, tone }: {
@@ -103,7 +103,7 @@ export function TurnAction({ label, icon, onClick, tone }: {
 
 <a id="interface-TurnCard"></a>
 
-**`TurnCard`** · `src/frontend/packages/chat-ui/src/Turn.tsx:22-34` · function · ×2 files · ×2 uses
+**`TurnCard`** · `src/frontend/packages/chat-ui/src/Turn.tsx:18-30` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TurnCard({ expanded, focused, ref, children }: {
@@ -119,7 +119,7 @@ Card around one question and its answer. Needs `turn.css`.
 
 <a id="interface-TurnHeader"></a>
 
-**`TurnHeader`** · `src/frontend/packages/chat-ui/src/Turn.tsx:37-45` · function · ×2 files · ×1 uses
+**`TurnHeader`** · `src/frontend/packages/chat-ui/src/Turn.tsx:33-41` · function · ×2 files · ×1 uses
 
 ```tsx
 export function TurnHeader({ label, icon, onExpand, ref }: { label: string; /** Marks a question that is no typed prompt. */ icon?: ReactNode; onExpand: () => void; ref?: Ref<HTMLButtonElement> })
@@ -129,7 +129,7 @@ Header of a collapsed turn, a click expands it.
 
 <a id="interface-TurnRegion"></a>
 
-**`TurnRegion`** · `src/frontend/packages/chat-ui/src/Turn.tsx:77-115` · function · ×2 files · ×4 uses
+**`TurnRegion`** · `src/frontend/packages/chat-ui/src/Turn.tsx:73-110` · function · ×2 files · ×4 uses
 
 ```tsx
 export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, children }: {
@@ -148,7 +148,7 @@ Content and hover actions for one side of a turn.
 
 <a id="interface-TurnPreviewTool"></a>
 
-**`TurnPreviewTool`** · `src/frontend/packages/chat-ui/src/Turn.tsx:14-19` · interface · ×0 files · ×0 uses
+**`TurnPreviewTool`** · `src/frontend/packages/chat-ui/src/Turn.tsx:10-15` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface TurnPreviewTool
@@ -156,7 +156,7 @@ export interface TurnPreviewTool
 
 <a id="interface-TurnRole"></a>
 
-**`TurnRole`** · `src/frontend/packages/chat-ui/src/Turn.tsx:12` · type · ×0 files · ×0 uses
+**`TurnRole`** · `src/frontend/packages/chat-ui/src/Turn.tsx:8` · type · ×0 files · ×0 uses
 
 ```tsx
 export type TurnRole

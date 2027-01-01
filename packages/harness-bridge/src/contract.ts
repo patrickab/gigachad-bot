@@ -554,13 +554,25 @@ export type DialogRequest = {
 export type DialogAnswer = { value: string } | { confirmed: boolean } | { cancelled: true };
 
 /**
- * Every item event carries the whole item. One the harness streams (an assistant text) arrives as `item.added`, then as
- * `item.updated` of the same id while it grows.
+ * `item.added` and `item.updated` carry the whole item. One the harness streams (an assistant or reasoning text) arrives
+ * as `item.added`, and while it grows as `item.appended` (text was only added) or `item.updated` (any other change, and
+ * all an older engine service sends).
+ * - A finished item that had an `item.appended` always arrives once more whole, as `item.updated`: a consumer that
+ *   ignores `item.appended` ends with the right item
+ * - `item.appended` is replayed like the other item events
+ * - A `{ session }` subscription without a cursor first gets each item still being written whole, as `item.updated` with
+ *   the cursor of the last stored event; `transcript` leaves these items out
  */
 export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "session.updated"; summary: SessionSummary }
   | { type: "session.deleted" }
   | { type: "item.added" | "item.updated"; item: TranscriptItem }
+  /**
+   * `text` follows the first `offset` characters (UTF-16 units, as `string.length`) of the item's text, so the text
+   * becomes `text.slice(0, offset) + event.text`. A consumer that does not know the item, or less than `offset` of its
+   * text, ignores the event.
+   */
+  | { type: "item.appended"; itemId: TranscriptItem["id"]; offset: number; text: string }
   | { type: "turn.started"; turn: TurnId }
   | { type: "turn.ended"; turn: TurnId; result: TurnResult }
   | { type: "context.usage"; usage: ContextUsage }

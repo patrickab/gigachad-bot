@@ -29,7 +29,7 @@ Facts:
 
 ## Imported by
 
-- [`perf/bench/canvas.py`](../../perf/bench/canvas.py.md)
+- [`perf/bench/static_builds.py`](../../perf/bench/static_builds.py.md)
 - [`src/backend/jupyter_service.py`](jupyter_service.py.md)
 - [`src/backend/preview_gate.py`](preview_gate.py.md)
 - [`src/backend/routes/jupyter.py`](routes/jupyter.py.md)

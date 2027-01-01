@@ -33,7 +33,7 @@ Because the calls are stored, `session_cleanup.py` can remove old tool output fr
 
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
-| [`bench/`](perf/bench.md)                          | Commands that measure one user-visible wait or size each on demand, to compare commits and instances. |
+| [`bench/`](perf/bench.md)                          | Commands that measure user-visible waits and sizes on demand, to compare commits and instances. |
 | [`reports/`](perf/reports.md)                      | Dated written reports of evaluation rounds on the performance of the app and on the agent factory. |
 | [`README.md`](perf/README.md.md)                   | Explains the performance records and factory records: what is kept, where it lies, how to read, report and measure. |
 | [`browser_report.py`](perf/browser_report.py.md)   | Reports what users felt in the web page: waits split by cause, traffic, smoothness, slow inputs and memory. |

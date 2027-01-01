@@ -93,6 +93,7 @@ Facts:
 - [`src/frontend/features/conversation/attachments.ts`](../../features/conversation/attachments.ts.md)
 - [`src/frontend/features/conversation/composer/DrawingAttach.tsx`](../../features/conversation/composer/DrawingAttach.tsx.md)
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../../features/conversation/composer/DrawingCanvas.tsx.md)
+- [`src/frontend/features/conversation/composer/draftStore.ts`](../../features/conversation/composer/draftStore.ts.md)
 - [`src/frontend/features/conversation/composer/useDraftAttachments.ts`](../../features/conversation/composer/useDraftAttachments.ts.md)
 - [`src/frontend/features/conversation/preview/AttachmentHoverCard.tsx`](../../features/conversation/preview/AttachmentHoverCard.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../../features/conversation/preview/AttachmentPreview.tsx.md)
@@ -717,6 +718,7 @@ Facts:
 | [`savePasskeyAccess`](api/vaultAccess.ts.md#interface-savePasskeyAccess) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/vaultAccess.ts | `src/frontend/lib/client/index.ts:9` |
 | [`savePrompt`](api/models.ts.md#interface-savePrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:9` |
 | [`savePromptOrder`](api/models.ts.md#interface-savePromptOrder) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:9` |
+| [`scheduleFrame`](setup.ts.md#interface-scheduleFrame) | re-export | ×1 | ×1 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:3` |
 | [`searchRootFiles`](api/fileroots.ts.md#interface-searchRootFiles) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`selectThreadPreview`](api/threadWorkspace.ts.md#interface-selectThreadPreview) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:9` |
 | [`sendPageRecords`](api/perf.ts.md#interface-sendPageRecords) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/perf.ts | `src/frontend/lib/client/index.ts:9` |
@@ -3025,6 +3027,12 @@ Defined in [`src/frontend/lib/client/api/models.ts`](api/models.ts.md#interface-
 **`savePromptOrder`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/models.ts`](api/models.ts.md#interface-savePromptOrder)
+
+<a id="interface-scheduleFrame"></a>
+
+**`scheduleFrame`** · `src/frontend/lib/client/index.ts:3` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/setup.ts`](setup.ts.md#interface-scheduleFrame)
 
 <a id="interface-searchRootFiles"></a>
 

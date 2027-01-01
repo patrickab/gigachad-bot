@@ -2,6 +2,117 @@
 
 # 2027-01-01
 
+## feat(diff): keep the file at the middle of the pane marked in the list
+
+*Brainstorm plan perf-round-2027-01-01-0836*
+
+- While you scroll a diff, the file list now marks the file at the middle of the pane, no longer the one that reached the top edge
+- The list glides along and keeps the files before and after the current one in view. It stays still while its filter holds text and stops when you scroll it yourself
+- A file you click in the list stays marked until you scroll or step to a search hit, even if it is too short to reach the middle
+- Scrolling a long diff on a slow CPU is not smoother than before
+- In agent threads, the reasoning of a message still being written stays ahead of its answer when the thread is read anew
+
+<details><summary>What changed</summary>
+
+- A change of the current file renders only the affected rows of the file list: 4 instead of 89 in a diff of 80 files. Production builds show no gain in dropped frames from it
+- `perf/reports/2027-01-01-0836-diff-scroll.md` holds the measurements before and after, the cause of the late frames and two rejected fixes that left blank bands
+- `SidePanelScroll` hands out its scroller through `scrollerRef` again, and `useFileTree` memoizes its controller
+
+</details>
+
+## perf(composer): keep up with dictated text while answers stream
+
+*Brainstorm plan perf-round-2027-01-01-0836*
+
+- Text that a dictation program types into the message box now appears without a visible stall, also on a slow computer and while an answer streams
+- A long answer no longer makes the page hang for a moment when it ends
+- Typing by hand is as fast as before
+
+<details><summary>What changed</summary>
+
+- Keys less than 20 ms apart change the editor's state at once and are drawn together in the next frame; the session view no longer renders for each key
+- Engine events: a growing answer or reasoning text arrives as the new `item.appended` with only the added text. The finished item still arrives whole as `item.updated`
+- An update of a streaming answer is 421 bytes instead of 7,631 at 7,000 characters, and 429 instead of 21,106 at 20,000
+- `python -m perf.bench.page --only typing` measures typing by hand and in fast bursts, and compares several builds in one call; `perf/README.md` describes it
+- Figures before and after: `perf/reports/2027-01-01-0836-typing.md`
+
+</details>
+
+## perf(previews): copy the database without the usage history
+
+*Brainstorm plan perf-round-2027-01-01-0836*
+
+- Live previews start without the token usage history: their database copy is about half the size and took about 4 s instead of 11 s. The whole wait for opening a stopped preview gets only slightly shorter, if at all.
+
+<details><summary>What changed</summary>
+
+- `preview.live` in `factory.yaml` leaves out the rows of `usage_files` and `usage_daily`; `usage_records` stays empty with them.
+- To get usage figures in a preview, call `GET /api/threads/usage/report?refresh=true` on it. This reads all session files of the host and took about 45 s; the figures are gone when the preview stops.
+
+</details>
+
+## perf(previews): compile the page while the database is copied
+
+*Brainstorm plan perf-round-2027-01-01-0836*
+
+- A stopped live preview on a copied database opens sooner: its web page now compiles while the database is still being copied
+  - Without a build cache the median wait fell from 21.5 s to 15.5 s; with one, the gain is about 0.5 s
+- If the web page's process crashes during the copy, the preview now shows that process's own error instead of "copy interrupted"
+
+<details><summary>What changed</summary>
+
+- In a live preview with `database: copy`, `setup` and the processes with `keeps_running: true` start before the copy, so they must not need the database
+- Database copies are restored with `synchronous_commit=off`: one copy takes a median 6.9 s instead of 8.3 s. A database server crash right after a copy can lose the end of that copy, never the source
+- `perf/README.md` explains why context calls can take minutes without anything stalling, and why slow preview opens are to be counted separately
+
+</details>
+
+## perf(diff): show an opened diff sooner and at its final width at once
+
+*Brainstorm plan perf-round-2027-01-01-0836*
+
+- A long diff of a session is complete sooner when you open it while the left sidebar is shut: its lines stand at their final width at once instead of being laid out again while the sidebar opens
+- The uncommitted changes of a folder show their first lines before the rest when the left sidebar is already open, instead of everything appearing late and at once
+
+<details><summary>What changed</summary>
+
+- `CenterCard` and the file panel share `useCenterCardWidth`: a centered tab takes its final width ahead of the opening sidebar until its own slide has ended
+- `useDrawnRows` starts waiting for the rest once the patches of the first rows are read, and needs one steady frame instead of three beside a sidebar at rest
+- A branch diff read again without changes keeps its list of files, so the file tree and the file sections are not rendered again
+- A diff line without a comment creates fewer React elements
+
+</details>
+
+## fix(factory): leave out specification texts only when asked to
+
+*Brainstorm plan perf-round-2027-01-01-0836*
+
+- A Plans page that was already open before an app update no longer shows the specifications of ended plans as empty, so you cannot overwrite a text by accident. No reload is needed.
+
+<details><summary>What changed</summary>
+
+- `brainstorm.get` leaves out the specification texts of ended plans only when the caller sends `foldSpecificationTexts` beside `foldEnded`; `foldEnded` alone returns them whole.
+- The Plans view sends both, and reads again with `foldEnded` alone when an older factory release refuses the new parameter.
+
+</details>
+
+## perf(factory): halve the Plans view's first answer and speed it up
+
+*Brainstorm plan perf-round-2027-01-01-0836*
+
+- The factory's Plans view opens faster: its data is ready in about 360 ms instead of 480 ms, and the first load is half as large (177 KB instead of 352 KB compressed)
+- The texts of a finished plan's specifications load when you open that plan, after a short loading line
+- Reload pages that were already open before this update: until then, those texts look empty there, and typing into such a field would replace the real text
+
+<details><summary>What changed</summary>
+
+- `brainstorm.get` with `foldEnded` leaves out `today`, `requirements` and `constraints` of specifications whose plan has ended; `brainstorm.details` answers them whole
+- Ended waves are answered from a small kept file, `<factory home>/waves/index/plan-waves-*.jsonl`, which the first read after the update fills
+- The keys of all ended plans change once, so parts a page has already loaded are read again
+- Figures before and after: `perf/reports/2027-01-01-0916-factory-views.md`
+
+</details>
+
 ## docs(perf): report the factory round of 2027-01-01
 
 *Interactive session*

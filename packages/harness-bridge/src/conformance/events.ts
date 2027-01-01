@@ -1,5 +1,5 @@
 // Conformance suite: `events` streams live and resumes from a cursor in both scopes. Item updates are never counted,
-// since an engine may merge streamed updates of one item.
+// since an engine may merge streamed updates of one item; a growing text may arrive whole or as its additions.
 import { describe, expect, test } from "bun:test";
 import type {
   Cursor,
@@ -11,13 +11,20 @@ import type {
   TurnId,
 } from "harness-bridge";
 
-import { createSubjectSession, isLiveEvent, rejectionOf, useEngine, type ConformanceSubject } from "./subject";
+import {
+  createSubjectSession,
+  isLiveEvent,
+  mergedItemsOf,
+  rejectionOf,
+  useEngine,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 
 type SessionUpdated = Extract<EngineEvent, { type: "session.updated" }>;
-type ItemEvent = Extract<EngineEvent, { type: "item.added" | "item.updated" }>;
+type WholeItemEvent = Extract<EngineEvent, { type: "item.added" | "item.updated" }>;
 
 /** Takes events until `isLast` holds for the events so far, then leaves the loop. */
 async function collectUntil(
@@ -44,15 +51,12 @@ function isSessionUpdated(event: EngineEvent): event is SessionUpdated {
   return event.type === "session.updated";
 }
 
-function isItemEvent(event: EngineEvent): event is ItemEvent {
+function isWholeItemEvent(event: EngineEvent): event is WholeItemEvent {
   return event.type === "item.added" || event.type === "item.updated";
 }
 
-/** The items as a consumer holds them after replacing its copy by id with each item event, in first-seen order. */
-function itemsReplacedById(events: EngineEvent[]): TranscriptItem[] {
-  const itemsById = new Map<string, TranscriptItem>();
-  for (const event of events.filter(isItemEvent)) itemsById.set(event.item.id, event.item);
-  return [...itemsById.values()];
+function isItemEvent(event: EngineEvent): boolean {
+  return isWholeItemEvent(event) || event.type === "item.appended";
 }
 
 /** The first event of `stream`, or its rejection. */
@@ -144,7 +148,7 @@ export function registerEventSuite(subject: ConformanceSubject): void {
         const { events } = await streamOneTurn(session.id);
         const midTurnIndexes = [
           events.findIndex((event) => event.type === "turn.started"),
-          events.findIndex((event) => event.type === "item.updated"),
+          events.findIndex((event) => event.type === "item.appended" || event.type === "item.updated"),
           events.findIndex((event) => event.type === "turn.ended"),
         ];
         expect(midTurnIndexes).not.toContain(-1);
@@ -159,9 +163,10 @@ export function registerEventSuite(subject: ConformanceSubject): void {
             );
             const later = events.slice(index + 1);
             expect(resumed.filter((event) => !isItemEvent(event))).toEqual(later.filter((event) => !isItemEvent(event)));
-            const laterItems = later.filter(isItemEvent).map((event) => event.item);
-            for (const event of resumed.filter(isItemEvent)) expect(laterItems).toContainEqual(event.item);
-            expect(itemsReplacedById(resumed)).toEqual(itemsReplacedById(later));
+            const laterItems = later.filter(isWholeItemEvent).map((event) => event.item);
+            for (const event of resumed.filter(isWholeItemEvent)) expect(laterItems).toContainEqual(event.item);
+            const seen = events.slice(0, index + 1);
+            expect(mergedItemsOf([...seen, ...resumed])).toEqual(mergedItemsOf(events));
           }
         } finally {
           await reconnected.close();
@@ -171,30 +176,37 @@ export function registerEventSuite(subject: ConformanceSubject): void {
     );
 
     test(
-      "during a slow reply the assistant item arrives as item.added and grows through item.updated, whole each time",
+      "during a slow reply the assistant item arrives as item.added, grows through item.appended or item.updated and ends whole",
       async () => {
         const session = await newSession();
         const { events } = await streamOneTurn(session.id);
 
-        const assistantEvents = events.filter(isItemEvent).filter((event) => event.item.type === "assistant");
-        const [added, ...updates] = assistantEvents;
+        const added = events.filter(isWholeItemEvent).find((event) => event.item.type === "assistant");
         expect(added?.type).toBe("item.added");
+        const itemEvents = events.filter((event) =>
+          event.type === "item.appended" ? event.itemId === added?.item.id : isWholeItemEvent(event) && event.item.id === added?.item.id,
+        );
+        const updates = itemEvents.slice(1);
         expect(updates.length).toBeGreaterThan(0);
-        expect(updates.every((event) => event.type === "item.updated" && event.item.id === added?.item.id)).toBe(true);
+        expect(updates.every((event) => event.type !== "item.added")).toBe(true);
 
-        const texts = assistantEvents.map((event) => (event.item.type === "assistant" ? event.item.text : ""));
+        const texts = itemEvents.map((_, index) => {
+          const [item] = mergedItemsOf(itemEvents.slice(0, index + 1));
+          return item?.type === "assistant" ? item.text : "";
+        });
         const isEachTextAnExtension = texts.every((text, index) => index === 0 || text.startsWith(texts[index - 1] ?? ""));
         expect(isEachTextAnExtension).toBe(true);
         expect(new Set(texts).size).toBeGreaterThan(1);
 
         const { items } = await engine().transcript(session.id);
-        expect(assistantEvents.at(-1)?.item).toEqual(items.find((item) => item.id === added?.item.id));
+        const storedItem = items.find((item) => item.id === added?.item.id);
+        expect(itemEvents.at(-1)).toEqual(expect.objectContaining({ type: "item.updated", item: storedItem }));
       },
       TURN_TIMEOUT_MS,
     );
 
     test(
-      "after turns with reasoning and a tool call, the items replaced by id equal the transcript's items of those turns",
+      "after turns with reasoning and a tool call, the items merged from the events equal the transcript's items of those turns",
       async () => {
         const session = await newSession();
         const turns: TurnId[] = [];
@@ -210,7 +222,7 @@ export function registerEventSuite(subject: ConformanceSubject): void {
         const events = await collecting;
 
         const isOfTheTurns = (item: TranscriptItem) => turns.includes(item.turn);
-        const fromEvents = itemsReplacedById(events).filter(isOfTheTurns);
+        const fromEvents = mergedItemsOf(events).filter(isOfTheTurns);
         const { items } = await engine().transcript(session.id);
         expect(fromEvents).toEqual(items.filter(isOfTheTurns));
         const kinds = fromEvents.map((item) => item.type);

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync, realpathSync, rmSync } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 
-import { EngineError, type Cursor, type LiveEvent, type SessionId } from "harness-bridge";
+import { EngineError, type Cursor, type LiveEvent, type SessionId, type TranscriptItem } from "harness-bridge";
 import { record, runWithTrace, type Outcome } from "perf";
 
 import { BTW_METHODS, STEP_HOOK_METHODS, TOOL_HOOK_METHODS, TURN_CONTROL_METHODS } from "../wire/operations";
@@ -44,6 +44,11 @@ export type ServiceApi = ServiceSettings & {
   publishLive(session: SessionId, event: LiveEvent): void;
   /** Ends every live value of the session. */
   clearLive(session: SessionId): void;
+  /**
+   * Replaces the items of the message still being written, which a subscription without a cursor gets first; `[]` once it
+   * ended. Call it in the same step as the appends that announce them.
+   */
+  setUnfinishedItems(session: SessionId, items: readonly TranscriptItem[]): void;
   /**
    * Runs `write` holding the session's writer lock; every write to a session file goes through it. Rejects `conflict`
    * when a Pi outside the service holds a session that is on disk.
@@ -139,6 +144,7 @@ class PiService {
       currentCursor: (session) => this.eventLog.currentCursor({ session }),
       publishLive: (session, event) => this.eventLog.publish(session, event),
       clearLive: (session) => this.eventLog.clearLive(session),
+      setUnfinishedItems: (session, items) => this.eventLog.setUnfinishedItems(session, items),
       withSessionWriter: (session, write) => this.writerLocks.withWriter(session, write),
       refuseWhenHeldOutside: (session) => this.writerLocks.refuseWhenHeldOutside(session),
       addBusyCheck: (isBusy) => this.busyChecks.push(isBusy),

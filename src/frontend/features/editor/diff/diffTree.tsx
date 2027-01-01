@@ -1,12 +1,14 @@
-// The changed files of a diff as a tree with status, line and comment counts, and their totals.
-import { memo, useEffect, useRef, useState } from "react"
+// The changed files of a diff as a tree with status, line and comment counts, and their totals. The list glides along
+// with the current file until the user acts in it or filters it.
+import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react"
+import { animate, useMotionValue } from "framer-motion"
 import { MessageSquare, Search, X } from "lucide-react"
 import { FileTree, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { useFileTree } from "@/components/ui/file-tree/useFileTree"
 import { IconButton } from "@/components/ui/IconButton"
 import type { DiffStatus, RootDiffFiles } from "@/lib/domain/files"
 import { baseName } from "@/lib/paths"
-import { cn } from "@/lib/utils"
+import { cn, prefersReducedMotion } from "@/lib/utils"
 import type { ReviewNote } from "./review"
 
 type ChangedFile = RootDiffFiles["files"][number]
@@ -17,6 +19,12 @@ const STATUS_BADGE: Record<DiffStatus, string> = { modified: "M", added: "A", de
 const STATUS_TONE: Partial<Record<DiffStatus, string>> = { added: "text-diff-added", untracked: "text-diff-added", deleted: "text-diff-removed", conflict: "text-diff-removed" }
 
 const FILTER_MIN_FILES = 8
+
+/** Share of the list's height kept between the current file and the list's edges. */
+const LIST_MARGIN_SHARE = 0.25
+// Critically damped: arrives without swinging back
+const LIST_GLIDE = { type: "spring", stiffness: 400, damping: 40 } as const
+const USER_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const
 
 function fileCounts(file: ChangedFile): LineCounts | null {
   return file.added === null || file.removed === null ? null : { added: file.added, removed: file.removed }
@@ -29,7 +37,7 @@ export function LineCountLabel({ counts }: { counts: LineCounts }) {
   </>
 }
 
-function buildTree(files: ChangedFile[], activePath: string | null, select: (path: string) => void, notesByPath: Map<string, ReviewNote[]>): FileTreeItem<string>[] {
+function buildTree(files: ChangedFile[], select: (path: string) => void, notesByPath: Map<string, ReviewNote[]>): FileTreeItem<string>[] {
   const roots: FileTreeItem<string>[] = []
   for (const file of files) {
     const parts = file.path.split("/")
@@ -51,7 +59,7 @@ function buildTree(files: ChangedFile[], activePath: string | null, select: (pat
         {noteCount > 0 && <span aria-label={`${noteCount} notes`} className="flex items-center gap-0.5 text-ink-muted"><MessageSquare className="h-2.5 w-2.5" />{noteCount}</span>}
         {counts && <LineCountLabel counts={counts} />}
       </>,
-      isActive: file.path === activePath, onSelect: () => select(file.path),
+      onSelect: () => select(file.path),
     })
   }
   return compactFolders(roots)
@@ -69,24 +77,85 @@ function compactFolders(items: FileTreeItem<string>[]): FileTreeItem<string>[] {
   })
 }
 
+/** Marks the row of `activePath`. Only that row and the folders above it are new objects, the tree skips the others. */
+function withActiveRow(items: FileTreeItem<string>[], activePath: string | null): FileTreeItem<string>[] {
+  const marked = items.map((item) => {
+    if (item.id === activePath) return { ...item, isActive: true }
+    const children = item.children && withActiveRow(item.children, activePath)
+    return children === item.children ? item : { ...item, children }
+  })
+  return marked.some((item, index) => item !== items[index]) ? marked : items
+}
+
 function folderIds(files: ChangedFile[]): string[] {
   return files.flatMap((file) => file.path.split("/").slice(0, -1).map((_, depth, parts) => `dir:${parts.slice(0, depth + 1).join("/")}`))
 }
 
+/** The scroll position nearest to `from` that keeps `row` well inside the list, as far as the list can scroll. */
+function listTopShowing(row: Element, list: HTMLElement, from: number): number {
+  const { clientHeight, scrollHeight, scrollTop } = list
+  const margin = clientHeight * LIST_MARGIN_SHARE
+  const listEdge = list.getBoundingClientRect().top - scrollTop
+  const { top, bottom } = row.getBoundingClientRect()
+  const lowest = bottom - listEdge + margin - clientHeight
+  const highest = top - listEdge - margin
+  const nearest = Math.min(highest, Math.max(lowest, from))
+  return Math.max(0, Math.min(scrollHeight - clientHeight, nearest))
+}
+
+/** Glides the list to the current file each time that changes, unless `isPaused`. The user's input in the list stops it. */
+function useFollowedFile(scrollerRef: RefObject<HTMLElement | null>, activePath: string | null, isPaused: boolean) {
+  // Keeps its speed when a glide gets a new destination: the browser's smooth scrolling starts each from a standstill
+  const listTop = useMotionValue(0)
+  const destination = useRef<number | null>(null)
+
+  const follow = useEffectEvent(() => {
+    const list = scrollerRef.current
+    const row = list?.querySelector('[aria-current="page"]')
+    if (!list || !row || isPaused) return
+    const from = destination.current ?? list.scrollTop
+    const target = listTopShowing(row, list, from)
+    if (target === from) return
+    if (prefersReducedMotion()) {
+      list.scrollTop = target
+      return
+    }
+    if (destination.current === null) listTop.jump(list.scrollTop)
+    destination.current = target
+    animate(listTop, target, { ...LIST_GLIDE, onUpdate: (top) => { list.scrollTop = top }, onComplete: () => { destination.current = null } })
+  })
+  useEffect(() => { follow() }, [activePath])
+
+  useEffect(() => {
+    // Around the scroller, so the scrollbar's thumb beside it counts too
+    const area = scrollerRef.current?.closest("nav")
+    const stop = () => {
+      listTop.stop()
+      destination.current = null
+    }
+    for (const event of USER_EVENTS) area?.addEventListener(event, stop, { capture: true, passive: true })
+    return () => {
+      stop()
+      for (const event of USER_EVENTS) area?.removeEventListener(event, stop, { capture: true })
+    }
+  }, [scrollerRef, listTop])
+}
+
 // Memoized, the tree is costly to build: keep `files`, `onSelect` and `notesByPath` stable, else every arriving patch
 // renders it again
-export const ChangedFiles = memo(function ChangedFiles({ files, activePath, onSelect, root, notesByPath, hidesLabel }: {
-  files: ChangedFile[]; activePath: string | null; onSelect: (path: string) => void; root: string; notesByPath: Map<string, ReviewNote[]>; hidesLabel?: boolean
+export const ChangedFiles = memo(function ChangedFiles({ files, activePath, onSelect, root, notesByPath, scrollerRef, hidesLabel }: {
+  files: ChangedFile[]; activePath: string | null; onSelect: (path: string) => void; root: string; notesByPath: Map<string, ReviewNote[]>
+  /** The element in a `nav` that scrolls the list. */
+  scrollerRef: RefObject<HTMLElement | null>
+  hidesLabel?: boolean
 }) {
-  const controller = useFileTree({ defaultExpanded: folderIds(files) })
+  const controller = useFileTree({ defaultExpanded: useMemo(() => folderIds(files), [files]) })
   const [filter, setFilter] = useState("")
-  const tree = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    tree.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" })
-  }, [activePath])
   const hasFilter = files.length >= FILTER_MIN_FILES
   const wanted = hasFilter ? filter.trim().toLowerCase() : ""
-  const shown = wanted ? files.filter((file) => file.path.toLowerCase().includes(wanted)) : files
+  const shown = useMemo(() => wanted ? files.filter((file) => file.path.toLowerCase().includes(wanted)) : files, [files, wanted])
+  const items = useMemo(() => buildTree(shown, onSelect, notesByPath), [shown, onSelect, notesByPath])
+  useFollowedFile(scrollerRef, activePath, wanted !== "")
   return <>
     {hasFilter && <div className="mb-2 flex h-7 items-center gap-1.5 rounded-lg bg-hover pl-2 text-ink-faint focus-within:text-ink-muted">
       <Search aria-hidden className="h-3 w-3 shrink-0" />
@@ -102,7 +171,7 @@ export const ChangedFiles = memo(function ChangedFiles({ files, activePath, onSe
     </div>}
     {wanted && shown.length === 0
       ? <p className="px-2 py-1 text-xs text-ink-faint">No changed file matches</p>
-      : <div ref={tree}><FileTree label={`Changes in ${baseName(root)}`} items={buildTree(shown, activePath, onSelect, notesByPath)} controller={controller} hidesLabel={hidesLabel} /></div>}
+      : <FileTree label={`Changes in ${baseName(root)}`} items={withActiveRow(items, activePath)} controller={controller} hidesLabel={hidesLabel} />}
   </>
 })
 

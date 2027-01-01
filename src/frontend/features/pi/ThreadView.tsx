@@ -13,7 +13,7 @@ import { useMarkTabActivity, useReadTabActive, useTabActive, useTabShown } from 
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
-import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
+import { updateComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
 import { piDraftKey } from "./composerInput"
 import { forkOf, ThreadAsk } from "./ThreadAsk"
@@ -340,7 +340,6 @@ export function ThreadView({
   const [compactionFailure, forgetCompactionFailure] = useFailedCompaction(threadId)
 
   // A failed edit gives its text back to the composer unless the user has typed a draft meanwhile
-  const [, setDraft] = useComposerDraft(piDraftKey(threadId))
   const reportingTurnActions = useMemo<ThreadTurnActions | undefined>(() => {
     if (!turnActions) return undefined
     const { onRemoveFrom, onEdit } = turnActions
@@ -348,10 +347,10 @@ export function ThreadView({
       onRemoveFrom: onRemoveFrom && ((prompt) => void Promise.resolve(onRemoveFrom(prompt)).catch(showError)),
       onEdit: onEdit && ((prompt, text) => void Promise.resolve(onEdit(prompt, text)).catch((reason) => {
         showError(reason)
-        setDraft((current) => current || typedPrompt(text))
+        updateComposerDraft(piDraftKey(threadId), (draft) => draft || typedPrompt(text))
       })),
     }
-  }, [turnActions, showError, setDraft])
+  }, [turnActions, showError, threadId])
 
   const runShell = async (command: string, context: boolean): Promise<SendOutcome> => {
     if (!onShell) {

@@ -169,9 +169,10 @@ preview:
       backend: [bash, -c, 'python="$1/.venv/bin/python3"; [ -x "$python" ] || python="$2/.venv/bin/python3"; shift 2; exec "$python" "$@"', _, "{worktree_path}", "{repo_path}", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}", --reload, --reload-dir, src/backend, --reload-dir, src/lib, --reload-dir, perf, --timeout-graceful-shutdown, "1"]
       c4: [node, --watch, "{worktree_path}/src/c4/server.ts"]
     # The owner's data: a copy of the development database without uploaded files (and all that references them, in
-    # gigachad the share links), which are too big to copy.
+    # gigachad the share links) and without the usage history (`usage_records` goes with `usage_files`): together most of
+    # its size.
     database: copy
-    without_rows: [assets]
+    without_rows: [assets, usage_files, usage_daily]
     env:
       # The login the dev app signs in, so the copied data is this user's.
       GIGACHAD_DEV_USER: "{user}"

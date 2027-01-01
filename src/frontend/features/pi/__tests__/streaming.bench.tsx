@@ -220,9 +220,12 @@ function streamedBatch(index: number, threadId: string, turn: string): Batch {
   const at = new Date().toISOString()
   if (step < DELTAS_PER_CYCLE) {
     const answer = `Answer ${cycle}: ${textOf((step + 1) * DELTA_CHARS)}`
+    const itemId = `live-answer-${cycle}`
     return {
       kind: "delta",
-      events: [{ type: step === 0 ? "item.added" : "item.updated", item: assistantItem(`live-answer-${cycle}`, turn, answer) }],
+      events: [step === 0
+        ? { type: "item.added", item: assistantItem(itemId, turn, answer) }
+        : { type: "item.appended", itemId, offset: answer.length - DELTA_CHARS, text: answer.slice(-DELTA_CHARS) }],
       expectApplied: () => expect(markdown.lastRendered).toBe(answer),
     }
   }

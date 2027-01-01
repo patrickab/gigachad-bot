@@ -39,6 +39,7 @@ Facts:
 - [`perf/bench/canvas.py`](bench/canvas.py.md)
 - [`perf/bench/common.py`](bench/common.py.md)
 - [`perf/bench/page.py`](bench/page.py.md)
+- [`perf/bench/static_builds.py`](bench/static_builds.py.md)
 - [`perf/compact.py`](compact.py.md)
 - [`perf/factory_records.py`](factory_records.py.md)
 - [`perf/report_parts.py`](report_parts.py.md)
@@ -49,10 +50,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`record`](#interface-record) | function | ×7 | ×8 | Record one event that ended *at*, by default now. | `perf/recorder.py:275-306` |
+| [`record`](#interface-record) | function | ×8 | ×9 | Record one event that ended *at*, by default now. | `perf/recorder.py:275-306` |
 | [`data_dir`](#interface-data_dir) | function | ×6 | ×11 | The folder all instances of this machine record into. | `perf/recorder.py:235-239` |
 | [`start_recording`](#interface-start_recording) | function | ×5 | ×4 | Record from now on, as *instance* or else the one the environment names; without either recording stays off. | `perf/recorder.py:242-258` |
-| [`Instance`](#interface-Instance) | constant | ×3 | ×8 |  | `perf/recorder.py:26` |
+| [`Instance`](#interface-Instance) | constant | ×4 | ×9 |  | `perf/recorder.py:26` |
 | [`is_recording`](#interface-is_recording) | function | ×3 | ×2 |  | `perf/recorder.py:271-272` |
 | [`stop_recording`](#interface-stop_recording) | function | ×3 | ×2 | Write what is buffered and stop. | `perf/recorder.py:261-268` |
 | [`Action`](#interface-Action) | class | ×2 | ×1 | One user action, such as a request: its trace and the time it waited for models. | `perf/recorder.py:86-106` |
@@ -78,7 +79,7 @@ Facts:
 
 <a id="interface-record"></a>
 
-**`record`** · `perf/recorder.py:275-306` · function · ×7 files · ×8 uses
+**`record`** · `perf/recorder.py:275-306` · function · ×8 files · ×9 uses
 
 ```python
 def record(
@@ -131,7 +132,7 @@ of *checkout*, by default the one this code lies in.
 
 <a id="interface-Instance"></a>
 
-**`Instance`** · `perf/recorder.py:26` · constant · ×3 files · ×8 uses
+**`Instance`** · `perf/recorder.py:26` · constant · ×4 files · ×9 uses
 
 ```python
 Instance

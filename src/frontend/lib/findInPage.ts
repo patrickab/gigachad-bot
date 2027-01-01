@@ -3,7 +3,7 @@
 
 export const MAX_HITS = 1000
 
-/** Sent to a scroll container right before `revealHit` moves it: one that follows its end has to stop doing so. */
+/** Sent to a scroll container right before `revealHit` moves it: one that follows its end or holds a place has to let go. */
 export const REVEAL_EVENT = "gc-reveal"
 
 /**

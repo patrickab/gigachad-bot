@@ -96,18 +96,18 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`CodeBlockProps`](src/CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | constant | ×2 | ×2 | A few times what the preview shows, so that it can still scroll. | `src/frontend/packages/chat-ui/src/previewHead.ts:5` |
-| [`TurnPreview`](src/Turn.tsx.md#interface-TurnPreview) | function | ×2 | ×4 | Collapsed answer: one row per tool, then the answer in a scrollable surface. A click in it does not expand the card. | `src/frontend/packages/chat-ui/src/Turn.tsx:48-69` |
+| [`TurnPreview`](src/Turn.tsx.md#interface-TurnPreview) | function | ×2 | ×4 | Collapsed answer: one row per tool, then the answer in a scrollable surface. A click in it does not expand the card. | `src/frontend/packages/chat-ui/src/Turn.tsx:44-65` |
 | [`TurnPreview`](src/Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
-| [`TurnSurface`](src/Turn.tsx.md#interface-TurnSurface) | function | ×2 | ×6 | Inset surface inside an expanded card: the answer, or a tool call. | `src/frontend/packages/chat-ui/src/Turn.tsx:72-74` |
+| [`TurnSurface`](src/Turn.tsx.md#interface-TurnSurface) | function | ×2 | ×6 | Inset surface inside an expanded card: the answer, or a tool call. | `src/frontend/packages/chat-ui/src/Turn.tsx:68-70` |
 | [`TurnSurface`](src/Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`previewHead`](src/previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`previewHead`](src/previewHead.ts.md#interface-previewHead) | function | ×2 | ×2 | The start of `markdown`, a little more than `limit` characters: it ends between two blocks, so it parses like the start… | `src/frontend/packages/chat-ui/src/previewHead.ts:13-26` |
 | [`toRgba`](src/themeColors.ts.md#interface-toRgba) | function | ×2 | ×2 | `color` resolved to RGBA, null when it is invisible or no canvas can read it. | `src/frontend/packages/chat-ui/src/themeColors.ts:10-19` |
-| [`CopyAction`](src/Turn.tsx.md#interface-CopyAction) | function | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:140-150` |
+| [`CopyAction`](src/Turn.tsx.md#interface-CopyAction) | function | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:135-145` |
 | [`CopyAction`](src/Turn.tsx.md#interface-CopyAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`DiagramFrameProps`](src/diagramFrame.ts.md#interface-DiagramFrameProps) | interface | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/diagramFrame.ts:4-11` |
 | [`DiagramFrameProps`](src/diagramFrame.ts.md#interface-DiagramFrameProps) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/diagramFrame.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
-| [`ForkAction`](src/Turn.tsx.md#interface-ForkAction) | function | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:152-154` |
+| [`ForkAction`](src/Turn.tsx.md#interface-ForkAction) | function | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:147-149` |
 | [`ForkAction`](src/Turn.tsx.md#interface-ForkAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`MarkmapDiagram`](src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | function | ×1 | ×1 | A markmap fence as a mind map, its source as a code block when it cannot be drawn. Needs `code.css`. | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:36-83` |
 | [`MarkmapDiagram`](src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:6` |
@@ -115,13 +115,13 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`MermaidDiagram`](src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MermaidDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`TextEdit`](src/listEditing.ts.md#interface-TextEdit) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`TextEdit`](src/listEditing.ts.md#interface-TextEdit) | interface | ×1 | ×1 | Replaces `from`-`to` with `insert`, the caret goes to `caret`. | `src/frontend/packages/chat-ui/src/listEditing.ts:8` |
-| [`TurnAction`](src/Turn.tsx.md#interface-TurnAction) | function | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` |
+| [`TurnAction`](src/Turn.tsx.md#interface-TurnAction) | function | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:112-133` |
 | [`TurnAction`](src/Turn.tsx.md#interface-TurnAction) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
-| [`TurnCard`](src/Turn.tsx.md#interface-TurnCard) | function | ×1 | ×2 | Card around one question and its answer. Needs `turn.css`. | `src/frontend/packages/chat-ui/src/Turn.tsx:22-34` |
+| [`TurnCard`](src/Turn.tsx.md#interface-TurnCard) | function | ×1 | ×2 | Card around one question and its answer. Needs `turn.css`. | `src/frontend/packages/chat-ui/src/Turn.tsx:18-30` |
 | [`TurnCard`](src/Turn.tsx.md#interface-TurnCard) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
-| [`TurnHeader`](src/Turn.tsx.md#interface-TurnHeader) | function | ×1 | ×1 | Header of a collapsed turn, a click expands it. | `src/frontend/packages/chat-ui/src/Turn.tsx:37-45` |
+| [`TurnHeader`](src/Turn.tsx.md#interface-TurnHeader) | function | ×1 | ×1 | Header of a collapsed turn, a click expands it. | `src/frontend/packages/chat-ui/src/Turn.tsx:33-41` |
 | [`TurnHeader`](src/Turn.tsx.md#interface-TurnHeader) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
-| [`TurnRegion`](src/Turn.tsx.md#interface-TurnRegion) | function | ×1 | ×4 | Content and hover actions for one side of a turn. | `src/frontend/packages/chat-ui/src/Turn.tsx:77-115` |
+| [`TurnRegion`](src/Turn.tsx.md#interface-TurnRegion) | function | ×1 | ×4 | Content and hover actions for one side of a turn. | `src/frontend/packages/chat-ui/src/Turn.tsx:73-110` |
 | [`TurnRegion`](src/Turn.tsx.md#interface-TurnRegion) | re-export | ×1 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`drawDiagramForPrint`](src/diagramPrint.ts.md#interface-drawDiagramForPrint) | function | ×1 | ×1 | Draws a whole Markdown fence, a mind map with every branch open. Rejects when it is no diagram or cannot be drawn. | `src/frontend/packages/chat-ui/src/diagramPrint.ts:14-18` |
 | [`drawDiagramForPrint`](src/diagramPrint.ts.md#interface-drawDiagramForPrint) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/diagramPrint.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
@@ -216,7 +216,7 @@ export const PREVIEW_HEAD_CHARS
 
 A few times what the preview shows, so that it can still scroll.
 
-**`TurnPreview`** · `src/frontend/packages/chat-ui/src/Turn.tsx:48-69` · function · ×2 files · ×4 uses
+**`TurnPreview`** · `src/frontend/packages/chat-ui/src/Turn.tsx:44-65` · function · ×2 files · ×4 uses
 
 ```tsx
 export function TurnPreview({ tools, children }: { tools: TurnPreviewTool[]; children?: ReactNode })
@@ -228,7 +228,7 @@ Collapsed answer: one row per tool, then the answer in a scrollable surface. A c
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnPreview)
 
-**`TurnSurface`** · `src/frontend/packages/chat-ui/src/Turn.tsx:72-74` · function · ×2 files · ×6 uses
+**`TurnSurface`** · `src/frontend/packages/chat-ui/src/Turn.tsx:68-70` · function · ×2 files · ×6 uses
 
 ```tsx
 export function TurnSurface({ children }: { children: ReactNode })
@@ -261,7 +261,7 @@ export function toRgba(color: string): Rgba | null
 
 `color` resolved to RGBA, null when it is invisible or no canvas can read it.
 
-**`CopyAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:140-150` · function · ×1 files · ×1 uses
+**`CopyAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:135-145` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CopyAction({ text, label }: { text: string; label: string })
@@ -281,7 +281,7 @@ export interface DiagramFrameProps
 
 Defined in [`src/frontend/packages/chat-ui/src/diagramFrame.ts`](src/diagramFrame.ts.md#interface-DiagramFrameProps)
 
-**`ForkAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:152-154` · function · ×1 files · ×1 uses
+**`ForkAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:147-149` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ForkAction({ label, onFork }: { label: string; onFork: () => void })
@@ -327,7 +327,7 @@ export interface TextEdit
 
 Replaces `from`-`to` with `insert`, the caret goes to `caret`.
 
-**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` · function · ×1 files · ×2 uses
+**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:112-133` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TurnAction({ label, icon, onClick, tone }: {
@@ -343,7 +343,7 @@ export function TurnAction({ label, icon, onClick, tone }: {
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnAction)
 
-**`TurnCard`** · `src/frontend/packages/chat-ui/src/Turn.tsx:22-34` · function · ×1 files · ×2 uses
+**`TurnCard`** · `src/frontend/packages/chat-ui/src/Turn.tsx:18-30` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TurnCard({ expanded, focused, ref, children }: {
@@ -361,7 +361,7 @@ Card around one question and its answer. Needs `turn.css`.
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnCard)
 
-**`TurnHeader`** · `src/frontend/packages/chat-ui/src/Turn.tsx:37-45` · function · ×1 files · ×1 uses
+**`TurnHeader`** · `src/frontend/packages/chat-ui/src/Turn.tsx:33-41` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TurnHeader({ label, icon, onExpand, ref }: { label: string; /** Marks a question that is no typed prompt. */ icon?: ReactNode; onExpand: () => void; ref?: Ref<HTMLButtonElement> })
@@ -373,7 +373,7 @@ Header of a collapsed turn, a click expands it.
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnHeader)
 
-**`TurnRegion`** · `src/frontend/packages/chat-ui/src/Turn.tsx:77-115` · function · ×1 files · ×4 uses
+**`TurnRegion`** · `src/frontend/packages/chat-ui/src/Turn.tsx:73-110` · function · ×1 files · ×4 uses
 
 ```tsx
 export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, children }: {

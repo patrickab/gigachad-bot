@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { createRef } from "react"
+import { createRef, Profiler } from "react"
 import { File as FileIcon } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
 import { uploadFile } from "@/lib/client"
-import { composerEditor, draftCaret, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
+import { composerEditor, draftCaret, draftText, pressKey, sendText, typeBurst, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { ChatInput, type ChatContext, type ChatInputHandle, type ComposerMessage, type SendAnswer, type SendOutcome } from "../ChatInput"
 import type { CompleteDraft, ComposerCompletion } from "../CompletionMenu"
 import { addComment, clearComments } from "@/components/content/passages/commentStore"
 import { stageChip } from "../composerChips"
-import { moveComposerDraft } from "../useComposerDraft"
+import { composerDraftText, forgetComposerDraft, moveComposerDraft, updateComposerDraft } from "../useComposerDraft"
 
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
@@ -651,6 +651,75 @@ describe("ChatInput PDF extraction choice", () => {
 
     const [sent] = sentAttachments(onSend)
     expect(sent.noExtract).toBeUndefined()
+  })
+})
+
+describe("ChatInput typed into faster than pictures are drawn", () => {
+  const DRAFT_KEY = "pi:burst"
+  const TEXT = "every key of this counts"
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { cleanup(); vi.useRealTimers(); forgetComposerDraft(DRAFT_KEY) })
+
+  it("sends the whole text by an Enter right after the last key and empties the editor", () => {
+    const onSend = vi.fn()
+    render(<ChatInput chatId="c1" draftKey={DRAFT_KEY} onSend={onSend} />)
+    const draft = composerEditor()
+
+    typeBurst(draft, TEXT, () => pressKey(draft, "Enter"))
+
+    expect(onSend).toHaveBeenCalledExactlyOnceWith(messageOf(TEXT))
+    expect(draftText(draft)).toBe("")
+    expect(composerDraftText(DRAFT_KEY)).toBe("")
+  })
+
+  it("keeps the whole text when it unmounts right after the last key", () => {
+    const { unmount } = render(<ChatInput chatId="c1" draftKey={DRAFT_KEY} onSend={vi.fn()} />)
+
+    typeBurst(composerEditor(), TEXT, unmount)
+
+    expect(composerDraftText(DRAFT_KEY)).toBe(TEXT)
+  })
+
+  it("shows a draft set from elsewhere to the text last drawn", () => {
+    render(<ChatInput chatId="c1" draftKey={DRAFT_KEY} onSend={vi.fn()} />)
+    const draft = composerEditor()
+    typeInto(draft, "drawn")
+
+    typeBurst(draft, " and more")
+    act(() => updateComposerDraft(DRAFT_KEY, () => "drawn"))
+
+    expect(draftText(draft)).toBe("drawn")
+  })
+
+  it("keeps showing a draft that moves to the composer's next key", () => {
+    const movedKey = "pi:burst-moved"
+    const composer = (draftKey: string) => <ChatInput chatId="c1" draftKey={draftKey} onSend={vi.fn()} />
+    const { rerender } = render(composer(DRAFT_KEY))
+    const draft = composerEditor()
+    typeInto(draft, TEXT)
+
+    act(() => {
+      moveComposerDraft(DRAFT_KEY, movedKey)
+      rerender(composer(movedKey))
+    })
+
+    expect(draftText(draft)).toBe(TEXT)
+    expect(composerDraftText(movedKey)).toBe(TEXT)
+    forgetComposerDraft(movedKey)
+  })
+
+  it("renders once for all keys of a frame", () => {
+    const onRender = vi.fn()
+    render(<Profiler id="composer" onRender={onRender}><ChatInput chatId="c1" draftKey={DRAFT_KEY} onSend={vi.fn()} /></Profiler>)
+    const draft = composerEditor()
+    typeInto(draft, "The first key enables sending. ")
+    act(() => vi.runAllTimers())
+    onRender.mockClear()
+
+    for (const character of TEXT) typeBurst(draft, character)
+    act(() => vi.runAllTimers())
+
+    expect(onRender).toHaveBeenCalledOnce()
   })
 })
 

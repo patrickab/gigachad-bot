@@ -1,5 +1,5 @@
 // Turns the engine's transcript items and events into the thread state that agent views render. An item delivered again
-// replaces the one shown, and what did not change stays the same object, so views can memoize on it.
+// replaces the one shown, appended text grows it, and what did not change stays the same object, so views can memoize on it.
 import { threadImageUrl, threadThumbnailUrl } from "../api"
 import {
   branchSyncTitle, piCustomText, processExitOf, TERMINAL_UI_PART_TOOL, type EngineEvent, type ImageRef, type Json, type ProcessExit, type ThreadStatus,
@@ -31,14 +31,31 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
   }
 }
 
-/** `state` read anew, with what only events tell (the activity, a running call's output) kept from `previous`. */
+/**
+ * `state` read anew, with what only events tell kept from `previous`: the activity, a running call's output and the text
+ * still being written.
+ */
 export function withLiveProgress(state: ThreadState, threadId: string, previous: ThreadState): ThreadState {
   if (state.transcript.status !== "running") return state
   const draft = new ThreadDraft(threadId, { ...state, activity: previous.activity })
   for (const [callId, { liveOutput, startedAt }] of previous.toolCalls) {
     if (liveOutput !== undefined || startedAt !== undefined) draft.setLive(callId, { liveOutput, startedAt })
   }
+  for (const item of unreadTexts(state, previous)) {
+    draft.upsert(item, previous.itemTurns.get(item.itemId)!, previous.itemTimes.get(item.itemId)!)
+  }
   return draft.finish()
+}
+
+/** The reasoning and answer texts of the message still being written that `state` lacks, in their order. */
+function unreadTexts(state: ThreadState, previous: ThreadState): ThreadItem[] {
+  const { items, streaming } = previous.transcript
+  if (!streaming || state.itemTurns.has(streaming.itemId)) return []
+  const turn = previous.itemTurns.get(streaming.itemId)
+  const isUnreadText = (item: ThreadItem) =>
+    isStreamable(item) && previous.itemTurns.get(item.itemId) === turn && !state.itemTurns.has(item.itemId)
+  const firstUnread = items.findLastIndex((item) => !isUnreadText(item)) + 1
+  return [...items.slice(firstUnread), streaming]
 }
 
 /** The state of a transcript just read, behind an imported thread's `history`. */
@@ -254,7 +271,7 @@ function mergeStatusLines(engineLines: ReadonlyMap<string, TimedStatusText>, too
   return Object.fromEntries([...latest].flatMap(([key, { text }]) => text === null ? [] : [[key, text]]))
 }
 
-function isStreamable(item: ThreadItem): boolean {
+function isStreamable(item: ThreadItem): item is Extract<ThreadItem, { kind: "assistant" | "reasoning" }> {
   return item.kind === "assistant" || item.kind === "reasoning"
 }
 
@@ -309,6 +326,8 @@ class ThreadDraft {
       case "item.added":
       case "item.updated":
         return this.put(event.item)
+      case "item.appended":
+        return this.appendText(event.itemId, event.offset, event.text)
       case "turn.started":
         return this.setStatus("running")
       case "turn.ended":
@@ -371,6 +390,18 @@ class ThreadDraft {
         if (mapped !== null) this.upsert(mapped, item.turn, item.at)
       }
     }
+  }
+
+  /** Put `appended` at `offset` of a known item's text; an unknown item or a gap waits for the next whole item. */
+  private appendText(itemId: string, offset: number, appended: string): void {
+    const isStreamingItem = this.streaming?.itemId === itemId
+    const index = isStreamingItem ? -1 : this.items.findLastIndex((existing) => existing.itemId === itemId)
+    const item = isStreamingItem ? this.streaming : this.items[index]
+    if (!item || !isStreamable(item) || offset > item.text.length) return
+    const text = item.text.slice(0, offset) + appended
+    if (text === item.text) return
+    if (isStreamingItem) this.streaming = { ...item, text }
+    else this.items[index] = { ...item, text }
   }
 
   setLive(callId: string, live: Pick<ToolCallPair, "liveOutput" | "startedAt">): void {
@@ -511,7 +542,7 @@ class ThreadDraft {
   }
 
   /** Replace the item with the same id where it is, else add it after every other. */
-  private upsert(mappedItem: ThreadItem, turn: TurnId, at: string): void {
+  upsert(mappedItem: ThreadItem, turn: TurnId, at: string): void {
     // Every item but an imported history's has its turn kept, so only a re-delivered one is searched for
     const isKnown = this.itemTurns.has(mappedItem.itemId)
     // A change of an item in a page not loaded yet: that page brings it

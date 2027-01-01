@@ -223,7 +223,7 @@ Beside the hooks, `lazyView.tsx` loads a view's code when it is first rendered a
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×1 | ×1 | Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while one… | `src/frontend/hooks/useResource.ts:136-140` |
 | [`useSharedPolling`](hooks/usePolling.ts.md#interface-useSharedPolling) | function | ×1 | ×1 | `usePolling` with one timer for all readers of `load`, which run it every `intervalMs` together. | `src/frontend/hooks/usePolling.ts:53-60` |
 | [`useSmoothText`](hooks/useSmoothText.ts.md#interface-useSmoothText) | function | ×1 | ×1 | `text`, growing steadily while it streams in. It shows at once when first seen, when very long, when it changed other… | `src/frontend/hooks/useSmoothText.ts:17-30` |
-| [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictates until toggled off, then appends the transcript to `text`. Meanwhile `preview` streams it and `text` stays… | `src/frontend/hooks/useSpeechInput.ts:158-280` |
+| [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictates until toggled off, then appends the transcript to `text`, or to what it answers then. Meanwhile `preview`… | `src/frontend/hooks/useSpeechInput.ts:158-281` |
 | [`useTopLayer`](hooks/useTopLayer.ts.md#interface-useTopLayer) | function | ×1 | ×1 | Keep a menu its own classes place in `anchorRef` above everything while `open`. | `src/frontend/hooks/useTopLayer.ts:47-52` |
 | [`writeStoredString`](hooks/useStoredString.ts.md#interface-writeStoredString) | function | ×1 | ×1 | Null removes the key. Readers in this tab see the change. | `src/frontend/hooks/useStoredString.ts:20-24` |
 
@@ -860,13 +860,13 @@ export function useSmoothText(text: string): string
 `text`, growing steadily while it streams in.
 It shows at once when first seen, when very long, when it changed other than by growing, and under reduced motion.
 
-**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:158-280` · function · ×1 files · ×1 uses
+**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:158-281` · function · ×1 files · ×1 uses
 
 ```ts
-export function useSpeechInput(text: string, setText: (text: string) => void)
+export function useSpeechInput(text: string | (() => string), setText: (text: string) => void)
 ```
 
-Dictates until toggled off, then appends the transcript to `text`. Meanwhile `preview` streams it and `text` stays editable.
+Dictates until toggled off, then appends the transcript to `text`, or to what it answers then. Meanwhile `preview` streams it and `text` stays editable.
 
 **`useTopLayer`** · `src/frontend/hooks/useTopLayer.ts:47-52` · function · ×1 files · ×1 uses
 

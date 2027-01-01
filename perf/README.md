@@ -395,14 +395,22 @@ print(agents.select("trace", "id", "role", "state", "cpu_ms", "rss_bytes").colle
 | `search` | the search over all sessions | read-only |
 | `factory_views` | the first read of the factory's Plans view and task board | read-only |
 | `bundle_size` | script bytes each page of the static build loads at first | needs `npm --prefix src/frontend run build`; no backend |
-| `page` | what the page itself records while a headless browser goes through its interactions, on desktop and phone | needs `agent-browser` and an instance that records, for a preview also `--backend`, `--page` and `--plans-repo`; fails when an expected record is missing; makes its own content and removes it; costs a little model use |
+| `page` | what the page itself records while a headless browser goes through its interactions, on desktop and phone; with `--build` or `--only typing` also the wait per key press in a long session | needs `agent-browser` and an instance that records, for a preview also `--backend`, `--page` and `--plans-repo`; fails when an expected record is missing; makes its own content and removes it; costs a little model use |
 | `canvas` | opening, drawing, undoing, selecting, dragging, erasing, panning and zooming on the drawing canvas, and opening and panning it on the phone, in static exports of the frontend, until the picture is on screen | needs `agent-browser`; makes its own canvases and removes them; `--trace FOLDER` keeps browser traces |
 
 - All but `bundle_size` need a running backend: `--instance` (default `dev`), for a preview also `--backend URL`
-- `page` records no `bench.page`: its results are the page's `browser.*` records, of instance `agent` (`preview` in a preview). It prints one browser report per device
+- The run through the page records no `bench.page`: its results are the page's `browser.*` records, of instance `agent` (`preview` in a preview). It prints one browser report per device
   - The backend must record into the same folder (`GIGACHAD_PERF_DIR`) as the command reads
   - For a preview, `bash factory/preview.sh plans <page URL>` first; it names the copy for `--plans-repo`, and `--page` takes the page URL
   - Compare only runs of the same kind of frontend: a development build is slower, and compiles a page at its first visit
+- `page --only typing` measures what a key press waits for in a session of 600 messages, in static exports that take turns, without the run through the page. With `--build` but without `--only` both are measured; without either, typing is left out
+  - `uv run python -m perf.bench.page --only typing --build before=<checkout>/src/frontend/out --build after=<other checkout>/src/frontend/out --runs 10`; exports, `uv` and the app's backend as for `canvas` below
+  - `hand` types 60 keys 100 ms apart, `burst` 387 keys 6 ms apart as a dictation tool does, each `idle` and while an answer streams (`stream`). The next key never waits for the page; `key gap` shows the pace the page really got
+  - The streamed answer is a script of about 60,000 characters, put between the events of the page's thread socket; typing starts when 7,000 (`hand`) and 13,000 (`burst`) of them are there, and the rest is cut off after the last typing. An export that knows `item.appended` gets the new text alone, any other the whole answer each time; the output and the records name the form
+  - `--cpu-slowdown 4` slows the page's CPU while it is typed into. At full speed this machine keeps up with a burst; slowed, keys queue up as in production. Such bursts differ several times over between runs: compare many runs, and the figures of one factor only
+  - `--updates-at-once 4` holds the answer's updates back and sends four at the same moment, as a poor connection delivers them; the amount of text stays the same
+  - It records `bench.page` as `typing.<case>.<figure>`, slowed as `typing_slowed_<factor>x.<case>.<figure>`, with updates at once as `typing_bunched_<count>.…` or `typing_slowed_<factor>x_bunched_<count>.…`, with long frames, key gap and machine load of the run in `detail`
+  - A run takes about 1 minute per build, and one more that is not counted
 - `canvas` compares builds in one call, in turn, so that machine load hits them alike. Build each version in a checkout of its own with `npm --prefix src/frontend run build`, then name the exports:
   - `uv run python -m perf.bench.canvas --build before=<checkout>/src/frontend/out --build after=<other checkout>/src/frontend/out`
   - `--action NAME` and `--canvas NAME`, both repeatable, measure only these; all actions on both canvases take about 1.5 minutes per run and build
@@ -412,7 +420,7 @@ print(agents.select("trace", "id", "role", "state", "cpu_ms", "rss_bytes").colle
   - Without `--build` it measures the export of the checkout it runs from. In a factory worktree, call `.venv/bin/python` in place of `uv run python`: `uv` would rebuild the worktree's environment
   - Results are recorded under the commit of their build. One whose commit is not certain is only printed: built with uncommitted changes, changed or switched to another commit since, with a `.env` or `.env.local`, from a worktree (its `deepfocus-ambient` is a copy git does not check), or moved out of its checkout
 - Against a preview, `session_start` shows no start with a spare (previews keep none) and `open_session` needs `--thread`
-- The records carry the commit of the measured checkout (`canvas`: of the build), so `perf.report --area bench --against-commit <commit>` compares two
+- The records carry the commit of the measured checkout (`canvas` and typing: of the build), so `perf.report --area bench --against-commit <commit>` compares two
 
 One benchmark is a vitest file and records nothing: what a frame batch of streamed events costs the browser's main thread in a long agent session. From `src/frontend`, no backend needed:
 

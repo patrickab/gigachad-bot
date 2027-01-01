@@ -232,12 +232,20 @@
   & > .gc-turn-content > :last-child [data-markdown-root]:last-child > div > p:last-child {
     margin-bottom: 0;
 
+    /* As wide as one action and 12px free beside it, and 26px more per further action.
+       Not by a variable on the body: each change of an inherited one restyles the whole answer. */
     &::after {
       content: "";
       display: inline-block;
-      width: min(100%, var(--gc-turn-actions-space));
+      width: min(100%, 34px);
       height: 22px;
       vertical-align: bottom;
+    }
+    .gc-turn-body[data-action-count="2"] &::after {
+      width: min(100%, 60px);
+    }
+    .gc-turn-body[data-action-count="3"] &::after {
+      width: min(100%, 86px);
     }
   }
 }

@@ -20,6 +20,41 @@ export function typeInto(editor: HTMLElement, text: string, caret = text.length)
   })
 }
 
+/** Types `text` at the caret key by key, with no render between the keys; `then` follows at once. */
+export function typeBurst(editor: HTMLElement, text: string, then?: () => void): void {
+  const view = viewOf(editor)
+  act(() => {
+    for (const character of text) view.dispatch({ ...view.state.replaceSelection(character), userEvent: "input.type" })
+    then?.()
+  })
+}
+
+/** Presses the key of each character of `text`, `gapMs` apart by their time stamps, with no frame in between. */
+export function typeKeys(editor: HTMLElement, text: string, gapMs: number): void {
+  const view = viewOf(editor)
+  const startMs = performance.now()
+  act(() => {
+    for (const [index, character] of [...text].entries()) {
+      const press = new KeyboardEvent("keydown", { key: character, bubbles: true, cancelable: true })
+      Object.defineProperty(press, "timeStamp", { value: startMs + index * gapMs })
+      if (editor.dispatchEvent(press)) insertAsBrowser(view, character)
+    }
+  })
+}
+
+/** What the editor does once the browser has inserted a typed character, which jsdom does not. */
+function insertAsBrowser(view: EditorView, character: string): void {
+  const { from, to } = view.state.selection.main
+  const insertion = () => view.state.update(view.state.replaceSelection(character), { userEvent: "input.type" })
+  const isHandled = view.state.facet(EditorView.inputHandler).some((handle) => handle(view, from, to, character, insertion))
+  if (!isHandled) view.dispatch(insertion())
+}
+
+/** An update the editor makes by itself, such as the one after parsing in the background. */
+export function updateByItself(editor: HTMLElement): void {
+  act(() => viewOf(editor).dispatch({}))
+}
+
 export function draftText(editor: HTMLElement): string {
   return viewOf(editor).state.doc.toString()
 }
