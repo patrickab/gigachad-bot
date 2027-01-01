@@ -35,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CODER_DONE`](#interface-CODER_DONE) | constant | ×1 | ×2 |  | `agents/contracts/coder-done.ts:81-85` |
-| [`CoderDone`](#interface-CoderDone) | type | ×1 | ×0 |  | `agents/contracts/coder-done.ts:79` |
+| [`CODER_DONE`](#interface-CODER_DONE) | constant | ×1 | ×2 |  | `agents/contracts/coder-done.ts:82-86` |
+| [`CoderDone`](#interface-CoderDone) | type | ×1 | ×0 |  | `agents/contracts/coder-done.ts:80` |
 
 <a id="interface-CODER_DONE"></a>
 
-**`CODER_DONE`** · `agents/contracts/coder-done.ts:81-85` · constant · ×1 files · ×2 uses
+**`CODER_DONE`** · `agents/contracts/coder-done.ts:82-86` · constant · ×1 files · ×2 uses
 
 ```ts
 export const CODER_DONE: AgentContract<CoderDone>
@@ -48,7 +48,7 @@ export const CODER_DONE: AgentContract<CoderDone>
 
 <a id="interface-CoderDone"></a>
 
-**`CoderDone`** · `agents/contracts/coder-done.ts:79` · type · ×1 files · ×0 uses
+**`CoderDone`** · `agents/contracts/coder-done.ts:80` · type · ×1 files · ×0 uses
 
 ```ts
 export type CoderDone

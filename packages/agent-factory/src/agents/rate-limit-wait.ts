@@ -23,6 +23,8 @@ export const RATE_LIMIT_RETRIES = 5;
 const FIRST_WAIT_MS = 60_000;
 /** How often a wait looks for a cancel. */
 export const CANCEL_POLL_MS = 1000;
+/** What a rerun sends to the thread that already holds the agent's message. */
+export const RATE_LIMIT_RERUN_MESSAGE = "Your last run ended on the provider's rate limit. Continue where you left off.";
 const QUOTA_TIMEOUT_MS = 10_000;
 const USED_UP_PERCENT = 100;
 /** genai-host of production, then of development: copies of `deploy/addresses.json`, which a factory release lacks. */

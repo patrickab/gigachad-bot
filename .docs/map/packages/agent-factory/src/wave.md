@@ -152,9 +152,9 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`contractKind`](wave/contracts.ts.md#interface-contractKind) | function | ×2 | ×2 | Whether the contract `name` is a directory of facts, one document, or does not exist (null). | `packages/agent-factory/src/wave/contracts.ts:119-122` |
 | [`contractNames`](wave/contracts.ts.md#interface-contractNames) | function | ×2 | ×2 | The names of every contract of `store`. | `packages/agent-factory/src/wave/contracts.ts:113-116` |
 | [`declaration`](wave/wave-test-kit.ts.md#interface-declaration) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:293-309` |
-| [`findTaskOrPending`](wave/wave-task-steps.ts.md#interface-findTaskOrPending) | function | ×2 | ×5 | The task whose id is `id` or starts with it: its record, else the first such pending task of the waves. | `packages/agent-factory/src/wave/wave-task-steps.ts:52-64` |
+| [`findTaskOrPending`](wave/wave-task-steps.ts.md#interface-findTaskOrPending) | function | ×2 | ×4 | The task whose id is `id` or starts with it: its record, else the first such pending task of the waves. | `packages/agent-factory/src/wave/wave-task-steps.ts:53-65` |
 | [`isOrchestratorQuestionOpenAt`](wave/wave-questions.ts.md#interface-isOrchestratorQuestionOpenAt) | function | ×2 | ×2 | Whether the own question at `index` of `events` is open. | `packages/agent-factory/src/wave/wave-questions.ts:36-40` |
-| [`isPending`](wave/wave-task-steps.ts.md#interface-isPending) | constant | ×2 | ×5 |  | `packages/agent-factory/src/wave/wave-task-steps.ts:66` |
+| [`isPending`](wave/wave-task-steps.ts.md#interface-isPending) | constant | ×2 | ×5 |  | `packages/agent-factory/src/wave/wave-task-steps.ts:67` |
 | [`isWavesAddCall`](wave/orchestrator-session.ts.md#interface-isWavesAddCall) | constant | ×2 | ×2 | An orchestrator's `factory` call adding tasks to its wave (`waves.add`). | `packages/agent-factory/src/wave/orchestrator-session.ts:46` |
 | [`listWavesByStore`](wave/wave-store.ts.md#interface-listWavesByStore) | function | ×2 | ×3 | The waves `listWaves({ plan: store })` answers for each of `stores`, without their events and ended ones as kept, by… | `packages/agent-factory/src/wave/wave-store.ts:351-364` |
 | [`noteUndelivered`](wave/wave-update.ts.md#interface-noteUndelivered) | function | ×2 | ×2 | A message accepted for the wave's task `taskId` that reached its coder's host once it was done: told to the supervisor,… | `packages/agent-factory/src/wave/wave-update.ts:338-343` |
@@ -164,7 +164,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`retitleTask`](wave/wave-update.ts.md#interface-retitleTask) | function | ×2 | ×2 | Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/wave/wave-update.ts:70-82` |
 | [`scoutAgentRow`](wave/wave-views.ts.md#interface-scoutAgentRow) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-views.ts:377-383` |
 | [`sessionWaveFolds`](wave/wave-store.ts.md#interface-sessionWaveFolds) | function | ×2 | ×2 | The folds of the linked waves the session `origin` declared. For views, as `listReadableWaves`: `unreadable` names its… | `packages/agent-factory/src/wave/wave-store.ts:469-476` |
-| [`startLoneTask`](wave/wave-task-steps.ts.md#interface-startLoneTask) | function | ×2 | ×2 | A task outside a wave launched on `target`, by default the branch checked out in `cwd` (`tasks.start`), once its models… | `packages/agent-factory/src/wave/wave-task-steps.ts:383-397` |
+| [`startLoneTask`](wave/wave-task-steps.ts.md#interface-startLoneTask) | function | ×2 | ×2 | A task outside a wave launched on `target`, by default the branch checked out in `cwd` (`tasks.start`), once its models… | `packages/agent-factory/src/wave/wave-task-steps.ts:431-445` |
 | [`startsTasks`](wave/wave-tasks.ts.md#interface-startsTasks) | constant | ×2 | ×2 | Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the… | `packages/agent-factory/src/wave/wave-tasks.ts:45` |
 | [`storeDependencies`](wave/wave-store.ts.md#interface-storeDependencies) | function | ×2 | ×2 | The plan store's dependencies: those of its most recently declared wave that has any; [] when none has. | `packages/agent-factory/src/wave/wave-store.ts:440-444` |
 | [`taskRunWave`](wave/wave-update.ts.md#interface-taskRunWave) | function | ×2 | ×3 | The wave of the task `record` (null: none) and why the task's merge must not land now (`mergeRefusal`, null when it… | `packages/agent-factory/src/wave/wave-update.ts:46-67` |
@@ -178,7 +178,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`CONTRACT_DIR`](wave/contracts.ts.md#interface-CONTRACT_DIR) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:38` |
 | [`CoderSeat`](wave/coder-seat.ts.md#interface-CoderSeat) | interface | ×1 | ×4 |  | `packages/agent-factory/src/wave/coder-seat.ts:14-19` |
 | [`ESTIMATED`](wave/wave-table.ts.md#interface-ESTIMATED) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-table.ts:34` |
-| [`MessageSender`](wave/wave-task-steps.ts.md#interface-MessageSender) | type | ×1 | ×1 | Who calls `tasks.message`: the orchestrator through its `factory` tool, the owner or a supervisor through any other… | `packages/agent-factory/src/wave/wave-task-steps.ts:301` |
+| [`MessageSender`](wave/wave-task-steps.ts.md#interface-MessageSender) | type | ×1 | ×1 | Who calls `tasks.message`: the orchestrator through its `factory` tool, the owner or a supervisor through any other… | `packages/agent-factory/src/wave/wave-task-steps.ts:349` |
 | [`OrchestrationClosing`](wave/orchestrator.ts.md#interface-OrchestrationClosing) | type | ×1 | ×1 | The orchestrator's closing of a wave, restated in full by every `orchestration_done`; its decisions stand in the wave's… | `packages/agent-factory/src/wave/orchestrator.ts:113-123` |
 | [`OwnerNote`](wave/wave-record.ts.md#interface-OwnerNote) | type | ×1 | ×1 | An entry of a wave's closing that the owner sees, uses or must decide. | `packages/agent-factory/src/wave/wave-record.ts:132` |
 | [`OwnerNoteSection`](wave/wave-record.ts.md#interface-OwnerNoteSection) | type | ×1 | ×3 | The owner-notes section an orchestrator's entry marked `owner` goes to: owner_changes, deviations, limits, follow_ups… | `packages/agent-factory/src/wave/wave-record.ts:130` |
@@ -198,21 +198,22 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`applyWaveEvent`](wave/wave-record.ts.md#interface-applyWaveEvent) | function | ×1 | ×1 | Applies one event to `fold` in place. | `packages/agent-factory/src/wave/wave-record.ts:481-616` |
 | [`approvedAt`](wave/finding-rulings.ts.md#interface-approvedAt) | function | ×1 | ×1 | When `review` became an approval: as it was given, or by the ruling that waived all that rejected; null: it is none. | `packages/agent-factory/src/wave/finding-rulings.ts:28-34` |
 | [`awaitsRuling`](wave/wave-record.ts.md#interface-awaitsRuling) | function | ×1 | ×1 | Whether the orchestrator of an orchestrated wave rules on the block of task `key` (null: the rejection) since `since`. | `packages/agent-factory/src/wave/wave-record.ts:239-242` |
-| [`cancelCheckedTask`](wave/wave-task-steps.ts.md#interface-cancelCheckedTask) | function | ×1 | ×1 | `tasks.cancel` of a started task: its refusal, else cancelled. | `packages/agent-factory/src/wave/wave-task-steps.ts:346-349` |
-| [`cancelPendingWaveTask`](wave/wave-task-steps.ts.md#interface-cancelPendingWaveTask) | function | ×1 | ×1 | Drops a wave's pending task in one compare-and-append: a `tasks` event with it `dropped`, and an `update` per task… | `packages/agent-factory/src/wave/wave-task-steps.ts:88-106` |
+| [`cancelCheckedTask`](wave/wave-task-steps.ts.md#interface-cancelCheckedTask) | function | ×1 | ×1 | `tasks.cancel` of a started task: its refusal, else cancelled. | `packages/agent-factory/src/wave/wave-task-steps.ts:394-397` |
+| [`cancelPendingWaveTask`](wave/wave-task-steps.ts.md#interface-cancelPendingWaveTask) | function | ×1 | ×1 | Drops a wave's pending task in one compare-and-append: a `tasks` event with it `dropped`, and an `update` per task… | `packages/agent-factory/src/wave/wave-task-steps.ts:136-154` |
 | [`caseDir`](wave/wave-test-kit.ts.md#interface-caseDir) | constant | ×1 | ×3 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:44` |
 | [`checkOrchestrationDone`](wave/orchestration-closing.ts.md#interface-checkOrchestrationDone) | constant | ×1 | ×1 | `checkOrchestration` for a hand-over: the wave and its plan are the thread's values. | `packages/agent-factory/src/wave/orchestration-closing.ts:104-106` |
 | [`checkRuleOnFindings`](wave/finding-rulings.ts.md#interface-checkRuleOnFindings) | constant | ×1 | ×1 | Refuses rulings that do not name each disputed finding the turn gave exactly once. | `packages/agent-factory/src/wave/finding-rulings.ts:84-88` |
 | [`checkWaveChangelog`](wave/orchestrator.ts.md#interface-checkWaveChangelog) | constant | ×1 | ×1 | The receiver's check of `wave_changelog`. | `packages/agent-factory/src/wave/orchestrator.ts:781` |
 | [`coderRow`](wave/wave-views.ts.md#interface-coderRow) | function | ×1 | ×1 | A started task's agent (coder or documenter), named by its key: its own usage and its time in state `running`. | `packages/agent-factory/src/wave/wave-views.ts:371-375` |
-| [`completeRequestedCancel`](wave/wave-task-steps.ts.md#interface-completeRequestedCancel) | function | ×1 | ×1 | Completes the cancel asked for the task `id`, if one is; the caller holds the task lock and no other runner lives. | `packages/agent-factory/src/wave/wave-task-steps.ts:214-216` |
+| [`completeRequestedCancel`](wave/wave-task-steps.ts.md#interface-completeRequestedCancel) | function | ×1 | ×1 | Completes the cancel asked for the task `id`, if one is; the caller holds the task lock and no other runner lives. | `packages/agent-factory/src/wave/wave-task-steps.ts:262-264` |
 | [`computeWaveTable`](wave/wave-table.ts.md#interface-computeWaveTable) | function | ×1 | ×1 | The table of the wave as `look` shows it, computed now; `onPartial` is called when a thread's transcript is out of… | `packages/agent-factory/src/wave/wave-table.ts:57-93` |
 | [`configConflictText`](wave/wave-fixes.ts.md#interface-configConflictText) | function | ×1 | ×1 | What a fix task's request says about a `factory.yaml` in conflict: the version its worktree holds (`kept`) and where… | `packages/agent-factory/src/wave/wave-fixes.ts:39-47` |
 | [`contractsByStability`](wave/contracts.ts.md#interface-contractsByStability) | function | ×1 | ×1 | The plan's contracts by name, then the wave contracts by name: a wave's own contract changes during the wave, and name… | `packages/agent-factory/src/wave/contracts.ts:190-196` |
 | [`decisionEntries`](wave/orchestration-closing.ts.md#interface-decisionEntries) | function | ×1 | ×1 | `tool`'s decisions; throws for none or naming the first incomplete one. | `packages/agent-factory/src/wave/orchestration-closing.ts:48-52` |
 | [`decisionsOfFact`](wave/contracts.ts.md#interface-decisionsOfFact) | function | ×1 | ×1 | The decision texts of a `decisions` fact, without their keys and reasons. | `packages/agent-factory/src/wave/contracts.ts:86-88` |
 | [`deliverToCoderPost`](wave/coder-delivery.ts.md#interface-deliverToCoderPost) | function | ×1 | ×2 | Has the task of the coder at `address` take what waits there. A task without a record gets it at its start. | `packages/agent-factory/src/wave/coder-delivery.ts:89-97` |
-| [`findTask`](wave/wave-task-steps.ts.md#interface-findTask) | function | ×1 | ×5 | The task whose id is `id` or starts with it; a wave's pending task is refused. | `packages/agent-factory/src/wave/wave-task-steps.ts:69-73` |
+| [`findTask`](wave/wave-task-steps.ts.md#interface-findTask) | function | ×1 | ×2 | The task whose id is `id` or starts with it; a wave's pending task is refused. | `packages/agent-factory/src/wave/wave-task-steps.ts:113-115` |
+| [`findTaskToRead`](wave/wave-task-steps.ts.md#interface-findTaskToRead) | function | ×1 | ×4 | The task a reading action names: by its id, the start of it, or its key in a recent or open wave. The full id of a… | `packages/agent-factory/src/wave/wave-task-steps.ts:74-103` |
 | [`goalsGoneFromPlan`](wave/wave-queue.ts.md#interface-goalsGoneFromPlan) | function | ×1 | ×1 | The goals the wave serves that are no longer in its plan. | `packages/agent-factory/src/wave/wave-queue.ts:112-118` |
 | [`initialFold`](wave/wave-record.ts.md#interface-initialFold) | function | ×1 | ×1 | A declared wave's state: `building` (`orchestrating` with a goal), `queued` with `after` or `isQueued`. | `packages/agent-factory/src/wave/wave-record.ts:430-437` |
 | [`isApproved`](wave/finding-rulings.ts.md#interface-isApproved) | constant | ×1 | ×1 | Whether `review` counts as an approval, the one rule for every step that asks for one. | `packages/agent-factory/src/wave/finding-rulings.ts:37` |
@@ -225,9 +226,9 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`listedTasks`](wave/wave-views.ts.md#interface-listedTasks) | function | ×1 | ×2 | The listed views of `records`, each wave read once however many of its tasks are listed; one of `readWaves`, which the… | `packages/agent-factory/src/wave/wave-views.ts:58-67` |
 | [`loneCoderSeat`](wave/coder-seat.ts.md#interface-loneCoderSeat) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/coder-seat.ts:41-44` |
 | [`messageOrchestrator`](wave/wave-message.ts.md#interface-messageOrchestrator) | function | ×1 | ×1 | `origin`: the calling session. `named`: the id of the question it answers. `question`: the text of the question the… | `packages/agent-factory/src/wave/wave-message.ts:20-40` |
-| [`messageTask`](wave/wave-task-steps.ts.md#interface-messageTask) | function | ×1 | ×2 | `tasks.message`: the checks, then the text said to the coder, then its wave poked. `speaker` absent: the factory's own… | `packages/agent-factory/src/wave/wave-task-steps.ts:310-315` |
+| [`messageTask`](wave/wave-task-steps.ts.md#interface-messageTask) | function | ×1 | ×2 | `tasks.message`: the checks, then the text said to the coder, then its wave poked. `speaker` absent: the factory's own… | `packages/agent-factory/src/wave/wave-task-steps.ts:358-363` |
 | [`milestoneEnded`](wave/wave-record.ts.md#interface-milestoneEnded) | function | ×1 | ×1 | Whether a milestone with its waves at `stages` has ended: every one final and one merged (a milestone with nothing… | `packages/agent-factory/src/wave/wave-record.ts:90-92` |
-| [`namedTaskId`](wave/wave-task-steps.ts.md#interface-namedTaskId) | function | ×1 | ×8 | The id of the task `name` names, exactly one way; a name its wave lacks is `not_found`. | `packages/agent-factory/src/wave/wave-task-steps.ts:124-130` |
+| [`namedTaskId`](wave/wave-task-steps.ts.md#interface-namedTaskId) | function | ×1 | ×8 | The id of the task `name` names, exactly one way; a name its wave lacks is `not_found`. | `packages/agent-factory/src/wave/wave-task-steps.ts:172-178` |
 | [`namedUpstreams`](wave/wave-links.ts.md#interface-namedUpstreams) | function | ×1 | ×3 | `waveUpstreams` without their states, which run git to judge. | `packages/agent-factory/src/wave/wave-links.ts:194-196` |
 | [`noteIgnoredKeys`](wave/wave-update.ts.md#interface-noteIgnoredKeys) | function | ×1 | ×1 | Tells the supervisor `text`, the keys of `factory.yaml` a process of the wave ignores, unless its log holds that note;… | `packages/agent-factory/src/wave/wave-update.ts:328-332` |
 | [`onlyAdds`](wave/contracts.ts.md#interface-onlyAdds) | function | ×1 | ×1 | Whether every change only adds text (a change whose old text is not known is no addition). | `packages/agent-factory/src/wave/contracts.ts:330-332` |
@@ -241,18 +242,19 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`proofGate`](wave/wave-proof-gate.ts.md#interface-proofGate) | function | ×1 | ×1 | Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. | `packages/agent-factory/src/wave/wave-proof-gate.ts:27-36` |
 | [`proveAndWake`](wave/gates-prove-runner.ts.md#interface-proveAndWake) | function | ×1 | ×1 | Runs the proof `id` until a signal stops it, then wakes whom its end concerns; a signal that comes after the end stops… | `packages/agent-factory/src/wave/gates-prove-runner.ts:19-30` |
 | [`publishedReview`](wave/wave-views.ts.md#interface-publishedReview) | function | ×1 | ×1 | A wave's or its task's review as published: without what only its later steps read. | `packages/agent-factory/src/wave/wave-views.ts:70-72` |
-| [`queueMessage`](wave/wave-task-steps.ts.md#interface-queueMessage) | function | ×1 | ×1 | `tasks.message` to a wave's pending task: said into its coder's pool, where it waits until the task starts. | `packages/agent-factory/src/wave/wave-task-steps.ts:325-337` |
+| [`queueMessage`](wave/wave-task-steps.ts.md#interface-queueMessage) | function | ×1 | ×1 | `tasks.message` to a wave's pending task: said into its coder's pool, where it waits until the task starts. | `packages/agent-factory/src/wave/wave-task-steps.ts:373-385` |
 | [`recordOrchestratorAnswer`](wave/wave-questions.ts.md#interface-recordOrchestratorAnswer) | function | ×1 | ×3 | Answered or returned. null: the open question without an id. | `packages/agent-factory/src/wave/wave-questions.ts:106-122` |
 | [`recordOrchestratorQuestion`](wave/wave-questions.ts.md#interface-recordOrchestratorQuestion) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-questions.ts:91-99` |
 | [`releaseStatus`](wave/release-promotion.ts.md#interface-releaseStatus) | function | ×1 | ×1 | The current release against master's head of the factory's repository `repo`. | `packages/agent-factory/src/wave/release-promotion.ts:89-113` |
-| [`removeTask`](wave/wave-task-steps.ts.md#interface-removeTask) | function | ×1 | ×1 | `tasks.remove`: its branch and record deleted under the task lock, then its open wave poked, whose runner may rest… | `packages/agent-factory/src/wave/wave-task-steps.ts:360-377` |
+| [`removeTask`](wave/wave-task-steps.ts.md#interface-removeTask) | function | ×1 | ×1 | `tasks.remove`: its branch and record deleted under the task lock, then its open wave poked, whose runner may rest… | `packages/agent-factory/src/wave/wave-task-steps.ts:408-425` |
 | [`removeWaveWithTasks`](wave/wave-remove.ts.md#interface-removeWaveWithTasks) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-remove.ts:46-87` |
-| [`retryTask`](wave/wave-task-steps.ts.md#interface-retryTask) | function | ×1 | ×1 | `tasks.retry` but its message: the checked retry, then its wave poked. | `packages/agent-factory/src/wave/wave-task-steps.ts:340-343` |
+| [`requireStarted`](wave/wave-task-steps.ts.md#interface-requireStarted) | function | ×1 | ×3 | `found` as a task's record; a wave's pending task is refused. | `packages/agent-factory/src/wave/wave-task-steps.ts:118-121` |
+| [`retryTask`](wave/wave-task-steps.ts.md#interface-retryTask) | function | ×1 | ×1 | `tasks.retry` but its message: the checked retry, then its wave poked. | `packages/agent-factory/src/wave/wave-task-steps.ts:388-391` |
 | [`retryWave`](wave/wave-retry.ts.md#interface-retryWave) | function | ×1 | ×1 | Retries the wave `waveId` names; `provesRedAgain`: a tip of its target known red is proven again, as someone asked for… | `packages/agent-factory/src/wave/wave-retry.ts:57-104` |
 | [`sayToStartedCoder`](wave/coder-delivery.ts.md#interface-sayToStartedCoder) | function | ×1 | ×1 | Says `text` to the coder of a started task, the answer to `question`, else to the one it waits with if any; its pool… | `packages/agent-factory/src/wave/coder-delivery.ts:51-56` |
 | [`scoutCallerOf`](wave/scout-caller.ts.md#interface-scoutCallerOf) | function | ×1 | ×1 | The caller of a scout started in `dir` (a real path), the store of its plan and the overrides of the wave whose models… | `packages/agent-factory/src/wave/scout-caller.ts:29-40` |
 | [`sessionPart`](wave/wave-views.ts.md#interface-sessionPart) | constant | ×1 | ×1 | What a row takes from a session file it has: its own calls, a session without a call has zero usage. | `packages/agent-factory/src/wave/wave-views.ts:155` |
-| [`speakerOf`](wave/wave-task-steps.ts.md#interface-speakerOf) | function | ×1 | ×2 | Who speaks in a call by `sender`: without a calling session (`origin`) that is no orchestrator's, the owner. | `packages/agent-factory/src/wave/wave-task-steps.ts:304-307` |
+| [`speakerOf`](wave/wave-task-steps.ts.md#interface-speakerOf) | function | ×1 | ×2 | Who speaks in a call by `sender`: without a calling session (`origin`) that is no orchestrator's, the owner. | `packages/agent-factory/src/wave/wave-task-steps.ts:352-355` |
 | [`standstillOf`](wave/wave-tasks.ts.md#interface-standstillOf) | function | ×1 | ×1 | Whether the wave stands still, and why: it builds, nothing of it runs or can start, and nobody was asked. `views`: its… | `packages/agent-factory/src/wave/wave-tasks.ts:185-215` |
 | [`startPromotion`](wave/release-promotion.ts.md#interface-startPromotion) | function | ×1 | ×1 | `release.promote`: starts the promotion of master's head of `repo`; answers it running. | `packages/agent-factory/src/wave/release-promotion.ts:125-138` |
 | [`stopWaveRunners`](wave/wave-store.ts.md#interface-stopWaveRunners) | function | ×1 | ×1 | Ends the wave's runners (SIGTERM: the runner cancels its commands and lets the lock go). | `packages/agent-factory/src/wave/wave-store.ts:147-149` |
@@ -630,7 +632,7 @@ The names of every contract of `store`.
 export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}): WaveDeclaration
 ```
 
-**`findTaskOrPending`** · `packages/agent-factory/src/wave/wave-task-steps.ts:52-64` · function · ×2 files · ×5 uses
+**`findTaskOrPending`** · `packages/agent-factory/src/wave/wave-task-steps.ts:53-65` · function · ×2 files · ×4 uses
 
 ```ts
 export async function findTaskOrPending(id: string): Promise<TaskRecord | PendingWaveTask>
@@ -646,7 +648,7 @@ export function isOrchestratorQuestionOpenAt(events: readonly WaveEvent[], index
 
 Whether the own question at `index` of `events` is open.
 
-**`isPending`** · `packages/agent-factory/src/wave/wave-task-steps.ts:66` · constant · ×2 files · ×5 uses
+**`isPending`** · `packages/agent-factory/src/wave/wave-task-steps.ts:67` · constant · ×2 files · ×5 uses
 
 ```ts
 export const isPending
@@ -720,7 +722,7 @@ export async function sessionWaveFolds(origin: string): Promise<{ folds: WaveFol
 The folds of the linked waves the session `origin` declared. For views, as `listReadableWaves`: `unreadable` names its
 waves that cannot be read, and those of unknown origin.
 
-**`startLoneTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:383-397` · function · ×2 files · ×2 uses
+**`startLoneTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:431-445` · function · ×2 files · ×2 uses
 
 ```ts
 export async function startLoneTask({
@@ -837,7 +839,7 @@ export interface CoderSeat
 export const ESTIMATED
 ```
 
-**`MessageSender`** · `packages/agent-factory/src/wave/wave-task-steps.ts:301` · type · ×1 files · ×1 uses
+**`MessageSender`** · `packages/agent-factory/src/wave/wave-task-steps.ts:349` · type · ×1 files · ×1 uses
 
 ```ts
 export type MessageSender
@@ -1006,7 +1008,7 @@ export function awaitsRuling(events: readonly WaveEvent[], key: string | null, s
 
 Whether the orchestrator of an orchestrated wave rules on the block of task `key` (null: the rejection) since `since`.
 
-**`cancelCheckedTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:346-349` · function · ×1 files · ×1 uses
+**`cancelCheckedTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:394-397` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cancelCheckedTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void>
@@ -1014,7 +1016,7 @@ export async function cancelCheckedTask(record: TaskRecord, env: RunnerEnv | und
 
 `tasks.cancel` of a started task: its refusal, else cancelled.
 
-**`cancelPendingWaveTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:88-106` · function · ×1 files · ×1 uses
+**`cancelPendingWaveTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:136-154` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cancelPendingWaveTask({ key, wave }: PendingWaveTask, env: RunnerEnv | undefined): Promise<PendingCancel>
@@ -1062,7 +1064,7 @@ export function coderRow(key: string, { view, ownUsage, firstTurnUsage, spent }:
 
 A started task's agent (coder or documenter), named by its key: its own usage and its time in state `running`.
 
-**`completeRequestedCancel`** · `packages/agent-factory/src/wave/wave-task-steps.ts:214-216` · function · ×1 files · ×1 uses
+**`completeRequestedCancel`** · `packages/agent-factory/src/wave/wave-task-steps.ts:262-264` · function · ×1 files · ×1 uses
 
 ```ts
 export async function completeRequestedCancel(id: string): Promise<void>
@@ -1119,13 +1121,23 @@ export async function deliverToCoderPost(address: PostAddress, post: CoderPost):
 
 Has the task of the coder at `address` take what waits there. A task without a record gets it at its start.
 
-**`findTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:69-73` · function · ×1 files · ×5 uses
+**`findTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:113-115` · function · ×1 files · ×2 uses
 
 ```ts
 export async function findTask(id: string): Promise<TaskRecord>
 ```
 
 The task whose id is `id` or starts with it; a wave's pending task is refused.
+
+**`findTaskToRead`** · `packages/agent-factory/src/wave/wave-task-steps.ts:74-103` · function · ×1 files · ×4 uses
+
+```ts
+export async function findTaskToRead(name: string): Promise<TaskRecord | PendingWaveTask>
+```
+
+The task a reading action names: by its id, the start of it, or its key in a recent or open wave. The full id of a
+started task reads no wave. A text that fits several tasks is refused with each of them; one that fits none while a
+wave cannot be read fails naming that wave.
 
 **`goalsGoneFromPlan`** · `packages/agent-factory/src/wave/wave-queue.ts:112-118` · function · ×1 files · ×1 uses
 
@@ -1217,7 +1229,7 @@ export async function messageOrchestrator(waveId: string, message: string, origi
 
 `origin`: the calling session. `named`: the id of the question it answers. `question`: the text of the question the message answered, null when none was open.
 
-**`messageTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:310-315` · function · ×1 files · ×2 uses
+**`messageTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:358-363` · function · ×1 files · ×2 uses
 
 ```ts
 export async function messageTask(record: TaskRecord, text: string, env: RunnerEnv | undefined, speaker?: Speaker, question?: string): Promise<void>
@@ -1233,7 +1245,7 @@ export function milestoneEnded(stages: readonly WaveStage[]): boolean
 
 Whether a milestone with its waves at `stages` has ended: every one final and one merged (a milestone with nothing merged was given up).
 
-**`namedTaskId`** · `packages/agent-factory/src/wave/wave-task-steps.ts:124-130` · function · ×1 files · ×8 uses
+**`namedTaskId`** · `packages/agent-factory/src/wave/wave-task-steps.ts:172-178` · function · ×1 files · ×8 uses
 
 ```ts
 export async function namedTaskId({ id, wave, key }: TaskName, action: string): Promise<string>
@@ -1350,7 +1362,7 @@ export function publishedReview<Review extends JudgedReview>({ answers: _answers
 
 A wave's or its task's review as published: without what only its later steps read.
 
-**`queueMessage`** · `packages/agent-factory/src/wave/wave-task-steps.ts:325-337` · function · ×1 files · ×1 uses
+**`queueMessage`** · `packages/agent-factory/src/wave/wave-task-steps.ts:373-385` · function · ×1 files · ×1 uses
 
 ```ts
 export async function queueMessage({ key, wave }: PendingWaveTask, text: string, env: RunnerEnv | undefined, speaker: Speaker): Promise<QueuedMessage>
@@ -1382,7 +1394,7 @@ export async function releaseStatus(repo: string): Promise<ReleaseStatus>
 
 The current release against master's head of the factory's repository `repo`.
 
-**`removeTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:360-377` · function · ×1 files · ×1 uses
+**`removeTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:408-425` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeTask(record: TaskRecord, force: boolean): Promise<{ removed: string; dropped: string | null }>
@@ -1397,7 +1409,15 @@ because of the task; `dropped` what `force` dropped, or null.
 export async function removeWaveWithTasks(waveId: string, force: boolean): Promise<{ removed: string }>
 ```
 
-**`retryTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:340-343` · function · ×1 files · ×1 uses
+**`requireStarted`** · `packages/agent-factory/src/wave/wave-task-steps.ts:118-121` · function · ×1 files · ×3 uses
+
+```ts
+export function requireStarted(found: TaskRecord | PendingWaveTask): TaskRecord
+```
+
+`found` as a task's record; a wave's pending task is refused.
+
+**`retryTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:388-391` · function · ×1 files · ×1 uses
 
 ```ts
 export async function retryTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void>
@@ -1437,7 +1457,7 @@ export const sessionPart
 
 What a row takes from a session file it has: its own calls, a session without a call has zero usage.
 
-**`speakerOf`** · `packages/agent-factory/src/wave/wave-task-steps.ts:304-307` · function · ×1 files · ×2 uses
+**`speakerOf`** · `packages/agent-factory/src/wave/wave-task-steps.ts:352-355` · function · ×1 files · ×2 uses
 
 ```ts
 export function speakerOf(sender: MessageSender, origin: string | undefined): Speaker

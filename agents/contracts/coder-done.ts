@@ -56,7 +56,8 @@ const CODER_DONE_SCHEMA = obj({
     arr(findingAnswer, {
       description:
         "What became of the points your request lists and of the review findings you were sent, read by code and the next reviewer. " +
-        "Name only ids you were given, each once; one you leave out counts as open. An answer holds until a later call answers that id again",
+        "Name only ids you were given or your request names (`finding-7` or a review finding's id), each once; one you leave out counts as open. " +
+        "An answer holds until a later call answers that id again",
     }),
   ),
   unfinished: opt(

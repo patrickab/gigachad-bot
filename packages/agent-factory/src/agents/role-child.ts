@@ -10,7 +10,8 @@
  *   ends `failed` for it only when its caller did not compose first. What only `agentRole` refuses (an unknown tool,
  *   a layer beside tools) passes `compose` and ends the run `failed`, unrecorded too
  * - A run the provider's error ended is `failed` with it (`threadEnd`); on a rate limit it runs again after a wait
- *   (`rate-limit-wait.ts`), which keeps its reading folder
+ *   (`rate-limit-wait.ts`), which keeps its reading folder. A rerun in a thread that holds the message sends only
+ *   `RATE_LIMIT_RERUN_MESSAGE`; one that starts a new thread sends the whole prompt
  * - A first run whose engine service is too old for it waits for a newer one (`startThread`); a cancel meanwhile ends it
  *   `cancelled`, without a thread
  * - Every run appends its agent record (`agent-runs.ts`) before it starts, a rerun included
@@ -23,8 +24,8 @@
  * A run's thread:
  * - Workspace: the session's folder when it points at the slot, else the slot folder; never the resolved path
  * - First run of a session: `runRole` on the tier's harness and model (`threadModel`) with the prompt alone, the role's
- *   server tools and the thread's definition the factory's (`startThread`, `thread-launch.ts`). A later run (a rate-limit rerun, the orchestrator's next turns) sends
- *   its prompt to the last thread, never resolved again; a deleted thread starts a new one
+ *   server tools and the thread's definition the factory's (`startThread`, `thread-launch.ts`). A later run (a rate-limit rerun, the orchestrator's next turns) goes
+ *   to the last thread, never resolved again; a deleted thread starts a new one
  * - Its one run hook ranges an unranged `read` (`rangedReadDecision`). It is fixed when the thread is created and
  *   attached again before a later run is sent. `RoleLaunch.afterStep` is attached the same way
  * - A later run first ends what a dead launcher left on the thread: pending messages are taken back and a running turn
@@ -56,7 +57,7 @@ import { readThreadRecord, revokeThread, threadContract, TOOL_SERVER_NAME, type 
 import { git, nulList, snapshotTree } from "../base/git.ts";
 import { compose, type ContextInput } from "./context-launcher.ts";
 import { loadThreadRole, rangedReadDecision } from "./thread-agent.ts";
-import { CANCEL_POLL_MS, forgetWait, noteWait, rateLimitWait, waitForQuota } from "./rate-limit-wait.ts";
+import { CANCEL_POLL_MS, forgetWait, noteWait, RATE_LIMIT_RERUN_MESSAGE, rateLimitWait, waitForQuota } from "./rate-limit-wait.ts";
 import { attachAsCreated, endLeftRun, recordThreadLaunch, startThread, writeThreadRecord, type RecordedLaunch } from "./thread-launch.ts";
 import { contextPart, type ContextPartRecord } from "./agent-contexts.ts";
 import { rateLimitError, type PiEvent } from "../base/pi-events.ts";
@@ -250,9 +251,10 @@ async function runWithRetries(role: ReadOnlyRole, input: RoleLaunch, engine: Eng
   await forgetWait(session);
   let isSystemPromptWritten = false;
   let retriesUsed = 0;
+  let isRerun = false;
   const course: HandOverCourse = { isOpened: false, wasMissing: false, malformed: 0, refused: 0, outcome: null };
   for (;;) {
-    const run = await runRoleChildOnce(role, input, engine, earlierThread, course);
+    const run = await runRoleChildOnce(role, input, engine, earlierThread, course, isRerun);
     isSystemPromptWritten ||= run.isSystemPromptWritten;
     const isHandOverDone = input.handOver !== undefined && run.end.kind === "settled";
     const error = isHandOverDone ? null : rateLimitError(run.events);
@@ -271,6 +273,7 @@ async function runWithRetries(role: ReadOnlyRole, input: RoleLaunch, engine: Eng
     // Quota came back early: the wait ended now, else the agent would seem silent since before it.
     if (Date.now() < wait.until.getTime()) await noteWait(session, new Date());
     ({ retriesUsed } = wait);
+    isRerun = true;
   }
 }
 
@@ -279,7 +282,7 @@ export type ComposedPrompt = { text: string; parts: ContextPartRecord[] };
 
 export const composedPrompt = (context: { first: string; parts: ContextPartRecord[] }): ComposedPrompt => ({ text: context.first, parts: context.parts.filter((part) => !part.stable) });
 
-async function runRoleChildOnce(role: ReadOnlyRole, input: RoleLaunch, engine: Engine, earlierThread: SessionId | null, course: HandOverCourse): Promise<RoleRun> {
+async function runRoleChildOnce(role: ReadOnlyRole, input: RoleLaunch, engine: Engine, earlierThread: SessionId | null, course: HandOverCourse, isRerun: boolean): Promise<RoleRun> {
   const folder = input.slot.dir;
   await mkdir(input.dir, { recursive: true });
   // A branch checked out here could be moved by a merge during the run and read as the child's edit.
@@ -294,7 +297,13 @@ async function runRoleChildOnce(role: ReadOnlyRole, input: RoleLaunch, engine: E
   const context = await compose(role, { root: folder, rolePrompt: input.rolePrompt, withheldTools: input.withheldTools, ...(isFileDue ? input.systemMap : undefined) });
   if (isFileDue) await writeFile(systemPromptFile, context.system);
   const systemPrompt = await readFile(systemPromptFile, "utf8");
-  const parts = launchParts(input, isFileDue, context.parts, systemPromptFile, systemPrompt);
+  // Looked up once, so that what is sent fits the thread it goes to; `runThread` ends the run if the lookup failed.
+  const resumable = resumableThread(engine, input, earlierThread);
+  // Handled on every run: a lookup that fails before `runThread` awaits it would otherwise end the process.
+  const heldThread = await resumable.catch(() => null);
+  const isPromptHeld = isRerun && heldThread !== null;
+  const sent: RoleLaunch = isPromptHeld ? { ...input, prompt: RATE_LIMIT_RERUN_MESSAGE, promptParts: undefined } : input;
+  const parts = launchParts(sent, isFileDue, context.parts, systemPromptFile, systemPrompt);
   // The folder as it starts. `runCommand`: what a cancel does not stop, so a changed folder is always put back.
   const head = () => git(runCommand, folder, ["rev-parse", "HEAD"]);
   const start = { head: await head(), tree: await snapshotTree(runCommand, folder) };
@@ -303,12 +312,12 @@ async function runRoleChildOnce(role: ReadOnlyRole, input: RoleLaunch, engine: E
     const paths = nulList(await git(runCommand, folder, ["diff", "--name-only", "-z", start.tree, now.tree]));
     return now.head === start.head ? paths : [...paths, `HEAD moved to ${now.head.slice(0, 12)}`];
   };
-  const assignment = { role: input.agentRole, agent: input.agent, systemPrompt, session, values: input.values ?? {}, message: input.prompt };
+  const assignment = { role: input.agentRole, agent: input.agent, systemPrompt, session, values: input.values ?? {}, message: sent.prompt };
   const launch = await recordRoleLaunch(input, assignment, parts);
   const startedAt = Date.now();
   const sink = eventSink(input, launch);
   const isFolderChanged = async () => (await changes()).length > 0;
-  const { events, ...outcome } = await runThread(engine, role, input, assignment, sink, earlierThread, course, isFolderChanged);
+  const { events, ...outcome } = await runThread(engine, role, sent, assignment, sink, resumable, earlierThread, course, isFolderChanged);
   const durationMs = Date.now() - startedAt;
   await launch.exited();
   const edited = await changes();
@@ -375,7 +384,7 @@ type Conversation = { first: () => Promise<RunEnd>; next: (prompt: string) => Pr
 const isRunFailure = (error: unknown): error is EngineError | FactoryError => error instanceof EngineError || error instanceof FactoryError;
 
 /**
- * One turn of the session's thread: resumed when `thread.json` names a live one other than `earlierThread`, else
+ * One turn of the session's thread: `resumable` is resumed (`resumableThread`), else one is
  * started from the role's definition; a start cancelled while it waits for a newer engine service ends `cancelled`. A start the engine or the tool server refuses ends `failed`.
  */
 async function runThread(
@@ -384,6 +393,7 @@ async function runThread(
   input: RoleLaunch,
   assignment: Assignment,
   { events, deliver }: EventSink,
+  resumable: Promise<SessionId | null>,
   earlierThread: SessionId | null,
   course: HandOverCourse,
   isFolderChanged: () => Promise<boolean>,
@@ -404,7 +414,7 @@ async function runThread(
   try {
     let started: StartedTurn | null;
     try {
-      const thread = await resumableThread(engine, input, earlierThread);
+      const thread = await resumable;
       // Before the turn is sent: all that comes after is this run's.
       if (thread !== null) {
         // A turn a dead launcher left running ends before the hooks are attached and the prompt is sent.

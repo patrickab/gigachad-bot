@@ -58,6 +58,21 @@ test("after a rejecting review of the task the opened turn gives its rejecting i
   expect(accepted).toEqual([false, true, true]);
 });
 
+test.each<[string, string, string, boolean]>([
+  ["by its name", "Fix finding-7.", "finding-7", true],
+  ["in a list behind the word", "Findings 183, 235 and 237 for the views.", "finding-235", true],
+  ["by number, answered as the bare number", "the last parts of findings 245 and 347", "347", true],
+  ["by a review finding's id", "Fix what 3fa9c01b reports.", "3fa9c01b", true],
+  ["nowhere", "Fix finding-7.", "finding-8", false],
+  ["only as a date", "The findings of 2026-12-28 stay.", "2026", false],
+  ["only as a count", "42 refusals, see finding-7.", "42", false],
+  ["only within a longer id", "See commit 3fa9c01b7d.", "3fa9c01b", false],
+])("an answer to a finding the request names %s: %#", async (_case, request, finding, isAccepted) => {
+  const { session, handOver } = coderOfWave(null, { task: { title: "feat: add b", request } as Snapshot["task"] });
+  await handOver.open(false);
+  expect(await isAcceptedAnswerTo(session, finding)).toBe(isAccepted);
+});
+
 const refusedFields = (value: object, given: Partial<CoderDoneGiven>): string[] => {
   const unfinished = given.isStopped ? { unfinished: { files: [], next_steps: [] } } : {};
   try {

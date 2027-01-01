@@ -1,6 +1,7 @@
 /**
  * The steps of a task that read or change its wave: the one lookup of a task (an id or a unique prefix, or a wave and
- * the task's key or id in it), the task lock, and the checked steps start, retry, cancel, remove and message take.
+ * the task's key or id in it; a reading action also takes a key alone), the task lock, and the checked steps start,
+ * retry, cancel, remove and message take.
  * - What somebody says to a coder goes into its message pool (`coder-delivery.ts`), for a wave's pending task too
  *   (`queueMessage`): it gets it at its start. The orchestrator of the wave is told what others said
  * - Each step throws the task's `refusal` (`task-views.ts`) for its action before it acts
@@ -31,12 +32,12 @@ import { cancelScouts } from "../agents/scouts.ts";
 import { droppedWork, sendToRestingTask } from "../task/task-steps.ts";
 import { refusal } from "../task/task-views.ts";
 import type { TaskActionName, TaskView } from "../answers.ts";
-import { endCancelRequest, isCancelRequested, isHeldByPi, lockTask, readTask, requestCancel, taskByIdOrPrefix, taskLockPath, taskStart, tasksWithIds, type TaskRecord } from "../task/tasks.ts";
-import { byId, errorText, FactoryError, isBusy, nonEmpty, oneLine, short } from "../base/util.ts";
+import { endCancelRequest, isCancelRequested, isHeldByPi, lockTask, readTask, requestCancel, taskByIdOrPrefix, taskLockPath, taskStart, tasksStartingWith, tasksWithIds, type TaskRecord } from "../task/tasks.ts";
+import { byId, errorText, FactoryError, isBusy, nonEmpty, oneLine, short, unlessRemoved } from "../base/util.ts";
 import { returnMessagesOfEnded, sayToCoder, sayToTask, type Speaker } from "./coder-delivery.ts";
 import { coderSeat, waveCoderSeat } from "./coder-seat.ts";
 import { waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";
-import { appendWaveEvents, findWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
+import { appendWaveEvents, findWave, listReadableWaves, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { afterWithout } from "./wave-tasks.ts";
 import { lookWave, taskView, taskWave, waveTaskViews } from "./wave-views.ts";
 
@@ -65,9 +66,56 @@ export async function findTaskOrPending(id: string): Promise<TaskRecord | Pendin
 
 export const isPending = (found: TaskRecord | PendingWaveTask): found is PendingWaveTask => "key" in found;
 
+/**
+ * The task a reading action names: by its id, the start of it, or its key in a recent or open wave. The full id of a
+ * started task reads no wave. A text that fits several tasks is refused with each of them; one that fits none while a
+ * wave cannot be read fails naming that wave.
+ */
+export async function findTaskToRead(name: string): Promise<TaskRecord | PendingWaveTask> {
+  const wanted = nonEmpty(name)?.trim();
+  if (wanted === undefined) throw new FactoryError("invalid", "the id of a task must not be empty");
+  const records = await tasksStartingWith(wanted);
+  const exact = records.find((record) => record.id === wanted);
+  if (exact !== undefined) return exact;
+
+  const fitting = new Map<string, TaskRecord | PendingWaveTask>();
+  const startedIdsOfKey: string[] = [];
+  const { waves, unreadable } = await listReadableWaves();
+  for (const { declaration, fold } of waves) {
+    for (const task of fold.tasks) {
+      const isKey = task.key === wanted;
+      if (task.started && isKey) startedIdsOfKey.push(task.id);
+      if (!task.started && (isKey || task.id.startsWith(wanted))) fitting.set(task.id, { id: task.id, key: task.key, wave: declaration.id });
+    }
+  }
+  const startedOfKey = await tasksWithIds(startedIdsOfKey);
+  for (const record of [...records, ...startedOfKey.values()]) fitting.set(record.id, record);
+
+  const [first, ...others] = fitting.values();
+  if (first === undefined) {
+    if (unreadable.length === 0) throw new FactoryError("not_found", `no task has the key "${wanted}" or an id starting with it`);
+    const unreadableWaves = unreadable.map(({ id, why }) => `wave ${id}: ${why}`).join("; ");
+    throw new FactoryError("failed", `no readable wave has a task "${wanted}", and not every wave can be read (${unreadableWaves})`);
+  }
+  if (others.length === 0) return first;
+  const named = await Promise.all([first, ...others].map(taskNames));
+  throw new FactoryError("invalid", `"${wanted}" fits ${named.length} tasks (${named.join(", ")}): name one by its id, or by wave and key`);
+}
+
+/** The task's id, with its key and wave where it has them. */
+async function taskNames(task: TaskRecord | PendingWaveTask): Promise<string> {
+  if (task.wave === null) return task.id;
+  const key = isPending(task) ? task.key : (await unlessRemoved(readWave(task.wave)))?.fold.tasks.find((candidate) => candidate.id === task.id)?.key;
+  return key === undefined ? task.id : `${task.id} = ${key} of wave ${short(task.wave)}`;
+}
+
 /** The task whose id is `id` or starts with it; a wave's pending task is refused. */
 export async function findTask(id: string): Promise<TaskRecord> {
-  const found = await findTaskOrPending(id);
+  return requireStarted(await findTaskOrPending(id));
+}
+
+/** `found` as a task's record; a wave's pending task is refused. */
+export function requireStarted(found: TaskRecord | PendingWaveTask): TaskRecord {
   if (!isPending(found)) return found;
   throw new FactoryError("refused", `task ${short(found.id)} (${found.key} of wave ${short(found.wave)}) has not started yet: tasks.update changes it, tasks.cancel drops it, tasks.message queues a message for it, waves.get shows it`);
 }

@@ -51,13 +51,14 @@ const runnerUnitOptions = (slice: RunnerSlice): string[] => [`--slice=${slice}`,
  * it runs in a transient user scope of its own (`--collect`: unloaded even when it failed), outside the caller's
  * process group and control group: a restart of the service or the terminal the caller lived in leaves it. Else the
  * command as it is (detached by `spawnDetached`). `systemd-run --scope` execs the command, so the spawned pid and its
- * command line are the runner's (`lockRunner` finds it).
+ * command line are the runner's (`lockRunner` finds it). Without `--expand-environment=no` it rewrites `$` in the
+ * command's arguments.
  */
 function runnerSpawn(command: string[], env: RunnerEnv, hostEnv: RunnerEnv, systemdRun: string | null, slice: RunnerSlice): { argv: string[]; env: RunnerEnv } {
   if (systemdRun === null || (env.XDG_RUNTIME_DIR ?? hostEnv.XDG_RUNTIME_DIR) === undefined) return { argv: command, env };
   const scopeEnv = { ...env };
   for (const key of SYSTEMD_USER_ENV) if (scopeEnv[key] === undefined && hostEnv[key] !== undefined) scopeEnv[key] = hostEnv[key];
-  return { argv: [systemdRun, "--user", "--scope", "--quiet", "--collect", ...runnerUnitOptions(slice), "--", ...command], env: scopeEnv };
+  return { argv: [systemdRun, "--user", "--scope", "--quiet", "--collect", "--expand-environment=no", ...runnerUnitOptions(slice), "--", ...command], env: scopeEnv };
 }
 
 function hasUserManager(env: RunnerEnv): boolean {

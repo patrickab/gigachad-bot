@@ -116,7 +116,7 @@ export function namespace<const Actions extends Record<string, AnyAction>>(decla
 /** The tool schema's description of each param key two or more offered actions declare: true for every one of them. */
 export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   repo: "A path inside the git repository the action works on or filters by. Default: the current directory where the action needs one",
-  id: "The task, wave or scout the action names: its id or a unique prefix of it",
+  id: "The task, wave or scout the action names: its id or a unique prefix of it. tasks.get and tasks.diff also take a task's key",
   tag: "A tag: segments of A-Z a-z 0-9 . _ @ + - joined by /. A tag holds the tags under it: a holds a/b, not ab. Sets a new task's or wave's tag, or filters by it",
   plan: "The plan's store: <repository's dir name>/<plan name>",
   request: "The full, self-contained text for a task's agent, or an extra instruction for a wave's reviewer",

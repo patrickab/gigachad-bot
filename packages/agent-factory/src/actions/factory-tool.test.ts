@@ -101,6 +101,27 @@ test("an action whose cause cannot be read answers and stores no decision", asyn
   expect(await readDecisions(origin)).toEqual([]);
 });
 
+test("a key as id means the orchestrator's own wave's task, and is refused with both tasks for a caller without one", async () => {
+  const repo = makeRepo(true, "repo-key-as-id");
+  const declareWithTask = async (n: number) => {
+    const wave = `62000000-${RUN}-4000-8000-00000000001${n}`;
+    const id = `63000000-${RUN}-4000-8000-00000000001${n}`;
+    await createWave(declaration(wave, { repo, tag: `plan/k${n}`, plan: null, branch: `main-plan-k${n}`, origin: null }));
+    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "kit", title: `feat: Kit ${n}`, request: `build kit ${n}`, after: [], id }] });
+    return { wave, id };
+  };
+  const own = await declareWithTask(1);
+  const other = await declareWithTask(2);
+  const call = { action: "tasks.get", id: "kit", part: "brief" };
+
+  const { result } = await callFactoryTool(call, "orchestrator", { wave: own.wave });
+  expect(result).toMatchObject({ id: own.id });
+
+  const refused = callFactoryTool(call, "supervisor", {});
+  const namesBoth = expect.stringMatching(new RegExp(`${own.id} = kit .*${other.id} = kit `));
+  await expect(refused).rejects.toMatchObject({ code: "invalid", message: namesBoth });
+});
+
 test("an orchestrator's tasks.retry acts on its own wave's task by key, and its decision is the declaring session's", async () => {
   const repo = makeRepo(true, "repo-orchestrator-retry");
   const declare = async (n: number, origin: string | null) => {

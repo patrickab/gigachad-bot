@@ -98,7 +98,7 @@ Facts:
 | [`repoPath`](#interface-repoPath) | function | ×2 | ×2 | `repo` resolved against `cwd`; a relative one without `cwd` is `invalid`. | `packages/agent-factory/src/actions/action.ts:184-188` |
 | [`tagParam`](#interface-tagParam) | function | ×2 | ×5 | A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`). | `packages/agent-factory/src/actions/action.ts:212-215` |
 | [`ActionSpec`](#interface-ActionSpec) | interface | ×1 | ×0 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:48-56` |
-| [`ID`](#interface-ID) | constant | ×1 | ×7 |  | `packages/agent-factory/src/actions/action.ts:151` |
+| [`ID`](#interface-ID) | constant | ×1 | ×5 |  | `packages/agent-factory/src/actions/action.ts:151` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×1 | ×5 | A JSON schema as an action's spec holds it: read by the help text and the `factory` tool's merged parameters. | `packages/agent-factory/src/actions/action.ts:45` |
 | [`Namespace`](#interface-Namespace) | interface | ×1 | ×1 | A namespace module's one value: its actions, its notices and its sentences of the `factory` tool's description. | `packages/agent-factory/src/actions/action.ts:101-107` |
 | [`PARAM_DESCRIPTIONS`](#interface-PARAM_DESCRIPTIONS) | constant | ×1 | ×1 | The tool schema's description of each param key two or more offered actions declare: true for every one of them. | `packages/agent-factory/src/actions/action.ts:117-148` |
@@ -229,7 +229,7 @@ What an action's JSON holds.
 
 <a id="interface-ID"></a>
 
-**`ID`** · `packages/agent-factory/src/actions/action.ts:151` · constant · ×1 files · ×7 uses
+**`ID`** · `packages/agent-factory/src/actions/action.ts:151` · constant · ×1 files · ×5 uses
 
 ```ts
 export const ID
