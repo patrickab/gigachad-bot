@@ -13,6 +13,7 @@ import {
   type HarnessId,
   type Json,
   type McpServer,
+  type PiExtras,
 } from "harness-bridge";
 
 import { isPlainObject, isStringList } from "../values";
@@ -41,6 +42,7 @@ export type ResolvedPiDefinition = {
   mcpServers: McpServer[];
   extensions: string[];
   isCodemodeEnabled: boolean;
+  withholdsSecrets: boolean;
   slice?: string;
   agentDirEntries: string[];
   agentDirFiles: { [relativePath: string]: string };
@@ -125,18 +127,21 @@ function isHomeRelative(value: string): boolean {
 
 type ResolvedPiExtras = Pick<
   ResolvedPiDefinition,
-  "extensions" | "isCodemodeEnabled" | "slice" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
+  "extensions" | "isCodemodeEnabled" | "withholdsSecrets" | "slice" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
 >;
 
 function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
-  if (extras === undefined) return { extensions: [], isCodemodeEnabled: false, agentDirEntries: [], agentDirFiles: {} };
+  if (extras === undefined) {
+    return { extensions: [], isCodemodeEnabled: false, withholdsSecrets: false, agentDirEntries: [], agentDirFiles: {} };
+  }
   if (!isPlainObject(extras)) {
     throw new EngineError("invalid_input", `extras must be a mapping of PiExtras fields, got ${JSON.stringify(extras)}`);
   }
   const agentDirEntries = validAgentDirEntries(extras.agentDirEntries);
   const resolved: ResolvedPiExtras = {
     extensions: validExtensions(extras.extensions),
-    isCodemodeEnabled: validCodemode(extras.codemode),
+    isCodemodeEnabled: validSwitch("codemode", extras.codemode),
+    withholdsSecrets: validSwitch("withholdsSecrets", extras.withholdsSecrets),
     agentDirEntries,
     agentDirFiles: validAgentDirFiles(extras.agentDirFiles, agentDirEntries),
   };
@@ -152,12 +157,13 @@ function validExtensions(extensions: Json | undefined): string[] {
   return extensions.map((extension) => absolutePath(extension, "extension"));
 }
 
-function validCodemode(codemode: Json | undefined): boolean {
-  if (codemode === undefined) return false;
-  if (typeof codemode !== "boolean") {
-    throw new EngineError("invalid_input", `extras.codemode must be a boolean, got ${JSON.stringify(codemode)}`);
+/** An extras field that is off when left out. */
+function validSwitch(field: keyof PiExtras, value: Json | undefined): boolean {
+  if (value === undefined) return false;
+  if (typeof value !== "boolean") {
+    throw new EngineError("invalid_input", `extras.${field} must be a boolean, got ${JSON.stringify(value)}`);
   }
-  return codemode;
+  return value;
 }
 
 function validSlice(slice: Json): string {

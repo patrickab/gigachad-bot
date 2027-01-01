@@ -14,6 +14,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 - `harness-bridge/subagents`: a session starts hidden sessions for one task each and is woken once after the last (`openSubagents`), see [Subagents](#subagents-harness-bridgesubagents)
 - `harness-bridge/failed-browser-command`: what an agent reads after a browser command failed on the page
 - `harness-bridge/schema`: the schema builders, types and `compile` of Pi's schema library, so that a consumer's own code names no Pi package
+- `harness-bridge/handed-on-environment`: the allow-list of environment variables that reach agents' shell commands and the factory's runners (`isHandedOn`, `handedOnEnvironment`); a variable that is not listed is withheld
 - `harness-bridge/conformance`: the suites every engine implementation runs (`runConformance`), documented under "Conformance suite" below
 - Consumers never import engine types: everything they need is in this package's contract
 
@@ -116,6 +117,7 @@ You are the coder.
   - `agentDirFiles`: config an extension must own as regular files; symlinked config breaks extensions that refuse symlinked paths or replace files atomically
 - `settingsKeys`: keys copied from the user's Pi `settings.json` into the thread's settings; a missing one is skipped
 - `codemode` (role file key `harness.pi-bare.codemode: true`): turns Pi's built-in codemode tool on for the session; off when absent, `invalid_input` when not a boolean (see "Codemode" under the Pi engine's "Limits")
+- `withholdsSecrets`: the session's `bash` commands find no variable of the Pi process's launch environment that is not on the allow-list of `src/handedOnEnvironment.ts`; off when absent, `invalid_input` when not a boolean. The Pi process keeps them for models and extensions, so this is no sandbox: a command can still read secret files or `/proc`, and another extension's `bash` tool is not covered
 - `slice`: systemd user slice (`a-b.slice`) the session's Pi process runs in, with all it starts; default the engine service's, ignored where the engine starts no scope, `invalid_input` for another name
 - `agentDirEntries` and `settingsKeys` are validated in every `harness.<id>` block that holds them; files need not exist at load time
 - `agentDirFiles` is not validated by `loadRole`; the adapter validates it at `createSession`

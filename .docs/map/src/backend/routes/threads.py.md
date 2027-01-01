@@ -2,21 +2,21 @@
 
 The web app's API for agent threads: create, list, send to, fork and delete them, and follow them over sockets.
 
-A thread is one agent conversation, run by the separate Pi engine service, which the backend reaches through genai-host. These routes check who owns a thread, add what the backend stores about it (configuration, workspace, secrets, imports, session log) and pass on the engine's answers. They also answer read-only transcripts of sessions that are not the user's threads, among them those of factory agents.
+A thread is one agent conversation, run by the separate Pi engine service, which the backend reaches through genai-host. These routes check who owns a thread, add what the backend stores about it (configuration, workspace, secrets, imports) and pass on the engine's answers. They also answer read-only transcripts of sessions that are not the user's threads, among them those of factory agents.
 
 Consumes:
 - The engine client for genai-host; an unknown thread (404) and an outdated engine on a send are answered here, other upstream failures by app-wide handlers
-- Postgres records of threads: owner, side questions, configuration, imports, workspaces, secret requests, UI-only parts, tool status and the session log
+- Postgres records of threads: owner, side questions, configuration, imports, workspaces, secret requests, UI-only parts and tool status; vault access for passkeys and usage records
 - Factory workspaces, when a new thread's settings ask for a worktree
 - Pi session files on disk for legacy sessions and imports, and the factory's record naming the threads of an agent session
-- genai-host's browser stream of a thread
+- genai-host's browser stream of a thread, its subagents and the store of secret values
 
 Provides:
 - Thread creation, fork, side questions, list, search, archive and delete
+- The announcement of a thread the user is about to start, so that a spare is prepared for it
 - The transcript in pages with long tool outputs shortened, whole tool outputs and images on request
-- Sending, interrupting, waiting messages (take back, steer), shell commands, harness commands, dialog and secret answers, removing turns
-- Each thread's session log and briefing; a delivered message settles the decisions it answers
-- The ids of listed threads with unmerged work, and of those a subagent still works for, its own or the factory's (`/subagents`, ids only)
+- Sending, interrupting, waiting messages (take back, steer), shell commands, harness commands, dialog, secret and passkey answers, removing turns
+- The ids of listed threads with unmerged work and of those a subagent still works for, and a thread's subagents with their reports
 - The thread feed socket and a relay between the browser panel and a thread's browser
 - A factory agent's whole conversation under its session id, oldest thread first
 - The usage report over all hosts and this host's usage records for the other hosts
@@ -27,16 +27,16 @@ Invariants:
 - A secret value goes to genai-host alone, never into the database
 - Images are served only as `image/*` under a content policy, and widget pages sandboxed: both are untrusted content on this origin
 - A model change reaches the stored record only after the engine accepted it
-- Fixed paths such as `/defaults`, `/search` and `/skills` are declared before `/{thread_id}`
+- Fixed paths such as `/expected`, `/defaults`, `/search` and `/skills` are declared before `/{thread_id}`
 - The transcript page's JSON is assembled by hand in `_items_response`, `response_model` only declaring its schema: a field added to `ItemsAnswer` must be written there too
 
 Facts:
+- `POST /expected` takes what a creation takes but the title and answers 204 before anything is prepared: a failed preparation shows nowhere in the answer
 - The transcript page is filtered, cut and serialized off the event loop, item by item: one call for a long transcript would hold the interpreter's lock
 - A read-only import has no engine thread: routes taking `EngineThread` answer 409 and its `items` are empty
 - A side question's transcript holds only items after its fork
 - Legacy routes check no thread owner; the own file's `harness` entries are left out beside thread files so the joined list grows only at its end
-- A repeated `message_key` answers 204 without sending again, but still notes the answered decisions
-- A database failure while noting answered decisions is only logged: an error would make the user send twice
+- A repeated `message_key` answers 204 without sending again or counting the use of the thread's place
 - A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats
 - An open secret request makes a thread `waiting` in lists but not in the single-thread route
 - Listing threads mounts their repositories as file roots with a project, unless the user unmounted them

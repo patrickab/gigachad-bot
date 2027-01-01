@@ -23,7 +23,7 @@ let repo: string;
 beforeEach(() => {
   // In place of the queue, whose runs would start agents: it notes its start and holds the lock.
   explainerJob.runner = join(scratch, "idle-explainer-runner.ts");
-  writeFileSync(explainerJob.runner, `import { appendFileSync } from "node:fs";\nappendFileSync(process.env.FAKE_PI_LOG!, "explainer {}\\n");\nsetInterval(() => {}, 60_000);\n`);
+  writeFileSync(explainerJob.runner, `import { appendFileSync } from "node:fs";\nappendFileSync(process.env.FACTORY_FAKE_PI_LOG!, "explainer {}\\n");\nsetInterval(() => {}, 60_000);\n`);
   repo = makeRepo(false);
 });
 afterEach(async () => {

@@ -140,7 +140,7 @@ function waveEnd(id: string): () => void {
 /** One run of a task's runner as the session shows it: the prompt noted, the states of the command. */
 async function standInTaskRun({ lock, vars }: RunnerStart, args: string[]): Promise<void> {
   const [, sessionDir, sessionId, , , message] = args;
-  const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG as string, `${kind} ${JSON.stringify(value)}\n`);
+  const note = (kind: string, value: unknown) => appendFileSync(process.env.FACTORY_FAKE_PI_LOG as string, `${kind} ${JSON.stringify(value)}\n`);
   mkdirSync(sessionDir, { recursive: true });
   const existing = readdirSync(sessionDir).find((file) => file.endsWith(`_${sessionId}.jsonl`));
   const session = join(sessionDir, existing ?? `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`);
@@ -160,7 +160,7 @@ async function standInTaskRun({ lock, vars }: RunnerStart, args: string[]): Prom
  * The states a run of `message` records; a rejected review rests `blocked`, not `reviewing`: the stand-in fixes nothing a next round could review.
  */
 function standInStates(message: string): string[] {
-  if (message.startsWith(START)) return ["running", process.env.FAKE_PI_START_END ?? "blocked"];
+  if (message.startsWith(START)) return ["running", process.env.FACTORY_FAKE_PI_START_END ?? "blocked"];
   const review = message.startsWith(REVIEWED) ? (JSON.parse(message.slice(REVIEWED.length)) as { review: { approved: boolean } | null }).review : undefined;
   const isApproved = review === null || review?.approved === true;
   return isApproved ? ["merging", "done"] : ["running", "blocked"];

@@ -2,6 +2,24 @@
 
 # 2027-01-01
 
+## fix(agent-factory): keep secrets out of agents' shells and runners
+
+*Brainstorm plan agent-shells-without-secrets*
+
+- Shell commands of factory agents no longer see your provider keys, the gateway token or database passwords; the agents still reach their models. This holds once the Pi engine service has restarted
+- The factory's gates, hooks and background runners start without these secrets too. One that needs a secret has to read it from its file
+- The preview script takes only the development database password from `~/.secrets`, not everything in it
+- Sessions you talk to yourself keep their full environment
+
+<details><summary>What changed</summary>
+
+- `packages/harness-bridge/src/handedOnEnvironment.ts` lists the environment variables that are handed on. Anything not listed is withheld, including secrets added later
+- A Pi session can set `withholdsSecrets`: its `bash` commands then run without the withheld variables, while its Pi process keeps them. The factory sets it for every role
+- `POSTGRES_TEST_DATABASE_URL` set in a caller's shell no longer reaches the factory's gates, which use their own throwaway database
+- Limit: an extension that replaces the `bash` tool bypasses the filter, and commands can still read secret files
+
+</details>
+
 ## feat(navigation): start the sidebar's content at the top, without a head
 
 *Interactive session*

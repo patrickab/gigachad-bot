@@ -53,7 +53,7 @@ const blockedTask = (n: number, time: number) =>
 test("a held group of blocked tasks is answered with the time its window ends, and a look at that time delivers it once", async () => {
   const blocked = [await blockedTask(1, BLOCKED_AT), await blockedTask(2, BLOCKED_AT + 60_000)];
   const working = await taskWith(3, [entry("factory-state", { state: "running", round: 1, reason: "start" }, BLOCKED_AT)]);
-  const runner = await runnerHolding(taskLockPath(working.id), working.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+  const runner = await runnerHolding(taskLockPath(working.id), working.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, "runner-end") });
   try {
     const held = await lookAt(WINDOW_END - 1);
     expect([held.notices, held.lookAgainAt]).toEqual([[], new Date(WINDOW_END).toISOString()]);
@@ -81,7 +81,7 @@ test("a test the coder of a task outside waves repeats is told once, from the re
       tests: [{ name: "tests/slow.test.ts", outcome: "failed" }],
     });
   }
-  const runner = await runnerHolding(taskLockPath(working.id), working.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+  const runner = await runnerHolding(taskLockPath(working.id), working.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, "runner-end") });
   try {
     const { notices } = await lookAt(BLOCKED_AT + 480_000);
     expect(notices.map(({ card, needsAnswer }) => [card.title.includes("tests/slow.test.ts 3 times"), needsAnswer])).toEqual([[true, true]]);

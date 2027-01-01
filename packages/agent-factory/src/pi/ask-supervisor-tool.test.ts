@@ -234,7 +234,7 @@ test("a Pi that holds the task's lock is no live runner although its arguments n
 
   // The mark of the Pi stays, as after a crash.
   await lock.unlockFile(taskLockPath(record.id));
-  const runner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: `${caseDir}/runner-end` });
+  const runner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: `${caseDir}/runner-end` });
   endings.push(() => runner.kill());
   await until(async () => (await liveRunners(record)).includes(runner.pid));
 });

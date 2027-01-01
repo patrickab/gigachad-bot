@@ -9,11 +9,13 @@ Consumes:
 - Pi's command line flags and its built-in MCP, tool search and codemode extensions
 - For a read-only session: `bwrap` and GNU `env` on the launch environment's `PATH`, and unprivileged user namespaces
 - From the caller, a function answering each server with a sign-in as the session reaches it with its login
+- The allow-list of environment variables, for a definition that withholds secrets
 
 Provides:
 - A launch description the process wrapper spawns, with the definition's `PiExtras.slice` for the wrapper to place the process in
 - The paths of a session's launch files below `<stateDir>/launch/<sessionId>/`
 - A read-only launch that never runs writable: without a working bubblewrap it rejects `unavailable`, naming it
+- For a definition with `withholdsSecrets`, a variable in the Pi process's environment that names the variables its shell commands must not find; the process itself keeps them all
 - The split of a `<provider>/<id>` model id into its two parts
 
 Invariants:
@@ -24,6 +26,7 @@ Invariants:
 - Each engine extension must stay a single file: only that file is copied, so it may import packages but no file of this project
 
 Facts:
+- An inherited list of withheld names is dropped, so it cannot withhold from a session that does not ask for it
 - The process of a read-only session is bwrap, with Pi as its child in the same process group; it ignores SIGTERM so it outlives Pi's own shutdown and its exit still means Pi's exit
 - The workspace is mounted at its real path, since bwrap cannot mount onto a path through a symlink
 - Each read-only launch first runs `true` in the same mount, so a failure has a readable reason instead of an exited process
@@ -46,8 +49,10 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/files.ts`](../files.ts.md)
+- [`packages/harness-bridge/src/handedOnEnvironment.ts`](../handedOnEnvironment.ts.md)
 - [`packages/harness-bridge/src/pi/agentDir.ts`](agentDir.ts.md)
 - [`packages/harness-bridge/src/pi/definition.ts`](definition.ts.md)
+- [`packages/harness-bridge/src/pi/shellDescriptionExtension.ts`](shellDescriptionExtension.ts.md)
 - [`packages/harness-bridge/src/pi/toolHookExtension.ts`](toolHookExtension.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](wire/operations.ts.md)
 - [`packages/harness-bridge/src/values.ts`](../values.ts.md)
@@ -66,19 +71,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`providerAndModelId`](#interface-providerAndModelId) | function | ×2 | ×3 | The two parts of a `&lt;provider>/&lt;id>` model id; rejects `invalid_input` without a provider. | `packages/harness-bridge/src/pi/launch.ts:189-193` |
-| [`PiLaunch`](#interface-PiLaunch) | type | ×1 | ×10 |  | `packages/harness-bridge/src/pi/launch.ts:82-89` |
-| [`buildPiLaunch`](#interface-buildPiLaunch) | function | ×1 | ×1 | With a setup it rebuilds the session's launch files, so no Pi process of the session may be running. | `packages/harness-bridge/src/pi/launch.ts:134-156` |
-| [`copyEngineExtensions`](#interface-copyEngineExtensions) | function | ×1 | ×1 | Copies, because a deploy changes the sources under a running service, which newer extensions may not match. | `packages/harness-bridge/src/pi/launch.ts:103-109` |
-| [`definedValues`](#interface-definedValues) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/launch.ts:275-278` |
-| [`engineExtensionPaths`](#interface-engineExtensionPaths) | function | ×1 | ×1 | Where the running service keeps its copies of the engine's extensions. | `packages/harness-bridge/src/pi/launch.ts:92-99` |
-| [`isLaunchedSystemPrompt`](#interface-isLaunchedSystemPrompt) | function | ×1 | ×1 | Whether the session's last launch with a setup passed Pi exactly `systemPrompt`, context file texts included. | `packages/harness-bridge/src/pi/launch.ts:124-127` |
-| [`sessionLaunchPaths`](#interface-sessionLaunchPaths) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/launch.ts:115-121` |
-| [`PiLaunchInput`](#interface-PiLaunchInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/launch.ts:57-80` |
+| [`providerAndModelId`](#interface-providerAndModelId) | function | ×2 | ×3 | The two parts of a `&lt;provider>/&lt;id>` model id; rejects `invalid_input` without a provider. | `packages/harness-bridge/src/pi/launch.ts:199-203` |
+| [`PiLaunch`](#interface-PiLaunch) | type | ×1 | ×10 |  | `packages/harness-bridge/src/pi/launch.ts:84-91` |
+| [`buildPiLaunch`](#interface-buildPiLaunch) | function | ×1 | ×1 | With a setup it rebuilds the session's launch files, so no Pi process of the session may be running. | `packages/harness-bridge/src/pi/launch.ts:136-160` |
+| [`copyEngineExtensions`](#interface-copyEngineExtensions) | function | ×1 | ×1 | Copies, because a deploy changes the sources under a running service, which newer extensions may not match. | `packages/harness-bridge/src/pi/launch.ts:105-111` |
+| [`definedValues`](#interface-definedValues) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/launch.ts:288-291` |
+| [`engineExtensionPaths`](#interface-engineExtensionPaths) | function | ×1 | ×1 | Where the running service keeps its copies of the engine's extensions. | `packages/harness-bridge/src/pi/launch.ts:94-101` |
+| [`isLaunchedSystemPrompt`](#interface-isLaunchedSystemPrompt) | function | ×1 | ×1 | Whether the session's last launch with a setup passed Pi exactly `systemPrompt`, context file texts included. | `packages/harness-bridge/src/pi/launch.ts:126-129` |
+| [`sessionLaunchPaths`](#interface-sessionLaunchPaths) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/launch.ts:117-123` |
+| [`PiLaunchInput`](#interface-PiLaunchInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/launch.ts:59-82` |
 
 <a id="interface-providerAndModelId"></a>
 
-**`providerAndModelId`** · `packages/harness-bridge/src/pi/launch.ts:189-193` · function · ×2 files · ×3 uses
+**`providerAndModelId`** · `packages/harness-bridge/src/pi/launch.ts:199-203` · function · ×2 files · ×3 uses
 
 ```ts
 export function providerAndModelId(model: ModelId): { provider: string; modelId: string }
@@ -88,7 +93,7 @@ The two parts of a `<provider>/<id>` model id; rejects `invalid_input` without a
 
 <a id="interface-PiLaunch"></a>
 
-**`PiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:82-89` · type · ×1 files · ×10 uses
+**`PiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:84-91` · type · ×1 files · ×10 uses
 
 ```ts
 export type PiLaunch
@@ -96,7 +101,7 @@ export type PiLaunch
 
 <a id="interface-buildPiLaunch"></a>
 
-**`buildPiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:134-156` · function · ×1 files · ×1 uses
+**`buildPiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:136-160` · function · ×1 files · ×1 uses
 
 ```ts
 export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch>
@@ -106,7 +111,7 @@ With a setup it rebuilds the session's launch files, so no Pi process of the ses
 
 <a id="interface-copyEngineExtensions"></a>
 
-**`copyEngineExtensions`** · `packages/harness-bridge/src/pi/launch.ts:103-109` · function · ×1 files · ×1 uses
+**`copyEngineExtensions`** · `packages/harness-bridge/src/pi/launch.ts:105-111` · function · ×1 files · ×1 uses
 
 ```ts
 export async function copyEngineExtensions(stateDir: string): Promise<void>
@@ -116,7 +121,7 @@ Copies, because a deploy changes the sources under a running service, which newe
 
 <a id="interface-definedValues"></a>
 
-**`definedValues`** · `packages/harness-bridge/src/pi/launch.ts:275-278` · function · ×1 files · ×1 uses
+**`definedValues`** · `packages/harness-bridge/src/pi/launch.ts:288-291` · function · ×1 files · ×1 uses
 
 ```ts
 export function definedValues(environment: Record<string, string | undefined>): Record<string, string>
@@ -124,7 +129,7 @@ export function definedValues(environment: Record<string, string | undefined>): 
 
 <a id="interface-engineExtensionPaths"></a>
 
-**`engineExtensionPaths`** · `packages/harness-bridge/src/pi/launch.ts:92-99` · function · ×1 files · ×1 uses
+**`engineExtensionPaths`** · `packages/harness-bridge/src/pi/launch.ts:94-101` · function · ×1 files · ×1 uses
 
 ```ts
 export function engineExtensionPaths(stateDir: string): Record<keyof typeof ENGINE_EXTENSION_FILES, string>
@@ -134,7 +139,7 @@ Where the running service keeps its copies of the engine's extensions.
 
 <a id="interface-isLaunchedSystemPrompt"></a>
 
-**`isLaunchedSystemPrompt`** · `packages/harness-bridge/src/pi/launch.ts:124-127` · function · ×1 files · ×1 uses
+**`isLaunchedSystemPrompt`** · `packages/harness-bridge/src/pi/launch.ts:126-129` · function · ×1 files · ×1 uses
 
 ```ts
 export async function isLaunchedSystemPrompt(stateDir: string, sessionId: SessionId, systemPrompt: string): Promise<boolean>
@@ -144,7 +149,7 @@ Whether the session's last launch with a setup passed Pi exactly `systemPrompt`,
 
 <a id="interface-sessionLaunchPaths"></a>
 
-**`sessionLaunchPaths`** · `packages/harness-bridge/src/pi/launch.ts:115-121` · function · ×1 files · ×1 uses
+**`sessionLaunchPaths`** · `packages/harness-bridge/src/pi/launch.ts:117-123` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionLaunchPaths(stateDir: string, sessionId: SessionId): { agentDir: string; systemPromptFile: string }
@@ -152,7 +157,7 @@ export function sessionLaunchPaths(stateDir: string, sessionId: SessionId): { ag
 
 <a id="interface-PiLaunchInput"></a>
 
-**`PiLaunchInput`** · `packages/harness-bridge/src/pi/launch.ts:57-80` · type · ×0 files · ×0 uses
+**`PiLaunchInput`** · `packages/harness-bridge/src/pi/launch.ts:59-82` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiLaunchInput

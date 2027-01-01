@@ -1,8 +1,8 @@
 # `src/frontend/lib/client/api/threads.ts`
 
-Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests.
+Backend calls for agent threads: start, send, interrupt, remove turns, read transcripts and answer requests.
 
-An agent thread is one conversation with a coding agent. The other thread routes the browser uses are the workspace calls in `threadWorkspace.ts` and the socket and widget page addresses in `urls.ts`; features reach most calls of this file through the live state and hooks built on it.
+An agent thread is one conversation with a coding agent. The other thread calls the browser makes are the workspace, unmerged and subagent ones in `threadWorkspace.ts` and the socket and widget page addresses in `urls.ts`; features reach most calls of this file through the live state and hooks built on it.
 
 Consumes:
 - Backend routes under `/api/threads`
@@ -10,23 +10,25 @@ Consumes:
 
 Provides:
 - The reads and commands of a thread, and the URL of an image in its transcript
+- The announcement of a thread about to be started, which the backend answers before preparing it
 - The list of every listed thread, or of named ones only, where a thread the list does not show is left out
 - A send with a message key, which can be repeated without the message arriving twice
 - What a new thread in a folder, with or without a picked agent, starts on, and what an existing thread runs on now
 - The usage dashboard's report and the user's skill library, which belong to no single thread
 
 Invariants:
-- After a rewind or a turn removal the caller must read the items again: the engine announces no removed items
+- After a turn removal the caller must read the items again: the engine announces no removed items
 
 Facts:
 - A message key is accepted only in mode `prompt`; a repeat of a key the thread holds succeeds and changes nothing
-- 409 has several causes, among them a capability the thread's harness lacks (checkpoints, pending messages, context breakdown), a turn that still runs (turn removal), a waiting message the agent is just taking, a read-only import and an ended workspace
+- 409 has several causes, among them a capability the thread's harness lacks (pending messages, context breakdown), a turn that still runs (turn removal), a waiting message the agent is just taking, a read-only import and an ended workspace
 - 404 on a waiting message means it is gone from the queue
 - A thread's configuration read fails with 404 or 400 once its agent was deleted or became invalid
 - Images of legacy and imported histories come as bare `/api/...` paths and are put on the API base, since the desktop app's origin differs from the backend's
 - A secret answer starting with `bw://` or `op://` is sent as a reference the backend resolves, never as the value itself
 - Turn removal restores workspace files unless told otherwise
 - Transcript items, history and context usage are cast without a check: a changed engine shape shows up only where it is used
+- A transcript answer without `earlier`, as a backend from before paging sends it, is read as the whole transcript
 - A side question is a hidden fork of the thread that thread lists do not show
 
 ## Directory

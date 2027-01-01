@@ -122,7 +122,7 @@ describe("role children in reading folders", () => {
     async () => {
       git(repo, "branch", "B");
       const gate = join(caseDir, "gate");
-      process.env.FAKE_REVIEW_GATE = gate;
+      process.env.FACTORY_FAKE_REVIEW_GATE = gate;
       const merged = git(repo, "commit-tree", `${head()}^{tree}`, "-p", head(), "-m", "merged");
       const run = await withRoleSlot({ ...slotRequest(), commit: git(repo, "rev-parse", "B") }, async (slot) => {
         const running = runRoleChild("reviewer", roleLaunch(slot));
@@ -274,7 +274,7 @@ describe("role children in reading folders", () => {
   });
 
   test("a thread that cannot start is a failed run with the reason", async () => {
-    const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { values: { FAKE_PI_EXIT: "1" } })));
+    const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { values: { FACTORY_FAKE_PI_EXIT: "1" } })));
     expect(run).toMatchObject({ end: { kind: "failed", error: "the played agent exits at once" }, edited: [] });
   });
 
@@ -306,7 +306,7 @@ describe("role children in reading folders", () => {
   test(
     "notes the end of a wait that quota ended early, so the agent does not seem silent since before it",
     async () => {
-      process.env.FAKE_RATE_LIMIT = "1";
+      process.env.FACTORY_FAKE_RATE_LIMIT = "1";
       process.env.FACTORY_RATE_LIMIT_WAIT_MS = "10";
       const reportOf = (usedPercent: number) => ({ reports: [{ provider: "test", limits: [{ window: "5h", usedPercent, resetsAt: new Date(Date.now() + 3 * 3_600_000).toISOString() }] }] });
       let quota = playQuota(reportOf(100));
@@ -337,7 +337,7 @@ describe("role children in reading folders", () => {
   test(
     "waits for the reset of its used-up limit, in one log line with the time, until it is cancelled",
     async () => {
-      process.env.FAKE_RATE_LIMIT = "1";
+      process.env.FACTORY_FAKE_RATE_LIMIT = "1";
       const resetsAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
       const quota = playQuota({ reports: [{ provider: "test", limits: [{ window: "5h", usedPercent: 100, resetsAt }] }] });
       try {
@@ -541,7 +541,7 @@ describe("role children in reading folders", () => {
   test(
     "records each run's launch facts: parts by kind, slot wait, agent time and the provider's trouble",
     async () => {
-      process.env.FAKE_RATE_LIMIT = "1";
+      process.env.FACTORY_FAKE_RATE_LIMIT = "1";
       process.env.FACTORY_RATE_LIMIT_WAIT_MS = "1";
       const promptParts = [contextPart("mapIndex", "input", false, "the index"), contextPart("contracts", "input", false, "the contract"), contextPart("request", "input", false, "review it")];
       const prompt = promptParts.map((part) => part.text).join("\n\n");

@@ -7,13 +7,15 @@ Consumes:
 
 Provides:
 - A short `TMPDIR` that fits unix socket paths, removed however the run ends
+- The run folder's path to what a test starts, as `FACTORY_TEST_RUN_FOLDER`
 
 Invariants:
 - A process a test starts must get `process.env` passed on, or it is not found and ended
+- The variable keeps the `FACTORY_` prefix: a runner of the agent factory inherits only allow-listed variables and would otherwise escape the cleanup
 
 Facts:
 - It lives in this workspace member because a factory release holds the members and the root's files, never `scripts/`
-- A detached reaper also removes the folder, because Bun runs no exit handler; it finds processes by `TEST_RUN_FOLDER`, and killing the run's whole control group takes it along
+- A detached reaper also removes the folder, because Bun runs no exit handler; it finds processes by `FACTORY_TEST_RUN_FOLDER`, and killing the run's whole control group takes it along
 
 ## Directory
 

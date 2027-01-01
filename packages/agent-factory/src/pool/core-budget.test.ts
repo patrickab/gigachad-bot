@@ -656,7 +656,7 @@ describe("the bookings of a factory home", () => {
 
   describe("factory slot in an environment as bare as that of factory/gates.sh", () => {
     async function slotFromBareEnvironment(script: string, additions: Record<string, string> = {}) {
-      const passedOn = ["HOME", "TMPDIR", "PI_CODING_AGENT_DIR", "GIGACHAD_MACHINE_FILE", "TEST_RUN_FOLDER", "FACTORY_MACHINE_SAMPLER"];
+      const passedOn = ["HOME", "TMPDIR", "PI_CODING_AGENT_DIR", "GIGACHAD_MACHINE_FILE", "FACTORY_TEST_RUN_FOLDER", "FACTORY_MACHINE_SAMPLER"];
       const env = { ...Object.fromEntries(passedOn.map((name) => [name, process.env[name]])), PATH: REAL_SYSTEMD_PATH, ...additions };
       const cli = join(import.meta.dir, "..", "cli.ts");
       const run = Bun.spawn(["bun", cli, "slot", "--", "sh", "-c", script], { cwd: agentDir, env, stdout: "pipe", stderr: "pipe" });

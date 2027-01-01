@@ -515,7 +515,7 @@ describe("tasks.message", () => {
       const record = await writeRestingTask(makeRepo(true, `repo-${final}`));
       const end = join(caseDir, `runner-end-${final}`);
       // A runner that closed Pi's stdin: it holds the task lock and ends without reading the inbox again.
-      const runner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: end });
+      const runner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: end });
       await until(async () => !(await runnerEnded(record)));
       const sent = messageTask(record, "late note");
       const outcome = sent.then(() => undefined, (error: unknown) => error);
@@ -543,7 +543,7 @@ describe("tasks.message", () => {
     await expectError(callAction("tasks.message", { id: ID_1, text: "hi" }), "refused");
     const startRunner = stubTaskRunners();
     const record = await writeRestingTask(makeRepo(), "running");
-    await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+    await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, "runner-end") });
     await until(async () => !(await runnerEnded(record)));
     const view = (await callAction("tasks.message", { id: record.id, text: "also do c" }, { origin: "session-0" })) as TaskView;
     expect(view.running).toBe(true);
@@ -714,7 +714,7 @@ describe("a wave's task named by wave and key", () => {
 
   test("tasks.cancel cancels the running task", async () => {
     const { wave, record, end } = await writtenWaveTask(2, "running");
-    const taskRunner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "task-runner-end") });
+    const taskRunner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, "task-runner-end") });
     const startRunner = stubTaskRunners();
     try {
       expect(await callAction("tasks.cancel", { wave, key: "a" })).toMatchObject({ state: "cancelled", running: false });
@@ -748,7 +748,7 @@ describe("tasks.wait", () => {
     const record = { ...fakeRecord(id, "/r"), tag };
     await writeTask(record);
     if (state !== undefined) writeSession(record, [TASK_ENTRY, stateEntry(state)]);
-    else await runnerHolding(taskLockPath(id), record.sessionId, { ...process.env, FAKE_RUNNER_END: runnerEnd(id) });
+    else await runnerHolding(taskLockPath(id), record.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: runnerEnd(id) });
     return record;
   }
 

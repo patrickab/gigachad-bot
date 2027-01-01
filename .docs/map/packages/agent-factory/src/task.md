@@ -2009,7 +2009,7 @@ export async function runnerHolding(lock: string, id: string, env: Record<string
 ```
 
 Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:
-`liveWaveRunners` or `liveRunners` finds it. It ends once `$FAKE_RUNNER_END` exists, sending nothing but giving the lock
+`liveWaveRunners` or `liveRunners` finds it. It ends once `$FACTORY_FAKE_RUNNER_END` exists, sending nothing but giving the lock
 up (a killed one leaves it behind), or runs the given `script` (`bun -e`) instead.
 
 **`runnerStartFailure`** · `packages/agent-factory/src/task/launch.ts:295-298` · function · ×1 files · ×2 uses

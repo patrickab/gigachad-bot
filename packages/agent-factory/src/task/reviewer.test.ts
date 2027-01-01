@@ -184,7 +184,7 @@ describe("role children in reading folders, as threads", () => {
   test(
     "a cancel aborts a held run: the run ends cancelled, the review aborted",
     async () => {
-      process.env.FAKE_REVIEW_GATE = join(caseDir, "never");
+      process.env.FACTORY_FAKE_REVIEW_GATE = join(caseDir, "never");
       let isCancelled = false;
       const cancelled = () => isCancelled;
       await withRoleSlot(slotRequest(undefined, cancelled), async (slot) => {
@@ -226,7 +226,7 @@ describe("role children in reading folders, as threads", () => {
     "a rate-limited run runs again in the same thread and slot",
     async () => {
       process.env.FACTORY_RATE_LIMIT_WAIT_MS = "1";
-      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { values: { FAKE_RATE_LIMIT: "1" } })));
+      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { values: { FACTORY_FAKE_RATE_LIMIT: "1" } })));
       expect(run).toMatchObject({ status: "ok", sessionId: "wave-session" });
       const thread = await sessionThread({ dir: join(caseDir, "reviews"), id: "wave-session" });
       expect(noted<{ sessionId: string }>("rate_limited").map((call) => call.sessionId)).toEqual([thread!]);

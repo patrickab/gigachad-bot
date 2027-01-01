@@ -1,6 +1,6 @@
 /**
  * Review per task over real git repos in a temp dir: the wave's tasks rest `reviewing` on branches of their own.
- * - The reviewer is the played thread of `in-process-agents-test-kit.ts`, answering with `$FAKE_VERDICT_<key>`, where
+ * - The reviewer is the played thread of `in-process-agents-test-kit.ts`, answering with `$FACTORY_FAKE_VERDICT_<key>`, where
  *   its session, its folder or two at once matter; the other tests ask what is reviewed and handed over, and run on
  *   `standInReviewer`
  * - The task's runner is the stand-in of `runner-test-kit.ts`, which notes the `/factory reviewed` it is handed. With
@@ -59,15 +59,15 @@ afterEach(() => {
 type Call = { key: string; prompt: string; diff: string | null; base: string; start: number; end: number };
 
 /**
- * The wave's reviewer without its agent: it notes its calls and waits for `$FAKE_REVIEW_GATE`, rejects the tasks
+ * The wave's reviewer without its agent: it notes its calls and waits for `$FACTORY_FAKE_REVIEW_GATE`, rejects the tasks
  * `rejected` with a high finding of `finding` and a medium one, and approves all else.
  */
 function standInReviewer(rejected: string[] = [], finding = "x is wrong", earlier: EarlierFinding[] = []): void {
-  const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG!, `${kind} ${JSON.stringify(value)}\n`);
+  const note = (kind: string, value: unknown) => appendFileSync(process.env.FACTORY_FAKE_PI_LOG!, `${kind} ${JSON.stringify(value)}\n`);
   const review = async ({ prompt, diff, base, sessionId, agent }: reviewers.ReviewerLaunch): Promise<reviewers.ReviewerRun> => {
     const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
     note("reviewing", key);
-    const gate = process.env.FAKE_REVIEW_GATE;
+    const gate = process.env.FACTORY_FAKE_REVIEW_GATE;
     await until(() => gate === undefined || existsSync(gate));
     const now = Date.now();
     const call: Call = { key, prompt, diff: JSON.stringify(diff), base, start: now, end: now };
@@ -214,9 +214,9 @@ describe("review per task", () => {
 
   test("after a failed review and a retry without a change the next reviewer reads the task's whole change and is told of no earlier round", async () => {
     await eachWave(["a"]);
-    process.env.FAKE_REVIEW_WRITE = "junk.txt";
+    process.env.FACTORY_FAKE_REVIEW_WRITE = "junk.txt";
     expect(await reviewTaskA()).toBe(true);
-    delete process.env.FAKE_REVIEW_WRITE;
+    delete process.env.FACTORY_FAKE_REVIEW_WRITE;
     setState("a", "reviewing", 2);
     expect(await reviewTaskA()).toBe(true);
     expect((await taskReviews()).map((review) => review.verdict)).toEqual(["failed", "approved"]);
@@ -303,7 +303,7 @@ describe("review per task", () => {
 
   test("a task's next review settles the rejecting finding by its id: left open it rejects again and the coder reads why, settled it approves", async () => {
     await eachWave(["a"]);
-    process.env.FAKE_VERDICT_a = "reject keep approve";
+    process.env.FACTORY_FAKE_VERDICT_a = "reject keep approve";
     const lastReview = async () => (await taskReviews()).at(-1)!;
     expect(await reviewTaskA()).toBe(true);
     const [rejecting] = (await lastReview()).findings;
@@ -365,7 +365,7 @@ describe("review per task", () => {
     await eachWave(["a"]);
     const { repo, branch } = (await listTasks())[0]!;
     // Relative: the reviewer's cwd is its reading folder.
-    process.env.FAKE_REVIEW_WRITE = "edit.txt";
+    process.env.FACTORY_FAKE_REVIEW_WRITE = "edit.txt";
     const logged: string[] = [];
     const { fold } = await readWave(WAVE());
     expect(await reviewNext(fold, new Map([["a", "reviewing"]]), { ...reviewEachDeps, env: process.env, log: (text) => logged.push(text) })).toBe(true);
@@ -380,7 +380,7 @@ describe("review per task", () => {
     await eachWave(["a", "b"]);
     // Each review holds until the gate opens: both under way at once proves the second started before the first ended.
     const gate = join(caseDir, "review-gate");
-    process.env.FAKE_REVIEW_GATE = gate;
+    process.env.FACTORY_FAKE_REVIEW_GATE = gate;
     const running = runWave(WAVE());
     await until(() => ["a", "b"].every((key) => noted<string>("reviewing").includes(key)), 20_000);
     expect(taskCalls()).toEqual([]);
@@ -582,7 +582,7 @@ test("the fix task of a rejected final review holds its rejecting findings whole
 describe("the final review's report", () => {
   test("the wave's review event keeps it", async () => {
     await waveRepo();
-    process.env.FAKE_REPORT_wave = "## Fixed\n- x";
+    process.env.FACTORY_FAKE_REPORT_wave = "## Fixed\n- x";
     expect(await runWave(WAVE())).toBe(0);
     const { fold } = await readWave(WAVE());
     expect(fold.reviews.map((review) => [review.verdict, review.report])).toEqual([["approved", "## Fixed\n- x"]]);
@@ -597,8 +597,8 @@ describe("the final review's report", () => {
   for (const { played, given, verdict, carried } of cases) {
     test(`verdict ${played} with report ${JSON.stringify(given)} is ${verdict}`, async () => {
       const repo = await waveRepo();
-      process.env.FAKE_VERDICT_wave = played;
-      if (given !== undefined) process.env.FAKE_REPORT_wave = given;
+      process.env.FACTORY_FAKE_VERDICT_wave = played;
+      if (given !== undefined) process.env.FACTORY_FAKE_REPORT_wave = given;
       const { fold } = await readWave(WAVE());
       const run = await reviewWholeWave(repo, fold);
       expect([run?.verdict, run?.report]).toEqual([verdict, carried]);
@@ -773,7 +773,7 @@ describe("a task stacked on one not merged", () => {
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: b.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: REVIEWER, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 1 });
     // c's review runs until the gate opens.
     const gate = join(caseDir, "review-gate");
-    process.env.FAKE_REVIEW_GATE = gate;
+    process.env.FACTORY_FAKE_REVIEW_GATE = gate;
     const running = runWave(WAVE());
     await until(() => noted<string>("reviewing").includes("c"), 20_000);
     expect(handed()).toEqual([]);

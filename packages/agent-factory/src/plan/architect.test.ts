@@ -139,7 +139,7 @@ describe("runArchitect", () => {
       expect(await readThreadRecord(leftThread)).toBeNull();
       turnsAtInterrupt.push((await readArchitectLog(plan.store)).filter((event) => event.kind === "turn").length);
     });
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: DONE });
+    process.env.FACTORY_FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: DONE });
 
     try {
       expect(await architect(plan, async (turn) => void reportedAfterInterrupt.push([turn, turnsAtInterrupt.length === 1]))).toBeNull();
@@ -152,7 +152,7 @@ describe("runArchitect", () => {
 
   test("the next turn reports the changes of a turn without an end, not those of one that ended, and goes on when that report fails", async () => {
     const plan = await plannedPlan();
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: DONE });
+    process.env.FACTORY_FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: DONE });
     const [reported, logged]: [string[], string[]] = [[], []];
     const deadTurn = crypto.randomUUID();
     const reportChanges = async (turn: string) => {
@@ -176,7 +176,7 @@ describe("runArchitect", () => {
     const { specification } = (await openBrainstorm(plan.repo)).logs;
     const { id } = await specification.add({ plan_name: "alpha", title: "feat: a" }, "user");
     const conflictOf = (...goals: string[]) => ({ ...DONE, proposals: ["split alpha"], goal_conflicts: [{ goals, conflict: "they differ" }] });
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [conflictOf(id, "no-such-goal"), conflictOf(id)] });
+    process.env.FACTORY_FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [conflictOf(id, "no-such-goal"), conflictOf(id)] });
 
     expect(await architect(plan)).toBeNull();
     expect(noted<string>("architect_refused")).toEqual([expect.stringContaining("goal_conflicts.0.goals.1: no-such-goal")]);
@@ -190,7 +190,7 @@ describe("a refused architect_done", () => {
   test("for an incomplete decision or an unknown contract is followed by a corrected call, which is recorded", async () => {
     const plan = await plannedPlan();
     const incomplete = { ...DONE, decisions: [{ decision: "d", reason: "" }] };
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [incomplete, unwritten, DONE] });
+    process.env.FACTORY_FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [incomplete, unwritten, DONE] });
 
     expect(await architect(plan)).toBeNull();
     expect((await ends(plan)).at(-1)).toMatchObject({ state: "done", ...DONE });
@@ -203,7 +203,7 @@ describe("a refused architect_done", () => {
     const plan = await plannedPlan();
     const commit = { title: "feat(api): serve the shapes", body: "Clients built shapes themselves. The server serves them now." };
     const bulleted = { ...commit, body: "- the server serves shapes" };
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [{ ...DONE, commit: null }, { ...DONE, commit: bulleted }, { ...DONE, commit }] });
+    process.env.FACTORY_FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [{ ...DONE, commit: null }, { ...DONE, commit: bulleted }, { ...DONE, commit }] });
 
     expect(await architect(plan)).toBeNull();
     expect(noted<string>("architect_refused")).toEqual([expect.stringContaining("commit"), expect.stringContaining("commit.body")]);
@@ -213,7 +213,7 @@ describe("a refused architect_done", () => {
 
   test("up to the limit fails the turn with the refusal", async () => {
     const plan = await plannedPlan();
-    process.env.FAKE_ARCHITECT = JSON.stringify({ done: [unwritten, unwritten, unwritten] });
+    process.env.FACTORY_FAKE_ARCHITECT = JSON.stringify({ done: [unwritten, unwritten, unwritten] });
 
     expect(await architect(plan)).toContain("has no contract absent");
     expect((await ends(plan)).at(-1)).toMatchObject({ state: "failed" });
@@ -248,7 +248,7 @@ describe("approval with the architect", () => {
     await logs.plan.add({ plan_name: "q", approved: "no" }, "user");
     const link = { op: "link", goal: "specification-1", to: "specification-2", reason: "needs its result" };
     const done = { decisions: DONE.decisions, specifications: [{ specification: "specification-1", provides: [], consumes: [] }] };
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [], changes: [link], done });
+    process.env.FACTORY_FAKE_ARCHITECT = JSON.stringify({ contracts: [], changes: [link], done });
 
     await plan.approve();
     await until(async () => (await ends(plan)).length === 1);
@@ -272,7 +272,7 @@ describe("approval with the architect", () => {
     await logs.plan.edit(other.id, { sessions: ["session-of-q"] }, "factory", (await logs.plan.get(other.id))!.seq);
     const link = { op: "link", goal: "specification-2", to: "specification-1", reason: "uses its API" };
     const refused = { ...DONE, specifications: [{ specification: "specification-1", provides: [], consumes: ["absent"] }] };
-    process.env.FAKE_ARCHITECT = JSON.stringify({ changes: [link], done: [refused, refused, refused] });
+    process.env.FACTORY_FAKE_ARCHITECT = JSON.stringify({ changes: [link], done: [refused, refused, refused] });
 
     await plan.approve();
     await until(async () => (await ends(plan)).length === 1);
@@ -284,7 +284,7 @@ describe("approval with the architect", () => {
 
   test("declares no wave before the architect wrote its contracts and recorded its done turn, then each wave with its specification's contracts", async () => {
     const plan = await approvablePlan(["feat: a", "feat: b"]);
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: DONE });
+    process.env.FACTORY_FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: DONE });
     await plan.approve();
     expect(await plan.waves()).toEqual([]);
 

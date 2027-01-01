@@ -90,7 +90,7 @@ Facts:
 | [`namespace`](#interface-namespace) | function | ×21 | ×21 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:110-112` |
 | [`primaryOf`](#interface-primaryOf) | function | ×13 | ×30 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:191-198` |
 | [`REPO`](#interface-REPO) | constant | ×10 | ×24 |  | `packages/agent-factory/src/actions/action.ts:150` |
-| [`ActionContext`](#interface-ActionContext) | interface | ×4 | ×6 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action.ts:36-42` |
+| [`ActionContext`](#interface-ActionContext) | interface | ×4 | ×6 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: every… | `packages/agent-factory/src/actions/action.ts:36-42` |
 | [`AnyAction`](#interface-AnyAction) | type | ×3 | ×7 | An action as the core and the `factory` tool call it: params checked by the schema, result plain JSON. | `packages/agent-factory/src/actions/action.ts:68` |
 | [`QUESTION_ID`](#interface-QUESTION_ID) | constant | ×2 | ×2 | The question a message answers, as the pools name it to its recipient. | `packages/agent-factory/src/actions/action.ts:155` |
 | [`TAG`](#interface-TAG) | constant | ×2 | ×3 |  | `packages/agent-factory/src/actions/action.ts:176` |
@@ -156,8 +156,8 @@ export const REPO
 export interface ActionContext
 ```
 
-`cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the
-environment of every runner the action starts (undefined: `process.env`). `origin`: the calling Pi session's id
+`cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: every
+runner the action starts gets of it only what `runnerEnv` hands on (undefined: `process.env`). `origin`: the calling Pi session's id
 (`tasks.start` and `waves.start` record it); the CLI gives none. `sender`: who a message to a task is from: the
 orchestrator when its `factory` tool calls.
 

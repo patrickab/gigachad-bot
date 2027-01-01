@@ -67,7 +67,7 @@ Facts:
 | [`commitSettings`](#interface-commitSettings) | function | ×1 | ×1 | Commits `settings` as the whole `settings` section of `factory.yaml` on `repo`'s checked-out `main`, where the factory… | `packages/agent-factory/src/base/base-test-kit.ts:239-247` |
 | [`factoryGit`](#interface-factoryGit) | function | ×1 | ×1 | `git` as the factory runs it: a landed branch counts as merged (`LANDED_HISTORY_ENV`), where `git` sees the clean… | `packages/agent-factory/src/base/base-test-kit.ts:100-102` |
 | [`fakePiEngine`](#interface-fakePiEngine) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/base-test-kit.ts:259-269` |
-| [`noted`](#interface-noted) | function | ×1 | ×3 | What the played agents and stand-in runners of this test noted of `kind` (`$FAKE_PI_LOG`), oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:187-194` |
+| [`noted`](#interface-noted) | function | ×1 | ×3 | What the played agents and stand-in runners of this test noted of `kind` (`$FACTORY_FAKE_PI_LOG`), oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:187-194` |
 | [`REAL_SYSTEMD_PATH`](#interface-REAL_SYSTEMD_PATH) | constant | ×0 | ×0 | The PATH the tests started with, with the real `systemd-run`. | `packages/agent-factory/src/base/base-test-kit.ts:48` |
 | [`assignAgentValues`](#interface-assignAgentValues) | function | ×0 | ×0 | Gives a pi extension in this process `values` as its agent values (an assignment file); returns the undo. | `packages/agent-factory/src/base/base-test-kit.ts:200-212` |
 | [`expectError`](#interface-expectError) | function | ×0 | ×0 |  | `packages/agent-factory/src/base/base-test-kit.ts:179-181` |
@@ -224,7 +224,7 @@ export function fakePiEngine(dir: string): FakePiEngine
 export function noted<T = unknown>(kind: string): T[]
 ```
 
-What the played agents and stand-in runners of this test noted of `kind` (`$FAKE_PI_LOG`), oldest first.
+What the played agents and stand-in runners of this test noted of `kind` (`$FACTORY_FAKE_PI_LOG`), oldest first.
 
 <a id="interface-REAL_SYSTEMD_PATH"></a>
 

@@ -165,7 +165,7 @@ describe("waves", () => {
   });
 
   test("an orchestrator turn that ends on a rate limit runs again in its session after a wait and orchestrates", async () => {
-    Object.assign(process.env, { FAKE_ORCHESTRATION: "orchestrated", FAKE_RATE_LIMIT: "1", FACTORY_RATE_LIMIT_WAIT_MS: "50" });
+    Object.assign(process.env, { FACTORY_FAKE_ORCHESTRATION: "orchestrated", FACTORY_FAKE_RATE_LIMIT: "1", FACTORY_RATE_LIMIT_WAIT_MS: "50" });
     const repo = await registeredRepo();
     const { plan: store } = await startPlanStore(repo);
     const wave = await startWave(repo, [spec("a")], { goal: "GOAL-RATE-LIMITED", plan: store });
@@ -178,7 +178,7 @@ describe("waves", () => {
   });
 
   test("waves.retry runs the orchestrator on the tier and model stored with the wave, whatever the repository's settings name now, in the same session; each turn records its launch with the wave's thinking level", async () => {
-    delete process.env.FAKE_ORCHESTRATION;
+    delete process.env.FACTORY_FAKE_ORCHESTRATION;
     const { repo, goal } = await repoWithGoalPath();
     const { plan: store } = await startPlanStore(repo);
     const wave = await startWave(repo, [spec("a")], { goal, plan: store });
@@ -187,7 +187,7 @@ describe("waves", () => {
     const newTier = WAVE_TIERS.find((tier) => tier !== settings.roles.orchestrator && settings.models[tier] !== settings.models[settings.roles.orchestrator]);
     if (!newTier) throw new Error("the default settings hold no tier with a model other than the orchestrator's");
     commitSettings(repo, { roles: { orchestrator: newTier } });
-    process.env.FAKE_ORCHESTRATION = "orchestrated";
+    process.env.FACTORY_FAKE_ORCHESTRATION = "orchestrated";
     await callAction("waves.retry", { id: wave.id }, { cwd: repo });
     await until(async () => (await readWave(wave.id)).events.some((event) => event.kind === "orchestrated"), 60_000);
     const model = noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model")!;
@@ -204,7 +204,7 @@ describe("waves", () => {
    * first turn leaves, and its task `a` running with a live stand-in as its runner. Its next turn is held at the gate.
    */
   async function writtenOrchestratedWave(): Promise<{ id: string }> {
-    Object.assign(process.env, { FAKE_REVIEW_GATE: reviewGate(), FAKE_ORCHESTRATION: "orchestrated" });
+    Object.assign(process.env, { FACTORY_FAKE_REVIEW_GATE: reviewGate(), FACTORY_FAKE_ORCHESTRATION: "orchestrated" });
     const repo = await registeredRepo();
     const { plan, branch: target } = await startPlanStore(repo);
     const id = waveId(3, 1);
@@ -212,7 +212,7 @@ describe("waves", () => {
     git(repo, "branch", branch, target);
     await createWave(declaration(id, { repo, plan, title: "feat: Wave one", request: "review the wave", goal: "GOAL-ONE", branch, target, base: git(repo, "rev-parse", target), createdAt: new Date().toISOString() }));
     const a = await writeRestingTask(repo, "running", { id: taskId(1), wave: id, plan });
-    await runnerHolding(taskLockPath(a.id), a.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "task-runner-end") });
+    await runnerHolding(taskLockPath(a.id), a.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, "task-runner-end") });
     await writeOrchestratorSession(id, [{ type: "session", version: 3, id: orchestratorHome(id).sessionId, cwd: repo }]);
     await appendWaveEvents(id, [
       { kind: "tasks", tasks: [{ ...spec("a"), id: a.id }] },
@@ -650,7 +650,7 @@ describe("waiting on waves and the wave actions", () => {
     const stop = await liveWaveRunner(WAVE());
     // The starting task's runner lives: without one it would be interrupted.
     const taskEnd = join(caseDir, "task-runner-end");
-    const taskRunner = await runnerHolding(taskLockPath(asking.id), asking.sessionId, { ...process.env, FAKE_RUNNER_END: taskEnd });
+    const taskRunner = await runnerHolding(taskLockPath(asking.id), asking.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: taskEnd });
     const quiet = await wait({ wave: WAVE(), timeoutMs: 1_000 });
     expect([quiet.timedOut, quiet.attention]).toEqual([true, []]);
     const waiting = wait({ wave: WAVE() });
@@ -684,7 +684,7 @@ describe("waiting on waves and the wave actions", () => {
     // Live, so a poke of the wave starts no runner.
     const stopWaveRunner = await liveWaveRunner(WAVE());
     const taskRunnerEnd = join(caseDir, "task-runner-end");
-    const taskRunner = await runnerHolding(taskLockPath(running.id), running.sessionId, { ...process.env, FAKE_RUNNER_END: taskRunnerEnd });
+    const taskRunner = await runnerHolding(taskLockPath(running.id), running.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: taskRunnerEnd });
     const startRunner = stubTaskRunners();
     const actionsOf = async (record: TaskRecord) => ((await callAction("tasks.get", { id: record.id })) as TaskView).actions;
 

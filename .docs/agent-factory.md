@@ -239,8 +239,9 @@ Deeper behavior from here on.
   runs the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
   through (a refusal keeps the core's `detail`). It stores no factory state and imports no factory module. The CLI
-  and the runners it starts inherit the backend's environment (unit `PATH` as genai-host's) minus its database and
-  service variables; a backend restart loses a call in flight (`.docs/deployment.md`). Its own parts:
+  inherits the backend's environment (unit `PATH` as genai-host's) minus its database and service variables. The runners
+  it starts inherit of that only the variables `packages/harness-bridge/src/handedOnEnvironment.ts` lists, as with every
+  caller: a gate, hook or preview that needs a secret reads it from its file. A backend restart loses a call in flight (`.docs/deployment.md`). Its own parts:
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
   - `tasks.remove` of a done task of a wave with a `merged` commit is refused: its code stays, since other tasks of the

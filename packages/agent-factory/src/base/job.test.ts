@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { jobsOf, readJob, startJob, stopJob, type JobKind } from "./job.ts";
 import { lockRunner, procStart } from "./lock.ts";
+import type { RunnerEnv } from "./spawn.ts";
 import { restoreEnv, until } from "./base-test-kit.ts";
 
 type TestRecord = { origin: string | null; ended: boolean };
@@ -47,10 +48,10 @@ beforeAll(() => {
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 /** Starts job `id` of session `origin` and waits until its runner holds the lock. */
-async function start(id: string, origin: string | null, cwd = home): Promise<number> {
+async function start(id: string, origin: string | null, cwd = home, vars: RunnerEnv = {}): Promise<number> {
   const declare = async () => writeFileSync(recordPath(id), JSON.stringify({ origin, ended: false }));
   const discard = async () => rmSync(recordPath(id), { force: true });
-  await startJob(kind, id, { env: process.env, cwd, args: [home], declare, discard });
+  await startJob(kind, id, { env: process.env, vars, cwd, args: [home], declare, discard });
   for (;;) {
     const pid = await lockRunner(lockPath(id), id);
     if (pid !== null) return pid;
@@ -95,20 +96,20 @@ describe("detached jobs", () => {
   });
 
   test.each([
-    ["names its variables", "SCRATCH_STORE,SCRATCH_PORT", []],
-    ["names none", "", ["SCRATCH_STORE"]],
+    ["names its variables", "FACTORY_SCRATCH_STORE,FACTORY_SCRATCH_PORT", []],
+    ["names none", "", ["FACTORY_SCRATCH_STORE"]],
   ])("a runner started by a sandbox that %s is no sandbox itself and inherits none of the named", async (_, sandboxNames, inherited) => {
     process.env.FACTORY_SANDBOX_ENV = sandboxNames;
-    process.env.SCRATCH_STORE = "/scratch";
+    process.env.FACTORY_SCRATCH_STORE = "/scratch";
     try {
       const pid = await start("requested", null);
       const names = environmentNames(pid);
       expect(names).toContain("PATH");
-      expect(names.filter((name) => ["SCRATCH_STORE", "FACTORY_SANDBOX_ENV"].includes(name))).toEqual(inherited);
+      expect(names.filter((name) => ["FACTORY_SCRATCH_STORE", "FACTORY_SANDBOX_ENV"].includes(name))).toEqual(inherited);
       await stopJob(kind, "requested");
     } finally {
       delete process.env.FACTORY_SANDBOX_ENV;
-      delete process.env.SCRATCH_STORE;
+      delete process.env.FACTORY_SCRATCH_STORE;
     }
   });
 
@@ -122,6 +123,22 @@ describe("detached jobs", () => {
       await stopJob(kind, "booked");
       expect(names).toContain("PATH");
       expect(names.filter((name) => ["FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS"].includes(name))).toEqual([]);
+    } finally {
+      restoreEnv(savedEnv);
+    }
+  });
+
+  test("a runner inherits no secret and no unlisted variable of its caller, but what it is given in `vars`", async () => {
+    const savedEnv = { ...process.env };
+    const withheld = { OPENAI_API_KEY: "made-up", GIGACHAD_DATABASE_URL: "postgresql://user:made-up@localhost/none", UNLISTED_VARIABLE: "made-up" };
+    const handedOn = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "maintenance.auto", GIT_CONFIG_VALUE_0: "false", FACTORY_SCRATCH_STORE: "/scratch" };
+    Object.assign(process.env, withheld, handedOn);
+    try {
+      const pid = await start("clean", null, home, { GIVEN_TOKEN: "made-up" });
+      const names = environmentNames(pid);
+      await stopJob(kind, "clean");
+      expect(names).toEqual(expect.arrayContaining(["PATH", ...Object.keys(handedOn), "GIVEN_TOKEN"]));
+      expect(names.filter((name) => name in withheld)).toEqual([]);
     } finally {
       restoreEnv(savedEnv);
     }

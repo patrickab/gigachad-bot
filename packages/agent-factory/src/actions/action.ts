@@ -28,8 +28,8 @@ import { FactoryError } from "../base/util.ts";
 import { agentError } from "../views/agent-view.ts";
 
 /**
- * `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the
- * environment of every runner the action starts (undefined: `process.env`). `origin`: the calling Pi session's id
+ * `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: every
+ * runner the action starts gets of it only what `runnerEnv` hands on (undefined: `process.env`). `origin`: the calling Pi session's id
  * (`tasks.start` and `waves.start` record it); the CLI gives none. `sender`: who a message to a task is from: the
  * orchestrator when its `factory` tool calls.
  */

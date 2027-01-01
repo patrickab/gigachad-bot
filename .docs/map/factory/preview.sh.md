@@ -21,6 +21,7 @@ Provides:
 Invariants:
 - The last stdout line of `start` is the URL: nothing may print after it
 - The code that runs is the reviewed checkout's; the Python environment is the main checkout's
+- Of ~/.secrets only the database password reaches the programs started: the file is loaded in a subshell
 
 Facts:
 - In `start` the plans are fed first, because their feeding makes the throwaway repository the sample findings' files are copied into

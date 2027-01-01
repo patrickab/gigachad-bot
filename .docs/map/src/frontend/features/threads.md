@@ -2,19 +2,19 @@
 
 Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 
-An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what the desktop and phone views of a thread share, such as status dots, the checkout and folder a session belongs to, the branches a new session can start from, workspace state with the steps and progress of its review and merge, which sessions have factory waves at work, waiting messages and secret requests, so that both follow the same rules, and parts that the desktop alone uses, such as usage sums and the check of what a harness can do.
+An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what the desktop and phone views of a thread share, such as status dots, the checkout and folder a session belongs to, starting a new session and the branches it can start from, workspace state with the steps and progress of its review and merge, which sessions have factory waves at work, waiting messages and requests for secrets or passkeys, so that both follow the same rules, and parts that the desktop alone uses, such as usage sums and the check of what a harness can do.
 
-A view that reads a thread's conversation, usage or secret requests here holds the thread live while it is mounted; workspace state is polled instead, and status dots follow the session lists. Actions go to the backend as requests, and their effect comes back as live events on the thread. Forking answers with the new thread instead. Removing turns reads the thread again, because the engine announces no removed items. A thread's slash commands are read only when a view asks, because reading them starts the thread's harness process. Messages the agent has not read yet normally wait in the engine's own queue. A message the engine refused because it must be replaced first is held in the browser instead, by the agent tab, the desktop chat beside a file and the phone's conversation alike. While a held message waits, a new prompt is held behind it, and once sending a held one failed, every later message is. Held messages go out one per ended turn, even after the user switches tabs, but are lost on a page reload. Each carries a key of its own that the engine takes only once, so one whose send got no answer is simply sent again.
+A view that reads a thread's conversation, usage or secret requests here holds the thread live while it is mounted; workspace state is polled instead, and status dots follow the session lists. Actions go to the backend as requests, and their effect comes back as live events on the thread. Removing turns reads the thread again, because the engine announces no removed items. A thread's slash commands are read only when a view asks, because reading them starts the thread's harness process. While a start view's message holds text, the backend is told which session is about to start, so that it is prepared before the message is sent (`threadStart.tsx`). Messages the agent has not read yet normally wait in the engine's own queue. A message the engine refused because it must be replaced first is held in the browser instead, by the agent tab, the desktop chat beside a file and the phone's conversation alike. While a held message waits, a new prompt is held behind it, and once sending a held one failed, every later message is. Held messages go out one per ended turn, even after the user switches tabs, but are lost on a page reload. Each carries a key of its own that the engine takes only once, so one whose send got no answer is simply sent again.
 
 ## Boundaries
 
-- Must not import the editor feature
-- Optional controls are decided by a harness's capabilities, never by its name
+- Imports no other feature, and other features import it only where the lint rules list the pair (`src/frontend/eslint.config.mjs`)
+- Optional controls of a thread follow its harness's capabilities, not its name (`useThread.ts`)
 - Features that draw special transcript items register their renderers here; the registration runs only if something imports the feature's module
 
 ## Where to change
 
-- Add a user action on a thread, such as another way to fork it or remove turns: `src/frontend/features/threads/useThread.ts`
+- Add a user action on a thread, such as another way to remove turns: `src/frontend/features/threads/useThread.ts`
 - Change what a session's status dot means or which one a group shows: `src/frontend/features/threads/threadSessions.ts`
 - Change which repository or worktree a session is listed under: `src/frontend/features/threads/sessionCheckouts.ts`
 - Let a feature draw its own kind of transcript item: `src/frontend/features/threads/renderers.ts`

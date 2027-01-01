@@ -9,6 +9,7 @@ import { EngineError, type AgentDefinition, type Json, type McpServer, type Mode
 import { validatePiDefinition } from "../../src/pi/definition";
 import { buildPiLaunch, sessionLaunchPaths, type PiLaunchInput, engineExtensionPaths } from "../../src/pi/launch";
 import { ConnectorRelay } from "../../src/pi/service/connectorRelay";
+import { WITHHELD_NAMES_VARIABLE } from "../../src/pi/shellDescriptionExtension";
 
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const SESSION_ID = "0198c1f0-7a2b-7c3d-8e4f-001122334455" as SessionId;
@@ -407,6 +408,42 @@ describe("launch with extras.codemode", () => {
       const rejection = await rejectionOf(withExtras({ codemode }));
       expect(rejection, JSON.stringify(codemode)).toBeInstanceOf(EngineError);
       expect(rejection, JSON.stringify(codemode)).toMatchObject({ code: "invalid_input" });
+    }
+  });
+});
+
+describe("launch with extras.withholdsSecrets", () => {
+  test("the Pi process keeps the variables its commands are to be kept from", async () => {
+    const world = await launchWorld("withholding");
+    process.env.MADE_UP_API_KEY = "made-up";
+    try {
+      const launch = await buildPiLaunch(launchInput(world, withExtras({ withholdsSecrets: true })));
+
+      expect(launch.env.MADE_UP_API_KEY).toBe("made-up");
+    } finally {
+      delete process.env.MADE_UP_API_KEY;
+    }
+  });
+
+  test("a session without the switch inherits no list of withheld variables", async () => {
+    const world = await launchWorld("inherited-list");
+    const own = process.env[WITHHELD_NAMES_VARIABLE];
+    process.env[WITHHELD_NAMES_VARIABLE] = '["MADE_UP_API_KEY"]';
+    try {
+      const launch = await buildPiLaunch(launchInput(world, withExtras({})));
+
+      expect(launch.env).not.toHaveProperty(WITHHELD_NAMES_VARIABLE);
+    } finally {
+      if (own === undefined) delete process.env[WITHHELD_NAMES_VARIABLE];
+      else process.env[WITHHELD_NAMES_VARIABLE] = own;
+    }
+  });
+
+  test("a non-boolean switch rejects invalid_input", async () => {
+    for (const withholdsSecrets of ["true", 1, null, [true], {}]) {
+      const rejection = await rejectionOf(withExtras({ withholdsSecrets }));
+      expect(rejection, JSON.stringify(withholdsSecrets)).toBeInstanceOf(EngineError);
+      expect(rejection, JSON.stringify(withholdsSecrets)).toMatchObject({ code: "invalid_input" });
     }
   });
 });

@@ -1,16 +1,18 @@
 # `packages/agent-factory/src/workspace/workspaces.ts`
 
-Stores, opens, renames and releases workspaces: long-lived worktrees for agents outside the factory.
+Opens, views, renames and releases workspaces: long-lived worktrees for agents outside the factory.
 
-A workspace gives an outside agent its own branch and prepared folder, forked from the branch it will later land on. This file owns the record of each one, which the sync, review, landing and full-run steps read and update, and the rule which action a state accepts. The factory ends a workspace only by a landing or an explicit release, never on its own by age, because it may hold the only copy of its work; the app's backend asks for the release of one that rests unused.
+A workspace gives an outside agent its own branch and prepared folder, forked from the branch it will later land on. This file holds the rules of a workspace's life: how one opens and is released, which action its state accepts and what clients see of it, which the sync, review, landing and full-run steps build on; the record itself is stored by `workspace-records.ts`. The factory ends a workspace only by a landing or an explicit release, never on its own by age, because it may hold the only copy of its work; the app's backend asks for the release of one that rests unused.
 
 Consumes:
+- The workspace records and their locks, from `workspace-records.ts`
 - The pool of prepared folders: a workspace's folder is a pool slot pinned to it, within the machine's cap
 - The registered repositories; a workspace opens only in one of them, on a target branch that holds a `factory.yaml`
 - The turn locks that `workspace-turns.ts` writes
 
 Provides:
-- Locked read and write of a workspace record, and lookup by id or unique prefix
+- Lookup of a workspace by id or unique prefix, and the list of those not yet ended
+- The record's type and its locked read and write, passed on from `workspace-records.ts`
 - The one check of which action a workspace's state accepts, thrown by sync, land, review, rename, release and the storing of message and changelog entry
 - The published view of a workspace, with its branch position, summed cost, full-run state and the actions its state accepts
 - The branches a workspace can fork from and land on, or why the repository gives no worktree
@@ -34,6 +36,8 @@ Facts:
 - The backend remembers the answer of the targets listing by the git state it reads (`list_targets` in `factory_workspaces.py`): a new input to the listing must be added there too
 - The view's `actions` tells the state only: a landing or release it lists can still fail as `busy` while an agent's turn runs
 - The view's `lastActiveAt` is the creation time and `releasesAt` null, both kept only so that the answer's shape does not break; a record of an older release can still hold a `lastActiveAt` of its own, which the view overrides
+- Opening reads the target branch, its `factory.yaml` (only that file, and not with `from`) and its tip at once; a new branch forks from that commit, not the ref, as the target may move meanwhile
+- The view of a branch that stands on its target's tip is answered without a merge-base or a commit count
 - A landed record's `lastLand.detail` names what failed after the landing and a branch that holds commits its target lacks, such as edits made during the landing; it is written together with `landed`, so a waiting reader sees both
 - When committing the open work fails after a landing, the record still reads `landed` and the folder stays pinned to it
 - The listing leaves out landed and released workspaces, while a lookup by id still finds them

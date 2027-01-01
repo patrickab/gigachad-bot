@@ -73,7 +73,7 @@ test("an abort ends a waiting call", async () => {
   const task = fakeRecord(ID_1, repo);
   await writeTask(task);
   writeSession(task, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:01:00.000Z", data: { state: "running", round: 1, reason: "start" } }]);
-  await runnerHolding(taskLockPath(task.id), task.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+  await runnerHolding(taskLockPath(task.id), task.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, "runner-end") });
   const abort = new AbortController();
   const waiting = call({ action: "tasks.wait", ids: [task.id], timeoutMs: 60_000 }, abort.signal);
   setTimeout(() => abort.abort(), 500);

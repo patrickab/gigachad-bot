@@ -10,7 +10,8 @@
     "./message-pools": "./src/messagePools/index.ts",
     "./subagents": "./src/subagents/index.ts",
     "./failed-browser-command": "./src/tools/failedBrowserCommand.ts",
-    "./schema": "./src/schema/index.ts"
+    "./schema": "./src/schema/index.ts",
+    "./handed-on-environment": "./src/handedOnEnvironment.ts"
   },
   "scripts": {
     "types": "../../node_modules/typescript-7/bin/tsc --noEmit",
