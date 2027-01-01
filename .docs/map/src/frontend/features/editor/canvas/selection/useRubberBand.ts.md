@@ -32,7 +32,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../CanvasEditor.tsx.md)
-- [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../CanvasToolbar.tsx.md)
+- [`src/frontend/features/editor/canvas/CanvasToolMenu.tsx`](../CanvasToolMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/useInkSurface.ts`](../ink/useInkSurface.ts.md)
 - [`src/frontend/features/editor/canvas/useCanvasPointer.ts`](../useCanvasPointer.ts.md)
 
@@ -40,15 +40,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Band`](#interface-Band) | type | ×2 | ×3 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
+| [`Band`](#interface-Band) | type | ×3 | ×3 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
 | [`RubberBand`](#interface-RubberBand) | interface | ×2 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:20-35` |
 | [`isToolButton`](#interface-isToolButton) | function | ×2 | ×3 | The middle mouse button or a pen's side button. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` |
-| [`CanvasTool`](#interface-CanvasTool) | type | ×1 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` |
 | [`useRubberBand`](#interface-useRubberBand) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:37-99` |
+| [`CanvasTool`](#interface-CanvasTool) | type | ×0 | ×0 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` |
 
 <a id="interface-Band"></a>
 
-**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×2 files · ×3 uses
+**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×3 files · ×3 uses
 
 ```ts
 export type Band
@@ -74,18 +74,18 @@ export function isToolButton(e: { button: number; pointerType: string }): boolea
 
 The middle mouse button or a pen's side button.
 
-<a id="interface-CanvasTool"></a>
-
-**`CanvasTool`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` · type · ×1 files · ×2 uses
-
-```ts
-export type CanvasTool
-```
-
 <a id="interface-useRubberBand"></a>
 
 **`useRubberBand`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:37-99` · function · ×1 files · ×1 uses
 
 ```ts
 export function useRubberBand(screenToCanvas: (clientX: number, clientY: number) => [number, number]): RubberBand
+```
+
+<a id="interface-CanvasTool"></a>
+
+**`CanvasTool`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` · type · ×0 files · ×0 uses
+
+```ts
+export type CanvasTool
 ```

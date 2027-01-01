@@ -36,7 +36,6 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/AppSidebar.tsx`](../../app/_components/AppSidebar.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/components/ui/snap-view/sidebarTools.ts`](snap-view/sidebarTools.ts.md)
@@ -51,9 +50,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`sidebarTakeover`](#interface-sidebarTakeover) | constant | ×4 | ×9 |  | `src/frontend/components/ui/SidebarTakeover.tsx:28` |
 | [`SidebarTakeoverContent`](#interface-SidebarTakeoverContent) | function | ×2 | ×4 | `children` filling the claimed sidebar under a bar with `title`, which leads back to the app's navigation. | `src/frontend/components/ui/SidebarTakeover.tsx:129-149` |
-| [`uncoverSidebar`](#interface-uncoverSidebar) | function | ×2 | ×2 | Opens a claimed sidebar on what lies under the claimed content. | `src/frontend/components/ui/SidebarTakeover.tsx:48-50` |
 | [`useSidebarTakeover`](#interface-useSidebarTakeover) | function | ×2 | ×2 | Claims the sidebar while `view` is on screen and `isInFront`; null where the app has none. With `onClose` (keep it… | `src/frontend/components/ui/SidebarTakeover.tsx:77-104` |
 | [`SidebarTakeoverSlot`](#interface-SidebarTakeoverSlot) | function | ×1 | ×1 |  | `src/frontend/components/ui/SidebarTakeover.tsx:119-126` |
+| [`uncoverSidebar`](#interface-uncoverSidebar) | function | ×1 | ×2 | Opens a claimed sidebar on what lies under the claimed content. | `src/frontend/components/ui/SidebarTakeover.tsx:48-50` |
 | [`useOffersSidebar`](#interface-useOffersSidebar) | function | ×1 | ×1 | Makes the sidebar claimable while the calling component, which draws it, is mounted. | `src/frontend/components/ui/SidebarTakeover.tsx:53-58` |
 | [`SidebarClaim`](#interface-SidebarClaim) | interface | ×0 | ×0 |  | `src/frontend/components/ui/SidebarTakeover.tsx:19-26` |
 
@@ -81,16 +80,6 @@ export function SidebarTakeoverContent({ claim, title, detail, children }: {
 
 `children` filling the claimed sidebar under a bar with `title`, which leads back to the app's navigation.
 
-<a id="interface-uncoverSidebar"></a>
-
-**`uncoverSidebar`** · `src/frontend/components/ui/SidebarTakeover.tsx:48-50` · function · ×2 files · ×2 uses
-
-```tsx
-export function uncoverSidebar()
-```
-
-Opens a claimed sidebar on what lies under the claimed content.
-
 <a id="interface-useSidebarTakeover"></a>
 
 **`useSidebarTakeover`** · `src/frontend/components/ui/SidebarTakeover.tsx:77-104` · function · ×2 files · ×2 uses
@@ -108,6 +97,16 @@ Claims the sidebar while `view` is on screen and `isInFront`; null where the app
 ```tsx
 export function SidebarTakeoverSlot({ host }: { host: HTMLElement })
 ```
+
+<a id="interface-uncoverSidebar"></a>
+
+**`uncoverSidebar`** · `src/frontend/components/ui/SidebarTakeover.tsx:48-50` · function · ×1 files · ×2 uses
+
+```tsx
+export function uncoverSidebar()
+```
+
+Opens a claimed sidebar on what lies under the claimed content.
 
 <a id="interface-useOffersSidebar"></a>
 

@@ -2,7 +2,7 @@
 // The backend stays the test's own: it mocks `@/lib/client/api` and the change feed.
 import { createRef, useImperativeHandle, useState, type Dispatch, type Ref, type SetStateAction } from "react"
 import { afterEach, beforeEach, vi } from "vitest"
-import { act, render } from "@testing-library/react"
+import { act, fireEvent, render, within } from "@testing-library/react"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { TabContext } from "@/contexts/TabContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
@@ -44,6 +44,21 @@ export function renderCanvas(initialDoc: Partial<CanvasDocument> = {}, slug?: st
     doc: () => seen.at(-1)!,
     changeRemotely: (update: (doc: CanvasDocument) => CanvasDocument) => act(() => changeDocument.current!(update)),
   }
+}
+
+const MENU_TOOLS = ["Pen", "Highlighter", "Eraser", "Lasso"]
+
+/** Chooses a tool of the outermost canvas in `root`: in its menu, in its toolbar or among the unfolded shapes. */
+export function pickTool(label: string, root: HTMLElement = document.body) {
+  const press = (name: string) => fireEvent.click(within(root).getAllByRole("button", { name })[0]!)
+  if (MENU_TOOLS.includes(label)) {
+    press("Drawing tools")
+    fireEvent.click(within(root).getByRole("menuitemradio", { name: label }))
+    return
+  }
+  const isInToolbar = within(root).queryAllByRole("button", { name: label }).length > 0
+  if (!isInToolbar) press("Shapes")
+  press(label)
 }
 
 /** The drawing layer: the SVG in a box of its own, the dot grid lies directly on the canvas. */

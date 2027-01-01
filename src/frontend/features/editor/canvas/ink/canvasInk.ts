@@ -20,7 +20,13 @@ export const HIGHLIGHT_COLORS = [
 ] as const
 
 /** With none selected a stylus still writes, the mouse does not ink. */
-export type InkTool = "pen" | "highlighter" | "eraser"
+const INK_TOOLS = ["pen", "highlighter", "eraser"] as const
+
+export type InkTool = (typeof INK_TOOLS)[number]
+
+export function isInkTool(tool: string | null): tool is InkTool {
+  return INK_TOOLS.some((inkTool) => inkTool === tool)
+}
 
 export type StrokeSize = "thin" | "medium" | "thick"
 const STROKE_WIDTHS: Record<StrokeSize, number> = { thin: 2, medium: 5, thick: 10 }

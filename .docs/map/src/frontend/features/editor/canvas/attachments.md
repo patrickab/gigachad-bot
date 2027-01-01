@@ -47,7 +47,6 @@ Besides ink and text notes, a canvas holds two kinds of placed content. Frames a
 - [`src/frontend/lib/`](../../../lib.md)
 - [`src/frontend/lib/client/`](../../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../../lib/domain.md)
-- [`src/frontend/lib/settings/`](../../../lib/settings.md)
 
 ## Imported by
 

@@ -221,6 +221,9 @@ export function useEnclosingTabId(): string | null {
 /** Brings tab `id` to the front. Null outside a `TabManager`. */
 export const ShowTabContext = createContext<((id: string) => void) | null>(null)
 
+/** Close a tab. Stable, unlike the tab strip's value: reading it renders nothing when the tabs change. */
+export const CloseTabContext = createContext<((id: string) => void) | null>(null)
+
 /** Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`. */
 export const TabActivityContext = createContext<((id: string) => void) | null>(null)
 

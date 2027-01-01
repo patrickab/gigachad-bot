@@ -1,8 +1,10 @@
-// The overview in the canvas's corner: all content, with the visible part framed. A press or drag on it moves there.
+// The overview behind a button in the canvas's corner: all content, with the visible part framed. A press or drag on it moves there.
 "use client"
 
-import { memo, useMemo, type PointerEvent as ReactPointerEvent } from "react"
+import { memo, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { Map as MapIcon } from "lucide-react"
 import { diagramColor } from "@/components/diagram/DiagramShapes"
+import { ToolButton } from "@/components/ui/ToolbarButtons"
 import { useStore } from "@/hooks/useStore"
 import { shapeOutline } from "@/lib/diagramDrawing"
 import { attachmentHeight, contentBounds, frameHeight, inkBounds } from "@/lib/domain/canvasBounds"
@@ -14,7 +16,6 @@ import type { LiveCamera } from "./liveCamera"
 const WIDTH = 160
 const HEIGHT = 104
 const PADDING = 8
-const MIN_CANVAS_WIDTH = 520 // px; a narrower canvas needs the room itself
 
 interface CanvasMinimapProps {
   doc: CanvasDocument
@@ -24,7 +25,17 @@ interface CanvasMinimapProps {
 }
 
 export function CanvasMinimap(props: CanvasMinimapProps) {
-  return props.canvasSize.width < MIN_CANVAS_WIDTH ? null : <Minimap {...props} />
+  const [isOpen, setIsOpen] = useState(false)
+  const { strokes, shapes, texts, frames, attachments } = props.doc
+  const isEmpty = [strokes, shapes, texts, frames, attachments].every((contents) => contents.length === 0)
+  if (isEmpty) return null
+  return (
+    // A press here must not draw on the canvas below
+    <div className="absolute bottom-3 right-3 z-10 flex flex-col items-end gap-1" onPointerDown={(event) => event.stopPropagation()}>
+      {isOpen && <Minimap {...props} />}
+      <ToolButton icon={MapIcon} label="Overview" active={isOpen} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} />
+    </div>
+  )
 }
 
 function Minimap({ doc, camera, canvasSize, onJump }: CanvasMinimapProps) {
@@ -52,11 +63,10 @@ function Minimap({ doc, camera, canvasSize, onJump }: CanvasMinimapProps) {
   return (
     <svg
       role="img"
-      aria-label="Overview"
+      aria-label="Map of the canvas"
       width={WIDTH} height={HEIGHT}
-      className="absolute bottom-3 right-3 z-10 cursor-pointer rounded-lg border border-divider bg-surface/90"
+      className="cursor-pointer rounded-lg border border-divider bg-surface/90"
       onPointerDown={(event) => {
-        event.stopPropagation()
         event.currentTarget.setPointerCapture(event.pointerId)
         jump(event)
       }}

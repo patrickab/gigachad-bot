@@ -51,6 +51,7 @@ Facts:
 - [`src/frontend/contexts/ProjectContext.tsx`](../../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](CanvasTextNote.tsx.md)
+- [`src/frontend/features/editor/canvas/CanvasToolMenu.tsx`](CanvasToolMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](CanvasToolbar.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](attachments/CanvasAddMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](attachments/CanvasAttachmentWindow.tsx.md)
@@ -85,9 +86,9 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/canvasBounds.ts`](../../../lib/domain/canvasBounds.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
+- [`src/frontend/lib/domain/diagramGeometry.ts`](../../../lib/domain/diagramGeometry.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../lib/drawing.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
-- [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -101,13 +102,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas synced with the server, with a warning and Retry while edits are not stored. | `src/frontend/features/editor/canvas/CanvasEditor.tsx:421-445` |
-| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:83-380` |
-| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:52-64` |
+| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas synced with the server, with a warning and Retry while edits are not stored. | `src/frontend/features/editor/canvas/CanvasEditor.tsx:425-449` |
+| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:84-384` |
+| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:53-65` |
 
 <a id="interface-CollaborativeCanvasEditor"></a>
 
-**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:421-445` · function · ×3 files · ×3 uses
+**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:425-449` · function · ×3 files · ×3 uses
 
 ```tsx
 export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps)
@@ -117,7 +118,7 @@ A canvas synced with the server, with a warning and Retry while edits are not st
 
 <a id="interface-CanvasEditor"></a>
 
-**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:83-380` · function · ×1 files · ×1 uses
+**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:84-384` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps)
@@ -125,7 +126,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
 
 <a id="interface-CanvasEditorProps"></a>
 
-**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:52-64` · interface · ×0 files · ×0 uses
+**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:53-65` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface CanvasEditorProps

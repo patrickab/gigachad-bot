@@ -38,10 +38,10 @@ Facts:
 - [`src/frontend/lib/domain/canvasAttachments.ts`](../../../lib/domain/canvasAttachments.ts.md)
 - [`src/frontend/lib/domain/canvasBounds.ts`](../../../lib/domain/canvasBounds.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
+- [`src/frontend/lib/domain/diagramGeometry.ts`](../../../lib/domain/diagramGeometry.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](../../../lib/domain/viewport.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../lib/drawing.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
-- [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
 

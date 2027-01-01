@@ -1,6 +1,7 @@
 // When a restored tab's content mounts, how often the app's chrome mounts, and which tabs a tab switch and a chat save
 // re-render: counted on stubs of each piece.
 // - Every backend read a tab makes on mount is stubbed: the failure of one left out can re-render tabs during a count
+// - Also where the shell opens a stored canvas, as that takes the whole shell too
 // - Works with AppShell, TabManager, TabContent and the sidebar
 // - The thread socket is stubbed too: the sidebar shows the connection state, so each of its changes commits it once more
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -9,15 +10,18 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import { fakeTab } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { useTab, type Tab } from "@/contexts/TabContext"
+import { shownItem, useTab, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
 import { useBranches } from "@/features/navigation/BranchContext"
+import { useOpenItem } from "@/components/ui/snap-view/SnapContent"
 import { TabStripContext, type TabStripValue } from "@/features/navigation/tabs"
 import type { Resource } from "@/lib/client"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 
 const { resourceHooks, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
-const { renders, mounts, openSurfaces, chatBodies, repositories, branching, strip, saved, branchMeta, promptLists } = vi.hoisted(() => ({
+const { renders, mounts, openSurfaces, chatBodies, repositories, branching, strip, saved, branchMeta, promptLists, openItem } = vi.hoisted(() => ({
+  /** Opens an item as a click in the app does. */
+  openItem: { current: (_item: WorkspaceItem) => {} },
   /** Renders by piece; the surface's by tab id. */
   renders: new Map<string, number>(),
   /** Instances mounted now, by piece. */
@@ -63,10 +67,16 @@ vi.mock("../WorkspaceSurface", () => ({
       return () => { openSurfaces.delete(tab.id) }
     }, [tab.id])
     useEffect(() => { chatBodies.set(tab.id, chatBody) }, [tab.id, chatBody])
+    const open = useOpenItem()
+    // The real surface reads it in every tab
+    useLeaveItem()
+    useEffect(() => { openItem.current = open }, [open])
     bump(renders, tab.id)
-    return null
+    const shown = shownItem(tab)
+    return shown?.kind === "canvas" ? <CanvasLedge path={shown.path} projectSlug={null} /> : null
   },
 }))
+vi.mock("@/features/editor/canvas/LazyCanvas", () => ({ LazyCompanionCanvas: () => null }))
 // The real sidebar, its renders counted by commits of its subtree: a render it causes itself counts too
 vi.mock("@/features/navigation/Sidebar", async (importOriginal) => {
   const { Sidebar } = await importOriginal<typeof import("@/features/navigation/Sidebar")>()
@@ -175,6 +185,7 @@ vi.mock("@/lib/client/state/resources", async (importOriginal) => ({
 }))
 
 const { AppShell } = await import("../AppShell")
+const { CanvasLedge, useLeaveItem } = await import("../CanvasLedge")
 const { resetResources } = await import("@/lib/client")
 
 const tab = (id: string) => fakeTab({ id, chatId: `chat-${id}`, historyFile: `${id}.json`, title: id })
@@ -207,6 +218,23 @@ async function count(action: () => void): Promise<Record<string, number>> {
   await flush()
   return { a: renders.get("a") ?? 0, b: renders.get("b") ?? 0, c: renders.get("c") ?? 0, sidebar: renders.get("Sidebar") ?? 0, branches: renders.get("branches") ?? 0 }
 }
+
+it("a stored canvas opens large, and its ledge takes it into the sidebar and back", async () => {
+  const canvas: WorkspaceItem = { kind: "canvas", path: "note/ideas.canvas", projectSlug: null }
+  const open = async () => { act(() => openItem.current(canvas)); await flush() }
+  const press = async (name: string) => { fireEvent.click(screen.getByRole("button", { name })); await flush() }
+  render(<AppShell />)
+  await flush()
+
+  await open()
+  await press("Move canvas to sidebar")
+  // Opened again it is shown where it lies
+  await open()
+  expect(screen.queryByRole("button", { name: "Move canvas to sidebar" })).toBeNull()
+  await press("Show canvas large")
+  expect(screen.queryByRole("button", { name: "Show canvas large" })).toBeNull()
+  expect(screen.getByRole("button", { name: "Move canvas to sidebar" })).toBeTruthy()
+})
 
 describe("restored tabs", () => {
   const newChat: Tab = { ...tab("c"), historyFile: null, title: "Plans" }

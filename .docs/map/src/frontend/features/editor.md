@@ -121,7 +121,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`LazyDiffViewer`](editor/diff/LazyDiffViewer.ts.md#interface-LazyDiffViewer) | constant | ×2 | ×2 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` |
 | [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×2 | ×2 | What the app asks of a session. `open_file`, `renamed` and `set_content` wait while it is being opened, the others need… | `src/frontend/features/editor/neovimProtocol.ts:4-22` |
 | [`PanelLauncher`](editor/FilePanel.tsx.md#interface-PanelLauncher) | function | ×2 | ×2 | Keep the tab of pinned panel `id` in the row while mounted, whether or not that panel is there. `onOpen` runs on every… | `src/frontend/features/editor/FilePanel.tsx:704-710` |
-| [`canvasView`](editor/snapViews.tsx.md#interface-canvasView) | constant | ×2 | ×5 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
+| [`canvasView`](editor/snapViews.tsx.md#interface-canvasView) | constant | ×2 | ×4 |  | `src/frontend/features/editor/snapViews.tsx:31-39` |
 | [`loadDiagram`](editor/InsertVisual.tsx.md#interface-loadDiagram) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:29-31` |
 | [`useBarePanel`](editor/FilePanel.tsx.md#interface-useBarePanel) | function | ×2 | ×3 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:170-178` |
 | [`useBranchDiff`](editor/diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×2 | ×2 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:26-67` |
@@ -158,9 +158,9 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | The floating login shells of all tabs, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
 | [`WorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:36-57` |
 | [`anchorAt`](editor/diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/review.ts:31-42` |
-| [`diagramView`](editor/snapViews.tsx.md#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:50-57` |
-| [`documentView`](editor/snapViews.tsx.md#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
-| [`fileView`](editor/snapViews.tsx.md#interface-fileView) | constant | ×1 | ×1 | A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown. | `src/frontend/features/editor/snapViews.tsx:76-82` |
+| [`diagramView`](editor/snapViews.tsx.md#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:51-58` |
+| [`documentView`](editor/snapViews.tsx.md#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:63-74` |
+| [`fileView`](editor/snapViews.tsx.md#interface-fileView) | constant | ×1 | ×1 | A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown. | `src/frontend/features/editor/snapViews.tsx:77-83` |
 | [`locateNote`](editor/diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | The index of the note's line in `lines`, null when it is gone or ambiguous. | `src/frontend/features/editor/diff/review.ts:45-79` |
 | [`openAgentTerminal`](editor/ShellTerminal.tsx.md#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:20-22` |
 | [`storeDiagramImage`](editor/clipboardPaste.ts.md#interface-storeDiagramImage) | function | ×1 | ×1 | Store the diagram *fence* as a PDF next to the LaTeX file at *path*, named after *name*. | `src/frontend/features/editor/clipboardPaste.ts:26-28` |
@@ -315,7 +315,7 @@ export function PanelLauncher({ id, label, icon, place, onOpen }: Launcher)
 
 Keep the tab of pinned panel `id` in the row while mounted, whether or not that panel is there. `onOpen` runs on every click, also while it is.
 
-**`canvasView`** · `src/frontend/features/editor/snapViews.tsx:31-38` · constant · ×2 files · ×5 uses
+**`canvasView`** · `src/frontend/features/editor/snapViews.tsx:31-39` · constant · ×2 files · ×4 uses
 
 ```tsx
 export const canvasView
@@ -631,13 +631,13 @@ export interface WorkbenchEditor
 export function anchorAt(path: string, lines: PatchLine[], index: number, side: ReviewSide): NoteAnchor | null
 ```
 
-**`diagramView`** · `src/frontend/features/editor/snapViews.tsx:50-57` · constant · ×1 files · ×1 uses
+**`diagramView`** · `src/frontend/features/editor/snapViews.tsx:51-58` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const diagramView
 ```
 
-**`documentView`** · `src/frontend/features/editor/snapViews.tsx:62-73` · constant · ×1 files · ×1 uses
+**`documentView`** · `src/frontend/features/editor/snapViews.tsx:63-74` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const documentView
@@ -645,7 +645,7 @@ export const documentView
 
 A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images.
 
-**`fileView`** · `src/frontend/features/editor/snapViews.tsx:76-82` · constant · ×1 files · ×1 uses
+**`fileView`** · `src/frontend/features/editor/snapViews.tsx:77-83` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const fileView

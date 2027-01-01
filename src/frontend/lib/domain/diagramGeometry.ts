@@ -6,6 +6,9 @@ import { polylineMidpoint, roundedPath, type Side } from "./edgeRouting"
 /** How diagrams are drawn: with hand-traced outlines and handwriting, or exact. */
 export type DiagramLook = "sketch" | "clean"
 
+/** Canvases are always hand-drawn, graphs let the user choose. */
+export const CANVAS_LOOK: DiagramLook = "sketch"
+
 interface ConnectionEnd extends Point { side: Side }
 interface ConnectionEnds { start: ConnectionEnd; end: ConnectionEnd }
 

@@ -73,6 +73,7 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 
 - [`src/frontend/app/_components/`](../../app/_components.md)
 - [`src/frontend/features/editor/`](../editor.md)
+- [`src/frontend/features/editor/canvas/`](canvas.md)
 - [`src/frontend/features/editor/canvas/attachments/`](canvas/attachments.md)
 
 ## Interfaces
@@ -80,9 +81,33 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LazyArchitectureWindow`](architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×3 | ×3 |  | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
+| [`ArchitectureMenu`](architecture/ArchitectureMenu.tsx.md#interface-ArchitectureMenu) | function | ×1 | ×2 | A trigger button and the popover menu under it, closed by an outside press or Escape. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:34-46` |
+| [`ArchitectureMenuItem`](architecture/ArchitectureMenu.tsx.md#interface-ArchitectureMenuItem) | function | ×1 | ×4 | One row of an `ArchitectureMenu`. Given `checked`, it is one choice of several. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:49-58` |
 
 **`LazyArchitectureWindow`** · `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` · constant · ×3 files · ×3 uses
 
 ```ts
 export const LazyArchitectureWindow
 ```
+
+**`ArchitectureMenu`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:34-46` · function · ×1 files · ×2 uses
+
+```tsx
+export function ArchitectureMenu({ label, trigger, align, children }: {
+  label: string
+  trigger: (open: boolean, toggle: () => void) => ReactNode
+  /** Which edge of the trigger the menu lines up with, where there is room. */
+  align: "left" | "right"
+  children: (close: () => void) => ReactNode
+})
+```
+
+A trigger button and the popover menu under it, closed by an outside press or Escape.
+
+**`ArchitectureMenuItem`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:49-58` · function · ×1 files · ×4 uses
+
+```tsx
+export function ArchitectureMenuItem({ checked, className, children, ...props }: ButtonProps & { checked?: boolean })
+```
+
+One row of an `ArchitectureMenu`. Given `checked`, it is one choice of several.

@@ -153,9 +153,8 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 ## Canvas and architecture
 
 - Draw, write, and place pages, images, PDFs, documents and diagrams on a canvas. Saved canvases synchronize live between devices.
-- A canvas opens in the left sidebar beside the chat and stays while you switch chats and tabs. There it hides the projects until it floats or closes.
-- It can be dragged out to float, onto the top bar for its own tab, to the right edge for a tab in the side panel and to the left edge for the sidebar.
-- C4 diagrams, documents, PDFs, images, plots, rendered Markdown and plugins float the same way through the pop-out button where they show.
+- A canvas opens large in the center. The grip on its top edge, dragged to the left or tapped, puts it into the left sidebar beside the chat, where it hides the projects and stays while you switch tabs. The same grip makes it large again.
+- C4 diagrams, documents, PDFs, images, plots, rendered Markdown and plugins float through the pop-out button where they show. A window dragged onto the top bar gets its own tab, at the right edge a tab in the side panel, and at the left edge it goes into the sidebar.
 - Closing a view only closes the window. A document's unsaved text is stored before it moves between tab and window; when that fails, it stays.
 - A Markdown or LaTeX workbench's document floats and snaps too, LaTeX showing Neovim or the PDF. Its chat then fills the tab, with the document's earlier sessions in the top bar.
 - Any agent chat can write a document. Opened from there it gets a tab of its own; snapped in beside a chat it belongs to that chat: comments go there, and the chat joins the document's sessions. Just opening it attaches nothing, the first message sent beside it does

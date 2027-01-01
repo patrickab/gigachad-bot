@@ -11,7 +11,7 @@ import { capturePointerDrag } from "@/lib/pointer"
 import { cn } from "@/lib/utils"
 import { snapViewKind, type SnapViewKind, viewTabItem } from "./defineSnapView"
 import { freeDrag } from "./detachDrag"
-import { BAR_PX, FRAME_RESIZE_TICKS, VIEW_CARD_CLASS } from "./frame"
+import { BAR_PX, FRAME_RESIZE_TICKS, LANDING_CLASS, VIEW_CARD_CLASS } from "./frame"
 import { DROP_TARGETS, LANDING, landingPlaces, magnetAt, PULL_SPRING, type DropTarget } from "./magnet"
 import { dockView, MIN_VIEW_SIZE, openViews, placeView, type OpenView, type SnapRect } from "./openViews"
 import { BarButton, SnapBar } from "./SnapBar"
@@ -22,10 +22,10 @@ const DRAG_START_PX = 4
 /** So much of a window always stays in view, to grab it again. */
 const KEPT_IN_VIEW_PX = 120
 
-const LANDING_CLASS = "absolute rounded-2xl border border-ink/10 bg-ink/5"
-
 const movedBy = (start: SnapRect, dx: number, dy: number): SnapRect => ({ ...start, x: start.x + dx, y: start.y + dy })
 const boxOf = ({ x, y, width, height }: SnapRect) => ({ left: x, top: y, width, height })
+
+const isTool = (kind: SnapViewKind | undefined) => kind?.sidebarTool !== undefined
 
 function SnapWindow({ view, kind, level, onLand, onDragOver }: {
   view: OpenView
@@ -33,7 +33,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
   level: number
   onLand: (target: DropTarget, from: SnapRect) => void
   /** The target the dragged window touches; undefined once no window is dragged. */
-  onDragOver: (target: DropTarget | null | undefined) => void
+  onDragOver: (target: DropTarget | null | undefined, isTool?: boolean) => void
 }) {
   const title = kind.useTitle(view)
   const reduceMotion = useReducedMotion()
@@ -93,7 +93,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
         target = magnet.target
         if (magnet.pull > 0) setSide(magnet.side)
         pullTo(magnet.pull)
-        onDragOver(target)
+        onDragOver(target, isTool(kind))
       },
       onEnd: () => {
         stopDrag.current = null
@@ -203,8 +203,8 @@ export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar, onDocke
   const reduceMotion = useReducedMotion()
   const [landing, setLanding] = useState<{ over: DropTarget | null; places: Record<DropTarget, SnapRect> } | null>(null)
   const [flight, setFlight] = useState<Flight | null>(null)
-  const showLanding = useCallback((over: DropTarget | null | undefined) => {
-    setLanding((shown) => over === undefined ? null : shown?.over === over ? shown : { over, places: shown?.places ?? landingPlaces() })
+  const showLanding = useCallback((over: DropTarget | null | undefined, isTool = false) => {
+    setLanding((shown) => over === undefined ? null : shown?.over === over ? shown : { over, places: shown?.places ?? landingPlaces(isTool) })
   }, [])
   /** Where a view that popped free would be while its window is not open yet. */
   const outline = useStore(freeDrag, (free) => free && free.id === null ? free.rect : null)
@@ -214,7 +214,7 @@ export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar, onDocke
   if (floating.length === 0 && !outline && !flight) return null
   const land = (view: OpenView, target: DropTarget, from: SnapRect) => {
     if (target === "panel" && !activeTabId) return
-    if (!reduceMotion) setFlight({ id: view.id, from, to: landingPlaces()[target], hasContent: target !== "tab" })
+    if (!reduceMotion) setFlight({ id: view.id, from, to: landingPlaces(isTool(snapViewKind(view.kind)))[target], hasContent: target !== "tab" })
     if (target === "tab") onOpenAsTab(view)
     else if (target === "sidebar") onDockInSidebar(view)
     else if (activeTabId) dockView(view.id, activeTabId)
@@ -226,12 +226,12 @@ export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar, onDocke
       {landing && (
         <div className="absolute inset-0" style={{ zIndex: views.length - 1 }} data-snap-drop={landing.over ?? "none"}>
           {DROP_TARGETS.map((target) => (
-            <div key={target} className={cn(LANDING_CLASS, "transition-opacity duration-75 motion-reduce:transition-none", landing.over === target ? "opacity-100" : "opacity-0")} style={boxOf(landing.places[target])} />
+            <div key={target} className={cn(LANDING_CLASS, "absolute transition-opacity duration-75 motion-reduce:transition-none", landing.over === target ? "opacity-100" : "opacity-0")} style={boxOf(landing.places[target])} />
           ))}
         </div>
       )}
       {outline && (
-        <div data-snap-outline className={LANDING_CLASS} style={{ ...boxOf(outline), zIndex: views.length }} />
+        <div data-snap-outline className={cn(LANDING_CLASS, "absolute")} style={{ ...boxOf(outline), zIndex: views.length }} />
       )}
       {floating.map(({ view, level, kind }) => kind && (
         <SnapWindow key={view.id} view={view} kind={kind} level={level} onLand={(target, from) => land(view, target, from)} onDragOver={showLanding} />

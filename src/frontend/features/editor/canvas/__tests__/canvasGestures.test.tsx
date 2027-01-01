@@ -6,7 +6,7 @@
  * every element sits at 0, 0.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { emptyCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import type { StrokeData } from "@/lib/drawing"
 
@@ -24,7 +24,7 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
 
 import { INK_MARGIN } from "@/features/editor/canvas/camera/useCanvasCamera"
 import { CAMERA_REVEAL_EVENT } from "@/lib/findInPage"
-import { inkLayer, pasteImage, renderCanvas, setUpPointerInput } from "./canvasHarness"
+import { inkLayer, pasteImage, pickTool, renderCanvas, setUpPointerInput } from "./canvasHarness"
 
 /** Pan and zoom the ink is laid out for; its layer starts `INK_MARGIN` before the view. */
 function laidOutCamera(container: Element): { panX: number; panY: number; scale: number } {
@@ -55,8 +55,8 @@ describe("moving a selection in a nested canvas", () => {
     const { container, doc } = renderCanvas({
       attachments: [{ id: "window", kind: "canvas", canvas: { ...emptyCanvasDoc(), strokes: [stroke("s1", 100, 100)] }, x: 0, y: 0, width: 720, height: 480 }],
     })
-    const nested = container.querySelector("[data-canvas-attachment]")!
-    clickButton(nested, "Select on canvas")
+    const nested = container.querySelector<HTMLElement>("[data-canvas-attachment]")!
+    pickTool("Lasso", nested)
     fireEvent.pointerDown(inkLayer(nested), at(10, 10))
     for (const [x, y] of [[300, 10], [300, 300], [10, 300]] as const) fireEvent.pointerMove(inkLayer(nested), at(x, y))
     fireEvent.pointerUp(inkLayer(nested), at(10, 300))
@@ -85,6 +85,39 @@ describe("moving a selection in a nested canvas", () => {
   })
 })
 
+describe("the chosen tool in the toolbar", () => {
+  const chosen = (root: Element) => root.querySelector('button[aria-label^="Put away"]')?.getAttribute("aria-label") ?? null
+
+  it("gives way to a lasso and returns until it is put away", () => {
+    const { container } = renderCanvas()
+    pickTool("Pen", container)
+    pickTool("Lasso", container)
+    expect(chosen(container)).toBe("Put away Lasso")
+    clickButton(container, "Put away Lasso")
+    expect(chosen(container)).toBe("Put away Pen")
+    clickButton(container, "Put away Pen")
+    expect(chosen(container)).toBeNull()
+  })
+
+  it("leaves a chosen shape with the shapes, which put it away when folded in", () => {
+    const { container } = renderCanvas()
+    pickTool("Box", container)
+    expect(chosen(container)).toBeNull()
+    expect(screen.getByRole("button", { name: "Box" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("diagram-placement")).toBeInTheDocument()
+    clickButton(container, "Shapes")
+    expect(screen.queryByTestId("diagram-placement")).toBeNull()
+  })
+
+  it("does not tell of the eraser end of a pen", () => {
+    const { container } = renderCanvas({ strokes: [stroke("first", 100, 100)] })
+    const before = container.querySelectorAll("button").length
+    fireEvent.pointerDown(inkLayer(container), at(50, 50, { pointerType: "pen", button: 5, buttons: 32 }))
+    expect(container.querySelectorAll("button")).toHaveLength(before)
+    expect(container).not.toHaveTextContent("eraser")
+  })
+})
+
 describe("erasing", () => {
   /** An erase begun by pointer 1 beside two strokes; `over` is an event at a canvas position. */
   function beginErase() {
@@ -92,7 +125,7 @@ describe("erasing", () => {
     // The editor picks its own zoom and pan, so they are read from the layer it draws.
     const { panX, panY, scale } = laidOutCamera(container)
     const over = (x: number, y: number, init: PointerEventInit) => at(x * scale + panX, y * scale + panY, init)
-    clickButton(container, "Eraser")
+    pickTool("Eraser", container)
     fireEvent.pointerDown(inkLayer(container), over(500, 500, { pointerId: 1 }))
     return { container, over, ids: () => doc().strokes.map((s) => s.id) }
   }
@@ -130,7 +163,8 @@ describe("moving the camera", () => {
   afterEach(() => { vi.useRealTimers() })
 
   const laidOut = (container: Element) => inkLayer(container).querySelector("g")!.getAttribute("transform")
-  const zoomShown = (container: Element) => /\d+%/.exec(container.textContent)![0]
+  /** The zoom the picture has in this frame: as laid out, times what the glide adds until the next layout. */
+  const zoomShown = (container: Element) => laidOutCamera(container).scale * Number(/scale\(([^)]+)\)/.exec(inkLayer(container).style.transform)?.[1] ?? 1)
   /** One notch of a mouse wheel towards the user's screen. */
   const notch = (target: Element) => {
     const event = new WheelEvent("wheel", { deltaY: -120, clientX: 50, clientY: 50, bubbles: true, cancelable: true })
@@ -169,11 +203,11 @@ describe("moving the camera", () => {
     notch(inkLayer(container))
     act(() => { vi.advanceTimersByTime(100) })
     expect(laidOut(container)).toContain("scale(0.5)")
-    expect(zoomShown(container)).not.toBe("50%")
+    expect(zoomShown(container)).toBeGreaterThan(0.5)
 
     act(() => { vi.advanceTimersByTime(1000) })
     expect(Number(/scale\(([^)]+)\)/.exec(laidOut(container)!)![1])).toBeCloseTo(0.5 * Math.exp(0.12), 5)
-    expect(zoomShown(container)).toBe("56%")
+    expect(zoomShown(container)).toBeCloseTo(0.5 * Math.exp(0.12), 5)
   })
 
   it("glides to a hit of the find bar, and from where it is to the next one", () => {
@@ -211,7 +245,7 @@ describe("moving the camera", () => {
     notch(inkLayer(nested))
     act(() => { vi.advanceTimersByTime(1500) })
     expect(hostScale()).not.toBe(before)
-    expect(zoomShown(nested)).toBe("56%")
+    expect(zoomShown(nested) / hostScale()).toBeCloseTo(0.5 * Math.exp(0.12), 2)
   })
 
   it("leaves a fullscreen window where it is for a wheel over its title bar", () => {
@@ -225,7 +259,7 @@ describe("moving the camera", () => {
     const { container } = renderCanvas({ attachments: [nestedCanvas] })
     const card = container.querySelector(".canvas-card")!
     expect(card).toHaveClass("pointer-events-auto")
-    fireEvent.click(container.querySelector('button[aria-label="Capture canvas"]')!)
+    pickTool("Screenshot", container)
     expect(card).toHaveClass("pointer-events-none", "[&_*]:pointer-events-none!")
   })
 

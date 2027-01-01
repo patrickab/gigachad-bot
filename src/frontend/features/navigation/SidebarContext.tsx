@@ -3,7 +3,7 @@
 "use client"
 
 import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
-import { centerNeeds, centerYield, isSidebarBeside, leftCover, MIN_CONTENT_PX, rightPanel } from "@/components/ui/center"
+import { centerNeeds, centerYield, isSidebarBeside, leftCover, MIN_CONTENT_PX, rightPanel, sidebarContentWidth } from "@/components/ui/center"
 import { SIDE_CARD_INSET_PX } from "@/components/ui/SidePanel"
 import { sidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { useSidebarView } from "@/components/ui/snap-view/SidebarView"
@@ -65,7 +65,7 @@ function useLayerWidth(layer: SidebarLayer) {
   }, [layer, setNavigationWidth])
 
   const widestContent = sharedWidth - reservedWidth - centerWidth
-  const contentWidth = Math.min(widestContent, Math.max(MIN_CONTENT_PX, Math.round(sharedWidth * contentShare)))
+  const contentWidth = sidebarContentWidth(sharedWidth, contentShare, widestContent)
   const isRoomShort = isContent && sharedWidth > 0 && widestContent < MIN_CONTENT_PX
   const isFull = isContent && (isExpanded || isRoomShort)
   const setContentWidth = useCallback((width: number) => {

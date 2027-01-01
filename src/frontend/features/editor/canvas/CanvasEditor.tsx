@@ -7,7 +7,7 @@ import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadSta
 import { useMenuPopover } from "@/components/ui/MenuPopover"
 import { inkColor } from "@/lib/drawing"
 import { useInkSettings } from "@/features/editor/canvas/ink/InkTools"
-import type { InkTool } from "@/features/editor/canvas/ink/canvasInk"
+import { isInkTool } from "@/features/editor/canvas/ink/canvasInk"
 import { useInkSurface } from "@/features/editor/canvas/ink/useInkSurface"
 import { INK_MARGIN, useCanvasCamera } from "@/features/editor/canvas/camera/useCanvasCamera"
 import { useCanvasDrag } from "@/features/editor/canvas/selection/useCanvasDrag"
@@ -35,15 +35,16 @@ import { CanvasFrameView } from "@/features/editor/canvas/attachments/CanvasFram
 import { CanvasLassoTrace, CanvasScreenshotBox, CanvasSelectionActions, CanvasSelectionOutline } from "@/features/editor/canvas/selection/CanvasSelectionOverlay"
 import { DiagramControls } from "@/features/editor/canvas/diagram/DiagramControls"
 import { DiagramLayer } from "@/features/editor/canvas/diagram/DiagramLayer"
-import { useDiagram, type DiagramTool } from "@/features/editor/canvas/diagram/useDiagram"
+import { useDiagram } from "@/features/editor/canvas/diagram/useDiagram"
 import { useConnectionLines, useDiagramTextMeasure } from "@/components/diagram/DiagramShapes"
-import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
+import { CANVAS_LOOK } from "@/lib/domain/diagramGeometry"
 import { CanvasStrokeLayer } from "@/features/editor/canvas/ink/CanvasStrokeLayer"
 import { contentBounds } from "@/lib/domain/canvasBounds"
 import { CanvasMinimap } from "@/features/editor/canvas/camera/CanvasMinimap"
 import { CanvasFailureLine, useCanvasFailures } from "./canvasFailures"
 import { CanvasTextNote } from "./CanvasTextNote"
 import { CanvasToolbar } from "./CanvasToolbar"
+import type { ToolChoice } from "./CanvasToolMenu"
 import { useCanvasPointer } from "./useCanvasPointer"
 import { useCanvasTextNotes } from "./useCanvasTextNotes"
 import { TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
@@ -112,8 +113,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const { addText, pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown } = useCanvasTextNotes({ liveRef, snapshot, snapshotUnlessOpen, applyChange, endGesture, penColor, pointAtCenter, isOwnTarget: isOwnKeyTarget })
   const diagram = useDiagram({ liveRef, containerRef, screenToCanvas, beginDrag, commit, applyChange, snapshotOnce, snapshotUnlessOpen, endGesture, addText, isOwnTarget: isOwnKeyTarget })
   const { clear: clearDiagramSelection, setTool: setDiagramTool } = diagram
-  const [look] = useDeviceSetting(DEVICE_SETTINGS.drawingLook)
-  const measureText = useDiagramTextMeasure(look)
+  const measureText = useDiagramTextMeasure(CANVAS_LOOK)
   // As an ongoing drag of the lasso selection shows them, so connections follow
   const shapes = selection.preview?.shapes ?? doc.shapes
   const connectionLines = useConnectionLines(shapes, doc.connections)
@@ -126,15 +126,25 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const undo = () => { if (undoHistory()) clearSelection() }
   const redo = () => { if (redoHistory()) clearSelection() }
 
-  // One tool at a time: choosing one puts the others away
-  const pickDiagramTool = (next: DiagramTool | null) => {
-    clearSelection()
-    clearInkTool()
+  // The lasso and the screenshot last for one drag and give way to the ink tool chosen before
+  const chosenBandTool = tool === "draw" || band ? null : tool
+  const chosenTool: ToolChoice | null = chosenBandTool ?? diagram.tool ?? inkTool
+  const pickTool = (next: ToolChoice | null) => {
+    setDiagramTool(null)
     cancelBand()
-    setDiagramTool(next)
+    if (next === "select" || next === "screenshot") {
+      clearDiagramSelection()
+      rubberBand.toggleTool(next)
+    } else if (isInkTool(next)) {
+      ink.setTool(next)
+    } else if (next) {
+      clearSelection()
+      clearInkTool()
+      setDiagramTool(next)
+    } else if (!chosenBandTool) {
+      clearInkTool()
+    }
   }
-  const toolbarInk = { ...ink, toggleTool: (next: InkTool) => { setDiagramTool(null); ink.toggleTool(next) } }
-  const toggleBandTool = (next: Band["tool"]) => { setDiagramTool(null); clearDiagramSelection(); rubberBand.toggleTool(next) }
 
   const { spaceDown, pointerIsPen, containerHandlers } = useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan, movePan, endPan })
 
@@ -202,19 +212,13 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
     <div ref={rootRef} data-canvas-editor className="flex flex-col h-full">
       <CanvasToolbar
         addMenu={addMenu}
-        ink={toolbarInk}
-        tool={tool}
-        onToggleTool={toggleBandTool}
-        diagramTool={diagram.tool}
-        onPickDiagramTool={pickDiagramTool}
-        isErasing={isErasing}
-        selectedCount={selection.selectedIds.size}
+        ink={ink}
+        tool={chosenTool}
+        onPickTool={pickTool}
         onUndo={undo}
         onRedo={redo}
         canUndo={canUndo}
         canRedo={canRedo}
-        camera={liveCamera}
-        hostScale={hostScale}
         onFit={() => {
           const bounds = contentBounds(liveRef.current.doc)
           if (bounds) fit(bounds)
@@ -255,7 +259,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
                   shapes={shapes}
                   connections={doc.connections}
                   lines={connectionLines}
-                  look={look}
+                  look={CANVAS_LOOK}
                   measure={measureText}
                   scale={scale}
                   diagram={diagram}
@@ -292,7 +296,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
             shapes={shapes}
             connections={doc.connections}
             lines={connectionLines}
-            look={look}
+            look={CANVAS_LOOK}
             measure={measureText}
             scale={scale}
             offset={offset}

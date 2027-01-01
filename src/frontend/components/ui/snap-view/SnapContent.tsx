@@ -146,7 +146,7 @@ export function InSnapBar({ id, children }: { id: string; children: ReactNode })
 const openNothing = () => {}
 const OpenItemContext = createContext<(item: WorkspaceItem, inNewTab?: boolean) => void>(openNothing)
 
-/** Lets `useOpenItem` work in views that fill a tab. */
+/** Lets `useOpenItem` work in the tabs and the app's sidebar. */
 export const OpenItemProvider = OpenItemContext.Provider
 
 /** Shows an item in the tabs, for the content of a view. */

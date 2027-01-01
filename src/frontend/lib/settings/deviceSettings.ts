@@ -100,8 +100,6 @@ export const DEVICE_SETTINGS = {
   providerUsageOpen: flag("provider_usage_open", false),
 
   // Diagrams
-  /** How drawings on canvases look. */
-  drawingLook: choice("gigachad:diagram-look:drawing", ["sketch", "clean"] as const, "sketch"),
   /** How graphs look, such as the architecture's and the factory's. */
   graphLook: choice("gigachad:diagram-look:graph", ["sketch", "clean"] as const, "clean"),
 

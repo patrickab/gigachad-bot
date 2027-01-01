@@ -36,22 +36,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CompanionCanvas`](#interface-CompanionCanvas) | constant | ×0 | ×0 | Its host puts it in a `KeyScope`. Its tools float over the drawing and shrink with it. | `src/frontend/features/editor/canvas/CompanionCanvas.tsx:36-52` |
-| [`companionScale`](#interface-companionScale) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CompanionCanvas.tsx:17-19` |
+| [`CompanionCanvas`](#interface-CompanionCanvas) | constant | ×0 | ×0 | Its host puts it in a `KeyScope`. Its tools float over the drawing. | `src/frontend/features/editor/canvas/CompanionCanvas.tsx:37-53` |
+| [`companionScale`](#interface-companionScale) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CompanionCanvas.tsx:18-20` |
 
 <a id="interface-CompanionCanvas"></a>
 
-**`CompanionCanvas`** · `src/frontend/features/editor/canvas/CompanionCanvas.tsx:36-52` · constant · ×0 files · ×0 uses
+**`CompanionCanvas`** · `src/frontend/features/editor/canvas/CompanionCanvas.tsx:37-53` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const CompanionCanvas
 ```
 
-Its host puts it in a `KeyScope`. Its tools float over the drawing and shrink with it.
+Its host puts it in a `KeyScope`. Its tools float over the drawing.
 
 <a id="interface-companionScale"></a>
 
-**`companionScale`** · `src/frontend/features/editor/canvas/CompanionCanvas.tsx:17-19` · function · ×0 files · ×0 uses
+**`companionScale`** · `src/frontend/features/editor/canvas/CompanionCanvas.tsx:18-20` · function · ×0 files · ×0 uses
 
 ```tsx
 export function companionScale(width: number): number

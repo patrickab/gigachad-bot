@@ -7,7 +7,7 @@ import { frontTab, useIsContentShown } from "@/components/ui/snap-view/content"
 import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { dockView, floatView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
-import { SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
+import { OpenItemProvider, SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
 import { DockedViews } from "../DockedViews"
 import { canvasView } from "../snapViews"
 
@@ -144,19 +144,19 @@ it("a docked canvas that breaks shows its error and can still be closed", () => 
   expect(openViews.get()).toEqual([])
 })
 
-it("fills the left sidebar under its bar, one at a time", () => {
-  const onCollapse = vi.fn()
+it("fills the left sidebar without a bar, one at a time", () => {
+  const onOpenItem = vi.fn()
   function Side() {
     const view = useSidebarView()
-    return view ? <SidebarView view={view} onCollapse={onCollapse} /> : <>navigation</>
+    return view ? <SidebarView view={view} onCollapse={() => {}} /> : <>navigation</>
   }
-  render(<><SnapContentLayer /><Side /></>)
+  render(<OpenItemProvider value={onOpenItem}><SnapContentLayer /><Side /></OpenItemProvider>)
   for (const path of [PATH, "note/second.canvas"]) act(() => dockView(openSnapView(canvasView, { path, projectSlug: null }), SIDEBAR_DOCK))
   expect(drawing("note/second.canvas")).toBeInTheDocument()
   expect(dockedIn()).toEqual([null, SIDEBAR_DOCK])
-  press("Close sidebar")
-  expect(onCollapse).toHaveBeenCalled()
-  press("Float canvas")
+  expect(screen.queryByRole("button", { name: "Close sidebar" })).toBeNull()
+  press("Show canvas large")
+  expect(onOpenItem).toHaveBeenCalledWith({ kind: "canvas", path: "note/second.canvas", projectSlug: null })
   expect(screen.getByText("navigation")).toBeInTheDocument()
 })
 

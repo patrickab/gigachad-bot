@@ -39,13 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InkSettings`](#interface-InkSettings) | interface | ×2 | ×2 | `color` and `width` are what a new stroke gets. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:86-97` |
-| [`InkTools`](#interface-InkTools) | function | ×2 | ×2 |  | `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` |
-| [`useInkSettings`](#interface-useInkSettings) | function | ×2 | ×2 | Pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:100-115` |
+| [`InkSettings`](#interface-InkSettings) | interface | ×2 | ×2 | `color` and `width` are what a new stroke gets. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:80-92` |
+| [`useInkSettings`](#interface-useInkSettings) | function | ×2 | ×2 | Pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:95-110` |
+| [`InkTools`](#interface-InkTools) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/InkTools.tsx:126-136` |
+| [`StrokeControls`](#interface-StrokeControls) | function | ×1 | ×1 | Width and colour of the next stroke. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:113-124` |
 
 <a id="interface-InkSettings"></a>
 
-**`InkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:86-97` · interface · ×2 files · ×2 uses
+**`InkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:80-92` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface InkSettings
@@ -53,20 +54,30 @@ export interface InkSettings
 
 `color` and `width` are what a new stroke gets.
 
-<a id="interface-InkTools"></a>
-
-**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` · function · ×2 files · ×2 uses
-
-```tsx
-export function InkTools({ ink }: { ink: InkSettings })
-```
-
 <a id="interface-useInkSettings"></a>
 
-**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:100-115` · function · ×2 files · ×2 uses
+**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:95-110` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useInkSettings(): InkSettings
 ```
 
 Pen and highlighter keep their own colour, the size applies to both.
+
+<a id="interface-InkTools"></a>
+
+**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:126-136` · function · ×1 files · ×1 uses
+
+```tsx
+export function InkTools({ ink }: { ink: InkSettings })
+```
+
+<a id="interface-StrokeControls"></a>
+
+**`StrokeControls`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:113-124` · function · ×1 files · ×1 uses
+
+```tsx
+export function StrokeControls({ ink }: { ink: InkSettings })
+```
+
+Width and colour of the next stroke.

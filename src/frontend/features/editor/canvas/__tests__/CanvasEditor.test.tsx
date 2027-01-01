@@ -86,7 +86,7 @@ import { SharedCanvas } from "@/features/editor/canvas/SharedCanvas"
 import { FileCanvasEditor } from "@/features/editor/canvas/FileCanvasEditor"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc } from "@/lib/domain/canvasDocument"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
-import { Harness, pasteImage, renderCanvas, setUpPointerInput } from "./canvasHarness"
+import { Harness, pasteImage, pickTool, renderCanvas, setUpPointerInput } from "./canvasHarness"
 
 /** A canvas with a text field beside it that takes image pastes itself, as the chat composer does. */
 function ComposerHarness({ seen }: { seen: CanvasDocument[] }) {
@@ -511,10 +511,9 @@ describe("a canvas in a window beside the tab's canvas", () => {
     fireEvent.keyDown(note, { key: "Enter" })
     expect(document.body).toHaveFocus()
 
-    const pen = toolbarButton(companion, "Pen")
-    act(() => { pen.click() })
+    pickTool("Pen", companion)
     act(() => { fireEvent.keyDown(document.body, { key: "Escape" }) })
-    expect(pen).toHaveAttribute("aria-pressed", "false")
+    expect(toolbarButton(companion, "Put away Pen")).toBeNull()
 
     act(() => { fireEvent.keyDown(document.body, { key: "z", ctrlKey: true }) })
     act(() => { fireEvent.keyDown(document.body, { key: "z", ctrlKey: true }) })
@@ -540,11 +539,10 @@ describe("a canvas in a window beside the tab's canvas", () => {
     expect(latest(beside).frames).toHaveLength(1)
     expect(latest(own).frames).toHaveLength(1)
 
-    const pen = toolbarButton(companion, "Pen")
-    act(() => { pen.click() })
-    expect(pen).toHaveAttribute("aria-pressed", "true")
+    pickTool("Pen", companion)
+    expect(toolbarButton(companion, "Put away Pen")).not.toBeNull()
     act(() => { fireEvent.keyDown(pill, { key: "Escape" }) })
-    expect(pen).toHaveAttribute("aria-pressed", "false")
+    expect(toolbarButton(companion, "Put away Pen")).toBeNull()
   })
 
   it("draws its tools in its own pills, where the keys are its own too", () => {
@@ -554,13 +552,13 @@ describe("a canvas in a window beside the tab's canvas", () => {
     )
     addPage(getByTestId("own"))
     const pills = container.querySelector<HTMLElement>("[data-canvas-bar]")!
-    const pen = toolbarButton(pills, "Pen")
-    act(() => { pen.click() })
+    pickTool("Pen", pills)
+    const pen = toolbarButton(pills, "Put away Pen")
 
     act(() => { fireEvent.keyDown(pen, { key: "z", ctrlKey: true }) })
     expect(latest(own).frames).toHaveLength(1)
     act(() => { fireEvent.keyDown(pen, { key: "Escape" }) })
-    expect(pen).toHaveAttribute("aria-pressed", "false")
+    expect(toolbarButton(pills, "Put away Pen")).toBeNull()
   })
 
   it("takes an image pasted inside it, and no other", async () => {
@@ -580,7 +578,7 @@ describe("a canvas in a window beside the tab's canvas", () => {
     const { getByTestId } = render(<CompanionHarness onChange={() => {}} />)
     const heard = vi.fn()
     document.addEventListener("keydown", heard)
-    act(() => { toolbarButton(getByTestId("companion"), "Pen").click() })
+    pickTool("Pen", getByTestId("companion"))
 
     fireEvent.keyDown(document.body, { key: "Escape" })
     expect(heard).toHaveBeenCalledTimes(1)

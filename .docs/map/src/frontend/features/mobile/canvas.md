@@ -40,7 +40,6 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 - [`src/frontend/lib/perf/`](../../lib/perf.md)
-- [`src/frontend/lib/settings/`](../../lib/settings.md)
 
 ## Imported by
 

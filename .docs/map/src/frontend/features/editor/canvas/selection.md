@@ -43,14 +43,13 @@ The toolbar or the pen's side button switches the canvas from drawing to lasso o
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DragPress`](selection/useCanvasDrag.ts.md#interface-DragPress) | type | ×5 | ×11 | The press that starts a drag. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:14` |
-| [`Band`](selection/useRubberBand.ts.md#interface-Band) | type | ×2 | ×3 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
+| [`Band`](selection/useRubberBand.ts.md#interface-Band) | type | ×3 | ×3 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
 | [`RubberBand`](selection/useRubberBand.ts.md#interface-RubberBand) | interface | ×2 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:20-35` |
 | [`isToolButton`](selection/useRubberBand.ts.md#interface-isToolButton) | function | ×2 | ×3 | The middle mouse button or a pen's side button. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` |
 | [`CanvasLassoTrace`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasLassoTrace) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:96-106` |
 | [`CanvasScreenshotBox`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasScreenshotBox) | function | ×1 | ×1 | Screenshot rectangle between two canvas points, in screen coordinates. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:109-122` |
 | [`CanvasSelectionActions`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionActions) | function | ×1 | ×1 | Copy and delete buttons just above the selection, in screen coordinates. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:66-94` |
 | [`CanvasSelectionOutline`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionOutline) | function | ×1 | ×1 | The outlines of the selected strokes and shapes and their lasso, which is dragged to move them; its bottom-right handle… | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:25-63` |
-| [`CanvasTool`](selection/useRubberBand.ts.md#interface-CanvasTool) | type | ×1 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` |
 | [`DragSession`](selection/useCanvasDrag.ts.md#interface-DragSession) | interface | ×1 | ×1 | One pointer drag: `move` gets the travel since the press in canvas units, `end` the release, or null on a cancel. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:17-20` |
 | [`useCanvasDrag`](selection/useCanvasDrag.ts.md#interface-useCanvasDrag) | function | ×1 | ×1 | One drag at a time follows the pointer that pressed it until its release or cancel; other pointers' presses are… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:47-94` |
 | [`useCanvasSelection`](selection/useCanvasSelection.ts.md#interface-useCanvasSelection) | function | ×1 | ×1 | A drag only previews the selection: the document is written on release or cancel. | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:27-127` |
@@ -64,7 +63,7 @@ export type DragPress
 
 The press that starts a drag.
 
-**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×2 files · ×3 uses
+**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×3 files · ×3 uses
 
 ```ts
 export type Band
@@ -121,12 +120,6 @@ export function CanvasSelectionOutline({ lasso, bounds: b, strokes, shapes, sele
 ```
 
 The outlines of the selected strokes and shapes and their lasso, which is dragged to move them; its bottom-right handle scales them.
-
-**`CanvasTool`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` · type · ×1 files · ×2 uses
-
-```ts
-export type CanvasTool
-```
 
 **`DragSession`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:17-20` · interface · ×1 files · ×1 uses
 

@@ -25,7 +25,7 @@ Facts:
 - [`src/frontend/lib/canvasExport.ts`](canvasExport.ts.md)
 - [`src/frontend/lib/client/index.ts`](client/index.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](domain/canvasDocument.ts.md)
-- [`src/frontend/lib/settings/deviceSettings.ts`](settings/deviceSettings.ts.md)
+- [`src/frontend/lib/domain/diagramGeometry.ts`](domain/diagramGeometry.ts.md)
 
 ## Imported by
 

@@ -1,4 +1,5 @@
 // Where a dragged view lands and how strongly the edges pull at it.
+import { centerNeeds, MIN_CONTENT_PX, sidebarContentWidth } from "@/components/ui/center"
 import { SIDE_CARD_INSET_PX } from "@/components/ui/SidePanel"
 import { DEVICE_SETTINGS, readDeviceSetting } from "@/lib/settings/deviceSettings"
 import type { SnapRect } from "./openViews"
@@ -37,8 +38,18 @@ export function magnetAt(rect: SnapRect, dx: number, dy: number, hasTab: boolean
   return { target: depth > 0 ? target : null, side: target, pull: share * share * (3 - 2 * share) }
 }
 
+/** Width the left sidebar takes for a docked view: its list width for a tool, and the whole window for content without room beside the center. */
+function dockedSidebarWidth(isTool: boolean): number {
+  if (isTool) return readDeviceSetting(DEVICE_SETTINGS.sidebarListWidth)
+  const { side } = SIDE_CARD_INSET_PX
+  const sharedWidth = window.innerWidth - side
+  const widestContent = sharedWidth - centerNeeds.get()
+  if (widestContent < MIN_CONTENT_PX) return sharedWidth - side
+  return sidebarContentWidth(sharedWidth, readDeviceSetting(DEVICE_SETTINGS.sidebarContentShare), widestContent)
+}
+
 /** Where a view would land on each target beside the tab in front. */
-export function landingPlaces(): Record<DropTarget, SnapRect> {
+export function landingPlaces(isTool = false): Record<DropTarget, SnapRect> {
   const { top, bottom, side } = SIDE_CARD_INSET_PX
   // Hidden tabs stay mounted and measure 0
   const main = [...document.querySelectorAll("main")].find((element) => element.getBoundingClientRect().width > 0)
@@ -50,7 +61,7 @@ export function landingPlaces(): Record<DropTarget, SnapRect> {
   return {
     tab: { x: left, y: top, width: window.innerWidth - left - side, height },
     panel: { x: window.innerWidth - side - panelWidth, y: top, width: panelWidth, height },
-    sidebar: { x: side, y: top, width: readDeviceSetting(DEVICE_SETTINGS.sidebarWidth), height },
+    sidebar: { x: side, y: top, width: dockedSidebarWidth(isTool), height },
   }
 }
 

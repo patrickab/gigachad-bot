@@ -26,7 +26,7 @@ vi.mock("@/lib/canvasExport", () => ({ renderPageToPng: api.renderPageToPng }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 
 import { CanvasCaptureContext } from "@/features/editor/canvas/LazyCanvas"
-import { Harness, inkLayer, pasteImage, setUpPointerInput } from "./canvasHarness"
+import { Harness, inkLayer, pasteImage, pickTool, setUpPointerInput } from "./canvasHarness"
 
 setUpPointerInput()
 beforeEach(() => {
@@ -62,7 +62,7 @@ async function renameInMenu(name: string) {
 }
 
 async function takeScreenshot(container: HTMLElement) {
-  fireEvent.click(screen.getByLabelText("Capture canvas"))
+  pickTool("Screenshot")
   const at = (x: number, y: number) => ({ clientX: x, clientY: y, button: 0, buttons: 1 })
   fireEvent.pointerDown(inkLayer(container), at(10, 10))
   fireEvent.pointerMove(inkLayer(container), at(200, 200))
@@ -142,7 +142,7 @@ describe("a pasted image that cannot be stored", () => {
     const container = renderCanvas()
     await pasteImage()
 
-    fireEvent.click(screen.getByLabelText("Pen"))
+    pickTool("Pen")
     fireEvent.pointerDown(inkLayer(container), { clientX: 10, clientY: 10, button: 0, buttons: 1 })
     expect(screen.getByText(/Disk full/).parentElement).toHaveClass("invisible")
     fireEvent.pointerUp(inkLayer(container), { clientX: 10, clientY: 10, button: 0 })

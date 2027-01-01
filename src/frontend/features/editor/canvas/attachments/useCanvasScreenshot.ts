@@ -4,7 +4,7 @@
 import { useContext, useRef, type RefObject } from "react"
 import { renderPageToPng, type CanvasEmbedRect } from "@/lib/canvasExport"
 import type { CanvasDocument } from "@/lib/domain/canvasDocument"
-import { DEVICE_SETTINGS, readDeviceSetting } from "@/lib/settings/deviceSettings"
+import { CANVAS_LOOK } from "@/lib/domain/diagramGeometry"
 import { imageFrameEmbeds } from "@/lib/canvasRender"
 import type { BeginCanvasAction } from "../canvasFailures"
 import { CanvasCaptureContext } from "../LazyCanvas"
@@ -51,7 +51,7 @@ export function useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beg
     })
     let png: File
     try {
-      const pngBytes = await renderPageToPng(strokes, x, y, w, h, images, texts, pdfPages, { shapes, connections, look: readDeviceSetting(DEVICE_SETTINGS.drawingLook) })
+      const pngBytes = await renderPageToPng(strokes, x, y, w, h, images, texts, pdfPages, { shapes, connections, look: CANVAS_LOOK })
       png = new File([pngBytes.buffer as ArrayBuffer], `canvas-${Date.now()}.png`, { type: "image/png" })
     } catch (cause) {
       if (isLatest()) report.failed("Could not take the screenshot", cause)

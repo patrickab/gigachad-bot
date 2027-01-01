@@ -1,7 +1,7 @@
 // Renders saved canvases to JPEG with their image frames but without their windows (`attachments`).
 import { parseCanvasDoc, type CanvasFrame } from "@/lib/domain/canvasDocument"
 import { renderCanvasToJpeg, type EmbedRect } from "@/lib/canvasExport"
-import { DEVICE_SETTINGS, readDeviceSetting } from "@/lib/settings/deviceSettings"
+import { CANVAS_LOOK } from "@/lib/domain/diagramGeometry"
 import { fileViewerRawUrl } from "@/lib/client"
 
 export function imageFrameEmbeds(frames: readonly CanvasFrame[]): EmbedRect[] {
@@ -21,6 +21,6 @@ export async function renderCanvasTextToJpeg(text: string): Promise<CanvasPictur
   const doc = parseCanvasDoc(text)
   const images = imageFrameEmbeds(doc.frames)
   if (!doc.strokes.length && !doc.texts.length && !doc.shapes.length && images.length === 0) return null
-  const jpeg = await renderCanvasToJpeg(doc.strokes, 20, images, doc.texts, { ...doc, look: readDeviceSetting(DEVICE_SETTINGS.drawingLook) })
+  const jpeg = await renderCanvasToJpeg(doc.strokes, 20, images, doc.texts, { ...doc, look: CANVAS_LOOK })
   return { jpeg, isMissingWindows: doc.attachments.length > 0 }
 }

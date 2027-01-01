@@ -30,6 +30,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/FloatViewButton.tsx`](../../../app/_components/FloatViewButton.tsx.md)
+- [`src/frontend/components/ui/snap-view/Ledge.tsx`](Ledge.tsx.md)
 - [`src/frontend/components/ui/snap-view/SidebarView.tsx`](SidebarView.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapWindows.tsx`](SnapWindows.tsx.md)
 - [`src/frontend/components/ui/snap-view/Stage.tsx`](Stage.tsx.md)
@@ -41,13 +42,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDetachDrag`](#interface-useDetachDrag) | function | ×6 | ×8 | The press handler of a handle that takes a view out of its place. Once it popped free, `onDetach` opens its window at… | `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` |
+| [`useDetachDrag`](#interface-useDetachDrag) | function | ×6 | ×8 | The press handler of a handle that takes a view out of its place. Once it popped free, `onDetach` opens its window at… | `src/frontend/components/ui/snap-view/detachDrag.ts:83-125` |
 | [`freeDrag`](#interface-freeDrag) | constant | ×1 | ×3 |  | `src/frontend/components/ui/snap-view/detachDrag.ts:26` |
+| [`swallowNextClick`](#interface-swallowNextClick) | function | ×1 | ×1 | Call it when a drag ends: the release also clicks the handle. | `src/frontend/components/ui/snap-view/detachDrag.ts:64-68` |
 | [`FreeDrag`](#interface-FreeDrag) | interface | ×0 | ×0 | A view that popped free and is still held; the window that opens for it carries the drag on. | `src/frontend/components/ui/snap-view/detachDrag.ts:16-24` |
 
 <a id="interface-useDetachDrag"></a>
 
-**`useDetachDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` · function · ×6 files · ×8 uses
+**`useDetachDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:83-125` · function · ×6 files · ×8 uses
 
 ```ts
 export function useDetachDrag({ subject, id }: { subject: string; id?: string }, onDetach: (rect: SnapRect) => string | null | Promise<string | null>): (event: ReactPointerEvent<HTMLElement>) => void
@@ -65,6 +67,16 @@ The press handler of a handle that takes a view out of its place. Once it popped
 ```ts
 export const freeDrag
 ```
+
+<a id="interface-swallowNextClick"></a>
+
+**`swallowNextClick`** · `src/frontend/components/ui/snap-view/detachDrag.ts:64-68` · function · ×1 files · ×1 uses
+
+```ts
+export function swallowNextClick()
+```
+
+Call it when a drag ends: the release also clicks the handle.
 
 <a id="interface-FreeDrag"></a>
 
