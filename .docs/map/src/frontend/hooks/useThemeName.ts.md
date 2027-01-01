@@ -42,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThemeName`](#interface-useThemeName) | function | ×12 | ×14 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
+| [`useThemeName`](#interface-useThemeName) | function | ×12 | ×15 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
 | [`subscribeRootClass`](#interface-subscribeRootClass) | function | ×0 | ×0 |  | `src/frontend/hooks/useThemeName.ts:7-11` |
 
 <a id="interface-useThemeName"></a>
 
-**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:13-15` · function · ×12 files · ×14 uses
+**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:13-15` · function · ×12 files · ×15 uses
 
 ```ts
 export function useThemeName(): ThemeName

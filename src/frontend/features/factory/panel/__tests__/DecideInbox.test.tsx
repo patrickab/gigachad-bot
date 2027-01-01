@@ -5,6 +5,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { DecideInbox } from "../DecideInbox"
 import { answerOptions, decisionItems, type DecisionItem } from "../decideInbox"
 import type { IdeaCard, OverviewCard, PlanCard, QuestionLine, SpecificationLine } from "../brainstormOverview"
+import { NEEDS_YOU_LOOK } from "../brainstormOverview"
+import { LOOK_BY_STATUS } from "../planStatus"
 import type { BrainstormData } from "../useBrainstorm"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
@@ -31,7 +33,7 @@ describe("DecideInbox", () => {
     const row = screen.getByRole("button", { name: /Which branch\?/ })
     expect(row).toHaveAttribute("aria-expanded", "false")
     expect(row).toHaveTextContent("Idea")
-    expect(screen.getByRole("img", { name: "brainstorm question" })).toBeInTheDocument()
+    expect(screen.getByRole("img", { name: "question" })).toBeInTheDocument()
     expect(screen.queryByRole("textbox", { name: "Answer" })).toBeNull()
 
     rerender(<Inbox expandedId="question:q1" />)
@@ -51,9 +53,9 @@ it("offers no answer to a question where the factory would refuse it", () => {
 const questionLine = (id: string, at: string): QuestionLine =>
   ({ question: { id, seq: 1, at, by: "user", title: `Title ${id}`, text: `Text ${id}` }, answers: [], ideaIds: [] })
 const ideaCard = (title: string, openQuestions: QuestionLine[]): OverviewCard =>
-  ({ kind: "idea", id: title, title, dot: "needsYou", openQuestions } satisfies Partial<IdeaCard>) as IdeaCard
+  ({ kind: "idea", id: title, title, look: NEEDS_YOU_LOOK, openQuestions } satisfies Partial<IdeaCard>) as IdeaCard
 const planCard = (title: string, fields: Partial<PlanCard>): OverviewCard => ({
-  kind: "plan", id: title, title, dot: "needsYou", openQuestions: [], isApproved: false, hasStarted: false, isCancelled: false,
+  kind: "plan", id: title, title, look: NEEDS_YOU_LOOK, openQuestions: [], isApproved: false, hasStarted: false, isCancelled: false,
   ideas: [], specifications: [{ specification: { id: "s1", seq: 1, at: "", by: "user", title: "feat: one" } } as SpecificationLine],
   plan: { id: title, seq: 1, at: "2026-01-01T00:00:00Z", by: "user" }, ...fields,
 } satisfies Partial<PlanCard>) as PlanCard
@@ -66,7 +68,7 @@ describe("decisionItems", () => {
   })
 
   it("lists open brainstorm questions and plan approvals, and leaves out what does not wait on the owner", () => {
-    const parkedIdea = { ...ideaCard("Parked", [questionLine("q-parked", "2026-01-01T00:00:00Z")]), dot: "notYet" } as OverviewCard
+    const parkedIdea = { ...ideaCard("Parked", [questionLine("q-parked", "2026-01-01T00:00:00Z")]), look: LOOK_BY_STATUS.waiting } as OverviewCard
     const cards = [
       parkedIdea,
       ideaCard("Idea", [questionLine("q-open", "2026-01-01T00:00:00Z")]),
@@ -74,12 +76,12 @@ describe("decisionItems", () => {
       planCard("approved", { isApproved: true }),
       planCard("empty", { specifications: [] }),
       planCard("cancelled", { isCancelled: true }),
-      planCard("parked", { isParked: true, dot: "notYet" }),
+      planCard("parked", { isParked: true, look: LOOK_BY_STATUS.waiting }),
     ]
     const items = decisionItems(cards)
     expect(items.map(({ kind, id, title, context }) => ({ kind, id, title, context }))).toEqual([
       { kind: "brainstormQuestion", id: "question:q-open", title: "Title q-open", context: "Idea" },
-      { kind: "planApproval", id: "plan:unapproved", title: "unapproved", context: "plan" },
+      { kind: "planApproval", id: "plan:unapproved", title: "unapproved", context: "" },
     ])
   })
 

@@ -154,6 +154,8 @@ class ThreadSummary(ContractModel, json_schema_serialization_defaults_required=T
     harness_session_id: str | None = None
     # Whether it started a factory wave: the thread routes fill it in
     is_supervisor: bool = False
+    # When the user last read it, ISO 8601: `lib.threads.user_threads` fills it in for lists
+    read_at: str | None = None
     imported: ImportedFrom | None = None
 
 

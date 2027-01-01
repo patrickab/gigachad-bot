@@ -51,12 +51,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:95-107` |
+| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:89-100` |
 | [`themeStylesheetScript`](#interface-themeStylesheetScript) | function | ×1 | ×1 | The inline head script that loads the backend's color scheme before the first paint; nothing in a desktop app without a… | `src/frontend/lib/clientSetup.ts:47-49` |
 
 <a id="interface-browserClientPlatform"></a>
 
-**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:95-107` · constant · ×5 files · ×6 uses
+**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:89-100` · constant · ×5 files · ×6 uses
 
 ```ts
 export const browserClientPlatform: ClientPlatform

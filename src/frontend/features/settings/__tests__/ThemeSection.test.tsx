@@ -1,7 +1,8 @@
 // The theme section: what it shows at once, what it stores and when.
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { ThemeSection } from "@/features/settings/ThemeSection"
+import { ThemeSection, ThemeSliders, useThemeDraft } from "@/features/settings/ThemeSection"
+import { ThemeToggle } from "@/features/settings/ThemeToggle"
 import { updateUserSettings } from "@/lib/client"
 import { resetUserSettings } from "@/lib/settings/userSettings"
 import { DEFAULT_THEME, PRESETS } from "@/lib/theme/customTheme"
@@ -11,6 +12,12 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchUserSettings: vi.fn(async () => ({})),
   updateUserSettings: vi.fn(async (changes: object) => changes),
 }))
+
+/** All theme controls of the settings menu, which share one draft. */
+function ThemeControls() {
+  const draft = useThemeDraft()
+  return <><ThemeToggle /><ThemeSection draft={draft} /><ThemeSliders draft={draft} /></>
+}
 
 const [preset] = PRESETS
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
@@ -33,7 +40,7 @@ afterEach(() => {
 
 describe("ThemeSection", () => {
   it("shows a change at once and stores only the last one after a pause", async () => {
-    render(<ThemeSection />)
+    render(<ThemeControls />)
     slide("Hue", 100)
     slide("Hue", 200)
     expect(shownPaper()).not.toBe("")
@@ -45,7 +52,7 @@ describe("ThemeSection", () => {
   })
 
   it("stores a pending change when the menu closes", async () => {
-    const { unmount } = render(<ThemeSection />)
+    const { unmount } = render(<ThemeControls />)
     click(preset.name)
     unmount()
     await pass(0)
@@ -53,7 +60,7 @@ describe("ThemeSection", () => {
   })
 
   it("goes back to the app's own look with Default", async () => {
-    render(<ThemeSection />)
+    render(<ThemeControls />)
     click(preset.name)
     await pass(500)
     click("Default")
@@ -63,7 +70,7 @@ describe("ThemeSection", () => {
   })
 
   it("keeps the highest level at or above the lowest", () => {
-    render(<ThemeSection />)
+    render(<ThemeControls />)
     slide("Lowest", 30)
     expect(level("Highest")).toBe(30)
     slide("Highest", DEFAULT_THEME.dark.low)
@@ -71,7 +78,7 @@ describe("ThemeSection", () => {
   })
 
   it("compares with the app's own look for as long as the button is held, also right after a change", async () => {
-    render(<ThemeSection />)
+    render(<ThemeControls />)
     click(preset.name)
     const custom = shownPaper()
     const compare = screen.getByRole("button", { name: "Hold: before" })
@@ -83,7 +90,7 @@ describe("ThemeSection", () => {
   })
 
   it("shows the theme again when the menu closes while the button is held", () => {
-    const { unmount } = render(<ThemeSection />)
+    const { unmount } = render(<ThemeControls />)
     click(preset.name)
     const custom = shownPaper()
     fireEvent.keyDown(screen.getByRole("button", { name: "Hold: before" }), { key: " " })
@@ -92,7 +99,7 @@ describe("ThemeSection", () => {
   })
 
   it("offers the levels of the other mode through the mode button", async () => {
-    render(<ThemeSection />)
+    render(<ThemeControls />)
     expect(level("Lowest")).toBe(DEFAULT_THEME.dark.low)
     click("Switch to light theme")
     await pass(0)

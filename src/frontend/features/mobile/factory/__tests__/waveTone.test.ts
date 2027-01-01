@@ -16,6 +16,6 @@ describe("waveTone", () => {
     expect(tone({})).toBe("active")
     expect(tone({ stage: "merged", running: false })).toBe("done")
     expect(tone({ stage: "reviewing", attention: true })).toBe("attention")
-    expect(tone({ stage: "reviewing", attention: true, interrupted: true })).toBe("error")
+    expect(tone({ stage: "reviewing", attention: true, interrupted: true })).toBe("attention")
   })
 })

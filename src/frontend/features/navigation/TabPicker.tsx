@@ -12,9 +12,11 @@ import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { useNowMs } from "@/hooks/useNowMs"
 import { PATH_COLLATOR, shortPath } from "@/lib/paths"
 import { isAltOnly, isEditableTarget } from "@/lib/utils"
-import { usePiThreadUnread } from "@/features/pi/usePiSidebar"
+import { PiStatusDot } from "@/features/pi/usePiSidebar"
 import { piSessionFolder, piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
+import { useSessionStandings } from "@/features/threads/sessionStandings"
 import { useSessionRows } from "@/features/threads/threadSessions"
+import type { SessionRow } from "@/lib/client"
 import { TabStripContext, tabLocation, type TabStripValue } from "./tabs"
 
 const GENERAL = "general"
@@ -24,6 +26,8 @@ const SPACE_CONTROLS = "button, a[href], summary, select, [role='button'], [role
 
 interface TabEntry {
   tab: Tab
+  /** The session it shows, undefined without one. */
+  session: SessionRow | undefined
   project: string
   category: string
   title: string
@@ -33,9 +37,16 @@ interface TabEntry {
   activeAt: number | null
 }
 
-function UnreadMark({ threadId }: { threadId: string | null }) {
-  const unread = usePiThreadUnread(threadId)
-  return unread ? <span role="img" aria-label="Unread" className="h-1.5 w-1.5 shrink-0 self-center rounded-full bg-ink" /> : null
+function TabCard({ entry, isCurrent, now }: { entry: TabEntry; isCurrent: boolean; now: number }) {
+  const { session } = entry
+  const { statusOf } = useSessionStandings(session ? [session] : [])
+  const status = session && statusOf(session)
+  return <SessionCard title={entry.title} isUnread={status?.unread} at={entry.activeAt} now={now}
+    mark={status ? <PiStatusDot status={status} isSupervisor={session.thread.isSupervisor} /> : null}
+    place={<>
+      <span className="min-w-0 truncate">{entry.detail}</span>
+      {isCurrent && <span className="shrink-0">current</span>}
+    </>} />
 }
 
 /** Whether a bare Space was pressed that nothing else takes. */
@@ -121,9 +132,9 @@ export function TabPicker() {
     const threadActiveAt = row ? Date.parse(row.updatedAt) : 0
     const activeAt = Math.max(strip?.activityAt(tab.id) ?? 0, threadActiveAt) || null
     // An agent's tab belongs to the checkout its thread ran in
-    if (cwd) return { tab, category, project: piSessionRepository({ cwd }, repositories)?.name ?? shortPath(cwd), title: row?.title ?? file, detail: shortPath(piSessionFolder({ cwd }, repositories)), activeAt }
+    if (cwd) return { tab, session: row, category, project: piSessionRepository({ cwd }, repositories)?.name ?? shortPath(cwd), title: row?.title ?? file, detail: shortPath(piSessionFolder({ cwd }, repositories)), activeAt }
     const project = projectName(tab.projectSlug)
-    return { tab, category, project, title: file, detail: `${project} · ${category}`, activeAt }
+    return { tab, session: row, category, project, title: file, detail: `${project} · ${category}`, activeAt }
   }
   const described = (strip?.tabs ?? []).map(describe)
   // Held while open, so picking or closing rows never reorders the list
@@ -149,11 +160,7 @@ export function TabPicker() {
       <Plus aria-hidden className="h-3.5 w-3.5" />
     </button>}
     renderItem={(entry) => <>
-      <SessionCard title={entry.title} mark={<UnreadMark threadId={piThreadOf(entry.tab)} />} at={entry.activeAt} now={now}
-        place={<>
-          <span className="min-w-0 truncate">{entry.detail}</span>
-          {entry.tab.id === strip.activeTabId && <span className="shrink-0">current</span>}
-        </>} />
+      <TabCard entry={entry} isCurrent={entry.tab.id === strip.activeTabId} now={now} />
       <button type="button" aria-label={`Close ${entry.project} / ${entry.category} / ${entry.title}`}
         onClick={(event) => { event.stopPropagation(); if (entry.tab.id === strip.activeTabId) setStayOpen(true); strip.close(entry.tab.id) }}
         className="rounded p-0.5 text-ink-faint opacity-0 hover:text-ink focus-visible:opacity-100 in-data-highlighted:opacity-100">

@@ -46,8 +46,8 @@ Facts:
 - [`src/frontend/features/factory/TaskSession.tsx`](../../features/factory/TaskSession.tsx.md)
 - [`src/frontend/features/factory/TaskTimeline.tsx`](../../features/factory/TaskTimeline.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](../../features/factory/panel/BrainstormDocument.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](../../features/factory/panel/BrainstormRecords.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](../../features/factory/panel/DecideInbox.tsx.md)
 - [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../../features/mobile/canvas/CanvasViewer.tsx.md)
 - [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../../features/mobile/factory/TaskScreen.tsx.md)
@@ -79,12 +79,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×44 | ×71 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×44 | ×72 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
 | [`FileLinks`](markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×16 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:8` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×44 files · ×71 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×44 files · ×72 uses
 
 ```tsx
 export const LaTeXMarkdown

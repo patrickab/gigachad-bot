@@ -1,8 +1,8 @@
 // The rows of the agent session lists: reading them, keeping them live, their unread marks and the actions on a row.
 import {
-  archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, pinThread, renameThread, searchThreads,
+  archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, markThreadReadNow, pinThread, renameThread, searchThreads,
 } from "../api"
-import { clientPlatform, onForeground, onStorageChange } from "../setup"
+import { onForeground } from "../setup"
 import { isThreadSocketOpen } from "../streams/threadSocket"
 import { liveThread } from "./liveThread"
 import { KEEP_EQUAL } from "./resources"
@@ -15,7 +15,8 @@ import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadType
 export const UNTITLED_SESSION = "Untitled session"
 /** How long a provider likely keeps a prompt cached after a thread's last change: the shortest common lifetime. */
 export const PROMPT_CACHE_LIFETIME_MS = 5 * 60_000
-const READ_MARKS_KEY = "thread-read-marks"
+/** A session kept in view is read again and again: the backend is told at most this often. */
+const READ_TIME_STEP_MS = 60_000
 const SESSION_FILE_SUFFIX = ".jsonl"
 /** The shortest query the engine's thread search accepts. */
 const MIN_CONTENT_QUERY_LENGTH = 2
@@ -51,6 +52,8 @@ export interface SessionStatus {
   waiting: boolean
   failed: boolean
   unread: boolean
+  /** When the user last read it (epoch ms), absent where the backend told none. */
+  readAt?: number
   /** Until when the prompt cache is likely warm (epoch ms), absent while running. */
   cachedUntil?: number
   /** Known only to lists that watch their sessions' workspaces. */
@@ -103,90 +106,24 @@ export function sessionForest(rows: readonly SessionRow[]): SessionNode[] {
   return roots
 }
 
-/** Whether `thread` changed since the `updatedAt` the user last read (`readMark`); never while it runs or before a baseline. */
-export function isUnread(thread: Pick<ThreadSummary, "status" | "updatedAt">, readMark: string | undefined): boolean {
-  if (thread.status === "running" || readMark === undefined) return false
-  return Date.parse(thread.updatedAt) > Date.parse(readMark)
+/** Whether `thread` changed since the user last read it; never while it runs. */
+export function isUnread({ status, updatedAt, readAt }: Pick<ThreadSummary, "status" | "updatedAt" | "readAt">): boolean {
+  if (status === "running" || !readAt) return false
+  return Date.parse(updatedAt) > Date.parse(readAt)
 }
 
-/** The dot of `row`, given its read mark. An idle row's cache is warm for `PROMPT_CACHE_LIFETIME_MS` after its last change. */
-export function sessionStatus(row: SessionRow, readMark: string | undefined): SessionStatus {
+/** The dot of `row`. An idle row's cache is warm for `PROMPT_CACHE_LIFETIME_MS` after its last change. */
+export function sessionStatus(row: SessionRow): SessionStatus {
   const cachedUntil = Date.parse(row.updatedAt) + PROMPT_CACHE_LIFETIME_MS
-  const { status } = row.thread
+  const { status, readAt } = row.thread
   const running = status === "running"
   return {
     running,
     waiting: status === "waiting",
     failed: status === "failed",
-    unread: isUnread(row.thread, readMark),
+    unread: isUnread(row.thread),
+    ...(readAt && { readAt: Date.parse(readAt) }),
     ...(!running && { cachedUntil }),
-  }
-}
-
-/** Thread id -> the `updatedAt` the user last read, null until read from storage: the platform is configured after this module loads. */
-let readMarks: Record<string, string> | null = null
-/** The newest `updatedAt` a list showed per thread, what `markThreadRead` records. */
-const latestUpdatedAt = new Map<string, string>()
-const markListeners = new Set<() => void>()
-let stopStorageSync: (() => void) | null = null
-
-function readStoredMarks(): Record<string, string> {
-  try {
-    const stored: unknown = JSON.parse(clientPlatform().storage.get(READ_MARKS_KEY) ?? "{}")
-    if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return {}
-    return Object.fromEntries(Object.entries(stored).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
-  } catch {
-    return {}
-  }
-}
-
-/** Per thread id the `updatedAt` the user last read; the same object until the marks change. */
-export function currentReadMarks(): Record<string, string> {
-  readMarks ??= readStoredMarks()
-  return readMarks
-}
-
-function storeMarks(next: Record<string, string>) {
-  readMarks = next
-  clientPlatform().storage.set(READ_MARKS_KEY, JSON.stringify(next))
-  for (const listener of markListeners) listener()
-}
-
-/** Remember each thread's newest `updatedAt`. A thread not seen before counts as read, so old threads do not all show unread. */
-function noteThreads(threads: readonly ThreadSummary[]) {
-  const marks = currentReadMarks()
-  const baselines: Record<string, string> = {}
-  for (const thread of threads) {
-    latestUpdatedAt.set(thread.threadId, thread.updatedAt)
-    if (marks[thread.threadId] === undefined) baselines[thread.threadId] = thread.updatedAt
-  }
-  if (Object.keys(baselines).length > 0) storeMarks({ ...marks, ...baselines })
-}
-
-/** Clear the unread mark of `threadId`, e.g. while it is in view. */
-export function markThreadRead(threadId: string): void {
-  const latest = latestUpdatedAt.get(threadId)
-  const marks = currentReadMarks()
-  if (latest === undefined || marks[threadId] === latest) return
-  storeMarks({ ...marks, [threadId]: latest })
-}
-
-/** Marks another app instance (browser tab) wrote. */
-function syncMarks(key: string | null) {
-  if (key !== READ_MARKS_KEY) return
-  readMarks = readStoredMarks()
-  for (const listener of markListeners) listener()
-}
-
-/** Call `listener` whenever the read marks change, here or in another app instance. Returns the unsubscribe. */
-export function subscribeReadMarks(listener: () => void): () => void {
-  markListeners.add(listener)
-  stopStorageSync ??= onStorageChange(syncMarks)
-  return () => {
-    markListeners.delete(listener)
-    if (markListeners.size > 0) return
-    stopStorageSync?.()
-    stopStorageSync = null
   }
 }
 
@@ -218,7 +155,6 @@ async function readRows(signal: AbortSignal): Promise<SessionRow[]> {
   const hearsChanges = watchers > 0 && isThreadSocketOpen()
   const threadIds = idsToRead()
   const threads = await fetchThreads(threadIds, signal)
-  noteThreads(threads)
   if (threadIds) for (const id of threadIds) answeredThreads.delete(id)
   else answeredThreads.clear()
   for (const thread of threads) answeredThreads.set(thread.threadId, thread)
@@ -295,6 +231,24 @@ export async function threadOfSession(sessionId: string): Promise<ThreadSummary 
   const rows = await sessionRowsResource.load()
   const isSession = (thread: ThreadSummary) => thread.threadId === sessionId || importedSessionId(thread) === sessionId
   return rows.find((row) => isSession(row.thread))?.thread ?? null
+}
+
+/** When this app last told the backend that the user reads a thread (epoch ms). Its own clock, as the backend's may differ. */
+const toldReadAt = new Map<string, number>()
+
+/** Record that the user reads `threadId` now, e.g. while it is in view; shown at once and on all their devices. */
+export function markThreadRead(threadId: string): void {
+  const rows = sessionRowsResource.get()
+  const row = rows?.find(({ key }) => key === threadId)
+  if (!rows || !row) return
+  const now = Date.now()
+  const isJustTold = now - (toldReadAt.get(threadId) ?? 0) < READ_TIME_STEP_MS
+  if (isJustTold && !isUnread(row.thread)) return
+  toldReadAt.set(threadId, now)
+  const readAt = new Date(Math.max(now, Date.parse(row.updatedAt))).toISOString()
+  sessionRowsResource.set(rows.map((listed) => (listed === row ? { ...row, thread: { ...row.thread, readAt } } : listed)))
+  // Unheard, the thread shows as unread again with the next read of the list, and the next look at it tells anew
+  markThreadReadNow(threadId).catch(() => undefined)
 }
 
 /** Threads whose pin request runs: what a row shows is still the old state, so another toggle of it is ignored. */

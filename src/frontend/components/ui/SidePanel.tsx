@@ -1,7 +1,7 @@
 // The app's sidebars: a floating card that opens at a window edge or as a bottom sheet, and its scroll area with an overlay thumb.
 "use client"
 
-import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 import { centerGrowth, isResizing, SNAP_IN_PX, SNAP_OUT_PX, stretched } from "@/components/ui/center"
 import { capturePointerDrag } from "@/lib/pointer"
@@ -270,16 +270,13 @@ const SCROLLER_STYLE: CSSProperties = { scrollbarWidth: "none" }
 export const SIDEBAR_LINE_CLASS = "border-t border-divider/50"
 
 /** The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className` styles the scrolling element. */
-export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
+export function SidePanelScroll({ className, hasTopLine = true, children }: {
   className?: string
   /** Off where nothing lies above the content in the card. */
   hasTopLine?: boolean
-  scrollerRef?: Ref<HTMLDivElement>
   children: ReactNode
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
-  // SAFETY: the scroller div always renders, so it is mounted whenever the handle is read.
-  useImperativeHandle(outerScrollerRef, () => scrollerRef.current as HTMLDivElement, [])
   const contentRef = useRef<HTMLDivElement>(null)
   const thumbRef = useRef<HTMLDivElement>(null)
   const [scrolling, setScrolling] = useState(false)

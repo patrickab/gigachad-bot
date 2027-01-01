@@ -46,8 +46,7 @@ export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" |
 export function statusTone(state: FactoryShownState): StatusTone {
   if (state === "starting" || state === "running") return "active"
   if (state === "reviewing" || state === "merging") return "landing"
-  if (state === "waiting_answer") return "attention"
-  if (state === "blocked" || state === "interrupted") return "error"
+  if (state === "waiting_answer" || state === "blocked" || state === "interrupted") return "attention"
   if (state === "done") return "done"
   return "idle"
 }

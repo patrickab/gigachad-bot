@@ -1,5 +1,5 @@
 // The agent in a composer's row: picked before a thread starts, named once it runs, with its issues.
-// `Coding` stands for no agent and is always offered.
+// `Coding` stands for no agent: always offered, never named on a running thread.
 "use client"
 
 import { Check } from "lucide-react"
@@ -10,7 +10,7 @@ import { SignInButton } from "@/features/sign-in/SignInControl"
 import { useThreadConfiguration, useThreadSelector } from "@/features/threads/useThread"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { agentsResource, type LiveThreadState } from "@/lib/client"
-import { CODING_AGENT_NAME, threadAgentName, type AgentChoice, type AgentIssue, type ThreadId } from "@/lib/domain/threads"
+import { CODING_AGENT_NAME, type AgentChoice, type AgentIssue, type ThreadId } from "@/lib/domain/threads"
 import { cn, describeError } from "@/lib/utils"
 import { COMPOSER_PICKER_PANEL_CLASS, COMPOSER_PICKER_TRIGGER_CLASS } from "./HostPicker"
 
@@ -75,16 +75,13 @@ function AgentIssues({ issues, onSignInChanged, className }: { issues: AgentIssu
   </span>
 }
 
-const selectAgentName = ({ summary }: LiveThreadState) => summary && threadAgentName(summary)
-const selectHasAgent = ({ summary }: LiveThreadState) => Boolean(summary?.agent)
+const selectAgentName = ({ summary }: LiveThreadState) => summary?.agent?.name ?? null
 
-/** `Coding` as plain text, a chosen agent opens its issues; nothing while the thread has no name for either. */
+/** The chosen agent, which opens its issues; nothing without one. */
 export function ThreadAgentLabel({ threadId }: { threadId: ThreadId }) {
   const name = useThreadSelector(threadId, selectAgentName)
-  const hasAgent = useThreadSelector(threadId, selectHasAgent)
   const popover = usePillPopover()
   if (name === null) return null
-  if (!hasAgent) return <span className="flex h-8 shrink-0 items-center px-2 text-xs text-ink-muted">{name}</span>
   return <PillPopover
     popover={popover}
     triggerLabel={`Agent: ${name}`}

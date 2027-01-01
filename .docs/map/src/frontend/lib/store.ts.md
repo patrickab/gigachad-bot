@@ -29,6 +29,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](../features/editor/canvas/camera/liveCamera.ts.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../features/editor/canvas/camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
+- [`src/frontend/features/factory/panel/usePlanPages.ts`](../features/factory/panel/usePlanPages.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](../features/memory/useMemoryLibrary.ts.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../features/mobile/files/FileBrowser.tsx.md)
@@ -49,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×26 | ×36 |  | `src/frontend/lib/store.ts:10-24` |
+| [`createStore`](#interface-createStore) | function | ×27 | ×37 |  | `src/frontend/lib/store.ts:10-24` |
 | [`Store`](#interface-Store) | interface | ×5 | ×5 | `set` replaces the value and calls every subscriber before it returns. | `src/frontend/lib/store.ts:4-8` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×26 files · ×36 uses
+**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×27 files · ×37 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

@@ -137,29 +137,29 @@ The factory is released separately, so its answers to the supported actions pass
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×26 | ×113 |  | `src/frontend/lib/domain/types.ts:14-33` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×26 | ×90 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×25 | ×89 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
-| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×45 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
+| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×21 | ×49 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×18 | ×84 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×59 |  | `src/frontend/lib/domain/canvasDocument.ts:107-116` |
-| [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
-| [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
+| [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×14 | ×29 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×83 |  | `src/frontend/lib/domain/types.ts:120-127` |
-| [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
+| [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×13 | ×21 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
+| [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×40 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×12 | ×22 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×11 | ×19 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
 | [`CanvasShape`](domain/canvasDocument.ts.md#interface-CanvasShape) | interface | ×10 | ×47 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
-| [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×10 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
+| [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×10 | ×24 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
-| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×10 | ×28 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
+| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×10 | ×30 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:137` |
 | [`Rect`](domain/edgeBend.ts.md#interface-Rect) | interface | ×9 | ×19 |  | `src/frontend/lib/domain/edgeBend.ts:6-9` |
 | [`Rect`](domain/edgeBend.ts.md#interface-Rect) | re-export | ×9 | ×19 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`RootDiffFiles`](domain/files.ts.md#interface-RootDiffFiles) | type | ×9 | ×13 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
-| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×8 | ×8 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | type | ×8 | ×11 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:47` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:247` |
-| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×8 | ×69 |  | `src/frontend/lib/domain/threads.ts:19` |
+| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×8 | ×70 |  | `src/frontend/lib/domain/threads.ts:19` |
 | [`isArchitecturePath`](domain/architecturePaths.ts.md#interface-isArchitecturePath) | constant | ×8 | ×11 |  | `src/frontend/lib/domain/architecturePaths.ts:4` |
+| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×7 | ×7 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`ConnectionLine`](domain/diagramGeometry.ts.md#interface-ConnectionLine) | interface | ×7 | ×8 | A drawn connection: its SVG path, where its label sits and where its arrow head points. | `src/frontend/lib/domain/diagramGeometry.ts:16-24` |
 | [`ContextBreakdown`](domain/threads.ts.md#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go; `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:53` |
 | [`EdgeStyle`](domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
@@ -169,7 +169,6 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ThreadImage`](domain/threads.ts.md#interface-ThreadImage) | interface | ×7 | ×14 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:115-120` |
 | [`Usage`](domain/types.ts.md#interface-Usage) | type | ×7 | ×18 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:8-12` |
 | [`architectureSlug`](domain/architecturePaths.ts.md#interface-architectureSlug) | constant | ×7 | ×7 |  | `src/frontend/lib/domain/architecturePaths.ts:5` |
-| [`formatTokens`](domain/factory.ts.md#interface-formatTokens) | function | ×7 | ×16 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
 | [`parseHistoryFile`](domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×7 | ×10 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
 | [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×7 | ×11 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
 | [`CanvasConnection`](domain/canvasDocument.ts.md#interface-CanvasConnection) | interface | ×6 | ×10 | An arrow that stays attached to the shapes `from` and `to`. | `src/frontend/lib/domain/canvasDocument.ts:98-105` |
@@ -177,10 +176,11 @@ The factory is released separately, so its answers to the supported actions pass
 | [`DiffStart`](domain/files.ts.md#interface-DiffStart) | type | ×6 | ×7 | What a branch's diff starts from: its target branch, or the commit its task or workspace started on. | `src/frontend/lib/domain/files.ts:10` |
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:7` |
 | [`fileContentOf`](domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:52-59` |
+| [`formatTokens`](domain/factory.ts.md#interface-formatTokens) | function | ×6 | ×14 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
+| [`isTurnInProgress`](domain/threads.ts.md#interface-isTurnInProgress) | constant | ×6 | ×8 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:112` |
 | [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:894-899` |
 | [`ArchitectureOperation`](domain/architecture.ts.md#interface-ArchitectureOperation) | type | ×5 | ×7 |  | `src/frontend/lib/domain/architecture.ts:21` |
 | [`ArchitectureWorkspace`](domain/architecture.ts.md#interface-ArchitectureWorkspace) | type | ×5 | ×13 | `created`: per operation, the element id or new file path it created. | `src/frontend/lib/domain/architecture.ts:16-19` |
-| [`BrainstormSpecification`](domain/brainstorm.ts.md#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:48` |
 | [`CANVAS_LOOK`](domain/diagramGeometry.ts.md#interface-CANVAS_LOOK) | constant | ×5 | ×9 | Canvases are always hand-drawn, graphs let the user choose. | `src/frontend/lib/domain/diagramGeometry.ts:10` |
 | [`DiagramLook`](domain/diagramGeometry.ts.md#interface-DiagramLook) | type | ×5 | ×19 | How diagrams are drawn: with hand-traced outlines and handwriting, or exact. | `src/frontend/lib/domain/diagramGeometry.ts:7` |
 | [`ModelProvider`](domain/types.ts.md#interface-ModelProvider) | type | ×5 | ×16 |  | `src/frontend/lib/domain/types.ts:144` |
@@ -195,12 +195,10 @@ The factory is released separately, so its answers to the supported actions pass
 | [`UiPart`](domain/threads.ts.md#interface-UiPart) | type | ×5 | ×13 | Tool output for people, which the agent never reads; `at` is an ISO time. | `src/frontend/lib/domain/threads.ts:208` |
 | [`attachmentTraits`](domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×5 | ×5 |  | `src/frontend/lib/domain/canvasAttachments.ts:18-24` |
 | [`canvasEntityId`](domain/canvasDocument.ts.md#interface-canvasEntityId) | function | ×5 | ×10 |  | `src/frontend/lib/domain/canvasDocument.ts:188-190` |
-| [`isTurnInProgress`](domain/threads.ts.md#interface-isTurnInProgress) | constant | ×5 | ×6 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:112` |
 | [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×5 | ×7 | `model` of `harness` at the level nearest to `thinking` (medium when null) it offers, null for a model without… | `src/frontend/lib/domain/threads.ts:300-303` |
 | [`selectableHarnesses`](domain/threads.ts.md#interface-selectableHarnesses) | function | ×5 | ×6 | The harnesses a thread may start on or switch to: available, with models, and without a system prompt or tools of their… | `src/frontend/lib/domain/threads.ts:319-321` |
 | [`AgentChoice`](domain/threads.ts.md#interface-AgentChoice) | type | ×4 | ×9 | An agent a new thread can start with; `source` may hold values this client does not know. | `src/frontend/lib/domain/threads.ts:86` |
-| [`Brainstorm`](domain/brainstorm.ts.md#interface-Brainstorm) | type | ×4 | ×18 | The `brainstorm.get` answer, also part of `waves.list`. | `src/frontend/lib/domain/brainstorm.ts:55-59` |
-| [`BrainstormGraphNode`](domain/brainstorm.ts.md#interface-BrainstormGraphNode) | type | ×4 | ×51 |  | `src/frontend/lib/domain/brainstorm.ts:52` |
+| [`BrainstormGraphNode`](domain/brainstorm.ts.md#interface-BrainstormGraphNode) | type | ×4 | ×30 |  | `src/frontend/lib/domain/brainstorm.ts:52` |
 | [`BrainstormItem`](domain/brainstorm.ts.md#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`. Record fields are optional: an item written before a field existed lacks it. | `src/frontend/lib/domain/brainstorm.ts:40-43` |
 | [`BranchChanges`](domain/files.ts.md#interface-BranchChanges) | type | ×4 | ×6 | A branch's changes against its `DiffStart`. | `src/frontend/lib/domain/files.ts:52` |
 | [`BranchMeta`](domain/histories.ts.md#interface-BranchMeta) | type | ×4 | ×9 | Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed. | `src/frontend/lib/domain/histories.ts:10` |
@@ -220,6 +218,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`TexProject`](domain/latex.ts.md#interface-TexProject) | type | ×4 | ×6 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:19` |
 | [`ThreadBranches`](domain/threads.ts.md#interface-ThreadBranches) | type | ×4 | ×5 | The branches a new thread can start from, `current` preselected. | `src/frontend/lib/domain/threads.ts:80` |
 | [`ThreadCommand`](domain/threads.ts.md#interface-ThreadCommand) | type | ×4 | ×6 | A command of the harness or its extensions, such as Pi's `/compact`; `description` is empty when it has none. | `src/frontend/lib/domain/threads.ts:229` |
+| [`ThreadStatus`](domain/threads.ts.md#interface-ThreadStatus) | type | ×4 | ×9 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:109` |
 | [`ThreadUsage`](domain/threads.ts.md#interface-ThreadUsage) | type | ×4 | ×8 | The thread's token and cost sums; `costUsd` is null when the harness reports none. | `src/frontend/lib/domain/threads.ts:68` |
 | [`ToolStatusLine`](domain/threads.ts.md#interface-ToolStatusLine) | type | ×4 | ×7 | A status line a tool server set on a thread. | `src/frontend/lib/domain/threads.ts:56` |
 | [`TopicNode`](domain/memory.ts.md#interface-TopicNode) | type | ×4 | ×14 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:7` |
@@ -227,13 +226,13 @@ The factory is released separately, so its answers to the supported actions pass
 | [`centre`](domain/edgeBend.ts.md#interface-centre) | constant | ×4 | ×4 |  | `src/frontend/lib/domain/edgeBend.ts:11` |
 | [`centre`](domain/edgeBend.ts.md#interface-centre) | re-export | ×4 | ×4 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`emptyCanvasDoc`](domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×4 | ×4 |  | `src/frontend/lib/domain/canvasDocument.ts:184-186` |
+| [`formatAge`](domain/factory.ts.md#interface-formatAge) | function | ×4 | ×5 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
 | [`opensInWorkbench`](domain/workbench.ts.md#interface-opensInWorkbench) | function | ×4 | ×6 | Takes a storage key or disk path and the kinds that can open. Notes (`note/&lt;name>`) stay in the document editor. | `src/frontend/lib/domain/workbench.ts:18-21` |
 | [`parseCanvasDoc`](domain/canvasDocument.ts.md#interface-parseCanvasDoc) | function | ×4 | ×4 | Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything… | `src/frontend/lib/domain/canvasDocument.ts:291-301` |
-| [`waveStageLabel`](domain/factory.ts.md#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:197-200` |
 | [`ArchitectureView`](../../c4/wire.ts.md#interface-ViewPayload) | re-export | ×3 | ×5 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:9` |
 | [`ArchitectureViewNode`](../../c4/wire.ts.md#interface-NodePayload) | re-export | ×3 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:7` |
+| [`Brainstorm`](domain/brainstorm.ts.md#interface-Brainstorm) | type | ×3 | ×17 | The `brainstorm.get` answer, also part of `waves.list`. | `src/frontend/lib/domain/brainstorm.ts:55-59` |
 | [`BrainstormDecision`](domain/brainstorm.ts.md#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:46` |
-| [`BrainstormPoint`](domain/brainstorm.ts.md#interface-BrainstormPoint) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:49` |
 | [`CanvasDrawing`](domain/canvasDocument.ts.md#interface-CanvasDrawing) | type | ×3 | ×7 | What is drawn on a canvas and gets selected, erased and handed to another canvas together. | `src/frontend/lib/domain/canvasDocument.ts:193` |
 | [`CanvasMutation`](domain/canvasDocument.ts.md#interface-CanvasMutation) | interface | ×3 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:146-152` |
 | [`Capability`](domain/threads.ts.md#interface-Capability) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:25` |
@@ -262,7 +261,6 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ThreadContextFold`](domain/threads.ts.md#interface-ThreadContextFold) | type | ×3 | ×2 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:166-175` |
 | [`ThreadDefaults`](domain/threads.ts.md#interface-ThreadDefaults) | type | ×3 | ×5 | What a new thread starts on without a model pick; `modelPlace` is the place whose settings chose the model. | `src/frontend/lib/domain/threads.ts:77` |
 | [`ThreadSearchResult`](domain/threads.ts.md#interface-ThreadSearchResult) | type | ×3 | ×2 | The hits of a search in one thread; a hit's `itemId` is null when the engine names no item. | `src/frontend/lib/domain/threads.ts:226` |
-| [`ThreadStatus`](domain/threads.ts.md#interface-ThreadStatus) | type | ×3 | ×7 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:109` |
 | [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×3 | ×14 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:36-38` |
 | [`ViewportSize`](domain/viewport.ts.md#interface-ViewportSize) | interface | ×3 | ×6 |  | `src/frontend/lib/domain/viewport.ts:4-7` |
 | [`WorkbenchKind`](domain/workbench.ts.md#interface-WorkbenchKind) | type | ×3 | ×3 |  | `src/frontend/lib/domain/workbench.ts:4` |
@@ -272,12 +270,12 @@ The factory is released separately, so its answers to the supported actions pass
 | [`connectionEnds`](domain/diagramGeometry.ts.md#interface-connectionEnds) | function | ×3 | ×3 | Where every connection meets its shapes. Several on one side share it evenly, in the order of the shapes they lead to. | `src/frontend/lib/domain/diagramGeometry.ts:66-96` |
 | [`connectionLine`](domain/diagramGeometry.ts.md#interface-connectionLine) | function | ×3 | ×3 | A line in right angles, straight between ends that lie on one axis. | `src/frontend/lib/domain/diagramGeometry.ts:99-116` |
 | [`contentBounds`](domain/canvasBounds.ts.md#interface-contentBounds) | function | ×3 | ×3 | Null for an empty canvas. `ink` takes bounds of its strokes that are already known. | `src/frontend/lib/domain/canvasBounds.ts:40-50` |
-| [`formatAge`](domain/factory.ts.md#interface-formatAge) | function | ×3 | ×3 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
 | [`isFolderNode`](domain/files.ts.md#interface-isFolderNode) | constant | ×3 | ×8 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×7 |  | `src/frontend/lib/domain/files.ts:15` |
 | [`pairMessages`](domain/pairs.ts.md#interface-pairMessages) | function | ×3 | ×4 | A missing assistant reply is padded with an empty one. | `src/frontend/lib/domain/pairs.ts:15-22` |
 | [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:529-533` |
 | [`shapeAt`](domain/diagramGeometry.ts.md#interface-shapeAt) | function | ×3 | ×4 | The topmost shape under a point, `margin` around it included; a see-through one yields to a smaller shape it surrounds. | `src/frontend/lib/domain/diagramGeometry.ts:122-131` |
+| [`waveStageLabel`](domain/factory.ts.md#interface-waveStageLabel) | function | ×3 | ×3 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:197-200` |
 | [`withoutDrawn`](domain/canvasDocument.ts.md#interface-withoutDrawn) | function | ×3 | ×4 | Removes the drawn entities in `ids`; a shape takes its connections with it. | `src/frontend/lib/domain/canvasDocument.ts:214-221` |
 | [`A4_ASPECT`](domain/canvasDocument.ts.md#interface-A4_ASPECT) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
@@ -285,7 +283,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ArchitectureElement`](../../c4/wire.ts.md#interface-ElementPayload) | re-export | ×2 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:6` |
 | [`AttachmentPatch`](domain/canvasDocument.ts.md#interface-AttachmentPatch) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:61` |
 | [`BrainstormFields`](domain/brainstorm.ts.md#interface-BrainstormFields) | interface | ×2 | ×3 | The fields per record the frontend reads. `from` holds the ids of parent items; only links between specifications order… | `src/frontend/lib/domain/brainstorm.ts:21-38` |
-| [`BrainstormIdea`](domain/brainstorm.ts.md#interface-BrainstormIdea) | type | ×2 | ×2 |  | `src/frontend/lib/domain/brainstorm.ts:44` |
+| [`BrainstormPoint`](domain/brainstorm.ts.md#interface-BrainstormPoint) | type | ×2 | ×11 |  | `src/frontend/lib/domain/brainstorm.ts:49` |
+| [`BrainstormSpecification`](domain/brainstorm.ts.md#interface-BrainstormSpecification) | type | ×2 | ×3 |  | `src/frontend/lib/domain/brainstorm.ts:48` |
 | [`CANVAS_COLLECTIONS`](domain/canvasDocument.ts.md#interface-CANVAS_COLLECTIONS) | constant | ×2 | ×2 | The document's entity arrays, in the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:121` |
 | [`CODING_AGENT_NAME`](domain/threads.ts.md#interface-CODING_AGENT_NAME) | constant | ×2 | ×4 | The name clients show where no agent was chosen. | `src/frontend/lib/domain/threads.ts:95` |
 | [`CanvasAcceptedBatch`](domain/canvasDocument.ts.md#interface-CanvasAcceptedBatch) | interface | ×2 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:154-158` |
@@ -373,7 +372,6 @@ The factory is released separately, so its answers to the supported actions pass
 | [`sessionSkillText`](domain/threads.ts.md#interface-sessionSkillText) | function | ×2 | ×2 | `text` with a `$&lt;name>` call of a skill only the session itself offers as `/skill:&lt;name>`, how the harness expands it. | `src/frontend/lib/domain/threads.ts:235-238` |
 | [`shellRunOf`](domain/threads.ts.md#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:355-365` |
 | [`shownFiles`](domain/threads.ts.md#interface-shownFiles) | function | ×2 | ×2 | The files the agent showed, each with its newest title. | `src/frontend/lib/domain/threads.ts:436-439` |
-| [`threadAgentName`](domain/threads.ts.md#interface-threadAgentName) | function | ×2 | ×2 | The agent a thread's header names: its agent's stored name, else `Coding`; null where neither is true (a role or an… | `src/frontend/lib/domain/threads.ts:98-101` |
 | [`threadTurnKey`](domain/threads.ts.md#interface-threadTurnKey) | function | ×2 | ×3 | The key of the turn that `firstItem` opens: a turn starts at each user item, or at the transcript's first item. | `src/frontend/lib/domain/threads.ts:203-205` |
 | [`widgetErrorOf`](domain/threads.ts.md#interface-widgetErrorOf) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:408-412` |
 | [`widgetOf`](domain/threads.ts.md#interface-widgetOf) | function | ×2 | ×3 | The widget version a part's content holds, null for any other content. | `src/frontend/lib/domain/threads.ts:422-427` |
@@ -383,6 +381,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`BRAINSTORM_DIFF_TYPE`](domain/brainstorm.ts.md#interface-BRAINSTORM_DIFF_TYPE) | constant | ×1 | ×1 | The Pi custom message type of the diff the supervisor received at a turn. | `src/frontend/lib/domain/brainstorm.ts:71` |
 | [`BackendConfig`](domain/types.ts.md#interface-BackendConfig) | type | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:148` |
 | [`BrainstormDetails`](domain/brainstorm.ts.md#interface-BrainstormDetails) | type | ×1 | ×2 | The `brainstorm.details` answer: loads the parts that `settledPlans` names. | `src/frontend/lib/domain/brainstorm.ts:66` |
+| [`BrainstormIdea`](domain/brainstorm.ts.md#interface-BrainstormIdea) | type | ×1 | ×2 |  | `src/frontend/lib/domain/brainstorm.ts:44` |
 | [`BrainstormPlan`](domain/brainstorm.ts.md#interface-BrainstormPlan) | type | ×1 | ×4 |  | `src/frontend/lib/domain/brainstorm.ts:47` |
 | [`BrainstormPlanPart`](domain/brainstorm.ts.md#interface-BrainstormPlanPart) | type | ×1 | ×1 | What hangs under one ended plan. | `src/frontend/lib/domain/brainstorm.ts:61-64` |
 | [`BrainstormQuestion`](domain/brainstorm.ts.md#interface-BrainstormQuestion) | type | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:45` |
@@ -425,7 +424,6 @@ The factory is released separately, so its answers to the supported actions pass
 | [`FactoryWaveList`](domain/factory.ts.md#interface-FactoryWaveList) | type | ×1 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:157` |
 | [`FactoryWaveMessage`](domain/factory.ts.md#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message`; `question` is the orchestrator's question the message answered, null when none was open. | `src/frontend/lib/domain/factory.ts:180-183` |
 | [`FactoryWaveReview`](domain/factory.ts.md#interface-FactoryWaveReview) | type | ×1 | ×3 | A review of a wave's whole diff. | `src/frontend/lib/domain/factory.ts:147` |
-| [`FactoryWaveStage`](domain/factory.ts.md#interface-FactoryWaveStage) | type | ×1 | ×1 | A rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:143` |
 | [`FactoryWaveTask`](domain/factory.ts.md#interface-FactoryWaveTask) | type | ×1 | ×1 | A declared task of a wave; `taskId` is set once it started, its state is `pending` before. | `src/frontend/lib/domain/factory.ts:145` |
 | [`FileInterface`](../../../packages/memory-store/ts/repo_map/notes/types.ts.md#interface-FileInterface) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/notes/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
 | [`Frequency`](domain/schedules.ts.md#interface-Frequency) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:11` |
@@ -512,6 +510,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`sidePoint`](domain/diagramGeometry.ts.md#interface-sidePoint) | function | ×1 | ×1 | The point on `side` of `box`, `share` of the way along it. | `src/frontend/lib/domain/diagramGeometry.ts:46-53` |
 | [`steppedRoute`](domain/edgeRouting.ts.md#interface-steppedRoute) | function | ×1 | ×1 | A right-angled route from the right side of `source` to the left side of `target` that steps past the cards in between. | `src/frontend/lib/domain/edgeRouting.ts:188-204` |
 | [`stretchedRoute`](domain/edgeRouting.ts.md#interface-stretchedRoute) | function | ×1 | ×1 | A right-angled route after its cards moved: still attached and right-angled, but ignoring cards in the way. | `src/frontend/lib/domain/edgeRouting.ts:119-142` |
+| [`threadAgentName`](domain/threads.ts.md#interface-threadAgentName) | function | ×1 | ×1 | The agent a thread's header names: its agent's stored name, else `Coding`; null where neither is true (a role or an… | `src/frontend/lib/domain/threads.ts:98-101` |
 | [`withDrawing`](domain/canvasDocument.ts.md#interface-withDrawing) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:204-211` |
 | [`withoutToolHeading`](domain/fileContent.ts.md#interface-withoutToolHeading) | function | ×1 | ×1 | A diagram tool's document without its heading, for a view that has no room for it. | `src/frontend/lib/domain/fileContent.ts:43-45` |
 | [`writtenNoteOf`](domain/threads.ts.md#interface-writtenNoteOf) | function | ×1 | ×1 | The zettelkasten note a part's content says was written, null for any other content. | `src/frontend/lib/domain/threads.ts:392-397` |
@@ -533,7 +532,7 @@ export interface Point
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:220` · type · ×19 files · ×45 uses
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:220` · type · ×21 files · ×49 uses
 
 ```ts
 export type ThreadSummary
@@ -559,15 +558,7 @@ One item of a transcript as every agent view shows it, whatever harness ran the 
 export interface CanvasDocument
 ```
 
-**`formatCost`** · `src/frontend/lib/domain/factory.ts:214-216` · function · ×16 files · ×25 uses
-
-```ts
-export function formatCost(dollars: MaybeKnown): string
-```
-
-`$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two.
-
-**`formatDuration`** · `src/frontend/lib/domain/factory.ts:237-244` · function · ×15 files · ×30 uses
+**`formatDuration`** · `src/frontend/lib/domain/factory.ts:237-244` · function · ×14 files · ×29 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string
@@ -581,7 +572,15 @@ export function formatDuration(ms: MaybeKnown): string
 export type Message
 ```
 
-**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:100` · type · ×12 files · ×41 uses
+**`formatCost`** · `src/frontend/lib/domain/factory.ts:214-216` · function · ×13 files · ×21 uses
+
+```ts
+export function formatCost(dollars: MaybeKnown): string
+```
+
+`$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two.
+
+**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:100` · type · ×12 files · ×40 uses
 
 ```ts
 export type FactoryTask
@@ -614,7 +613,7 @@ export interface CanvasShape
 
 A labelled shape of a diagram, part of the export.
 
-**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×10 files · ×23 uses
+**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×10 files · ×24 uses
 
 ```ts
 export type FactoryWaveRow
@@ -632,7 +631,7 @@ A project file; `name` is its display name, else its file name.
 A folder entry (`mime` "inode/directory", a promoted LaTeX project) carries its file tree in `children`, null for a file.
 A PDF's extraction, listed in a project, names the PDF's path in `extraction_of`.
 
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:257` · type · ×10 files · ×28 uses
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:257` · type · ×10 files · ×30 uses
 
 ```ts
 export type ThreadWorkspace
@@ -672,14 +671,6 @@ export type TakenBackMessage
 
 A waiting message taken off the queue, to change and send again.
 
-**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×8 files · ×8 uses
-
-```ts
-export type BrainstormRef
-```
-
-The repository and store of a session's brainstorm.
-
 **`Harness`** · `src/frontend/lib/domain/threads.ts:47` · type · ×8 files · ×11 uses
 
 ```ts
@@ -696,7 +687,7 @@ export type OutgoingImage
 
 An image the user attaches to a message, its bytes base64-encoded.
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:19` · type · ×8 files · ×69 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:19` · type · ×8 files · ×70 uses
 
 ```ts
 export type ThreadId
@@ -707,6 +698,14 @@ export type ThreadId
 ```ts
 export const isArchitecturePath
 ```
+
+**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×7 files · ×7 uses
+
+```ts
+export type BrainstormRef
+```
+
+The repository and store of a session's brainstorm.
 
 **`ConnectionLine`** · `src/frontend/lib/domain/diagramGeometry.ts:16-24` · interface · ×7 files · ×8 uses
 
@@ -776,14 +775,6 @@ export type Usage
 export const architectureSlug
 ```
 
-**`formatTokens`** · `src/frontend/lib/domain/factory.ts:219-221` · function · ×7 files · ×16 uses
-
-```ts
-export function formatTokens(count: MaybeKnown): string
-```
-
-`950`, `48.2k`, `3.14M`.
-
 **`parseHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:4-10` · function · ×7 files · ×10 uses
 
 ```ts
@@ -836,6 +827,22 @@ export const architectureSource
 export function fileContentOf(path: string, text: string): FileContent
 ```
 
+**`formatTokens`** · `src/frontend/lib/domain/factory.ts:219-221` · function · ×6 files · ×14 uses
+
+```ts
+export function formatTokens(count: MaybeKnown): string
+```
+
+`950`, `48.2k`, `3.14M`.
+
+**`isTurnInProgress`** · `src/frontend/lib/domain/threads.ts:112` · constant · ×6 files · ×8 uses
+
+```ts
+export const isTurnInProgress
+```
+
+A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up.
+
 **`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:894-899` · function · ×6 files · ×6 uses
 
 ```ts
@@ -857,12 +864,6 @@ export type ArchitectureWorkspace
 ```
 
 `created`: per operation, the element id or new file path it created.
-
-**`BrainstormSpecification`** · `src/frontend/lib/domain/brainstorm.ts:48` · type · ×5 files · ×9 uses
-
-```ts
-export type BrainstormSpecification
-```
 
 **`CANVAS_LOOK`** · `src/frontend/lib/domain/diagramGeometry.ts:10` · constant · ×5 files · ×9 uses
 
@@ -968,14 +969,6 @@ export const attachmentTraits: Record<AttachmentKind, AttachmentTraits>
 export function canvasEntityId(): string
 ```
 
-**`isTurnInProgress`** · `src/frontend/lib/domain/threads.ts:112` · constant · ×5 files · ×6 uses
-
-```ts
-export const isTurnInProgress
-```
-
-A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up.
-
 **`modelRefFor`** · `src/frontend/lib/domain/threads.ts:300-303` · function · ×5 files · ×7 uses
 
 ```ts
@@ -1000,15 +993,7 @@ export type AgentChoice
 
 An agent a new thread can start with; `source` may hold values this client does not know.
 
-**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:55-59` · type · ×4 files · ×18 uses
-
-```ts
-export type Brainstorm
-```
-
-The `brainstorm.get` answer, also part of `waves.list`.
-
-**`BrainstormGraphNode`** · `src/frontend/lib/domain/brainstorm.ts:52` · type · ×4 files · ×51 uses
+**`BrainstormGraphNode`** · `src/frontend/lib/domain/brainstorm.ts:52` · type · ×4 files · ×30 uses
 
 ```ts
 export type BrainstormGraphNode
@@ -1155,6 +1140,14 @@ export type ThreadCommand
 
 A command of the harness or its extensions, such as Pi's `/compact`; `description` is empty when it has none.
 
+**`ThreadStatus`** · `src/frontend/lib/domain/threads.ts:109` · type · ×4 files · ×9 uses
+
+```ts
+export type ThreadStatus
+```
+
+`waiting`: a dialog or secret request is open.
+
 **`ThreadUsage`** · `src/frontend/lib/domain/threads.ts:68` · type · ×4 files · ×8 uses
 
 ```ts
@@ -1201,6 +1194,14 @@ Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interfa
 export function emptyCanvasDoc(): CanvasDocument
 ```
 
+**`formatAge`** · `src/frontend/lib/domain/factory.ts:226-234` · function · ×4 files · ×5 uses
+
+```ts
+export function formatAge(at: string, nowMs: number): string
+```
+
+How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time.
+
 **`opensInWorkbench`** · `src/frontend/lib/domain/workbench.ts:18-21` · function · ×4 files · ×6 uses
 
 ```ts
@@ -1218,14 +1219,6 @@ export function parseCanvasDoc(text: string): CanvasDocument
 Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything else
 that is no version 1 canvas, and for one of the earliest shape.
 
-**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:197-200` · function · ×4 files · ×4 uses
-
-```ts
-export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string
-```
-
-A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it.
-
 **`ArchitectureView`** · `src/frontend/lib/domain/architecture.ts:9` · re-export · ×3 files · ×5 uses
 
 Defined in [`src/c4/wire.ts`](../../c4/wire.ts.md#interface-ViewPayload)
@@ -1234,16 +1227,18 @@ Defined in [`src/c4/wire.ts`](../../c4/wire.ts.md#interface-ViewPayload)
 
 Defined in [`src/c4/wire.ts`](../../c4/wire.ts.md#interface-NodePayload)
 
+**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:55-59` · type · ×3 files · ×17 uses
+
+```ts
+export type Brainstorm
+```
+
+The `brainstorm.get` answer, also part of `waves.list`.
+
 **`BrainstormDecision`** · `src/frontend/lib/domain/brainstorm.ts:46` · type · ×3 files · ×12 uses
 
 ```ts
 export type BrainstormDecision
-```
-
-**`BrainstormPoint`** · `src/frontend/lib/domain/brainstorm.ts:49` · type · ×3 files · ×12 uses
-
-```ts
-export type BrainstormPoint
 ```
 
 **`CanvasDrawing`** · `src/frontend/lib/domain/canvasDocument.ts:193` · type · ×3 files · ×7 uses
@@ -1444,14 +1439,6 @@ export type ThreadSearchResult
 
 The hits of a search in one thread; a hit's `itemId` is null when the engine names no item.
 
-**`ThreadStatus`** · `src/frontend/lib/domain/threads.ts:109` · type · ×3 files · ×7 uses
-
-```ts
-export type ThreadStatus
-```
-
-`waiting`: a dialog or secret request is open.
-
 **`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:36-38` · type · ×3 files · ×14 uses
 
 ```ts
@@ -1520,14 +1507,6 @@ export function contentBounds(document: CanvasDocument, ink = inkBounds(document
 
 Null for an empty canvas. `ink` takes bounds of its strokes that are already known.
 
-**`formatAge`** · `src/frontend/lib/domain/factory.ts:226-234` · function · ×3 files · ×3 uses
-
-```ts
-export function formatAge(at: string, nowMs: number): string
-```
-
-How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time.
-
 **`isFolderNode`** · `src/frontend/lib/domain/files.ts:23` · constant · ×3 files · ×8 uses
 
 ```ts
@@ -1565,6 +1544,14 @@ export function shapeAt(shapes: readonly CanvasShape[], { x, y }: Point, margin 
 ```
 
 The topmost shape under a point, `margin` around it included; a see-through one yields to a smaller shape it surrounds.
+
+**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:197-200` · function · ×3 files · ×3 uses
+
+```ts
+export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string
+```
+
+A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it.
 
 **`withoutDrawn`** · `src/frontend/lib/domain/canvasDocument.ts:214-221` · function · ×3 files · ×4 uses
 
@@ -1616,10 +1603,16 @@ The fields per record the frontend reads. `from` holds the ids of parent items; 
 - plan: `factory_plans` is non-empty once the plan started
 - specification: an empty `repo` is the brainstorm's repo; what it waits for is in `Brainstorm.work`
 
-**`BrainstormIdea`** · `src/frontend/lib/domain/brainstorm.ts:44` · type · ×2 files · ×2 uses
+**`BrainstormPoint`** · `src/frontend/lib/domain/brainstorm.ts:49` · type · ×2 files · ×11 uses
 
 ```ts
-export type BrainstormIdea
+export type BrainstormPoint
+```
+
+**`BrainstormSpecification`** · `src/frontend/lib/domain/brainstorm.ts:48` · type · ×2 files · ×3 uses
+
+```ts
+export type BrainstormSpecification
 ```
 
 **`CANVAS_COLLECTIONS`** · `src/frontend/lib/domain/canvasDocument.ts:121` · constant · ×2 files · ×2 uses
@@ -2224,14 +2217,6 @@ export function shownFiles(parts: readonly UiPart[]): ShownFilePreview[]
 
 The files the agent showed, each with its newest title.
 
-**`threadAgentName`** · `src/frontend/lib/domain/threads.ts:98-101` · function · ×2 files · ×2 uses
-
-```ts
-export function threadAgentName(summary: ThreadSummary): string | null
-```
-
-The agent a thread's header names: its agent's stored name, else `Coding`; null where neither is true (a role or an imported thread).
-
 **`threadTurnKey`** · `src/frontend/lib/domain/threads.ts:203-205` · function · ×2 files · ×3 uses
 
 ```ts
@@ -2293,6 +2278,12 @@ export type BrainstormDetails
 ```
 
 The `brainstorm.details` answer: loads the parts that `settledPlans` names.
+
+**`BrainstormIdea`** · `src/frontend/lib/domain/brainstorm.ts:44` · type · ×1 files · ×2 uses
+
+```ts
+export type BrainstormIdea
+```
 
 **`BrainstormPlan`** · `src/frontend/lib/domain/brainstorm.ts:47` · type · ×1 files · ×4 uses
 
@@ -2585,14 +2576,6 @@ export type FactoryWaveReview
 ```
 
 A review of a wave's whole diff.
-
-**`FactoryWaveStage`** · `src/frontend/lib/domain/factory.ts:143` · type · ×1 files · ×1 uses
-
-```ts
-export type FactoryWaveStage
-```
-
-A rejected wave is `blocked` with reason `rejected`.
 
 **`FactoryWaveTask`** · `src/frontend/lib/domain/factory.ts:145` · type · ×1 files · ×1 uses
 
@@ -3222,6 +3205,14 @@ export function stretchedRoute(route: Point[], before: RouteEnds, after: RouteEn
 ```
 
 A right-angled route after its cards moved: still attached and right-angled, but ignoring cards in the way.
+
+**`threadAgentName`** · `src/frontend/lib/domain/threads.ts:98-101` · function · ×1 files · ×1 uses
+
+```ts
+export function threadAgentName(summary: ThreadSummary): string | null
+```
+
+The agent a thread's header names: its agent's stored name, else `Coding`; null where neither is true (a role or an imported thread).
 
 **`withDrawing`** · `src/frontend/lib/domain/canvasDocument.ts:204-211` · function · ×1 files · ×2 uses
 

@@ -243,10 +243,10 @@ function isSidebarShown(): boolean {
   return claim ? claim.isOpen && !claim.isCovering : !isCollapsed()
 }
 
-/** Show the tool at `path` as the mode of the tab in front, for the project `repoIfClosed` when it was not open. */
-export function openSidebarTool(tool: SnapViewKind, path: string, repoIfClosed: string | null = null) {
+/** Show the tool at `path` as the mode of the tab in front. */
+export function openSidebarTool(tool: SnapViewKind, path: string) {
   const open = openViews.get().find((view) => view.kind === tool.kind)
-  enterMode(tool, { path, repo: open ? open.repo : repoIfClosed })
+  enterMode(tool, { path, repo: open?.repo ?? null })
 }
 
 let followedTab: string | null = null

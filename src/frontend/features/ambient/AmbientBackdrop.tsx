@@ -45,66 +45,44 @@ export function AmbientBackdrop() {
   const theme = useThemeName()
   if (animated === null) return null
   // The still backdrop is only grain, which the light theme goes without
-  const isStill = isUnwatched()
-  return animated && !isStill ? <NightOcean /> : theme === "light" ? null : <Grain isStill={isStill} />
+  return animated && !isUnwatched() ? <NightOcean /> : theme === "light" ? null : <Grain />
 }
 
-// The film grain of the sea: night-ocean's `GRAIN` times its sky weight, and its `GRAIN_FPS`
+// The film grain of the sea: night-ocean's `GRAIN` times its sky weight
 const GRAIN_AMPLITUDE = 0.03 * 0.55
-const GRAIN_FPS = 24
 const GRAIN_TILE = 256
-const GRAIN_TILES = 4
 
-/** Still for reduced motion and `isStill`, paused while the window has no focus. */
-function Grain({ isStill }: { isStill: boolean }) {
+/** One still picture: it stands for the background that is turned off. */
+function Grain() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
     const context = canvas?.getContext("2d")
     if (!canvas || !context) return
-    const still = isStill || prefersReducedMotion()
-    const tiles = Array.from({ length: GRAIN_TILES }, () => {
-      const tile = document.createElement("canvas")
-      tile.width = tile.height = GRAIN_TILE
-      const tileContext = tile.getContext("2d")
-      const image = new ImageData(GRAIN_TILE, GRAIN_TILE)
-      for (let i = 0; i < image.data.length; i += 4) {
-        const grain = Math.random() + Math.random() - 1
-        // Plain alpha cannot add light: white specks lighten, black ones darken
-        const value = grain > 0 ? 255 : 0
-        image.data[i] = image.data[i + 1] = image.data[i + 2] = value
-        image.data[i + 3] = Math.round(Math.abs(grain) * GRAIN_AMPLITUDE * 255 * 2)
-      }
-      tileContext?.putImageData(image, 0, 0)
-      return context.createPattern(tile, "repeat")
-    })
-    const draw = () => {
-      const pattern = tiles[Math.floor(Math.random() * tiles.length)]
-      if (!pattern) return
-      context.setTransform(1, 0, 0, 1, 0, 0)
-      context.clearRect(0, 0, canvas.width, canvas.height)
-      context.translate(Math.floor(Math.random() * GRAIN_TILE), Math.floor(Math.random() * GRAIN_TILE))
-      context.fillStyle = pattern
-      context.fillRect(-GRAIN_TILE, -GRAIN_TILE, canvas.width + GRAIN_TILE, canvas.height + GRAIN_TILE)
+    const tile = document.createElement("canvas")
+    tile.width = tile.height = GRAIN_TILE
+    const image = new ImageData(GRAIN_TILE, GRAIN_TILE)
+    for (let i = 0; i < image.data.length; i += 4) {
+      const grain = Math.random() + Math.random() - 1
+      // Plain alpha cannot add light: white specks lighten, black ones darken
+      const value = grain > 0 ? 255 : 0
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = value
+      image.data[i + 3] = Math.round(Math.abs(grain) * GRAIN_AMPLITUDE * 255 * 2)
     }
+    tile.getContext("2d")?.putImageData(image, 0, 0)
+    const pattern = context.createPattern(tile, "repeat")
+    if (!pattern) return
     const resize = () => {
       canvas.width = Math.round(window.innerWidth * window.devicePixelRatio)
       canvas.height = Math.round(window.innerHeight * window.devicePixelRatio)
-      draw()
+      context.fillStyle = pattern
+      context.fillRect(0, 0, canvas.width, canvas.height)
     }
     resize()
     window.addEventListener("resize", resize)
-    // A resize clears the canvas, so it draws without focus too
-    const drawWhileFocused = () => {
-      if (document.hasFocus()) draw()
-    }
-    const timer = still ? undefined : setInterval(drawWhileFocused, 1000 / GRAIN_FPS)
-    return () => {
-      window.removeEventListener("resize", resize)
-      clearInterval(timer)
-    }
-  }, [isStill])
+    return () => window.removeEventListener("resize", resize)
+  }, [])
 
   return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />
 }

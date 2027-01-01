@@ -70,7 +70,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×8 | ×27 | One user's binary assets. | `src/lib/storage/asset_store.py:45-173` |
-| [`ThreadOwners`](lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×8 | ×13 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
+| [`ThreadOwners`](lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×8 | ×13 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-266` |
 | [`DataStore`](lib/storage/data_store.py.md#interface-DataStore) | class | ×6 | ×29 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
 | [`InvalidStorageKey`](lib/storage/data_store.py.md#interface-InvalidStorageKey) | class | ×6 | ×7 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:33-34` |
 | [`StorageNotFoundError`](lib/storage/data_store.py.md#interface-StorageNotFoundError) | class | ×6 | ×11 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
@@ -140,7 +140,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ThreadUiParts`](lib/threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The parts of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_ui_parts.py:62-169` |
 | [`ToolNotice`](lib/threads/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:41-47` |
 | [`UiPart`](lib/threads/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 |  | `src/lib/threads/thread_ui_parts.py:40-46` |
-| [`UserSettingsStore`](lib/storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:101-119` |
+| [`UserSettingsStore`](lib/storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:100-118` |
 | [`WorkspaceBusy`](lib/threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:118-122` |
 | [`database_url`](lib/storage/db_schema.py.md#interface-database_url) | function | ×2 | ×2 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:48-55` |
 | [`document_folder`](lib/content/workbench.py.md#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
@@ -299,7 +299,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`UpstreamClient`](lib/foundation/upstream.py.md#interface-UpstreamClient) | class | ×1 | ×1 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
 | [`UsageReset`](lib/model_access/provider_usage.py.md#interface-UsageReset) | class | ×1 | ×1 |  | `src/lib/model_access/provider_usage.py:39-43` |
 | [`UsageUnavailable`](lib/model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:86-87` |
-| [`UserSettings`](lib/storage/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-84` |
+| [`UserSettings`](lib/storage/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-83` |
 | [`View`](lib/content/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:30` |
 | [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×4 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:68-79` |
 | [`WorkspaceTargets`](lib/factory_client/generated_models.py.md#interface-WorkspaceTargets) | re-export | ×1 | ×1 | from src/lib/factory_client/generated_models.py | `src/lib/factory_client/factory_workspaces.py:36` |
@@ -417,7 +417,7 @@ class AssetStore
 
 One user's binary assets.
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×8 files · ×13 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-266` · class · ×8 files · ×13 uses
 
 ```python
 class ThreadOwners
@@ -932,7 +932,7 @@ class ToolNotice
 class UiPart
 ```
 
-**`UserSettingsStore`** · `src/lib/storage/user_settings.py:101-119` · class · ×2 files · ×4 uses
+**`UserSettingsStore`** · `src/lib/storage/user_settings.py:100-118` · class · ×2 files · ×4 uses
 
 ```python
 class UserSettingsStore
@@ -2145,7 +2145,7 @@ class UsageUnavailable(RuntimeError)
 
 The quota could not be read.
 
-**`UserSettings`** · `src/lib/storage/user_settings.py:67-84` · class · ×1 files · ×5 uses
+**`UserSettings`** · `src/lib/storage/user_settings.py:67-83` · class · ×1 files · ×5 uses
 
 ```python
 class UserSettings(BaseModel)

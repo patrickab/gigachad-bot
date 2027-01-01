@@ -34,9 +34,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkGraph`](#interface-WorkGraph) | type | ×11 | ×18 |  | `src/frontend/lib/factory-answers/generated-answers.ts:248-250` |
-| [`WorkNode`](#interface-WorkNode) | type | ×6 | ×48 |  | `src/frontend/lib/factory-answers/generated-answers.ts:222-246` |
-| [`WorkKind`](#interface-WorkKind) | type | ×2 | ×3 |  | `src/frontend/lib/factory-answers/generated-answers.ts:178` |
+| [`WorkGraph`](#interface-WorkGraph) | type | ×13 | ×19 |  | `src/frontend/lib/factory-answers/generated-answers.ts:248-250` |
+| [`WorkNode`](#interface-WorkNode) | type | ×11 | ×57 |  | `src/frontend/lib/factory-answers/generated-answers.ts:222-246` |
 | [`WorkspaceView`](#interface-WorkspaceView) | type | ×2 | ×2 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `src/frontend/lib/factory-answers/generated-answers.ts:124-161` |
 | [`COMMIT_TITLE_MAX_CHARS`](#interface-COMMIT_TITLE_MAX_CHARS) | constant | ×1 | ×2 |  | `src/frontend/lib/factory-answers/generated-answers.ts:4` |
 | [`EarlierFinding`](#interface-EarlierFinding) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/generated-answers.ts:28-35` |
@@ -45,6 +44,7 @@ Facts:
 | [`Reads`](#interface-Reads) | type | ×1 | ×2 | What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path… | `src/frontend/lib/factory-answers/generated-answers.ts:54` |
 | [`Severity`](#interface-Severity) | type | ×1 | ×4 | critical: breaks the task or the build. high: a real bug or a missed requirement. Only these reject. medium: everything… | `src/frontend/lib/factory-answers/generated-answers.ts:7` |
 | [`WorkAction`](#interface-WorkAction) | type | ×1 | ×2 | What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no… | `src/frontend/lib/factory-answers/generated-answers.ts:214` |
+| [`WorkKind`](#interface-WorkKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/generated-answers.ts:178` |
 | [`WorkLink`](#interface-WorkLink) | type | ×1 | ×1 | `fulfilled`: the dependency no longer holds the node back; for a wave, no longer its next step (its start, then its… | `src/frontend/lib/factory-answers/generated-answers.ts:207-211` |
 | [`WorkState`](#interface-WorkState) | type | ×1 | ×6 | draft: a plan the owner has not approved. parked: such a plan set aside by the owner. waiting: starts by itself once… | `src/frontend/lib/factory-answers/generated-answers.ts:189` |
 | [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×1 | ×1 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `src/frontend/lib/factory-answers/generated-answers.ts:164-167` |
@@ -64,7 +64,7 @@ Facts:
 
 <a id="interface-WorkGraph"></a>
 
-**`WorkGraph`** · `src/frontend/lib/factory-answers/generated-answers.ts:248-250` · type · ×11 files · ×18 uses
+**`WorkGraph`** · `src/frontend/lib/factory-answers/generated-answers.ts:248-250` · type · ×13 files · ×19 uses
 
 ```ts
 export type WorkGraph
@@ -72,18 +72,10 @@ export type WorkGraph
 
 <a id="interface-WorkNode"></a>
 
-**`WorkNode`** · `src/frontend/lib/factory-answers/generated-answers.ts:222-246` · type · ×6 files · ×48 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/generated-answers.ts:222-246` · type · ×11 files · ×57 uses
 
 ```ts
 export type WorkNode
-```
-
-<a id="interface-WorkKind"></a>
-
-**`WorkKind`** · `src/frontend/lib/factory-answers/generated-answers.ts:178` · type · ×2 files · ×3 uses
-
-```ts
-export type WorkKind
 ```
 
 <a id="interface-WorkspaceView"></a>
@@ -159,6 +151,14 @@ export type WorkAction
 ```
 
 What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no node offers it.
+
+<a id="interface-WorkKind"></a>
+
+**`WorkKind`** · `src/frontend/lib/factory-answers/generated-answers.ts:178` · type · ×1 files · ×1 uses
+
+```ts
+export type WorkKind
+```
 
 <a id="interface-WorkLink"></a>
 

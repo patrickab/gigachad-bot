@@ -38,6 +38,7 @@ Facts:
 - [`src/frontend/contexts/useShowsSessions.ts`](../../contexts/useShowsSessions.ts.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](ServerAddress.tsx.md)
 - [`src/frontend/features/settings/ThemeSection.tsx`](ThemeSection.tsx.md)
+- [`src/frontend/features/settings/ThemeToggle.tsx`](ThemeToggle.tsx.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
@@ -52,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:67-257` |
+| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:77-232` |
 
 <a id="interface-SettingsMenu"></a>
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:67-257` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:77-232` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({

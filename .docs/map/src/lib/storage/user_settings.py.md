@@ -31,8 +31,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserSettings`](#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-84` |
-| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:101-119` |
+| [`UserSettings`](#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-83` |
+| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:100-118` |
 | [`CustomTheme`](#interface-CustomTheme) | class | ×0 | ×0 | The user's own colors, from which the frontend derives all others. | `src/lib/storage/user_settings.py:55-64` |
 | [`DarkLevels`](#interface-DarkLevels) | class | ×0 | ×0 |  | `src/lib/storage/user_settings.py:45-47` |
 | [`EnabledTools`](#interface-EnabledTools) | class | ×0 | ×0 | The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts… | `src/lib/storage/user_settings.py:24-28` |
@@ -41,7 +41,7 @@ Facts:
 
 <a id="interface-UserSettings"></a>
 
-**`UserSettings`** · `src/lib/storage/user_settings.py:67-84` · class · ×2 files · ×8 uses
+**`UserSettings`** · `src/lib/storage/user_settings.py:67-83` · class · ×2 files · ×8 uses
 
 ```python
 class UserSettings(BaseModel)
@@ -51,7 +51,7 @@ Every per-user setting; None means unset, the frontend's default applies.
 
 <a id="interface-UserSettingsStore"></a>
 
-**`UserSettingsStore`** · `src/lib/storage/user_settings.py:101-119` · class · ×2 files · ×4 uses
+**`UserSettingsStore`** · `src/lib/storage/user_settings.py:100-118` · class · ×2 files · ×4 uses
 
 ```python
 class UserSettingsStore

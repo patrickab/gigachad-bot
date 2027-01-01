@@ -7,10 +7,8 @@ import { formatCost, formatTokens } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 
 /** `press`: large enough to be a press target, for rows outside a dense list. */
-export type ControlSize = "dense" | "press"
-export const BUTTON_SIZE_CLASS: Record<ControlSize, string> = { dense: "", press: "min-h-7 pointer-coarse:min-h-11" }
-// The text stays centred in its one line
-export const FIELD_SIZE_CLASS: Record<ControlSize, string> = { dense: "", press: "min-h-7 py-1.5 pointer-coarse:min-h-11 pointer-coarse:py-3" }
+type ControlSize = "dense" | "press"
+const BUTTON_SIZE_CLASS: Record<ControlSize, string> = { dense: "", press: "min-h-7 pointer-coarse:min-h-11" }
 
 interface AgentLineProps {
   role: AgentType

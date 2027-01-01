@@ -48,12 +48,12 @@ The object is chosen once, when the module loads: the desktop version if Tauri's
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](platform/index.ts.md#interface-platform) | constant | ×8 | ×18 |  | `src/frontend/lib/platform/index.ts:46` |
+| [`platform`](platform/index.ts.md#interface-platform) | constant | ×8 | ×19 |  | `src/frontend/lib/platform/index.ts:46` |
 | [`DesktopSettings`](platform/desktop.ts.md#interface-DesktopSettings) | interface | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:14-17` |
 | [`ZOOM_STORAGE_KEY`](platform/desktop.ts.md#interface-ZOOM_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:23` |
 | [`injectedSettings`](platform/desktop.ts.md#interface-injectedSettings) | function | ×1 | ×2 | Its source also runs inline in the page (`themeStylesheetScript`): it may use only its parameter | `src/frontend/lib/platform/desktop.ts:73-75` |
 
-**`platform`** · `src/frontend/lib/platform/index.ts:46` · constant · ×8 files · ×18 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:46` · constant · ×8 files · ×19 uses
 
 ```ts
 export const platform: Platform

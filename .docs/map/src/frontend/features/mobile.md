@@ -127,7 +127,7 @@ The layout of the `/m` pages renders `MobileClient.tsx`, which sets up the data 
 | [`ProjectScreen`](mobile/files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:175-200` |
 | [`SessionsScreen`](mobile/sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:125-192` |
 | [`TaskScreen`](mobile/factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:44-96` |
-| [`ThreadScreen`](mobile/thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:53-123` |
+| [`ThreadScreen`](mobile/thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:54-126` |
 | [`WaveScreen`](mobile/factory/WaveScreen.tsx.md#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:61-87` |
 | [`WorkbenchList`](mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:52-75` |
 | [`canvasName`](mobile/canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:21-24` |
@@ -326,7 +326,7 @@ export function SessionsScreen()
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })
 ```
 
-**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:53-123` · function · ×1 files · ×1 uses
+**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:54-126` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadScreen({ threadId }: { threadId: string })

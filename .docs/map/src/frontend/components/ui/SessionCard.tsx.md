@@ -23,16 +23,16 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionCard`](#interface-SessionCard) | function | ×3 | ×3 |  | `src/frontend/components/ui/SessionCard.tsx:20-36` |
+| [`SessionCard`](#interface-SessionCard) | function | ×3 | ×3 |  | `src/frontend/components/ui/SessionCard.tsx:22-38` |
 | [`SESSION_TEXT_WIDTH`](#interface-SESSION_TEXT_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/components/ui/SessionCard.tsx:5` |
-| [`SessionCardProps`](#interface-SessionCardProps) | interface | ×0 | ×0 |  | `src/frontend/components/ui/SessionCard.tsx:7-18` |
+| [`SessionCardProps`](#interface-SessionCardProps) | interface | ×0 | ×0 |  | `src/frontend/components/ui/SessionCard.tsx:7-20` |
 
 <a id="interface-SessionCard"></a>
 
-**`SessionCard`** · `src/frontend/components/ui/SessionCard.tsx:20-36` · function · ×3 files · ×3 uses
+**`SessionCard`** · `src/frontend/components/ui/SessionCard.tsx:22-38` · function · ×3 files · ×3 uses
 
 ```tsx
-export function SessionCard({ title, mark, place, at, now, snippet }: SessionCardProps)
+export function SessionCard({ title, mark, isUnread = false, place, at, now, snippet }: SessionCardProps)
 ```
 
 <a id="interface-SESSION_TEXT_WIDTH"></a>
@@ -45,7 +45,7 @@ export const SESSION_TEXT_WIDTH
 
 <a id="interface-SessionCardProps"></a>
 
-**`SessionCardProps`** · `src/frontend/components/ui/SessionCard.tsx:7-18` · interface · ×0 files · ×0 uses
+**`SessionCardProps`** · `src/frontend/components/ui/SessionCard.tsx:7-20` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface SessionCardProps

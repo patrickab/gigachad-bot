@@ -3,32 +3,23 @@
 "use client"
 
 import { useMemo } from "react"
-import { showContent } from "@/components/ui/snap-view/content"
 import type { PlanDiscussion } from "@/features/factory/panel/BrainstormDocument"
-import type { DocumentTab, DocumentTarget, DocumentView } from "@/features/factory/panel/brainstormDocument"
 import { FactoryItemPage } from "@/features/factory/panel/FactoryItemPage"
 import { useStore } from "@/hooks/useStore"
 import { piDraftKey } from "../composerInput"
 import { frontThread } from "../frontThread"
 import { forkOf, ThreadAsk } from "../ThreadAsk"
 import { useThreadSessionIds } from "../useThreadWork"
-import { itemPath, type FactoryItem } from "./factoryPaths"
-import { factoryItemView } from "./snapFactoryView"
+import type { FactoryItem } from "./factoryPaths"
+import { openItem } from "./openItem"
 
 interface ThreadItemPageProps {
   item: FactoryItem
   isShown: boolean
-  onSelectTab: (tab: DocumentTab) => void
-  onSelectView: (view: DocumentView) => void
-  onShowDecision: (decisionId: string) => void
 }
 
-function ItemPage({ item, isShown, onSelectTab, onSelectView, onShowDecision, origin, discussion }: ThreadItemPageProps & { origin: string | null; discussion: PlanDiscussion | null }) {
-  const openItem = (target: DocumentTarget, title: string) => void showContent(factoryItemView, { path: itemPath(item, target), title })
-  return (
-    <FactoryItemPage brainstormRef={item.brainstormRef} origin={origin} itemId={item.itemId} tab={item.tab} view={item.view} onSelectTab={onSelectTab} onSelectView={onSelectView} isShown={isShown} discussion={discussion}
-      onOpenItem={openItem} onShowDecision={onShowDecision} />
-  )
+function ItemPage({ item, ...props }: ThreadItemPageProps & { origin: string | null; discussion: PlanDiscussion | null }) {
+  return <FactoryItemPage brainstormRef={item.brainstormRef} itemId={item.itemId} {...props} onOpenItem={(itemId, title) => openItem({ ...item, itemId }, title)} />
 }
 
 function OfThread({ threadId, ...props }: ThreadItemPageProps & { threadId: string }) {

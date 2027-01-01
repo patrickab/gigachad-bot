@@ -11,8 +11,8 @@ const NONE = new Set<string>()
 const task = (id: string, fields: Partial<FactoryTask>, ageDays = 0): FactoryTask =>
   taskRow({ id, at: new Date(NOW_MS - ageDays * DAY_MS).toISOString(), ...fields })
 const placement = (candidate: FactoryTask) => {
-  const { building, landed } = fastLaneSections([candidate], NOW_MS, NONE)
-  return { building: building.map((card) => card.id), landed: landed.map((card) => card.id) }
+  const sections = fastLaneSections([candidate], NOW_MS, NONE)
+  return Object.entries(sections).flatMap(([key, cards]) => cards.map(() => key))
 }
 
 describe("fastLaneSections", () => {
@@ -21,44 +21,41 @@ describe("fastLaneSections", () => {
     ["waiting_answer", { state: "waiting_answer" as const }, "building", "waiting for supervisor"],
     ["merging", { state: "merging" as const }, "building", "merging"],
     ["blocked", { state: "blocked" as const }, "building", "blocked"],
-    ["cancelled", { state: "cancelled" as const }, "building", "cancelled"],
+    ["cancelled", { state: "cancelled" as const }, "parked", "cancelled"],
     ["interrupted", { state: "running" as const, interrupted: true, running: false }, "building", "interrupted"],
     ["not yet started", { state: null }, "building", "launching session"],
     ["done and merged", { state: "done" as const, merged: "abc" }, "landed", "done"],
-    ["done without a merge", { state: "done" as const, merged: null }, "building", "done"],
+    ["done without a merge", { state: "done" as const, merged: null }, "parked", "done"],
   ])("places a %s task in %s, showing its state", (_name, fields, section, stateLabel) => {
     const candidate = task("t1", fields)
-    const { building, landed } = fastLaneSections([candidate], NOW_MS, NONE)
-    expect(placement(candidate)).toEqual({ building: section === "building" ? ["t1"] : [], landed: section === "landed" ? ["t1"] : [] })
-    expect([...building, ...landed][0].stateLabel).toBe(stateLabel)
+    expect(placement(candidate)).toEqual([section])
+    expect(Object.values(fastLaneSections([candidate], NOW_MS, NONE)).flat()[0].stateLabel).toBe(stateLabel)
   })
 
   it.each([
-    ["running", false, "working", "running"], ["reviewing", false, "landing", "landing"], ["merging", false, "landing", "landing"],
-    ["cancelled", false, "notYet", "cancelled"], [null, false, "notYet", "waiting"],
-    ["waiting_answer", false, "needsYou", "waiting"], ["waiting_answer", true, "blocked", "blocked"],
-  ] as const)("marks a %s task, interrupted: %s, alike in the header and in its tree", (state, interrupted, dot, status) => {
-    const [card] = fastLaneSections([task("t1", { state, interrupted })], NOW_MS, NONE).building
-    expect([card.dot, card.tree.status, card.tree.agents[0].status]).toEqual([dot, status, status])
+    ["running", false, "running"], ["reviewing", false, "review"], ["merging", false, "review"], ["cancelled", false, "quiet"],
+    [null, false, "waiting"], ["waiting_answer", false, "waiting"], ["waiting_answer", true, "blocked"],
+  ] as const)("marks a %s task, interrupted: %s, as %s", (state, interrupted, tone) => {
+    const sections = fastLaneSections([task("t1", { state, interrupted })], NOW_MS, NONE)
+    expect(Object.values(sections).flat()[0].look.tone).toBe(tone)
   })
 
-  it("takes title, cost, tier and coder handle from the task", () => {
-    const done = task("t1", { title: "Merged", state: "done", merged: "abc", agents: { coder: { tier: "big", model: "anthropic/claude-opus-5-5" } } })
-    const { landed } = fastLaneSections([done], NOW_MS, NONE)
-    expect(landed[0]).toMatchObject({ title: "Merged", cost: done.usage?.cost, agent: { handle: "coder:t1", tier: "big", name: "claude-opus-5-5" } })
+  it("takes title, landing time and coder handle from the task", () => {
+    const { landed } = fastLaneSections([task("t1", { title: "Merged", state: "done", merged: "abc" })], NOW_MS, NONE)
+    expect(landed[0]).toMatchObject({ title: "Merged", agentHandle: "coder:t1", landedMs: NOW_MS })
   })
 
   it("leaves out tasks of a wave", () => {
-    expect(placement(task("t1", { wave: "wave1", state: "done", merged: "abc" }))).toEqual({ building: [], landed: [] })
+    expect(placement(task("t1", { wave: "wave1", state: "done", merged: "abc" }))).toEqual([])
   })
 
   it("hides finished tasks older than 7 days and keeps active ones whatever their age", () => {
     const old = 8
-    expect(placement(task("landed", { state: "done", merged: "abc" }, old)).landed).toEqual([])
-    expect(placement(task("cancelled", { state: "cancelled" }, old)).building).toEqual([])
-    expect(placement(task("landed", { state: "done", merged: "abc" }, 6)).landed).toEqual(["landed"])
-    expect(placement(task("blocked", { state: "blocked" }, old)).building).toEqual(["blocked"])
-    expect(placement(task("interrupted", { state: "running", interrupted: true }, old)).building).toEqual(["interrupted"])
+    expect(placement(task("landed", { state: "done", merged: "abc" }, old))).toEqual([])
+    expect(placement(task("cancelled", { state: "cancelled" }, old))).toEqual([])
+    expect(placement(task("landed", { state: "done", merged: "abc" }, 6))).toEqual(["landed"])
+    expect(placement(task("blocked", { state: "blocked" }, old))).toEqual(["building"])
+    expect(placement(task("interrupted", { state: "running", interrupted: true }, old))).toEqual(["building"])
   })
 
   it("lists the newest change first", () => {

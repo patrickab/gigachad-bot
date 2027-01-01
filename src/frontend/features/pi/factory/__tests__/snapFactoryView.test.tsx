@@ -1,29 +1,23 @@
-// The page of a factory entry follows its view's path without losing what is typed in it; the overview is slim only in the sidebar.
+// The page of a factory entry follows its view's path without losing what is typed in it.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../ThreadItemPage", () => ({
-  ThreadItemPage: ({ item, onSelectTab, onShowDecision }: { item: { itemId: string; tab: string }; onSelectTab: (tab: string) => void; onShowDecision: (decisionId: string) => void }) => <>
-    <p>{item.itemId} {item.tab}</p>
+  ThreadItemPage: ({ item }: { item: { itemId: string } }) => <>
+    <p>page of {item.itemId}</p>
     <input aria-label="Answer" />
-    <button type="button" onClick={() => onSelectTab("spec-b")}>B</button>
-    <button type="button" onClick={() => onShowDecision("decision-1")}>Open question</button>
   </>,
 }))
 vi.mock("@/features/threads/sessionCheckouts", async (importOriginal) => ({
   ...await importOriginal<object>(),
   usePiRepositories: () => [{ name: "a", path: "/git/a", worktrees_path: "/worktrees/a" }],
 }))
-vi.mock("@/features/factory/panel/FactorySidebar", async () => {
-  const { useContext } = await import("react")
-  const { SlimTreeContext } = await import("@/features/factory/panel/PlanTree")
-  return { FactorySidebar: () => <p>{useContext(SlimTreeContext) ? "slim trees" : "trees with figures"}</p> }
-})
+vi.mock("@/features/factory/panel/FactorySidebar", () => ({ FactorySidebar: () => <p>the plans</p> }))
 
 import { frontTab, showContent, showStage } from "@/components/ui/snap-view/content"
 import { SnapContentLayer, SnapSlot } from "@/components/ui/snap-view/SnapContent"
 import { closeView, dockView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
-import { leaveMode, modeRepo, openSidebarTool, toggleMode } from "@/components/ui/snap-view/sidebarTools"
+import { leaveMode, modeRepo, toggleMode } from "@/components/ui/snap-view/sidebarTools"
 import { frontThread } from "../../frontThread"
 import { itemPath, parseItemPath } from "../factoryPaths"
 import { factoryItemView, factoryView, followPickedSession, pressSessionInFront } from "../snapFactoryView"
@@ -35,36 +29,29 @@ afterEach(() => {
   frontThread.set(null)
 })
 
-it("keeps in the path whether a page shows the plan at work or its details", () => {
-  const viewAfter = (view: "work" | "details") =>
-    parseItemPath(itemPath({ brainstormRef: { repo: "/git/a", store: "/git/a" }, threadId: "t" }, { documentId: "plan", tab: "spec-a", view })).view
-  expect([viewAfter("work"), viewAfter("details")]).toEqual(["work", "details"])
+const ITEM = { brainstormRef: { repo: "/git/a", store: "/git/a" }, threadId: "t" }
+
+it.each([
+  ["a plan", ["plan", "overview"], "plan"],
+  ["a goal of a plan", ["plan", "spec-a"], "spec-a"],
+  ["a plan shown as its graph", ["plan", "overview", "work"], "plan"],
+])("still opens a stored path of %s from before goals had their own page", (_case, parts, itemId) => {
+  expect(parseItemPath(JSON.stringify(["/git/a", "/git/a", "t", ...parts]))).toEqual({ ...ITEM, itemId })
 })
 
-it("opens a specification again after the page switched to another, and keeps a half-typed answer", async () => {
+it("keeps a half-typed answer when the same page is opened again, and starts another page without it", async () => {
   frontTab.set("tab-a")
-  const open = (documentId: string, tab: string) => showContent(factoryItemView, { path: itemPath({ brainstormRef: { repo: "/git/a", store: "/git/a" }, threadId: "t" }, { documentId, tab }) })
-  const id = open("plan", "spec-a")
+  const open = (itemId: string) => showContent(factoryItemView, { path: itemPath({ ...ITEM, itemId }) })
+  const id = open("plan")
   render(<><SnapSlot id={id} /><SnapContentLayer /></>)
   const answer = await screen.findByLabelText("Answer") as HTMLInputElement
   fireEvent.change(answer, { target: { value: "half" } })
-  fireEvent.click(screen.getByText("B"))
-  expect(screen.getByText("plan spec-b")).toBeTruthy()
-  expect(parseItemPath(openViews.get()[0].path).tab).toBe("spec-b")
-  act(() => void open("plan", "spec-a"))
-  expect(screen.getByText("plan spec-a")).toBeTruthy()
+  act(() => void open("plan"))
   expect(screen.getByLabelText("Answer")).toBe(answer)
   expect(answer.value).toBe("half")
-  act(() => void open("other", "spec-a"))
+  act(() => void open("other"))
+  expect(screen.getByText("page of other")).toBeTruthy()
   expect((screen.getByLabelText("Answer") as HTMLInputElement).value).toBe("")
-})
-
-it("shows the overview's trees without figures in the sidebar", async () => {
-  frontThread.set({ tabId: "tab-a", threadId: null, repo: "/git/a" } as NonNullable<ReturnType<typeof frontThread.get>>)
-  toggleMode(factoryView, { repo: "/git/a" })
-  const [{ id }] = openViews.get()
-  render(<><SnapSlot id={id} /><SnapContentLayer /></>)
-  expect(await screen.findByText("slim trees")).toBeTruthy()
 })
 
 describe("a project's factory moved out of the sidebar of its tab", () => {
@@ -86,26 +73,6 @@ describe("a project's factory moved out of the sidebar of its tab", () => {
     toggleMode(factoryView, { repo: "/git/b", isOfRepo: true })
     expect(factories()).toEqual([[SIDEBAR_DOCK, "/git/b"]])
   })
-
-  it("keeps its project when a decision is shown from a plan page", () => {
-    const [{ id }] = openViews.get().filter(({ kind }) => kind === factoryView.kind)
-    dockView(id, "moved-a")
-    openSidebarTool(factoryView, "decision-1")
-    expect(factories()).toEqual([[SIDEBAR_DOCK, "/git/a"]])
-  })
-})
-
-it.each([
-  { name: "in the project's factory beside a session without factory work", isFactorySession: false, threadId: "t", repo: "/git/a" },
-  { name: "in the project's factory beside another session", isFactorySession: true, threadId: "other", repo: "/git/a" },
-  { name: "in the session's own factory beside the plan's session", isFactorySession: true, threadId: "t", repo: null },
-])("shows the open question of a plan page $name", async ({ isFactorySession, threadId, repo }) => {
-  frontThread.set({ tabId: "tab-a", threadId, repo: "/git/c", isFactorySession } as NonNullable<ReturnType<typeof frontThread.get>>)
-  frontTab.set("tab-a")
-  const id = showContent(factoryItemView, { path: itemPath({ brainstormRef: { repo: "/worktrees/a/slot-1", store: "/git/a" }, threadId: "t" }, { documentId: "plan", tab: "spec-a" }) })
-  render(<><SnapSlot id={id} /><SnapContentLayer /></>)
-  fireEvent.click(await screen.findByText("Open question"))
-  expect(openViews.get().filter(({ kind }) => kind === factoryView.kind)).toMatchObject([{ dockedIn: SIDEBAR_DOCK, path: "decision-1", repo }])
 })
 
 it("steps out as Escape does when the session in front is pressed again: first its plan, then the factory", () => {
@@ -115,7 +82,7 @@ it("steps out as Escape does when the session in front is pressed again: first i
   pressSessionInFront("/git/a")
   const factoryAndPage = shownKinds()
   expect(factoryAndPage).toHaveLength(2)
-  showContent(factoryItemView, { path: itemPath({ brainstormRef: { repo: "/git/a", store: "/git/a" }, threadId: "t" }, { documentId: "plan", tab: "spec-a" }) })
+  showContent(factoryItemView, { path: itemPath({ ...ITEM, itemId: "plan" }) })
   pressSessionInFront("/git/a")
   expect(shownKinds()).toEqual(factoryAndPage)
   pressSessionInFront("/git/a")

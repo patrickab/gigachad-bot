@@ -25,17 +25,12 @@ const pi = vi.hoisted(() => {
     listFailure: null as Error | null,
     unmerged: [] as string[],
     focus: vi.fn(),
+    callFactory: vi.fn(async () => ({ waves: [] })),
   }
 })
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useHostAccess: () => true,
-}))
-// "fresh" was read before its last change: the read mark the store finds on load
-vi.mock("@/lib/storage", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/storage")>(),
-  readStorage: (key: string) => (key === "thread-read-marks" ? JSON.stringify({ fresh: new Date(0).toISOString() }) : null),
-  writeStorage: () => {},
 }))
 vi.mock("../searchFocus", () => ({ focusThreadSearchHit: (...args: unknown[]) => pi.focus(...args) }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
@@ -65,6 +60,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchThreadContextUsage: async () => null,
   fetchThreadUiParts: async () => [],
   fetchThreadToolStatus: async () => [],
+  callFactory: pi.callFactory,
 }))
 // The socket never opens: the lists are read over HTTP only
 stubFakeSocket()
@@ -124,12 +120,21 @@ afterEach(() => {
 })
 
 describe("PiSessionPicker", () => {
+  it("reads the sessions' factory work only while it is open", async () => {
+    pi.threads = [thread("supervisor", HOUR, { isSupervisor: true })]
+    render(<TabContext.Provider value={fakeTabContext(TAB)}><PiSessionPicker onOpenItem={vi.fn()} /></TabContext.Provider>)
+    await act(async () => {})
+    expect(pi.callFactory).not.toHaveBeenCalled()
+    await openPicker()
+    await waitFor(() => expect(pi.callFactory).toHaveBeenCalled())
+  })
+
   it("opens on Alt+A with every session newest first, its age, project and worktree, marks them, and opens a picked one", async () => {
     pi.repositories = [{ name: "proj", path: "/git/proj", worktrees_path: "/git/worktrees/proj" }]
     pi.threads = [
       thread("old", 3 * HOUR),
       thread("busy", 2 * HOUR, { status: "running" }),
-      thread("fresh", HOUR, { cwd: "/git/worktrees/proj/feat" }),
+      thread("fresh", HOUR, { cwd: "/git/worktrees/proj/feat", readAt: new Date(0).toISOString() }),
     ]
     const onOpenItem = await renderPicker()
     await waitFor(() => expect(screen.getByRole("option", { name: /fresh/ })).toHaveTextContent("1hproj · feat"))
@@ -137,7 +142,7 @@ describe("PiSessionPicker", () => {
     expect(screen.getAllByRole("option").map((option) => option.textContent?.split(/\dh/)[0])).toEqual(["fresh", "busy", "old"])
     expect(screen.getByRole("option", { name: /busy/ })).toHaveTextContent("2hproj")
     expect(within(screen.getByRole("option", { name: /busy/ })).getByRole("img", { name: "Running" })).toBeInTheDocument()
-    expect(within(screen.getByRole("option", { name: /fresh/ })).getByRole("img", { name: "Unread" })).toBeInTheDocument()
+    expect(within(screen.getByRole("option", { name: /fresh/ })).getByRole("img", { name: "Done, unread" })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("option", { name: /fresh/ }))
     await waitFor(() => expect(onOpenItem).toHaveBeenCalledWith(threadItemOf("fresh", "/git/worktrees/proj/feat")))

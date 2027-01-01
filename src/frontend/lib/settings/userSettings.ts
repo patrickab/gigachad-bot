@@ -27,7 +27,6 @@ export interface UserSettings {
   /** The chat tools last enabled and the tools known then; null keeps each tool's default. */
   enabled_tools: Stored<"enabled_tools"> | null
   diff_layout: Stored<"diff_layout">
-  plan_tree_view: Stored<"plan_tree_view">
 }
 
 export type UserSettingName = keyof UserSettings
@@ -43,7 +42,6 @@ export const USER_SETTING_DEFAULTS: UserSettings = {
   harness_models: {},
   enabled_tools: null,
   diff_layout: "auto",
-  plan_tree_view: "figures",
 }
 
 interface State {
@@ -229,7 +227,6 @@ const LEGACY_KEYS = {
   launch_model: "launch-harness",
   enabled_tools: "gigachad-enabled-tools",
   diff_layout: "diff-layout",
-  plan_tree_view: "gigachad.planTree.view",
 } as const
 const LEGACY_HARNESS_MODELS_PREFIX = "harness-models:"
 
@@ -270,8 +267,6 @@ function readLegacySettings(): UserSettingsData {
   else if (tools && isStrings(tools.enabled) && isStrings(tools.known)) settings.enabled_tools = { enabled: tools.enabled, known: tools.known }
   const diff = read("diff_layout")
   if (diff === "unified" || diff === "split" || diff === "auto") settings.diff_layout = diff
-  const view = read("plan_tree_view")
-  if (view === "figures" || view === "timeline") settings.plan_tree_view = view
   const harnessModels = Object.fromEntries(legacyKeys()
     .filter((key) => key.startsWith(LEGACY_HARNESS_MODELS_PREFIX))
     .map((key) => [key.slice(LEGACY_HARNESS_MODELS_PREFIX.length), parseJson(readStorage(key))] as const)

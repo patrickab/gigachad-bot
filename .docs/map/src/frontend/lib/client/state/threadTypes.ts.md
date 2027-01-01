@@ -44,7 +44,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Transcript`](#interface-Transcript) | interface | ×8 | ×11 |  | `src/frontend/lib/client/state/threadTypes.ts:16-23` |
 | [`ThreadState`](#interface-ThreadState) | interface | ×2 | ×23 | The transcript plus the call bookkeeping that merges tool calls with their results. | `src/frontend/lib/client/state/threadTypes.ts:34-57` |
-| [`ThreadSummary`](../../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×2 | ×13 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
+| [`ThreadSummary`](../../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×2 | ×12 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`Dialog`](#interface-Dialog) | type | ×1 | ×1 | An open request for the user's answer: an extension dialog (select, confirm, input). | `src/frontend/lib/client/state/threadTypes.ts:14` |
 | [`EarlierItems`](#interface-EarlierItems) | interface | ×1 | ×2 | What the loaded transcript leaves out at its start. | `src/frontend/lib/client/state/threadTypes.ts:26-31` |
 | [`Harness`](../../domain/threads.ts.md#interface-Harness) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:8` |
@@ -101,7 +101,7 @@ The transcript plus the call bookkeeping that merges tool calls with their resul
 
 <a id="interface-ThreadSummary"></a>
 
-**`ThreadSummary`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×2 files · ×13 uses
+**`ThreadSummary`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×2 files · ×12 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-ThreadSummary)
 

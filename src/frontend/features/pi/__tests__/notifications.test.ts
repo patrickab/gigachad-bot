@@ -1,7 +1,10 @@
 // Tests which desktop notifications agent threads raise, when they close and what a click on one does.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { threadSummary } from "@/__tests__/threadFixtures"
-import type { ThreadStatus, ThreadSummary } from "@/lib/domain/threads"
+import { openWorkspace, sharedWorkspaceRead, threadSummary } from "@/__tests__/threadFixtures"
+import { noteOwnInterrupt } from "@/features/threads/ownInterrupts"
+import { resetResources, threadWorkspaceResource } from "@/lib/client"
+import type { ThreadStatus, ThreadSummary, ThreadWorkspace } from "@/lib/domain/threads"
+import { GATHER_MS } from "../notificationRules"
 import { startPiNotifications, type PiNotificationTabs } from "../notifications"
 
 const store = vi.hoisted(() => ({
@@ -17,6 +20,19 @@ vi.mock("@/lib/client/state/sessionRows", () => ({
     return () => store.listeners.delete(listener)
   },
 }))
+
+/** What the backend tells of the sessions' work. */
+const work = vi.hoisted(() => ({ subagentThreads: [] as string[], workspaces: {} as Record<string, unknown> }))
+
+vi.mock("@/lib/client/api", async (importOriginal) => {
+  const readThreadWorkspace = async (threadId: string) => ({ workspace: (work.workspaces[threadId] ?? null) as ThreadWorkspace | null, preview: null })
+  return {
+    ...(await importOriginal<object>()),
+    readSubagentThreads: async () => work.subagentThreads,
+    readThreadWorkspace,
+    readThreadWorkspaceChanges: (versions: Record<string, string | null>) => sharedWorkspaceRead(readThreadWorkspace)(versions),
+  }
+})
 
 /** The Notification API as far as the notifications use it. */
 class FakeNotification {
@@ -48,26 +64,34 @@ let stop: () => void = () => {}
 
 const thread = (threadId: string, status: ThreadStatus) => threadSummary(threadId, { title: threadId, status })
 
-/** Deliver a read of the thread list and let the permission check (a few promise hops) settle. */
+/** Deliver a read of the thread list; its news are still gathered. */
 async function deliver(threads: ThreadSummary[]) {
   for (const listener of store.listeners) listener(threads)
-  for (let hop = 0; hop < 5; hop++) await Promise.resolve()
+  await vi.advanceTimersByTimeAsync(0)
 }
+
+/** Let the news of the last reads go out. */
+const gather = () => vi.advanceTimersByTimeAsync(GATHER_MS)
 
 /** Deliver a read of the thread list with these statuses. */
 async function read(statuses: Record<string, ThreadStatus>) {
   await deliver(Object.entries(statuses).map(([threadId, status]) => thread(threadId, status)))
 }
 
-/** A run of `threadId` seen starting, then ending in `status`. */
+/** A run of `threadId` seen starting, then ending in `status`, and its notification. */
 async function run(threadId: string, status: ThreadStatus = "idle") {
   await read({ [threadId]: "running" })
   await read({ [threadId]: status })
+  await gather()
 }
 
 const shown = () => FakeNotification.shown.map(({ title, options, closed }) => ({ title, body: options.body, tag: options.tag, closed }))
 
 beforeEach(() => {
+  vi.useFakeTimers()
+  resetResources()
+  work.subagentThreads = []
+  work.workspaces = {}
   FakeNotification.permission = "granted"
   FakeNotification.shown = []
   FakeNotification.requestPermission.mockClear()
@@ -84,6 +108,7 @@ afterEach(() => {
   stop()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 describe("startPiNotifications", () => {
@@ -92,7 +117,7 @@ describe("startPiNotifications", () => {
     await run("t1", "waiting")
     await run("t2", "failed")
     expect(shown()).toEqual([
-      { title: "Fix the parser", body: "Finished", tag: "t1:settled", closed: false },
+      { title: "Fix the parser", body: "Finished", tag: "t1:finished", closed: false },
       { title: "Fix the parser", body: "Waiting for your answer", tag: "t1:waiting", closed: false },
       { title: "t2", body: "Run failed", tag: "t2:failed", closed: false },
     ])
@@ -106,13 +131,13 @@ describe("startPiNotifications", () => {
     expect(shown().map(({ tag }) => tag)).toEqual(["t1:failed"])
     // The next run finishes normally
     await run("t1")
-    expect(shown().map(({ tag }) => tag)).toEqual(["t1:failed", "t1:settled"])
+    expect(shown().map(({ tag }) => tag)).toEqual(["t1:failed", "t1:finished"])
   })
 
   it("replaces a repeat of the same thread and type", async () => {
     await run("t1")
     await run("t1")
-    expect(shown().map(({ tag, closed }) => [tag, closed])).toEqual([["t1:settled", true], ["t1:settled", false]])
+    expect(shown().map(({ tag, closed }) => [tag, closed])).toEqual([["t1:finished", true], ["t1:finished", false]])
   })
 
   it("keeps notifying and stops cleanly where a notification cannot be closed", async () => {
@@ -125,7 +150,7 @@ describe("startPiNotifications", () => {
     vi.stubGlobal("Notification", UnclosableNotification)
     await run("t1")
     await run("t1")
-    expect(shown().map(({ tag }) => tag)).toEqual(["t1:settled", "t1:settled"])
+    expect(shown().map(({ tag }) => tag)).toEqual(["t1:finished", "t1:finished"])
     expect(stop).not.toThrow()
   })
 
@@ -147,7 +172,7 @@ describe("startPiNotifications", () => {
     expect(shown().map(({ tag }) => tag)).toEqual(["t2:waiting"])
     visibility = "hidden"
     await run("t1")
-    expect(shown().map(({ tag }) => tag)).toEqual(["t2:waiting", "t1:settled"])
+    expect(shown().map(({ tag }) => tag)).toEqual(["t2:waiting", "t1:finished"])
   })
 
   it("marks the thread in view read when the page becomes visible", () => {
@@ -170,6 +195,7 @@ describe("startPiNotifications", () => {
     const untabbed = (status: ThreadStatus) => ({ ...thread("t2", status), title: "Tidy the docs" })
     await deliver([untabbed("running")])
     await deliver([untabbed("waiting")])
+    await gather()
     expect(shown().map(({ title }) => title)).toEqual(["Tidy the docs"])
     FakeNotification.shown[0].onclick?.()
     expect(tabs.open).toHaveBeenCalledWith(untabbed("waiting"))
@@ -183,5 +209,84 @@ describe("startPiNotifications", () => {
     expect(shown()).toEqual([])
     await run("t1")
     expect(FakeNotification.requestPermission).toHaveBeenCalledTimes(1)
+  })
+
+  it("names sessions that end together in one notification, which closes once all were seen", async () => {
+    await read({ t1: "running", t2: "running" })
+    await read({ t1: "idle", t2: "waiting" })
+    await gather()
+    expect(shown()).toEqual([{
+      title: "1 of 2 sessions needs you", body: "t2: Waiting for your answer\nFix the parser: Finished", tag: "t2:waiting t1:finished", closed: false,
+    }])
+    for (const [seen, isClosed] of [["t2", false], ["t1", true]] as const) {
+      active = seen
+      document.dispatchEvent(new Event("visibilitychange"))
+      expect(shown()[0].closed).toBe(isClosed)
+    }
+  })
+
+  it("stays silent when the user stopped the run himself, but not about the next one", async () => {
+    await read({ stopped: "running" })
+    noteOwnInterrupt("stopped")
+    await read({ stopped: "idle" })
+    await gather()
+    expect(shown()).toEqual([])
+    await vi.advanceTimersByTimeAsync(60_000)
+    await run("stopped")
+    expect(shown().map(({ tag }) => tag)).toEqual(["stopped:finished"])
+  })
+
+  it("stays silent while subagents go on working for the session", async () => {
+    work.subagentThreads = ["t1"]
+    await run("t1")
+    expect(shown()).toEqual([])
+    work.subagentThreads = []
+    await run("t1")
+    expect(shown().map(({ tag }) => tag)).toEqual(["t1:finished"])
+  })
+
+  it.each<[string, Partial<ThreadWorkspace>, string[]]>([
+    ["landed", { state: "landed" }, ["t1:merged"]],
+    ["failed", { last_land: { ok: false, reason: "gates" } as ThreadWorkspace["last_land"] }, ["t1:mergeFailed"]],
+    ["went back to the agent", { follow_up: { kind: "fix" } as unknown as ThreadWorkspace["follow_up"] }, []],
+  ])("tells of a merge after the run only how it ended: %s", async (_, end, tags) => {
+    work.workspaces.t1 = openWorkspace({ state: "landing" })
+    await run("t1")
+    expect(shown()).toEqual([])
+    work.workspaces.t1 = openWorkspace(end)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(shown().map(({ tag }) => tag)).toEqual(tags)
+  })
+
+  it("stays silent while the agent's fix of a failed merge is followed by the next try, then tells how that ended", async () => {
+    work.workspaces.t1 = openWorkspace({ follow_up: { kind: "fix" } as unknown as ThreadWorkspace["follow_up"] })
+    await run("t1")
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(shown()).toEqual([])
+    work.workspaces.t1 = openWorkspace({ state: "landed" })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(shown().map(({ tag }) => tag)).toEqual(["t1:merged"])
+  })
+
+  it("follows a merge the user started in the session's tab", async () => {
+    await read({ t1: "idle" })
+    threadWorkspaceResource("t1").set({ workspace: openWorkspace({ state: "landing" }), preview: null })
+    work.workspaces.t1 = openWorkspace({ state: "landed" })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(shown().map(({ tag }) => tag)).toEqual(["t1:merged"])
+  })
+
+  it("holds a finished run while the user writes, until the message is sent", async () => {
+    document.body.innerHTML = '<div data-composer><div contenteditable>Please also</div></div>'
+    const editor = document.querySelector<HTMLElement>("[contenteditable]")!
+    editor.dispatchEvent(new Event("input", { bubbles: true }))
+    await read({ t1: "running", t2: "running" })
+    await read({ t1: "idle", t2: "waiting" })
+    await gather()
+    expect(shown().map(({ tag }) => tag)).toEqual(["t2:waiting"])
+    editor.textContent = ""
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(shown().map(({ tag }) => tag)).toEqual(["t2:waiting", "t1:finished"])
+    document.body.innerHTML = ""
   })
 })

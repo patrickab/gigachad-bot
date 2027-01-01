@@ -249,6 +249,7 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("PUT", "/model", {"model": {"harness": "pi", "model": "sonnet"}}),
     ("GET", "/configuration", None),
     ("PUT", "/pin", {"pinned": True}),
+    ("PUT", "/read", None),
     ("PUT", "/title", {"title": "A name"}),
     ("POST", "/archive", {"archived": False}),
     ("GET", "/commands", None),
@@ -636,6 +637,19 @@ def test_a_removal_restores_files_by_default_answers_the_dropped_turns_and_annou
 
     assert response.json() == {"droppedTurns": ["t2", "t3"]}
     assert fake.calls == [("remove_turn", ("mine", "t2", True))]
+
+
+def test_reading_a_thread_moves_its_time_in_the_list_and_tells_every_device(fake, alice):
+    client = _client(alice)
+    [before] = client.get("/api/threads").json()
+
+    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        _wait_until_served(socket)
+        assert client.put("/api/threads/mine/read").status_code == 204
+        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
+
+    [after] = client.get("/api/threads").json()
+    assert datetime.fromisoformat(after["readAt"]) > datetime.fromisoformat(before["readAt"])
 
 
 def test_an_opened_thread_that_started_a_wave_is_marked_as_supervisor(fake, alice, monkeypatch):

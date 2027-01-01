@@ -6,9 +6,9 @@ import Link from "next/link"
 import { Fragment, useEffect, useState } from "react"
 import { Bot, MessageCircle, MoreVertical, Server } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { StatusDot } from "@/components/ui/StatusDot"
 import { usePiRepositoriesRead } from "@/features/threads/sessionCheckouts"
 import { ServerAddressForm } from "@/features/settings/ServerAddress"
+import { SessionDot } from "@/components/ui/SessionDot"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
@@ -56,12 +56,12 @@ function EntryText({ entry, status, nowMs }: { entry: SessionEntry; status?: Ses
   const mark = status ? sessionStatusMark(status, nowMs) : null
   return <>
     <span className="flex min-w-0 flex-1 flex-col">
-      <span data-row-title className="truncate text-sm text-ink">{entry.title}</span>
+      <span data-row-title className={cn("truncate text-sm text-ink", status?.unread && "font-semibold")}>{entry.title}</span>
       <span className="truncate text-xs text-ink-faint">{entry.place || (entry.kind === "chat" ? "Chat" : "Agent")}</span>
     </span>
     <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-ink-faint">
       {compactElapsed(Date.parse(entry.updatedAt), nowMs)}
-      {mark && <span className="flex items-center gap-1 text-ink-subtle"><StatusDot tone={mark.tone} hollow={mark.hollow} large={entry.kind !== "chat" && entry.row.thread.isSupervisor} />{mark.label}</span>}
+      {mark && <span className="flex items-center gap-1 text-ink-subtle"><SessionDot state={mark.state} />{mark.label}</span>}
     </span>
   </>
 }

@@ -36,10 +36,10 @@ A user's own theme is a few values: one hue, an accent strength, a tint and two 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CustomTheme`](theme/customTheme.ts.md#interface-CustomTheme) | type | ×2 | ×8 |  | `src/frontend/lib/theme/customTheme.ts:8` |
+| [`CustomTheme`](theme/customTheme.ts.md#interface-CustomTheme) | type | ×2 | ×10 |  | `src/frontend/lib/theme/customTheme.ts:8` |
 | [`applyCustomTheme`](theme/customTheme.ts.md#interface-applyCustomTheme) | function | ×2 | ×5 | Shows `theme` on `&lt;html>` at once, null the app's own look; `data-palette` follows once the colors rest, for views that… | `src/frontend/lib/theme/customTheme.ts:279-285` |
 | [`ACCENTS`](theme/customTheme.ts.md#interface-ACCENTS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:21-25` |
-| [`DEFAULT_THEME`](theme/customTheme.ts.md#interface-DEFAULT_THEME) | constant | ×1 | ×1 | The app's own look, as the values the controls start from. | `src/frontend/lib/theme/customTheme.ts:16` |
+| [`DEFAULT_THEME`](theme/customTheme.ts.md#interface-DEFAULT_THEME) | constant | ×1 | ×2 | The app's own look, as the values the controls start from. | `src/frontend/lib/theme/customTheme.ts:16` |
 | [`LEGACY_THEME_KEYS`](theme/startupTheme.ts.md#interface-LEGACY_THEME_KEYS) | constant | ×1 | ×1 | Keys of a browser that has not cached its user settings yet. | `src/frontend/lib/theme/startupTheme.ts:7` |
 | [`LEVEL_RANGE`](theme/customTheme.ts.md#interface-LEVEL_RANGE) | constant | ×1 | ×1 | Range of both surface levels in percent, without the middle grays: no text color reads well on them. | `src/frontend/lib/theme/customTheme.ts:13` |
 | [`PASTEL_CHROMA`](theme/customTheme.ts.md#interface-PASTEL_CHROMA) | constant | ×1 | ×4 | Accent strength a hue starts with when there was no accent. | `src/frontend/lib/theme/customTheme.ts:19` |
@@ -55,7 +55,7 @@ A user's own theme is a few values: one hue, an accent strength, a tint and two 
 | [`themeColors`](theme/customTheme.ts.md#interface-themeColors) | function | ×1 | ×3 | The colors `theme` gives one mode. | `src/frontend/lib/theme/customTheme.ts:220-233` |
 | [`toCss`](theme/customTheme.ts.md#interface-toCss) | constant | ×1 | ×13 |  | `src/frontend/lib/theme/customTheme.ts:129` |
 
-**`CustomTheme`** · `src/frontend/lib/theme/customTheme.ts:8` · type · ×2 files · ×8 uses
+**`CustomTheme`** · `src/frontend/lib/theme/customTheme.ts:8` · type · ×2 files · ×10 uses
 
 ```ts
 export type CustomTheme
@@ -75,7 +75,7 @@ Shows `theme` on `<html>` at once, null the app's own look; `data-palette` follo
 export const ACCENTS: { name: string; hue: number }[]
 ```
 
-**`DEFAULT_THEME`** · `src/frontend/lib/theme/customTheme.ts:16` · constant · ×1 files · ×1 uses
+**`DEFAULT_THEME`** · `src/frontend/lib/theme/customTheme.ts:16` · constant · ×1 files · ×2 uses
 
 ```ts
 export const DEFAULT_THEME: CustomTheme

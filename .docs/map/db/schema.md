@@ -39,6 +39,7 @@ When the backend writes a user's documents, assets or list of vault folders, it 
 | [`0068_stuck_follow_up_told.sql`](schema/0068_stuck_follow_up_told.sql.md)           | The follow-up or worktree request, as it was stored, whose repeated failure the user was told of; NULL once a step… |
 | [`0069_canvas_diagrams.sql`](schema/0069_canvas_diagrams.sql.md)                     | Canvases hold diagram shapes and the connections between them. |
 | [`0069_vault_access.sql`](schema/0069_vault_access.sql.md)                           | What agents may use from the owner's password managers: only references (`bw://`, `op://`), never a secret itself.… |
+| [`0070_thread_read_at.sql`](schema/0070_thread_read_at.sql.md)                       | When the owner last read the thread: one that changed since is unread, and the inbox keeps a read one for 8 hours from… |
 
 ## Entry points
 

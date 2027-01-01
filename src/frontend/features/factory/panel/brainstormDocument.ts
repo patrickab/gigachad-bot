@@ -1,18 +1,6 @@
-// The model of an idea's or plan's document: what it holds and which headings it and its specifications show.
+// The model of an idea's or plan's document: what it holds and which headings it shows.
 import type { BrainstormDecision, BrainstormSpecification } from "@/lib/domain/brainstorm"
-import type { IdeaCard, OverviewSection, PlanCard, QuestionLine, SpecificationLine } from "./brainstormOverview"
-
-export const OVERVIEW_TAB = "overview"
-/** OVERVIEW_TAB or a specification's record id. */
-export type DocumentTab = string
-/** `documentId` is the id of a card, or of a wave or task, which has no document. */
-export interface DocumentTarget {
-  documentId: string
-  tab: DocumentTab
-  /** The document, by default, or the tree or graph of its plan's work. */
-  view?: DocumentView
-}
-export type DocumentView = "details" | "work"
+import type { IdeaCard, OverviewSection, PlanCard, QuestionLine } from "./brainstormOverview"
 
 /** A specification of another plan, the card `planId`; null when no card has its plan's name. */
 export interface BuiltOnLine { specification: BrainstormSpecification; planId: string | null }
@@ -31,7 +19,7 @@ export type BrainstormDocument = PlanDocument | IdeaDocument
 
 export type DocumentSectionKey =
   | "ideas" | "questions" | "openQuestions" | "answeredQuestions" | "decisions" | "builtOn" | "points" | "feedback"
-  | "plans" | "tasks" | "work" | "today" | "requirements" | "constraints"
+  | "plans" | "tasks"
 export interface DocumentHeading { key: DocumentSectionKey; title: string }
 
 const uniqueById = <T>(items: readonly T[], idOf: (item: T) => string): T[] => {
@@ -70,37 +58,31 @@ export function documentOf(sections: readonly OverviewSection[], documentId: str
   return planDocument(card, planIdByName)
 }
 
-/** `tab` when the document has it, else OVERVIEW_TAB. */
-export function resolvedTab(document: BrainstormDocument, tab: DocumentTab): DocumentTab {
-  if (document.kind === "idea") return OVERVIEW_TAB
-  const isSpecificationTab = document.card.specifications.some((line) => line.specification.id === tab)
-  return isSpecificationTab ? tab : OVERVIEW_TAB
-}
-
 /** The headings with content. */
 const presentHeadings = (candidates: readonly [DocumentHeading, readonly unknown[]][]): DocumentHeading[] =>
   candidates.flatMap(([heading, content]) => (content.length > 0 ? [heading] : []))
 
-function planOverviewHeadings(document: PlanDocument): DocumentHeading[] {
+/** `more` is what a reader seldom needs. */
+export interface DocumentHeadings { main: DocumentHeading[]; more: DocumentHeading[] }
+
+/** Once a plan started, how it came about matters less than how it goes: only its ideas and open questions stay in front. */
+function planHeadings(document: PlanDocument): DocumentHeadings {
   const { card } = document
-  return presentHeadings([
-    [{ key: "ideas", title: "Comes from" }, card.ideas],
-    [{ key: "questions", title: "Questions" }, document.questions],
+  const ideas = presentHeadings([[{ key: "ideas", title: "Comes from" }, card.ideas]])
+  const questions = presentHeadings([[{ key: "questions", title: "Questions" }, document.questions]])
+  const reasons = presentHeadings([
     [{ key: "decisions", title: "Decisions" }, document.decisions],
     [{ key: "builtOn", title: "Builds on" }, document.builtOn],
+  ])
+  const findings = presentHeadings([
     [{ key: "points", title: "Points" }, card.points],
     [{ key: "feedback", title: "Feedback" }, card.feedback],
   ])
-}
-
-/** Its work once there is some, its three text fields always. */
-export function specificationHeadings(line: SpecificationLine): DocumentHeading[] {
-  return [
-    ...presentHeadings([[{ key: "work", title: "Work" }, line.waves]]),
-    { key: "requirements", title: "What must hold" },
-    { key: "today", title: "Today" },
-    { key: "constraints", title: "Limits" },
-  ]
+  if (!card.hasStarted) return { main: [...ideas, ...questions, ...reasons], more: findings }
+  const hasOpenQuestion = document.questions.some((line) => line.answers.length === 0)
+  return hasOpenQuestion
+    ? { main: [...ideas, ...questions], more: [...reasons, ...findings] }
+    : { main: ideas, more: [...questions, ...reasons, ...findings] }
 }
 
 function ideaHeadings(card: IdeaCard): DocumentHeading[] {
@@ -114,5 +96,5 @@ function ideaHeadings(card: IdeaCard): DocumentHeading[] {
 }
 
 /** The headings in page order; a section without content gets none. */
-export const documentHeadings = (document: BrainstormDocument): DocumentHeading[] =>
-  document.kind === "idea" ? ideaHeadings(document.card) : planOverviewHeadings(document)
+export const documentHeadings = (document: BrainstormDocument): DocumentHeadings =>
+  document.kind === "idea" ? { main: ideaHeadings(document.card), more: [] } : planHeadings(document)

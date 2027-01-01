@@ -7,6 +7,12 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - **Content first**: the work surface gets the space. Chrome stays small and quiet.
 - **Minimal**: no decoration without a function. Remove an element before adding one.
 - **Low noise**: muted colors, no heavy borders, no badges or animation for their own sake.
+- **Session states**: every list and step shows a session by `SessionDot`, one of five looks. `features/threads/threadSessions.ts` owns which state is which.
+  - Needs you: exclamation mark in the color of the text beside it, so grey in a list and brighter in the selected row, never red (question, failed run, failed merge). The line below the title in the inbox says why. Working: blue pulsing dot. Merging: yellow pulsing dot (also a review). Done: green check. Pending: still grey ring.
+  - The finer state is only in the tooltip and accessible name. Unread is the weight of the title, never a dot of its own. Only what works right now moves.
+  - The factory's tree, pages and graph draw plans and tasks with the same looks (`planGraph/StateDot.tsx`) and add two quiet signs: a minus for blocked, a cross for cancelled.
+  - A new state joins one of the five; a sixth look needs something the user would do differently.
+- **Notifications** interrupt only for a session that needs the user or finished work he waits for; the rules live in `features/pi/notificationRules.ts`.
 - **Progressive disclosure**: secondary controls appear on hover or focus, and common actions stay one click away.
 - **Consistent**: new controls copy the shape, size, colors and states of their neighbors.
 - **Stable**: adding a control must not shift or resize existing ones.
@@ -29,9 +35,9 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
   - One surface; sections are parted by the thin line (`SIDEBAR_LINE_CLASS`), which also cuts scrolling content. No fades.
   - The left one has no head: its content starts at the top, and the top bar's button opens and closes it. What belongs to a project (factory, findings) lies in the project's strip, what belongs to the whole app (memory, zettelkasten) and rarely used things in the settings menu.
   - Each of these is a mode: a list at the left, details at the right, a large view in the middle. Its shortcut or Escape closes all of it at once (`components/ui/snap-view/README.md`).
-  - The factory keeps the inbox of sessions above its plans and opens the graph of its plans at the right, with the analytics one press away. A press on the inbox row of the session in front opens it on the plans of that session, and once open steps out like Escape; a session without factory work has no factory view: a press closes what covers its chat and an open factory, `Alt+P` does nothing, and the factory closes once such a session comes to the front. The project's strip opens the factory with all plans. Escape first closes the plan and agent pages, then the mode, and stops a running turn only after that.
+  - The factory keeps the inbox of sessions above its plans and opens the graph of its plans at the right; the analytics are the last line of its tree. A press on the inbox row of the session in front opens it on the plans of that session, and once open steps out like Escape; a session without factory work has no factory view: a press closes what covers its chat and an open factory, `Alt+P` does nothing, and the factory closes once such a session comes to the front. The project's strip opens the factory with all plans. Escape first closes the plan and agent pages, then the mode, and stops a running turn only after that.
   - A press selects and shows details; opening a session or leaving the view is a separate, named action.
-  - Its entries are one of three: a line (`ListRow`: state dot, title, details, icon buttons) by default, a card (`StatusCard`: such a line as its head) when it has more to show below, e.g. a plan with its tree, a `LibraryCard` when the entry needs a summary to be recognized: larger title, a summary of up to four lines, a quiet last line, no box and no line, only generous space between two entries.
+  - Its entries are one of two: a line (`ListRow`: state dot, title, details, icon buttons) by default, or a `LibraryCard` when the entry needs a summary to be recognized: larger title, a summary of up to four lines, a quiet last line, no box and no line, only generous space between two entries.
   - An entry edited in place opens as an `EditorPage`: title, one line per property, content, without boxes around the fields.
   - What the right sidebar can open is a tab in its row, there before it is opened (`PanelLauncher`).
   - Closing a pinned tab there, by any button or key, leaves the sidebar as it was before the tab came to the front; a file opened from a link does not (`PinnedPanel` does it; open and toggle through `usePanelView`). A view that also fills the left sidebar closes on both sides at once.
@@ -41,6 +47,9 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
   - Two surfaces that meet with no center between them look like one card: one shadow, square corners and a mere hairline where they meet.
     - The left sidebar and a right panel over the center (`isJoined` of `SidePanel`): their heads read as one bar.
   - Closing the last thing over a chat leads back to the default view: the left sidebar at its default width (after a diff as wide as before), open or shut as before, the right one collapsed with its tabs kept.
+- **Bar and composer row of a session** show only what is read or changed daily, and exceptions such as `Read-only`. Cost and cached share stand in the composer row, as do the workspace's branch icon, the preview's eye and the factory icon, each only where the session has one.
+- **Settings menu**: daily and taste choices first, what is set once behind `More settings`, and below the line the places it opens.
+- **Typing quiets the app**: after about 3 s of typing a message, the content of top bar and sidebars fades (`lib/typingFocus.ts`, `data-typing` in `app/globals.css`). A moved pointer, Escape or the focus on a control brings it back at once. What needs the user must not fade: give it `role="alert"` or `data-needs-user`, which `SessionDot` and `StatusDot` set themselves.
 - **Rarely needed tools** of a bar fold behind one button that unfolds their icons sideways (`components/ui/UnfoldingTools.tsx`).
 - **Accessible**: icon-only buttons have an `aria-label`. Keyboard focus is always visible.
 
@@ -48,11 +57,11 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 
 - Prefer intuitive, minimal UI over explanatory hints for every input or keybinding. Do not add routine helper text or instructional placeholders.
 - Use consistent keybindings: Enter confirms, Esc cancels or closes, Shift+Enter inserts a newline in multiline inputs. The composer's markdown draft is the exception: Enter and Shift+Enter insert a newline, Ctrl+Enter sends. A block opened in rendered markdown is another: Enter continues the list or adds a line, Ctrl+Enter or leaving it saves; where the file is saved while typing, Esc closes it and keeps the text.
-- A shortcut of a single key without a modifier goes through `usePlainKeys`. Taken: `f` click hints, `t` terminal; in a session `d` diff, `i` findings, `b` the agent's browser, `p` preview, and `r`, `m` while the workspace popover is open.
+- A shortcut of a single key without a modifier goes through `usePlainKeys`. Taken: `f` click hints, `t` terminal; in a session `d` diff, `i` findings, `b` the agent's browser, `p` preview.
 - Alt and a letter works from anywhere, also while typing: `a` sessions, `c` chats, `p` factory, `i` findings, `m` memory, `z` zettelkasten, `t` new tab, `w` close tab, `d` project dashboard, `v` factory cards, `s`, `o`, `x`, `r` for files and documents; beside a LaTeX file or notebook `1` opens and closes the chat, `2` shows the PDF or cells, `3` the editor; beside a Markdown file only `2`, which hides and shows it.
 - Every canvas that pans and zooms takes its wheel from `useWheelGestures`, or from `listenToWheelGestures` (`lib/wheelGestures.ts`) outside React: two fingers on a trackpad pan, a pinch or a mouse wheel zooms.
 - Keep accessible labels and meaningful errors, they are not instructional hints.
-- No hover tooltips, except on rendered markdown, the composer's send button (it names the send keys) and, approved by the user, the percentages of the sidebar's usage meters (a card at the cursor with the reset times and API credits, on touch by a tap).
+- No hover tooltips, except on rendered markdown, the state dot of a session (its finer state), the composer's send button (it names the send keys) and, approved by the user, the percentages of the sidebar's usage meters (a card at the cursor with the reset times and API credits, on touch by a tap).
 - While the backend is unreachable, the composer refuses sends and new uploads and says so in a status line above the draft. One failing live stream does not block it. The sidebar foot and the mobile header show the state of the live streams.
 
 ## Custom theme

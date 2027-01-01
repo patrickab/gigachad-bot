@@ -101,7 +101,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0067_thread_topics.sql                The history of a session in topics: what the user reads of it once they have seen the reports. The agent rewrites a…
 │       ├── 0068_stuck_follow_up_told.sql         The follow-up or worktree request, as it was stored, whose repeated failure the user was told of; NULL once a step…
 │       ├── 0069_canvas_diagrams.sql              Canvases hold diagram shapes and the connections between them.
-│       └── 0069_vault_access.sql                 What agents may use from the owner's password managers: only references (`bw://`, `op://`), never a secret itself.…
+│       ├── 0069_vault_access.sql                 What agents may use from the owner's password managers: only references (`bw://`, `op://`), never a secret itself.…
+│       └── 0070_thread_read_at.sql               When the owner last read the thread: one that changed since is unread, and the inbox keeps a read one for 8 hours from…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-backup.service               systemd service that runs one backup of production's database, started by its weekly timer.
@@ -1732,8 +1733,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── items.ts                      Defines how a workspace tab names a factory board or one of its tasks, and reads that name back
 │   │   │   │   ├── panel/                        The agent factory's views in the app: plans and their progress, decisions awaiting the user, and analytics.
 │   │   │   │   │   ├── AgentLine.tsx             One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent on click
-│   │   │   │   │   ├── BrainstormCards.tsx       Draws the Plans view's idea and plan cards and the editable record pieces that brainstorm documents reuse.
 │   │   │   │   │   ├── BrainstormDocument.tsx    Full page for one brainstorm idea or plan, with its texts, questions, specifications and work
+│   │   │   │   │   ├── BrainstormRecords.tsx     The editable pieces of the brainstorm's records that the factory's tree and pages share. An editor never overwrites a…
 │   │   │   │   │   ├── DecideInbox.tsx           Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan
 │   │   │   │   │   ├── DecidedForYou.tsx         List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction
 │   │   │   │   │   ├── FactoryDocs.tsx           Page showing how much of the repository's map an orchestrator or coder agent loads, with token counts and texts
@@ -1741,6 +1742,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── FactoryItemPage.tsx       Page of one plan, idea, wave or task of the factory: its document and state, or its plan's tree or graph
 │   │   │   │   │   ├── FactoryRelease.tsx        Shows that the running factory is behind its master branch, with a button to promote it
 │   │   │   │   │   ├── FactorySidebar.tsx        The factory overview in a sidebar: ideas, plans and fast-lane tasks, what to decide and what was decided
+│   │   │   │   │   ├── FactoryTree.tsx           The rows of the factory's tree: a plan with the tree of its work below it, an idea and a fast-lane task. Each says its…
 │   │   │   │   │   ├── InsightBlockers.tsx       Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log
 │   │   │   │   │   ├── InsightCharts.tsx         Charts and small shared parts of the factory's analytics page: bars, box plots, stacked bars and a trend
 │   │   │   │   │   ├── InsightContext.tsx        Analytics views of what fills each agent role's context and what orchestrating the work costs
@@ -1750,6 +1752,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── InsightStandstills.tsx    Analytics section on how long waves stood still while nobody was asked, by week, plan and cause
 │   │   │   │   │   ├── InsightSummary.tsx        The top of the factory's analytics page: what got better or worse in the recent waves
 │   │   │   │   │   ├── InsightSwimlanes.tsx      Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role
+│   │   │   │   │   ├── NodeDetails.tsx           What is known of the work on a plan, goal or task, in two parts for its page: where it stands, and the figures, links,…
 │   │   │   │   │   ├── PlanTree.tsx              Draws the tree of a plan card: its header, branches, tasks and agents with figures or a timeline
 │   │   │   │   │   ├── UnloadedPlan.tsx          Loads an ended plan once a view opens it, and shows the loading state or the failure in its place
 │   │   │   │   │   ├── WaveAnalytics.tsx         The factory's analytics page: where money and time went, for all waves or a single one
@@ -1759,19 +1762,21 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── cardRuns.ts               Runs the owner's actions on a factory card and keeps a failure's message with that card
 │   │   │   │   │   ├── decideInbox.ts            Collects the open brainstorm questions and unapproved plans that wait on the owner into one ordered list
 │   │   │   │   │   ├── decisionsByNodeId.ts      Hook giving the owner's open decisions by plan graph node without changing identity needlessly
+│   │   │   │   │   ├── factoryList.ts            The groups of the factory's tree: which plan, idea or fast-lane task stands where, each once.
 │   │   │   │   │   ├── fastLaneCards.ts          Turns factory tasks started outside a plan into cards of the Plans tab's Building and Landed sections
 │   │   │   │   │   ├── mapAgentView.ts           Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts
+│   │   │   │   │   ├── planChangelog.ts          What the repository's changelog says of one plan. Its entries name their plan, while their titles are free text.
+│   │   │   │   │   ├── planGoals.ts              The goals of a plan as the tree, the plan's page and a goal's own page show them: each specification with the wave that…
 │   │   │   │   │   ├── planGraph/                The factory panel's graph of plans, waves and tasks, showing what waits for what, with details for each card.
 │   │   │   │   │   │   ├── LazyPlanGraph.ts      Loads the factory panel's plan graph only when it is first shown, and only in the browser.
 │   │   │   │   │   │   ├── PlanGraph.tsx         The graph of plans, waves and tasks as one component that fills its parent's box and reports the pressed card.
 │   │   │   │   │   │   ├── PlanGraphCard.tsx     Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures.
-│   │   │   │   │   │   ├── PlanGraphDetails.tsx  Details of one plan, wave or task of the plan graph: state, blockers, progress, cost, links and agents
 │   │   │   │   │   │   ├── PlanGraphSurface.tsx  The plan graph's drawing: shows plans left to right, opens them in place, highlights what a card depends on
 │   │   │   │   │   │   ├── StateDot.tsx          The coloured state mark of the plan graph, with a distinct shape or sign per state
 │   │   │   │   │   │   ├── planGraphCrossings.ts  Lets plan graph connections cross the borders of open cards by routing them in pieces and joining the routes
 │   │   │   │   │   │   ├── planGraphLayout.ts    Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents.
 │   │   │   │   │   │   └── planGraphModel.ts     Turns the factory's work graph into the plan graph's cards, connections, facts and words
-│   │   │   │   │   ├── planTree.ts               Builds the tree of a plan card from the brainstorm graph, and derives the statuses of plans and their work
+│   │   │   │   │   ├── planStatus.ts             What the brainstorm graph says of the state of a plan, a goal (its `specification`), a wave and a task.
 │   │   │   │   │   ├── setup/                    The form in which the user sets up a repository's `factory.yaml`, the settings file of the agent factory.
 │   │   │   │   │   │   ├── FactorySetupDialog.tsx  Floating window holding the form that sets up a repository's `factory.yaml`
 │   │   │   │   │   │   ├── FactorySetupForm.tsx  Form for a repository's `factory.yaml`, the settings file of the agent factory
@@ -1781,6 +1786,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── sortableTable.tsx         Shared cell styles, sortable column headers and row sorting for the factory's analytics tables
 │   │   │   │   │   ├── useBrainstorm.ts          Loads a repository's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
 │   │   │   │   │   ├── useFastLaneTasks.ts       Gives the Plans tab a repository's fast-lane factory tasks and the time they were read.
+│   │   │   │   │   ├── useLastLook.ts            When the owner last looked at a factory list, so that it can tell what landed since. Kept per device.
 │   │   │   │   │   ├── usePlanPages.ts           Reads a repository's brainstorm for the factory's plan pages: cards, plan graph inputs and open decisions
 │   │   │   │   │   ├── useSessionWaves.ts        Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm
 │   │   │   │   │   ├── waveAnalytics.ts          Defines the columns, cell texts and sort values of the table of what each agent of a factory wave used and cost
@@ -1978,14 +1984,16 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ZettelkastenEdit.tsx          Adds an "Open note" link under a transcript's `edit` or `write` call that changed a zettelkasten note.
 │   │   │   │   ├── btw.ts                        Rules of `/btw` side questions: recognises the command and rebuilds questions and answers from a hidden forked thread
 │   │   │   │   ├── composerInput.ts              Decides what a message typed to a Pi agent means and suggests `/` commands, `$` skills and `@` files while typing
+│   │   │   │   ├── composerTyping.ts             Whether the user is writing a message right now: he typed a moment ago and the message is not sent yet.
 │   │   │   │   ├── contextUsage.ts               Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar
 │   │   │   │   ├── factory/                      Shows the agent factory beside an agent thread: its repository's plans, single entries, analytics and agent docs.
+│   │   │   │   │   ├── FactoryAnalyticsPage.tsx  The factory's analytics, with the waves of the session in front to pick from.
 │   │   │   │   │   ├── FactoryOverview.tsx       The sidebar's factory overview for the thread in front: its repository's plans and links to factory pages.
-│   │   │   │   │   ├── FactoryPage.tsx           The page beside the factory's sidebar: the graph of the plans it lists and the factory's analytics.
-│   │   │   │   │   ├── ThreadAnalytics.tsx       Gives the factory's analytics page the waves of one thread to pick from.
+│   │   │   │   │   ├── FactoryPage.tsx           The page beside the factory's tree: the graph of the plans it lists.
 │   │   │   │   │   ├── ThreadItemPage.tsx        Shows a plan's page or the graph of all plans on behalf of a thread, whose session makes the changes.
 │   │   │   │   │   ├── factoryPaths.ts           Encodes and reads the path of a factory page: which entry, of which repository, changed from which thread.
-│   │   │   │   │   ├── snapFactoryPage.tsx       Registers the page beside the factory view: the graph of the repository's plans and the factory's analytics.
+│   │   │   │   │   ├── openItem.ts               The one selection of the factory's tree and graph: the entry whose page is open.
+│   │   │   │   │   ├── snapFactoryPage.tsx       Registers the pages beside the factory view: the graph of the repository's plans, and the factory's analytics.
 │   │   │   │   │   └── snapFactoryView.tsx       Registers the factory's views: the sidebar overview and the pages for plans, analytics and agent docs.
 │   │   │   │   ├── factoryCard.ts                Reads and checks the event cards the agent factory attaches to its notices, and derives what their view needs
 │   │   │   │   ├── factoryView.tsx               Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card
@@ -1998,6 +2006,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   └── snapFindingsView.tsx      Registers the findings views: the sidebar overview and each finding's page beside the tab.
 │   │   │   │   ├── frontThread.ts                Publishes the agent thread in front, so the left sidebar's overviews can follow it and act on it.
 │   │   │   │   ├── inboxGroups.ts                Decides which sessions the sidebar inbox lists and in which group each stands.
+│   │   │   │   ├── notificationRules.ts          The rules of the system notifications: what counts as news of a session, when it is sent and how it is worded. Pure,…
 │   │   │   │   ├── notifications.ts              Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer
 │   │   │   │   ├── openFile.tsx                  Opens the file an agent thread's `/files` command picked, and shows it as a transcript row.
 │   │   │   │   ├── piModels.ts                   Translates a model's name between the harness's form, Pi's provider and id, and catalogue selectors.
@@ -2016,7 +2025,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── repoWiki.ts               Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
 │   │   │   │   │   └── snapRepoMapView.tsx       The repo map as a mode of the left sidebar: its lists there, the graph or a text in the middle, what the map tells of a…
 │   │   │   │   ├── searchFocus.ts                Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.
+│   │   │   │   ├── sessionNews.ts                Watches the user's sessions, also while the page is hidden, and tells what became of their runs and merges.
 │   │   │   │   ├── types.ts                      Defines the shapes of Pi's custom messages, commands, models and blocking dialogs as the Pi tab reads them.
+│   │   │   │   ├── useHeldArrangement.ts         Holds the inbox's order still while the pointer is over the list or the keyboard is in it, so that no row moves away…
 │   │   │   │   ├── usePiSidebar.tsx              Builds the sidebar's Sessions folders with status, pins and deletes, and says what deleting a session does
 │   │   │   │   ├── useSkillCommands.ts           Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library.
 │   │   │   │   ├── useThreadBrowser.tsx          Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
@@ -2082,8 +2093,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── WorkspaceProgress.tsx         Shows how far a workspace's merge or full run is: the share done, the time left and the list of checks.
 │   │   │   │   ├── WorkspaceSteps.tsx            Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone
 │   │   │   │   ├── mergeSteps.ts                 Turns a workspace's record into the steps to its target: review and fix rounds, merge and full run
+│   │   │   │   ├── ownInterrupts.ts              Which sessions the user just stopped in this app: the thread list cannot tell a stopped run from a finished one.
 │   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.
 │   │   │   │   ├── sessionCheckouts.ts           Decides which checkout, folder and worktree an agent session is shown under, on desktop and phone.
+│   │   │   │   ├── sessionStandings.ts           The whole status of sessions, with the review or merge of their work and the waves they started: what every list of the…
 │   │   │   │   ├── skillText.ts                  Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed.
 │   │   │   │   ├── threadLists.ts                Gives components the catalogue of agent engines and their models.
 │   │   │   │   ├── threadSessions.ts             Gives components the live session list, each session's status dot and the match of a search by title and folder.
@@ -2336,6 +2349,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── startupTheme.ts               Shows the user's stored theme before the first paint, through a small script placed inline in the page.
 │   │   │   ├── themeTransition.ts                Plays the animated colour change when the theme switches, one switch at a time for the whole page
 │   │   │   ├── toolCalls.ts                      Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps
+│   │   │   ├── typingFocus.ts                    Quiets the app while the user types a message: `data-typing` on the page's root, which app/globals.css turns into a…
 │   │   │   ├── utils.ts                          Small helpers used across the interface: class names, keyboard checks, error texts, short readouts and base64 data
 │   │   │   ├── wheelGestures.ts                  The wheel of every surface that pans and zooms: a mouse wheel zooms, a trackpad pans. Free of React and of path…
 │   │   │   └── workbenchLead.ts                  Writes the opening lines that tell a document chat's agent which file it is about, and when to add them

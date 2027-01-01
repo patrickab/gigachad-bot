@@ -2,6 +2,26 @@
 
 # 2027-01-01
 
+## feat(frontend): calmer session states, factory view and settings
+
+*Interactive session*
+
+- Sessions show one of five calm states: only working (blue) and merging or reviewing (yellow) pulse, done is a green check, and what needs you is a quiet "!"
+- Finished sessions stay under Done until you read them, and reading one counts on all your devices
+- The factory has one view: plans grouped in the left panel, with goals, tasks, commits and agents in the familiar tree, and the graph beside it. Both always tell the same state
+- The plan graph shows how long each plan and goal has been running
+- Bars, settings and switches are quieter
+
+<details><summary>What changed</summary>
+
+- Read marks are stored with the session in `agent_threads.read_at` instead of in each browser
+- A phone marks a session read only while its page is visible
+- No "Finished" notification while a session's merge is still being repaired
+- The sidebar's tree draws from the same states and figures as the plan graph, its second model is gone
+- Cancelled work shows a cross everywhere, and goals that only wait show a still grey ring
+
+</details>
+
 ## feat(pi): center the agents list and show it in document chats
 
 *Interactive session*

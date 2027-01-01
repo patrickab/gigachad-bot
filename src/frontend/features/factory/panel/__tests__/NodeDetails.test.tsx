@@ -1,4 +1,4 @@
-// Tests of the details of a selected plan graph card: its links to other cards, states, figures and agents.
+// Tests of the work on a plan, goal or task as its page tells it: links to other cards, states, figures and agents.
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
@@ -11,10 +11,10 @@ vi.mock("@/lib/domain/edgeRouting", async (importOriginal) => ({
   loadRouter: () => Promise.resolve(false),
 }))
 
-import { AgentWindowContext } from "../../agentWindow"
-import { PlanGraphDetails } from "../PlanGraphDetails"
-import { PlanGraphSurface } from "../PlanGraphSurface"
-import { nodeFacts } from "../planGraphModel"
+import { AgentWindowContext } from "../agentWindow"
+import { NodeMore, NodeState } from "../NodeDetails"
+import { PlanGraphSurface } from "../planGraph/PlanGraphSurface"
+import { nodeFacts, shortTitle } from "../planGraph/planGraphModel"
 
 const plan = (id: string, fields: Partial<WorkNode> = {}): WorkNode => ({
   kind: "plan", id, title: `Title of ${id}`, state: "draft", why: null, progress: null, parent: null, after: [], actions: [], ...fields,
@@ -26,10 +26,14 @@ const NODES = [plan("plan-1", { state: "done" }), plan("plan-2"), LINKED_PLAN, p
 
 function Details({ nodes, graphNodes, firstId }: { nodes: WorkNode[]; graphNodes: BrainstormGraphNode[]; firstId: string }) {
   const [id, setId] = useState(firstId)
+  const node = nodes.find((node) => node.id === id)!
+  const shown = { work: { nodes }, node, factsById: nodeFacts({ nodes }, graphNodes), onSelect: setId }
   return <>
     {nodes.map((node) => <button key={node.id} type="button" onClick={() => setId(node.id)}>{`Card ${node.id}`}</button>)}
     <section aria-label="Details">
-      <PlanGraphDetails work={{ nodes }} node={nodes.find((node) => node.id === id)!} factsById={nodeFacts({ nodes }, graphNodes)} nowMs={0} onSelect={setId} renderDecisions={() => null} />
+      <h3>{shortTitle(node)}</h3>
+      <NodeState {...shown} />
+      <NodeMore {...shown} nowMs={0} unloadedPart={null} />
     </section>
   </>
 }
@@ -49,7 +53,7 @@ const figure = (label: string) => within(details()).getByText(label).nextElement
 
 afterEach(() => { vi.restoreAllMocks() })
 
-describe("PlanGraphDetails", () => {
+describe("NodeDetails", () => {
   it("names a wave of another plan together with its plan, in both directions", () => {
     const wave = (id: string, parent: string, after: WorkNode["after"] = []) => plan(id, { kind: "wave", state: "waiting", parent, after })
     const link = (id: string) => ({ id, reason: null, fulfilled: false })
@@ -87,28 +91,28 @@ describe("PlanGraphDetails", () => {
     const stuck = (id: string, awaitedId?: string) =>
       plan(id, { state: "stuck", after: awaitedId ? [{ id: awaitedId, reason: null, fulfilled: false }] : [] })
     const chain = [stuck("cause"), stuck("behind", "cause"), stuck("last", "behind")]
-    const stateWords = /Blocked|Waits, then starts/
+    const stateWords = /Blocked|Waiting/
     const wordsIn = (element: Element | null | undefined) => element?.textContent?.match(stateWords)?.[0]
 
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(800)
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(600)
-    render(<PlanGraphSurface work={{ nodes: chain }} shownPlanIds={new Set(chain.map(({ id }) => id))} factsById={nodeFacts({ nodes: chain }, [])}
-      nowMs={0} selectedId={null} onSelect={() => {}} />)
+    render(<PlanGraphSurface nowMs={0} work={{ nodes: chain }} shownPlanIds={new Set(chain.map(({ id }) => id))} factsById={nodeFacts({ nodes: chain }, [])}
+      selectedId={null} onSelect={() => {}} />)
     const cardWords = (id: string) => wordsIn(screen.getByText(`Title of ${id}`).closest("button"))
-    expect(["cause", "behind", "last"].map(cardWords)).toEqual(["Blocked", "Waits, then starts", "Waits, then starts"])
+    expect(["cause", "behind", "last"].map(cardWords)).toEqual(["Blocked", "Waiting", "Waiting"])
     cleanup()
 
     renderDetails(chain[1], { others: [chain[0], chain[2]] })
     const detailsWords = () => wordsIn(within(details()).getByRole("heading", { name: /^Title of/ }).nextElementSibling)
     const rowWords = (list: string) => wordsIn(screen.getByRole("list", { name: list }))
-    expect([detailsWords(), rowWords("Waits for"), rowWords("Needed by")]).toEqual(["Waits, then starts", "Blocked", "Waits, then starts"])
+    expect([detailsWords(), rowWords("Waits for"), rowWords("Needed by")]).toEqual(["Waiting", "Blocked", "Waiting"])
 
     select("last")
-    expect([detailsWords(), rowWords("Waits for"), rowWords("Held up by")]).toEqual(["Waits, then starts", "Waits, then starts", "Blocked"])
+    expect([detailsWords(), rowWords("Waits for"), rowWords("Held up by")]).toEqual(["Waiting", "Waiting", "Blocked"])
     expect(within(screen.getByRole("list", { name: "Held up by" })).getByRole("button", { name: /Title of cause/ })).toBeInTheDocument()
 
     select("cause")
-    expect([detailsWords(), rowWords("Needed by")]).toEqual(["Blocked", "Waits, then starts"])
+    expect([detailsWords(), rowWords("Needed by")]).toEqual(["Blocked", "Waiting"])
   })
 
   it.each<{ state: WorkState; runTime: string }>([

@@ -22,23 +22,26 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/factory/panel/planTree.ts`](planTree.ts.md)
+- [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](planGraph/planGraphModel.ts.md)
+- [`src/frontend/features/factory/panel/planStatus.ts`](planStatus.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
-- [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](BrainstormRecords.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](FactoryGraphPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryTree.tsx`](FactoryTree.tsx.md)
 - [`src/frontend/features/factory/panel/brainstormDocument.ts`](brainstormDocument.ts.md)
 - [`src/frontend/features/factory/panel/decideInbox.ts`](decideInbox.ts.md)
 - [`src/frontend/features/factory/panel/decisionsByNodeId.ts`](decisionsByNodeId.ts.md)
+- [`src/frontend/features/factory/panel/factoryList.ts`](factoryList.ts.md)
 - [`src/frontend/features/factory/panel/fastLaneCards.ts`](fastLaneCards.ts.md)
+- [`src/frontend/features/factory/panel/planGoals.ts`](planGoals.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](planGraph/planGraphModel.ts.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
 
@@ -46,46 +49,44 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewCard`](#interface-OverviewCard) | type | ×5 | ×15 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:103` |
-| [`PlanCard`](#interface-PlanCard) | interface | ×4 | ×12 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:78-102` |
-| [`QuestionLine`](#interface-QuestionLine) | interface | ×4 | ×8 | An open question has no `answers`. `ideaIds` are the ideas it belongs to, which an answer names beside the question. | `src/frontend/features/factory/panel/brainstormOverview.ts:27` |
-| [`AgentEntry`](#interface-AgentEntry) | interface | ×3 | ×5 | `handle` opens the agent's page; `tier` is null also for one the frontend does not know. | `src/frontend/features/factory/panel/brainstormOverview.ts:31-33` |
-| [`SpecificationLine`](#interface-SpecificationLine) | interface | ×3 | ×5 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:37-47` |
-| [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×4 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:68-77` |
-| [`OverviewDot`](#interface-OverviewDot) | type | ×2 | ×4 | `landing` is in review or merging; `needsYou` stands only on cards of that section. | `src/frontend/features/factory/panel/brainstormOverview.ts:21` |
-| [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×3 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:18` |
-| [`brainstormOverview`](#interface-brainstormOverview) | function | ×2 | ×2 | The sections that have cards, in OVERVIEW_SECTIONS order; a section's cards by priority, landed plans and then ideas by… | `src/frontend/features/factory/panel/brainstormOverview.ts:422-532` |
-| [`isOwnedBy`](#interface-isOwnedBy) | constant | ×2 | ×3 | Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. | `src/frontend/features/factory/panel/brainstormOverview.ts:106-107` |
-| [`CardReference`](#interface-CardReference) | interface | ×1 | ×1 | An idea's or plan's card named on another card. | `src/frontend/features/factory/panel/brainstormOverview.ts:29` |
-| [`DOT_BY_STATUS`](#interface-DOT_BY_STATUS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:22-24` |
-| [`OVERVIEW_SECTIONS`](#interface-OVERVIEW_SECTIONS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:16` |
-| [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×4 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:17` |
-| [`TaskLine`](#interface-TaskLine) | interface | ×1 | ×1 | A fast-lane task an idea led to, or a task of a specification's wave. | `src/frontend/features/factory/panel/brainstormOverview.ts:35` |
-| [`WaveLine`](#interface-WaveLine) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:36` |
-| [`agentEntry`](#interface-agentEntry) | function | ×1 | ×1 | None for a node without its agent's data. | `src/frontend/features/factory/panel/brainstormOverview.ts:318-322` |
-| [`emptySection`](#interface-emptySection) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:114-115` |
-| [`ParkAction`](#interface-ParkAction) | type | ×0 | ×0 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:66` |
-| [`PlanChain`](#interface-PlanChain) | interface | ×0 | ×0 | What a plan comes from beside its ideas: each record once, in log order. | `src/frontend/features/factory/panel/brainstormOverview.ts:50-56` |
-
-<a id="interface-OverviewCard"></a>
-
-**`OverviewCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:103` · type · ×5 files · ×15 uses
-
-```ts
-export type OverviewCard
-```
+| [`PlanCard`](#interface-PlanCard) | interface | ×8 | ×16 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:69-92` |
+| [`OverviewCard`](#interface-OverviewCard) | type | ×6 | ×12 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:93` |
+| [`QuestionLine`](#interface-QuestionLine) | interface | ×4 | ×8 | An open question has no `answers`. `ideaIds` are the ideas it belongs to, which an answer names beside the question. | `src/frontend/features/factory/panel/brainstormOverview.ts:24` |
+| [`IdeaCard`](#interface-IdeaCard) | interface | ×3 | ×4 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:61-68` |
+| [`AgentEntry`](#interface-AgentEntry) | interface | ×2 | ×2 | `handle` opens the agent's page; `tier` is null also for one the frontend does not know. | `src/frontend/features/factory/panel/brainstormOverview.ts:28-30` |
+| [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×2 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:18` |
+| [`SpecificationLine`](#interface-SpecificationLine) | interface | ×2 | ×7 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:33-40` |
+| [`isAwaitingApproval`](#interface-isAwaitingApproval) | constant | ×2 | ×2 | A draft without goals has nothing to approve yet. | `src/frontend/features/factory/panel/brainstormOverview.ts:239-240` |
+| [`isOwnedBy`](#interface-isOwnedBy) | constant | ×2 | ×2 | Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. | `src/frontend/features/factory/panel/brainstormOverview.ts:96-97` |
+| [`CardReference`](#interface-CardReference) | interface | ×1 | ×1 | An idea's or plan's card named on another card. | `src/frontend/features/factory/panel/brainstormOverview.ts:26` |
+| [`NEEDS_YOU_LOOK`](#interface-NEEDS_YOU_LOOK) | constant | ×1 | ×1 | An idea or plan that waits for the owner's answer or approval. | `src/frontend/features/factory/panel/brainstormOverview.ts:21` |
+| [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:17` |
+| [`TaskLine`](#interface-TaskLine) | interface | ×1 | ×1 | A fast-lane task an idea led to. | `src/frontend/features/factory/panel/brainstormOverview.ts:32` |
+| [`agentEntry`](#interface-agentEntry) | function | ×1 | ×1 | None for a node without its agent's data. | `src/frontend/features/factory/panel/brainstormOverview.ts:270-274` |
+| [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The sections that have cards, in OVERVIEW_SECTIONS order; a section's cards by priority. | `src/frontend/features/factory/panel/brainstormOverview.ts:364-471` |
+| [`OVERVIEW_SECTIONS`](#interface-OVERVIEW_SECTIONS) | constant | ×0 | ×0 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:16` |
+| [`ParkAction`](#interface-ParkAction) | type | ×0 | ×0 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:59` |
+| [`PlanChain`](#interface-PlanChain) | interface | ×0 | ×0 | What a plan comes from beside its ideas: each record once, in log order. | `src/frontend/features/factory/panel/brainstormOverview.ts:43-49` |
 
 <a id="interface-PlanCard"></a>
 
-**`PlanCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:78-102` · interface · ×4 files · ×12 uses
+**`PlanCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:69-92` · interface · ×8 files · ×16 uses
 
 ```ts
 export interface PlanCard extends CardBase
 ```
 
+<a id="interface-OverviewCard"></a>
+
+**`OverviewCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:93` · type · ×6 files · ×12 uses
+
+```ts
+export type OverviewCard
+```
+
 <a id="interface-QuestionLine"></a>
 
-**`QuestionLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:27` · interface · ×4 files · ×8 uses
+**`QuestionLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:24` · interface · ×4 files · ×8 uses
 
 ```ts
 export interface QuestionLine
@@ -93,9 +94,17 @@ export interface QuestionLine
 
 An open question has no `answers`. `ideaIds` are the ideas it belongs to, which an answer names beside the question.
 
+<a id="interface-IdeaCard"></a>
+
+**`IdeaCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:61-68` · interface · ×3 files · ×4 uses
+
+```ts
+export interface IdeaCard extends CardBase
+```
+
 <a id="interface-AgentEntry"></a>
 
-**`AgentEntry`** · `src/frontend/features/factory/panel/brainstormOverview.ts:31-33` · interface · ×3 files · ×5 uses
+**`AgentEntry`** · `src/frontend/features/factory/panel/brainstormOverview.ts:28-30` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface AgentEntry
@@ -103,53 +112,35 @@ export interface AgentEntry
 
 `handle` opens the agent's page; `tier` is null also for one the frontend does not know.
 
-<a id="interface-SpecificationLine"></a>
-
-**`SpecificationLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:37-47` · interface · ×3 files · ×5 uses
-
-```ts
-export interface SpecificationLine
-```
-
-<a id="interface-IdeaCard"></a>
-
-**`IdeaCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:68-77` · interface · ×2 files · ×4 uses
-
-```ts
-export interface IdeaCard extends CardBase
-```
-
-<a id="interface-OverviewDot"></a>
-
-**`OverviewDot`** · `src/frontend/features/factory/panel/brainstormOverview.ts:21` · type · ×2 files · ×4 uses
-
-```ts
-export type OverviewDot
-```
-
-`landing` is in review or merging; `needsYou` stands only on cards of that section.
-
 <a id="interface-OverviewSection"></a>
 
-**`OverviewSection`** · `src/frontend/features/factory/panel/brainstormOverview.ts:18` · interface · ×2 files · ×3 uses
+**`OverviewSection`** · `src/frontend/features/factory/panel/brainstormOverview.ts:18` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface OverviewSection
 ```
 
-<a id="interface-brainstormOverview"></a>
+<a id="interface-SpecificationLine"></a>
 
-**`brainstormOverview`** · `src/frontend/features/factory/panel/brainstormOverview.ts:422-532` · function · ×2 files · ×2 uses
+**`SpecificationLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:33-40` · interface · ×2 files · ×7 uses
 
 ```ts
-export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[]
+export interface SpecificationLine
 ```
 
-The sections that have cards, in OVERVIEW_SECTIONS order; a section's cards by priority, landed plans and then ideas by age, newest first.
+<a id="interface-isAwaitingApproval"></a>
+
+**`isAwaitingApproval`** · `src/frontend/features/factory/panel/brainstormOverview.ts:239-240` · constant · ×2 files · ×2 uses
+
+```ts
+export const isAwaitingApproval
+```
+
+A draft without goals has nothing to approve yet.
 
 <a id="interface-isOwnedBy"></a>
 
-**`isOwnedBy`** · `src/frontend/features/factory/panel/brainstormOverview.ts:106-107` · constant · ×2 files · ×3 uses
+**`isOwnedBy`** · `src/frontend/features/factory/panel/brainstormOverview.ts:96-97` · constant · ×2 files · ×2 uses
 
 ```ts
 export const isOwnedBy
@@ -159,7 +150,7 @@ Whether one of the sessions `ownerIds` owns the card's record; a record older th
 
 <a id="interface-CardReference"></a>
 
-**`CardReference`** · `src/frontend/features/factory/panel/brainstormOverview.ts:29` · interface · ×1 files · ×1 uses
+**`CardReference`** · `src/frontend/features/factory/panel/brainstormOverview.ts:26` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface CardReference
@@ -167,25 +158,19 @@ export interface CardReference
 
 An idea's or plan's card named on another card.
 
-<a id="interface-DOT_BY_STATUS"></a>
+<a id="interface-NEEDS_YOU_LOOK"></a>
 
-**`DOT_BY_STATUS`** · `src/frontend/features/factory/panel/brainstormOverview.ts:22-24` · constant · ×1 files · ×1 uses
-
-```ts
-export const DOT_BY_STATUS: Record<TreeStatus, OverviewDot>
-```
-
-<a id="interface-OVERVIEW_SECTIONS"></a>
-
-**`OVERVIEW_SECTIONS`** · `src/frontend/features/factory/panel/brainstormOverview.ts:16` · constant · ×1 files · ×1 uses
+**`NEEDS_YOU_LOOK`** · `src/frontend/features/factory/panel/brainstormOverview.ts:21` · constant · ×1 files · ×1 uses
 
 ```ts
-export const OVERVIEW_SECTIONS
+export const NEEDS_YOU_LOOK: StateLook
 ```
+
+An idea or plan that waits for the owner's answer or approval.
 
 <a id="interface-OverviewSectionKey"></a>
 
-**`OverviewSectionKey`** · `src/frontend/features/factory/panel/brainstormOverview.ts:17` · type · ×1 files · ×4 uses
+**`OverviewSectionKey`** · `src/frontend/features/factory/panel/brainstormOverview.ts:17` · type · ×1 files · ×1 uses
 
 ```ts
 export type OverviewSectionKey
@@ -193,25 +178,17 @@ export type OverviewSectionKey
 
 <a id="interface-TaskLine"></a>
 
-**`TaskLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:35` · interface · ×1 files · ×1 uses
+**`TaskLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:32` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface TaskLine
 ```
 
-A fast-lane task an idea led to, or a task of a specification's wave.
-
-<a id="interface-WaveLine"></a>
-
-**`WaveLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:36` · interface · ×1 files · ×1 uses
-
-```ts
-export interface WaveLine
-```
+A fast-lane task an idea led to.
 
 <a id="interface-agentEntry"></a>
 
-**`agentEntry`** · `src/frontend/features/factory/panel/brainstormOverview.ts:318-322` · function · ×1 files · ×1 uses
+**`agentEntry`** · `src/frontend/features/factory/panel/brainstormOverview.ts:270-274` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentEntry(node: BrainstormGraphNode): AgentEntry[]
@@ -219,17 +196,27 @@ export function agentEntry(node: BrainstormGraphNode): AgentEntry[]
 
 None for a node without its agent's data.
 
-<a id="interface-emptySection"></a>
+<a id="interface-brainstormOverview"></a>
 
-**`emptySection`** · `src/frontend/features/factory/panel/brainstormOverview.ts:114-115` · constant · ×1 files · ×1 uses
+**`brainstormOverview`** · `src/frontend/features/factory/panel/brainstormOverview.ts:364-471` · function · ×1 files · ×1 uses
 
 ```ts
-export const emptySection
+export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[]
+```
+
+The sections that have cards, in OVERVIEW_SECTIONS order; a section's cards by priority.
+
+<a id="interface-OVERVIEW_SECTIONS"></a>
+
+**`OVERVIEW_SECTIONS`** · `src/frontend/features/factory/panel/brainstormOverview.ts:16` · constant · ×0 files · ×0 uses
+
+```ts
+export const OVERVIEW_SECTIONS
 ```
 
 <a id="interface-ParkAction"></a>
 
-**`ParkAction`** · `src/frontend/features/factory/panel/brainstormOverview.ts:66` · type · ×0 files · ×0 uses
+**`ParkAction`** · `src/frontend/features/factory/panel/brainstormOverview.ts:59` · type · ×0 files · ×0 uses
 
 ```ts
 export type ParkAction
@@ -237,7 +224,7 @@ export type ParkAction
 
 <a id="interface-PlanChain"></a>
 
-**`PlanChain`** · `src/frontend/features/factory/panel/brainstormOverview.ts:50-56` · interface · ×0 files · ×0 uses
+**`PlanChain`** · `src/frontend/features/factory/panel/brainstormOverview.ts:43-49` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PlanChain

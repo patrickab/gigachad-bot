@@ -46,10 +46,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CustomTheme`](#interface-CustomTheme) | type | ×2 | ×8 |  | `src/frontend/lib/theme/customTheme.ts:8` |
+| [`CustomTheme`](#interface-CustomTheme) | type | ×2 | ×10 |  | `src/frontend/lib/theme/customTheme.ts:8` |
 | [`applyCustomTheme`](#interface-applyCustomTheme) | function | ×2 | ×5 | Shows `theme` on `&lt;html>` at once, null the app's own look; `data-palette` follows once the colors rest, for views that… | `src/frontend/lib/theme/customTheme.ts:279-285` |
 | [`ACCENTS`](#interface-ACCENTS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:21-25` |
-| [`DEFAULT_THEME`](#interface-DEFAULT_THEME) | constant | ×1 | ×1 | The app's own look, as the values the controls start from. | `src/frontend/lib/theme/customTheme.ts:16` |
+| [`DEFAULT_THEME`](#interface-DEFAULT_THEME) | constant | ×1 | ×2 | The app's own look, as the values the controls start from. | `src/frontend/lib/theme/customTheme.ts:16` |
 | [`LEVEL_RANGE`](#interface-LEVEL_RANGE) | constant | ×1 | ×1 | Range of both surface levels in percent, without the middle grays: no text color reads well on them. | `src/frontend/lib/theme/customTheme.ts:13` |
 | [`PASTEL_CHROMA`](#interface-PASTEL_CHROMA) | constant | ×1 | ×4 | Accent strength a hue starts with when there was no accent. | `src/frontend/lib/theme/customTheme.ts:19` |
 | [`PRESETS`](#interface-PRESETS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:30-39` |
@@ -70,7 +70,7 @@ Facts:
 
 <a id="interface-CustomTheme"></a>
 
-**`CustomTheme`** · `src/frontend/lib/theme/customTheme.ts:8` · type · ×2 files · ×8 uses
+**`CustomTheme`** · `src/frontend/lib/theme/customTheme.ts:8` · type · ×2 files · ×10 uses
 
 ```ts
 export type CustomTheme
@@ -96,7 +96,7 @@ export const ACCENTS: { name: string; hue: number }[]
 
 <a id="interface-DEFAULT_THEME"></a>
 
-**`DEFAULT_THEME`** · `src/frontend/lib/theme/customTheme.ts:16` · constant · ×1 files · ×1 uses
+**`DEFAULT_THEME`** · `src/frontend/lib/theme/customTheme.ts:16` · constant · ×1 files · ×2 uses
 
 ```ts
 export const DEFAULT_THEME: CustomTheme

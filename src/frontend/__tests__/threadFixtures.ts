@@ -8,7 +8,7 @@ export const AT = "2026-01-01T00:00:00Z"
 export function threadSummary(threadId: string, overrides: Partial<ThreadSummary> = {}): ThreadSummary {
   return {
     threadId, title: null, cwd: "/w/repo", harness: "pi-bare", model: { harness: "pi-bare", model: "anthropic/claude", thinking: "medium" }, role: null,
-    createdAt: AT, updatedAt: AT, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null, ...overrides,
+    createdAt: AT, updatedAt: AT, status: "idle", archived: false, pinned: false, isReadOnly: false, readAt: null, parentThreadId: null, imported: null, ...overrides,
   }
 }
 

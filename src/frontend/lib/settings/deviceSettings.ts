@@ -85,12 +85,10 @@ export const DEVICE_SETTINGS = {
   wikiTree: (folder: string) => ownedBy(`expanded_wiki:${folder}`),
   /** The inbox groups that are shut. */
   inboxGroups: ownedBy("collapsed-inbox-groups"),
-  factoryPlanGroups: ownedBy("factory-plans-groups"),
-  /** Whose work the factory overview lists: this session's or every session's. */
-  factoryPlanScope: choice("factory-plans-scope", ["local", "global"] as const, "local"),
+  /** The groups of the factory's tree that were opened or shut. */
+  factoryPlanGroups: ownedBy("factory-tree-groups"),
+  factoryLastLook: ownedBy("factory-last-look"),
   findingsScope: choice("findings-scope", ["local", "global"] as const, "local"),
-  /** How a plan's page shows its work, once the factory answers its graph. */
-  factoryPlanView: choice("factory-plans-view", ["tree", "graph"] as const, "graph"),
   providerUsageOpen: flag("provider_usage_open", false),
 
   // Diagrams

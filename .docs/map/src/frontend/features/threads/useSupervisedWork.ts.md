@@ -24,33 +24,55 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
-- [`src/frontend/features/pi/inboxGroups.ts`](../pi/inboxGroups.ts.md)
-- [`src/frontend/features/threads/WorkspaceSteps.tsx`](WorkspaceSteps.tsx.md)
+- [`src/frontend/features/pi/PiSessionPicker.tsx`](../pi/PiSessionPicker.tsx.md)
+- [`src/frontend/features/pi/sessionNews.ts`](../pi/sessionNews.ts.md)
+- [`src/frontend/features/threads/sessionStandings.ts`](sessionStandings.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSupervisedWork`](#interface-useSupervisedWork) | function | ×2 | ×2 | Finds a session's factory work under way, undefined without any; kept current while the page is visible. | `src/frontend/features/threads/useSupervisedWork.ts:40-47` |
-| [`heldSupervisedWork`](#interface-heldSupervisedWork) | function | ×1 | ×1 | Finds a session's factory work in the last answer read; reads nothing itself. | `src/frontend/features/threads/useSupervisedWork.ts:35-37` |
+| [`useSupervisedWorkReads`](#interface-useSupervisedWorkReads) | function | ×2 | ×2 | Keeps the factory work of `rows` current for the `held` functions, while the page is visible. | `src/frontend/features/threads/useSupervisedWork.ts:56-60` |
+| [`heldSupervisedWork`](#interface-heldSupervisedWork) | function | ×1 | ×1 | Finds a session's factory work in the last answer read; reads nothing itself. | `src/frontend/features/threads/useSupervisedWork.ts:37-39` |
+| [`readSupervisedWork`](#interface-readSupervisedWork) | function | ×1 | ×1 | The factory work of `thread`, read anew; none when the read fails. | `src/frontend/features/threads/useSupervisedWork.ts:42-46` |
+| [`useHeldSupervisedWork`](#interface-useHeldSupervisedWork) | function | ×1 | ×1 | `heldSupervisedWork`, following every answer another view reads. | `src/frontend/features/threads/useSupervisedWork.ts:49-53` |
 
-<a id="interface-useSupervisedWork"></a>
+<a id="interface-useSupervisedWorkReads"></a>
 
-**`useSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:40-47` · function · ×2 files · ×2 uses
+**`useSupervisedWorkReads`** · `src/frontend/features/threads/useSupervisedWork.ts:56-60` · function · ×2 files · ×2 uses
 
 ```ts
-export function useSupervisedWork(rows: readonly SessionRow[]): (row: SessionRow) => FactoryWork | undefined
+export function useSupervisedWorkReads(rows: readonly SessionRow[]): void
 ```
 
-Finds a session's factory work under way, undefined without any; kept current while the page is visible.
+Keeps the factory work of `rows` current for the `held` functions, while the page is visible.
 
 <a id="interface-heldSupervisedWork"></a>
 
-**`heldSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:35-37` · function · ×1 files · ×1 uses
+**`heldSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:37-39` · function · ×1 files · ×1 uses
 
 ```ts
-export function heldSupervisedWork(): (row: SessionRow) => FactoryWork | undefined
+export function heldSupervisedWork(): (row: Pick<SessionRow, "thread">) => FactoryWork | undefined
 ```
 
 Finds a session's factory work in the last answer read; reads nothing itself.
+
+<a id="interface-readSupervisedWork"></a>
+
+**`readSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:42-46` · function · ×1 files · ×1 uses
+
+```ts
+export async function readSupervisedWork(thread: ThreadSummary): Promise<FactoryWork | undefined>
+```
+
+The factory work of `thread`, read anew; none when the read fails.
+
+<a id="interface-useHeldSupervisedWork"></a>
+
+**`useHeldSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:49-53` · function · ×1 files · ×1 uses
+
+```ts
+export function useHeldSupervisedWork(): (row: Pick<SessionRow, "thread">) => FactoryWork | undefined
+```
+
+`heldSupervisedWork`, following every answer another view reads.

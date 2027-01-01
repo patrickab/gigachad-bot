@@ -13,7 +13,7 @@ import {
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 import { formatAge } from "@/lib/domain/factory"
 import { describeError } from "@/lib/utils"
-import { AnswerField, OUTLINED_BUTTON_CLASS } from "./BrainstormCards"
+import { AnswerField, OUTLINED_BUTTON_CLASS } from "./BrainstormRecords"
 
 const NO_ENTRIES: readonly DecidedEntry[] = []
 

@@ -71,10 +71,10 @@ describe("user settings", () => {
     const answer = Promise.withResolvers<Awaited<ReturnType<typeof fetchUserSettings>>>()
     vi.mocked(fetchUserSettings).mockReturnValue(answer.promise)
     const loaded = loadUserSettings()
-    setUserSetting("plan_tree_view", "timeline")
-    answer.resolve({ plan_tree_view: "figures", neovim: true })
+    setUserSetting("diff_layout", "split")
+    answer.resolve({ diff_layout: "unified", neovim: true })
     await loaded
-    expect(cache()).toEqual({ plan_tree_view: "timeline", neovim: true })
+    expect(cache()).toEqual({ diff_layout: "split", neovim: true })
   })
 
   it("shows the server's value again after a failed save", async () => {
@@ -93,11 +93,11 @@ describe("user settings", () => {
     vi.mocked(fetchUserSettings).mockReturnValue(answer.promise)
     vi.mocked(updateUserSettings).mockRejectedValueOnce(new Error("offline"))
     const loaded = loadUserSettings()
-    await act(async () => setUserSetting("plan_tree_view", "timeline"))
+    await act(async () => setUserSetting("diff_layout", "split"))
     expect(updateUserSettings).toHaveBeenCalledOnce()
-    answer.resolve({ plan_tree_view: "figures" })
+    answer.resolve({ diff_layout: "unified" })
     await loaded
-    expect(cache()).toEqual({ plan_tree_view: "figures" })
+    expect(cache()).toEqual({ diff_layout: "unified" })
   })
 
   it("shows another tab's values and theme without writing the cache back", () => {

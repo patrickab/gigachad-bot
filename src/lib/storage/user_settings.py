@@ -81,7 +81,6 @@ class UserSettings(BaseModel):
     harness_models: dict[str, list[str]] | None = None
     enabled_tools: EnabledTools | None = None
     diff_layout: Literal["unified", "split", "auto"] | None = None
-    plan_tree_view: Literal["figures", "timeline"] | None = None
 
 
 def _valid_settings(stored: dict[str, Any]) -> dict[str, Any]:

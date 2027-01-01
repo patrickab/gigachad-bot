@@ -7,10 +7,10 @@ import { useEffect, useState } from "react"
 import { Plus } from "lucide-react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { StatusDot } from "@/components/ui/StatusDot"
 import { FINISHED_STATES, shownState, WAITING_STATES } from "@/features/factory/states"
 import { useFactoryTasks, useOlderTasks } from "@/features/factory/useFactoryTasks"
 import { piSessionRepository, usePiRepositoriesRead } from "@/features/threads/sessionCheckouts"
+import { SessionDot } from "@/components/ui/SessionDot"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useNowMs } from "@/hooks/useNowMs"
@@ -144,7 +144,7 @@ function Supervisors({ tasks }: { tasks: FactoryTask[] }) {
       const status = statuses.get(row.key)
       const mark = status ? sessionStatusMark(status, nowMs) : null
       return <LinkRow key={row.key} href={threadHref(row.thread.threadId)} onClick={() => startSessionOpening(row.thread.threadId)} label={row.title} detail={mark?.label ?? "Idle"}
-        trailing={mark ? <StatusDot tone={mark.tone} hollow={mark.hollow} /> : undefined} />
+        trailing={mark ? <SessionDot state={mark.state} /> : undefined} />
     })}
   </>
 }

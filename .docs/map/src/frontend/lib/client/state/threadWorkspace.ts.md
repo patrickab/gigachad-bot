@@ -48,17 +48,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`threadWorkspaceResource`](#interface-threadWorkspaceResource) | constant | ×5 | ×10 | The workspace and preview of each thread, by its id. A thread without a value is read by itself, held ones share a… | `src/frontend/lib/client/state/threadWorkspace.ts:9-14` |
-| [`subagentThreadsResource`](#interface-subagentThreadsResource) | constant | ×2 | ×3 | The ids of the threads whose subagents still work. | `src/frontend/lib/client/state/threadWorkspace.ts:79-82` |
+| [`threadWorkspaceResource`](#interface-threadWorkspaceResource) | constant | ×6 | ×13 | The workspace and preview of each thread, by its id. A thread without a value is read by itself, held ones share a… | `src/frontend/lib/client/state/threadWorkspace.ts:9-14` |
+| [`subagentThreadsResource`](#interface-subagentThreadsResource) | constant | ×3 | ×4 | The ids of the threads whose subagents still work. | `src/frontend/lib/client/state/threadWorkspace.ts:79-82` |
 | [`unmergedThreadsResource`](#interface-unmergedThreadsResource) | constant | ×2 | ×4 | The ids of the threads whose workspace holds work not merged yet, also once its worktree was released. | `src/frontend/lib/client/state/threadWorkspace.ts:73-76` |
+| [`watchThreadWorkspace`](#interface-watchThreadWorkspace) | function | ×2 | ×2 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:158-172` |
 | [`holdsUnmergedWork`](#interface-holdsUnmergedWork) | function | ×1 | ×1 | Whether the thread's workspace holds work not merged yet, read anew. After a failed or slow read the last answer… | `src/frontend/lib/client/state/threadWorkspace.ts:100-103` |
 | [`subagentReportResource`](#interface-subagentReportResource) | constant | ×1 | ×1 | The whole report of a completed subagent, by `&lt;thread id>/&lt;subagent id>`. | `src/frontend/lib/client/state/threadWorkspace.ts:91-94` |
 | [`threadSubagentsResource`](#interface-threadSubagentsResource) | constant | ×1 | ×1 | The subagents each thread started, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:85-88` |
-| [`watchThreadWorkspace`](#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:158-172` |
 
 <a id="interface-threadWorkspaceResource"></a>
 
-**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:9-14` · constant · ×5 files · ×10 uses
+**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:9-14` · constant · ×6 files · ×13 uses
 
 ```ts
 export const threadWorkspaceResource: ResourceFamily<ThreadWorkspaceState>
@@ -68,7 +68,7 @@ The workspace and preview of each thread, by its id. A thread without a value is
 
 <a id="interface-subagentThreadsResource"></a>
 
-**`subagentThreadsResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:79-82` · constant · ×2 files · ×3 uses
+**`subagentThreadsResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:79-82` · constant · ×3 files · ×4 uses
 
 ```ts
 export const subagentThreadsResource
@@ -85,6 +85,16 @@ export const unmergedThreadsResource
 ```
 
 The ids of the threads whose workspace holds work not merged yet, also once its worktree was released.
+
+<a id="interface-watchThreadWorkspace"></a>
+
+**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:158-172` · function · ×2 files · ×2 uses
+
+```ts
+export function watchThreadWorkspace(threadId: string): () => void
+```
+
+Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this caller's watch.
 
 <a id="interface-holdsUnmergedWork"></a>
 
@@ -115,13 +125,3 @@ export const threadSubagentsResource
 ```
 
 The subagents each thread started, by its id.
-
-<a id="interface-watchThreadWorkspace"></a>
-
-**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:158-172` · function · ×1 files · ×1 uses
-
-```ts
-export function watchThreadWorkspace(threadId: string): () => void
-```
-
-Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this caller's watch.

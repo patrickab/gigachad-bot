@@ -43,9 +43,8 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](BrainstormRecords.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](DecideInbox.tsx.md)
-- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](UnloadedPlan.tsx.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
 
@@ -53,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormData`](#interface-BrainstormData) | interface | ×4 | ×4 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` |
-| [`useBrainstorm`](#interface-useBrainstorm) | function | ×2 | ×2 | The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after a failed read, the last answer stays. | `src/frontend/features/factory/panel/useBrainstorm.ts:48-107` |
+| [`BrainstormData`](#interface-BrainstormData) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` |
+| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after a failed read, the last answer stays. | `src/frontend/features/factory/panel/useBrainstorm.ts:48-107` |
 
 <a id="interface-BrainstormData"></a>
 
-**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` · interface · ×4 files · ×4 uses
+**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface BrainstormData
@@ -66,7 +65,7 @@ export interface BrainstormData
 
 <a id="interface-useBrainstorm"></a>
 
-**`useBrainstorm`** · `src/frontend/features/factory/panel/useBrainstorm.ts:48-107` · function · ×2 files · ×2 uses
+**`useBrainstorm`** · `src/frontend/features/factory/panel/useBrainstorm.ts:48-107` · function · ×1 files · ×1 uses
 
 ```ts
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData

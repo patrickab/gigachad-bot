@@ -64,8 +64,8 @@ Facts:
 | [`openViews`](#interface-openViews) | constant | ×14 | ×37 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:54` |
 | [`OpenView`](#interface-OpenView) | interface | ×13 | ×23 |  | `src/frontend/components/ui/snap-view/openViews.ts:19-37` |
 | [`closeView`](#interface-closeView) | function | ×10 | ×15 | Close the view wherever it shows; one that its tab renders is only put away. | `src/frontend/components/ui/snap-view/openViews.ts:261-265` |
-| [`navigateView`](#interface-navigateView) | function | ×9 | ×12 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:249-253` |
 | [`SnapRect`](#interface-SnapRect) | interface | ×8 | ×27 |  | `src/frontend/components/ui/snap-view/openViews.ts:7` |
+| [`navigateView`](#interface-navigateView) | function | ×8 | ×10 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:249-253` |
 | [`SIDEBAR_DOCK`](#interface-SIDEBAR_DOCK) | constant | ×5 | ×12 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:40` |
 | [`SnapParams`](#interface-SnapParams) | interface | ×3 | ×8 | What a view shows; one kind shows the same `path` of the same project only once. | `src/frontend/components/ui/snap-view/openViews.ts:10-17` |
 | [`dockView`](#interface-dockView) | function | ×3 | ×4 | Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before… | `src/frontend/components/ui/snap-view/openViews.ts:171-177` |
@@ -123,16 +123,6 @@ export function closeView(id: string)
 
 Close the view wherever it shows; one that its tab renders is only put away.
 
-<a id="interface-navigateView"></a>
-
-**`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:249-253` · function · ×9 files · ×12 uses
-
-```ts
-export function navigateView(id: string, params: Partial<SnapParams>)
-```
-
-Point the view at something else of its kind; its content stays mounted.
-
 <a id="interface-SnapRect"></a>
 
 **`SnapRect`** · `src/frontend/components/ui/snap-view/openViews.ts:7` · interface · ×8 files · ×27 uses
@@ -140,6 +130,16 @@ Point the view at something else of its kind; its content stays mounted.
 ```ts
 export interface SnapRect
 ```
+
+<a id="interface-navigateView"></a>
+
+**`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:249-253` · function · ×8 files · ×10 uses
+
+```ts
+export function navigateView(id: string, params: Partial<SnapParams>)
+```
+
+Point the view at something else of its kind; its content stays mounted.
 
 <a id="interface-SIDEBAR_DOCK"></a>
 

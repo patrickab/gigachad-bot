@@ -50,18 +50,20 @@ Facts:
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/WorktreeNote.tsx`](../pi/WorktreeNote.tsx.md)
 - [`src/frontend/features/pi/inboxGroups.ts`](../pi/inboxGroups.ts.md)
+- [`src/frontend/features/pi/sessionNews.ts`](../pi/sessionNews.ts.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](../pi/useUnmergedConfirmation.tsx.md)
 - [`src/frontend/features/pi/useWorkspacePreview.ts`](../pi/useWorkspacePreview.ts.md)
 - [`src/frontend/features/threads/mergeSteps.ts`](mergeSteps.ts.md)
+- [`src/frontend/features/threads/sessionStandings.ts`](sessionStandings.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×7 | ×8 | The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed. | `src/frontend/features/threads/threadWorkspace.ts:12-16` |
+| [`workspaceJob`](#interface-workspaceJob) | function | ×3 | ×3 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:53-57` |
 | [`unmergedWarning`](#interface-unmergedWarning) | function | ×2 | ×3 | What to tell the user before the thread is archived or deleted, null without unmerged work. | `src/frontend/features/threads/threadWorkspace.ts:41-45` |
-| [`workspaceJob`](#interface-workspaceJob) | function | ×2 | ×2 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:53-57` |
 | [`workspaceStatus`](#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the user must know first. | `src/frontend/features/threads/threadWorkspace.ts:98-108` |
 | [`ACTION_LABELS`](#interface-ACTION_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/threads/threadWorkspace.ts:73` |
 | [`ACTION_REQUESTS`](#interface-ACTION_REQUESTS) | constant | ×1 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:68-71` |
@@ -83,6 +85,16 @@ export function useThreadWorkspaceState(threadId: string): { state: ThreadWorksp
 
 The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed.
 
+<a id="interface-workspaceJob"></a>
+
+**`workspaceJob`** · `src/frontend/features/threads/threadWorkspace.ts:53-57` · function · ×3 files · ×3 uses
+
+```ts
+export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null
+```
+
+The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn.
+
 <a id="interface-unmergedWarning"></a>
 
 **`unmergedWarning`** · `src/frontend/features/threads/threadWorkspace.ts:41-45` · function · ×2 files · ×3 uses
@@ -92,16 +104,6 @@ export async function unmergedWarning(threadId: string, title: string, action: "
 ```
 
 What to tell the user before the thread is archived or deleted, null without unmerged work.
-
-<a id="interface-workspaceJob"></a>
-
-**`workspaceJob`** · `src/frontend/features/threads/threadWorkspace.ts:53-57` · function · ×2 files · ×2 uses
-
-```ts
-export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null
-```
-
-The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn.
 
 <a id="interface-workspaceStatus"></a>
 

@@ -163,6 +163,24 @@ class ThreadOwners:
             ).fetchall()
         return [row[0] for row in rows]
 
+    def mark_read(self, thread_id: str) -> None:
+        """Record that the user reads the thread now; a no-op for a thread they do not own."""
+        with self._pool.connection() as connection, connection.transaction():
+            connection.execute(
+                "UPDATE agent_threads SET read_at = clock_timestamp() WHERE thread_id = %s AND user_id = %s",
+                (thread_id, self._user_id),
+            )
+            announce_change(connection, thread_id)
+
+    def read_times(self, thread_ids: list[str]) -> dict[str, datetime]:
+        """When the user last read each of *thread_ids*, without those they do not own."""
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                "SELECT thread_id, read_at FROM agent_threads WHERE thread_id = ANY(%s) AND user_id = %s",
+                (thread_ids, self._user_id),
+            ).fetchall()
+        return dict(rows)
+
     def is_listed(self, thread_id: str) -> bool:
         """Whether the user owns the thread and it is no side question, spare or factory session, which lists hide."""
         with self._pool.connection() as connection:
@@ -195,7 +213,10 @@ class ThreadOwners:
         """Make the spare a thread like any other, registered now."""
         with self._pool.connection() as connection, connection.transaction():
             connection.execute("DELETE FROM thread_spares WHERE thread_id = %s", (thread_id,))
-            connection.execute("UPDATE agent_threads SET created_at = clock_timestamp() WHERE thread_id = %s", (thread_id,))
+            connection.execute(
+                "UPDATE agent_threads SET created_at = clock_timestamp(), read_at = clock_timestamp() WHERE thread_id = %s",
+                (thread_id,),
+            )
             announce_change(connection, thread_id)
 
     def side_questions(self, parent_thread_id: str) -> list[str]:

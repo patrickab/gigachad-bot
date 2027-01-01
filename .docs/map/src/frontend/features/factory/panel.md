@@ -29,8 +29,8 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`planGraph/`](panel/planGraph.md)                                | The factory panel's graph of plans, waves and tasks, showing what waits for what, with details for each card. |
 | [`setup/`](panel/setup.md)                                        | The form in which the user sets up a repository's `factory.yaml`, the settings file of the agent factory. |
 | [`AgentLine.tsx`](panel/AgentLine.tsx.md)                         | One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent on click |
-| [`BrainstormCards.tsx`](panel/BrainstormCards.tsx.md)             | Draws the Plans view's idea and plan cards and the editable record pieces that brainstorm documents reuse. |
 | [`BrainstormDocument.tsx`](panel/BrainstormDocument.tsx.md)       | Full page for one brainstorm idea or plan, with its texts, questions, specifications and work |
+| [`BrainstormRecords.tsx`](panel/BrainstormRecords.tsx.md)         | The editable pieces of the brainstorm's records that the factory's tree and pages share. An editor never overwrites a… |
 | [`DecideInbox.tsx`](panel/DecideInbox.tsx.md)                     | Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan |
 | [`DecidedForYou.tsx`](panel/DecidedForYou.tsx.md)                 | List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction |
 | [`FactoryDocs.tsx`](panel/FactoryDocs.tsx.md)                     | Page showing how much of the repository's map an orchestrator or coder agent loads, with token counts and texts |
@@ -38,6 +38,7 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`FactoryItemPage.tsx`](panel/FactoryItemPage.tsx.md)             | Page of one plan, idea, wave or task of the factory: its document and state, or its plan's tree or graph |
 | [`FactoryRelease.tsx`](panel/FactoryRelease.tsx.md)               | Shows that the running factory is behind its master branch, with a button to promote it |
 | [`FactorySidebar.tsx`](panel/FactorySidebar.tsx.md)               | The factory overview in a sidebar: ideas, plans and fast-lane tasks, what to decide and what was decided |
+| [`FactoryTree.tsx`](panel/FactoryTree.tsx.md)                     | The rows of the factory's tree: a plan with the tree of its work below it, an idea and a fast-lane task. Each says its… |
 | [`InsightBlockers.tsx`](panel/InsightBlockers.tsx.md)             | Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log |
 | [`InsightCharts.tsx`](panel/InsightCharts.tsx.md)                 | Charts and small shared parts of the factory's analytics page: bars, box plots, stacked bars and a trend |
 | [`InsightContext.tsx`](panel/InsightContext.tsx.md)               | Analytics views of what fills each agent role's context and what orchestrating the work costs |
@@ -47,6 +48,7 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`InsightStandstills.tsx`](panel/InsightStandstills.tsx.md)       | Analytics section on how long waves stood still while nobody was asked, by week, plan and cause |
 | [`InsightSummary.tsx`](panel/InsightSummary.tsx.md)               | The top of the factory's analytics page: what got better or worse in the recent waves |
 | [`InsightSwimlanes.tsx`](panel/InsightSwimlanes.tsx.md)           | Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role |
+| [`NodeDetails.tsx`](panel/NodeDetails.tsx.md)                     | What is known of the work on a plan, goal or task, in two parts for its page: where it stands, and the figures, links,… |
 | [`PlanTree.tsx`](panel/PlanTree.tsx.md)                           | Draws the tree of a plan card: its header, branches, tasks and agents with figures or a timeline |
 | [`UnloadedPlan.tsx`](panel/UnloadedPlan.tsx.md)                   | Loads an ended plan once a view opens it, and shows the loading state or the failure in its place |
 | [`WaveAnalytics.tsx`](panel/WaveAnalytics.tsx.md)                 | The factory's analytics page: where money and time went, for all waves or a single one |
@@ -56,12 +58,16 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`cardRuns.ts`](panel/cardRuns.ts.md)                             | Runs the owner's actions on a factory card and keeps a failure's message with that card |
 | [`decideInbox.ts`](panel/decideInbox.ts.md)                       | Collects the open brainstorm questions and unapproved plans that wait on the owner into one ordered list |
 | [`decisionsByNodeId.ts`](panel/decisionsByNodeId.ts.md)           | Hook giving the owner's open decisions by plan graph node without changing identity needlessly |
+| [`factoryList.ts`](panel/factoryList.ts.md)                       | The groups of the factory's tree: which plan, idea or fast-lane task stands where, each once. |
 | [`fastLaneCards.ts`](panel/fastLaneCards.ts.md)                   | Turns factory tasks started outside a plan into cards of the Plans tab's Building and Landed sections |
 | [`mapAgentView.ts`](panel/mapAgentView.ts.md)                     | Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts |
-| [`planTree.ts`](panel/planTree.ts.md)                             | Builds the tree of a plan card from the brainstorm graph, and derives the statuses of plans and their work |
+| [`planChangelog.ts`](panel/planChangelog.ts.md)                   | What the repository's changelog says of one plan. Its entries name their plan, while their titles are free text. |
+| [`planGoals.ts`](panel/planGoals.ts.md)                           | The goals of a plan as the tree, the plan's page and a goal's own page show them: each specification with the wave that… |
+| [`planStatus.ts`](panel/planStatus.ts.md)                         | What the brainstorm graph says of the state of a plan, a goal (its `specification`), a wave and a task. |
 | [`sortableTable.tsx`](panel/sortableTable.tsx.md)                 | Shared cell styles, sortable column headers and row sorting for the factory's analytics tables |
 | [`useBrainstorm.ts`](panel/useBrainstorm.ts.md)                   | Loads a repository's brainstorm, keeps it current and sends the owner's additions, edits and deletions. |
 | [`useFastLaneTasks.ts`](panel/useFastLaneTasks.ts.md)             | Gives the Plans tab a repository's fast-lane factory tasks and the time they were read. |
+| [`useLastLook.ts`](panel/useLastLook.ts.md)                       | When the owner last looked at a factory list, so that it can tell what landed since. Kept per device. |
 | [`usePlanPages.ts`](panel/usePlanPages.ts.md)                     | Reads a repository's brainstorm for the factory's plan pages: cards, plan graph inputs and open decisions |
 | [`useSessionWaves.ts`](panel/useSessionWaves.ts.md)               | Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm |
 | [`waveAnalytics.ts`](panel/waveAnalytics.ts.md)                   | Defines the columns, cell texts and sort values of the table of what each agent of a factory wave used and cost |
@@ -96,23 +102,19 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`isWaveFinal`](panel/waveTone.ts.md#interface-isWaveFinal) | constant | ×4 | ×6 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
-| [`DocumentTab`](panel/brainstormDocument.ts.md#interface-DocumentTab) | type | ×3 | ×4 | OVERVIEW_TAB or a specification's record id. | `src/frontend/features/factory/panel/brainstormDocument.ts:7` |
-| [`DocumentView`](panel/brainstormDocument.ts.md#interface-DocumentView) | type | ×3 | ×4 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:15` |
 | [`FactorySetupDialog`](panel/setup/FactorySetupDialog.tsx.md#interface-FactorySetupDialog) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:18-26` |
 | [`waveTone`](panel/waveTone.ts.md#interface-waveTone) | function | ×3 | ×2 |  | `src/frontend/features/factory/panel/waveTone.ts:7-12` |
 | [`AGENT_VIEW`](panel/agentWindow.ts.md#interface-AGENT_VIEW) | constant | ×2 | ×3 | The kind under which an agent's page is known to the snap views. | `src/frontend/features/factory/panel/agentWindow.ts:7` |
 | [`AgentWindowContext`](panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/agentWindow.ts:12` |
-| [`DocumentTarget`](panel/brainstormDocument.ts.md#interface-DocumentTarget) | interface | ×2 | ×2 | `documentId` is the id of a card, or of a wave or task, which has no document. | `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` |
 | [`useAgentWindow`](panel/agentWindow.ts.md#interface-useAgentWindow) | function | ×2 | ×2 | Null where there is no place to open an agent's page, as on the phone. | `src/frontend/features/factory/panel/agentWindow.ts:15-17` |
 | [`FactoryDocs`](panel/FactoryDocs.tsx.md#interface-FactoryDocs) | function | ×1 | ×1 | `onOpenPart` gets the role whose view holds the part. | `src/frontend/features/factory/panel/FactoryDocs.tsx:121-135` |
-| [`FactoryGraphPage`](panel/FactoryGraphPage.tsx.md#interface-FactoryGraphPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` |
-| [`FactoryItemPage`](panel/FactoryItemPage.tsx.md#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:44-146` |
+| [`FactoryGraphPage`](panel/FactoryGraphPage.tsx.md#interface-FactoryGraphPage) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:24-64` |
+| [`FactoryItemPage`](panel/FactoryItemPage.tsx.md#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:28-91` |
 | [`FactorySetupForm`](panel/setup/FactorySetupForm.tsx.md#interface-FactorySetupForm) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:30-39` |
-| [`FactorySidebar`](panel/FactorySidebar.tsx.md#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` |
-| [`OVERVIEW_TAB`](panel/brainstormDocument.ts.md#interface-OVERVIEW_TAB) | constant | ×1 | ×3 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
-| [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×2 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` |
+| [`FactorySidebar`](panel/FactorySidebar.tsx.md#interface-FactorySidebar) | function | ×1 | ×2 | The tree of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:60-95` |
+| [`FactoryViewOf`](panel/usePlanPages.ts.md#interface-FactoryViewOf) | type | ×1 | ×1 | What the factory view was opened for: its plans show in full at first, a session's own ones alone. | `src/frontend/features/factory/panel/usePlanPages.ts:22` |
+| [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×2 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:34-38` |
 | [`SessionFactory`](panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×6 |  | `src/frontend/features/factory/panel/useSessionWaves.ts:11-23` |
-| [`SlimTreeContext`](panel/PlanTree.tsx.md#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:52` |
 | [`WaveAnalytics`](panel/WaveAnalytics.tsx.md#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` |
 | [`useSessionWaves`](panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi… | `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` |
 | [`useSetupQuestion`](panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` |
@@ -121,20 +123,6 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 
 ```ts
 export const isWaveFinal
-```
-
-**`DocumentTab`** · `src/frontend/features/factory/panel/brainstormDocument.ts:7` · type · ×3 files · ×4 uses
-
-```ts
-export type DocumentTab
-```
-
-OVERVIEW_TAB or a specification's record id.
-
-**`DocumentView`** · `src/frontend/features/factory/panel/brainstormDocument.ts:15` · type · ×3 files · ×4 uses
-
-```ts
-export type DocumentView
 ```
 
 **`FactorySetupDialog`** · `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:18-26` · function · ×3 files · ×3 uses
@@ -163,14 +151,6 @@ The kind under which an agent's page is known to the snap views.
 export const AgentWindowContext
 ```
 
-**`DocumentTarget`** · `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` · interface · ×2 files · ×2 uses
-
-```ts
-export interface DocumentTarget
-```
-
-`documentId` is the id of a card, or of a wave or task, which has no document.
-
 **`useAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:15-17` · function · ×2 files · ×2 uses
 
 ```ts
@@ -187,39 +167,34 @@ export function FactoryDocs({ repo, shownPart, onOpenPart }: { repo: string; sho
 
 `onOpenPart` gets the role whose view holds the part.
 
-**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` · function · ×1 files · ×1 uses
+**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:24-64` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem, viewSwitch }: {
+export function FactoryGraphPage({ brainstormRef, viewOf, origin, ownIds, openItemId, isShown, onOpenItem }: {
   brainstormRef: BrainstormRef
+  viewOf: FactoryViewOf
   origin: string | null
-  /** The ids the page's session owns records as. */
-  ownIds: readonly string[]
+  /** The ids the session owns records as; null for one without plans or waves. */
+  ownIds: ReadonlySet<string> | null
+  /** The entry whose page is open. */
+  openItemId: string | null
   isShown: boolean
-  onOpenItem: (target: DocumentTarget, title: string) => void
-  /** Leads back to what the graph is a view of. */
-  viewSwitch?: ReactNode
-})
+  onOpenItem: (id: string, title: string) => void
+}): ReactNode
 ```
 
-**`FactoryItemPage`** · `src/frontend/features/factory/panel/FactoryItemPage.tsx:44-146` · function · ×1 files · ×1 uses
+**`FactoryItemPage`** · `src/frontend/features/factory/panel/FactoryItemPage.tsx:28-91` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSelectTab, onSelectView, isShown, discussion, onOpenItem, onShowDecision }: {
+export function FactoryItemPage({ brainstormRef, origin, itemId, isShown, discussion, onOpenItem }: {
   brainstormRef: BrainstormRef
   /** The session the owner's changes are made from. */
   origin: string | null
-  /** The id of a plan, idea, wave or task. */
+  /** The id of a plan, idea, goal, wave or task. */
   itemId: string
-  tab: DocumentTab
-  view: DocumentView
-  /** Shows the document on `tab`. */
-  onSelectTab: (tab: DocumentTab) => void
-  onSelectView: (view: DocumentView) => void
   isShown: boolean
   discussion: PlanDiscussion | null
-  onOpenItem: (target: DocumentTarget, title: string) => void
-  onShowDecision: (decisionId: string) => void
+  onOpenItem: (id: string, title: string) => void
 })
 ```
 
@@ -229,36 +204,36 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSe
 export function FactorySetupForm({ repo, onSaved, dismiss }: FactorySetupFormProps)
 ```
 
-**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` · function · ×1 files · ×2 uses
+**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:60-95` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactorySidebar({ brainstormRef, isFactorySession, firstScope, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
+export function FactorySidebar({ brainstormRef, viewOf, ownIds, origin, isShown, error = null, planHere, onOpenAnalytics, ...items }: FactoryListProps & {
   brainstormRef: BrainstormRef
-  /** Whether the session has plans or waves of its own; else the repository's plans show in full. */
-  isFactorySession: boolean
-  /** Whose plans show until the user switches; else what they last switched to. */
-  firstScope?: PlanScope
+  viewOf: FactoryViewOf
+  /** The ids the session owns records and tasks as; null for one without plans or waves, which gets no Local. */
+  ownIds: ReadonlySet<string> | null
   /** The session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. Null without a started session. */
   origin: string | null
-  /** Further ids the session's records and tasks may carry as their owner. */
-  otherOwnIds?: readonly string[]
   isShown: boolean
   /** Why the overview is not up to date. */
   error?: string | null
   /** Offers to plan in the session, for one that does not yet. */
   planHere?: ReactNode
-} & Pick<FactoryBrainstormProps, "onOpenItem" | "selectedId" | "revealDecisionId" | "onRevealed">)
+  onOpenAnalytics: () => void
+})
 ```
 
-The factory overview of the brainstorm's repository, read only while `isShown`.
+The tree of the brainstorm's repository, read only while `isShown`.
 
-**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:5` · constant · ×1 files · ×3 uses
+**`FactoryViewOf`** · `src/frontend/features/factory/panel/usePlanPages.ts:22` · type · ×1 files · ×1 uses
 
 ```ts
-export const OVERVIEW_TAB
+export type FactoryViewOf
 ```
 
-**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` · interface · ×1 files · ×2 uses
+What the factory view was opened for: its plans show in full at first, a session's own ones alone.
+
+**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:34-38` · interface · ×1 files · ×2 uses
 
 ```tsx
 export interface PlanDiscussion
@@ -271,14 +246,6 @@ The chat a document is discussed with.
 ```ts
 export interface SessionFactory
 ```
-
-**`SlimTreeContext`** · `src/frontend/features/factory/panel/PlanTree.tsx:52` · constant · ×1 files · ×2 uses
-
-```tsx
-export const SlimTreeContext
-```
-
-Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways.
 
 **`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` · function · ×1 files · ×2 uses
 

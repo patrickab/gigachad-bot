@@ -12,7 +12,7 @@ import { frontThread } from "../frontThread"
 import { inboxOrder, SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], subagents: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], subagents: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), read: vi.fn<(threadId: string) => Promise<void>>(async () => {}), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
@@ -30,6 +30,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   readSubagentThreads: async () => api.subagents,
   renameThread: (threadId: string, title: string) => api.rename(threadId, title),
   archiveThread: (threadId: string, archived: boolean) => api.archive(threadId, archived),
+  markThreadReadNow: (threadId: string) => api.read(threadId),
 }))
 stubFakeSocket()
 
@@ -65,14 +66,15 @@ afterEach(() => {
   api.unmergedHangs = false
   api.factory.mockReset()
   api.archive.mockReset()
+  api.read.mockClear()
   api.rename.mockReset()
 })
 
-it("lists the sessions of the last hour and older ones waiting for the user, none archived, by what they need, and opens a picked one", async () => {
-  api.threads = [thread("older", 59 * MINUTE), thread("past", 61 * MINUTE), thread("shelved", MINUTE, true), thread("newer", 5 * MINUTE),
-    { ...thread("asking", 300 * MINUTE), status: "waiting" }, { ...thread("shelved question", 300 * MINUTE, true), status: "waiting" }]
+it("lists the sessions of the last 8 hours and older ones waiting for the user, none archived, by what they need, and opens a picked one", async () => {
+  api.threads = [thread("older", 479 * MINUTE), thread("past", 481 * MINUTE), thread("shelved", MINUTE, true), thread("newer", 5 * MINUTE),
+    { ...thread("asking", 600 * MINUTE), status: "waiting" }, { ...thread("shelved question", 600 * MINUTE, true), status: "waiting" }]
   const { onOpenItem } = await renderInbox(["asking", "newer", "older"])
-  fireEvent.click(screen.getByRole("button", { name: /older.*59m/ }))
+  fireEvent.click(screen.getByRole("button", { name: /older.*7h/ }))
   expect(onOpenItem).toHaveBeenCalledWith({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "older", repo: "/git/proj" } }, false)
 })
 
@@ -88,28 +90,48 @@ it("opens the factory instead for the session already in front, and leaves it wi
   frontThread.set(null)
 })
 
-it("keeps a pinned session past the hour, grouped as pinned, until it needs the user", async () => {
-  api.threads = [{ ...thread("kept", 3000 * MINUTE), pinned: true }, thread("newer", MINUTE),
+it("keeps a pinned session past 8 hours, grouped as pinned, until it needs the user", async () => {
+  api.threads = [{ ...thread("kept", 3000 * MINUTE), pinned: true }, thread("recent", MINUTE),
     { ...thread("kept question", 3000 * MINUTE), pinned: true, status: "waiting" }]
-  await renderInbox(["kept question", "kept", "newer"])
+  await renderInbox(["kept question", "kept", "recent"])
   expect(within(screen.getByRole("region", { name: "Pinned" })).getByRole("button", { name: /^Archive / })).toHaveAccessibleName("Archive kept")
 })
 
-it("keeps a session with unmerged work past the hour as recent, marked, unless it is archived", async () => {
+it("keeps a session with unmerged work past 8 hours as recent, marked, unless it is archived", async () => {
   api.threads = [thread("parked", 3000 * MINUTE), thread("merged", 3000 * MINUTE), thread("shelved", 3000 * MINUTE, true)]
   api.unmerged = ["parked", "shelved"]
   await renderInbox(["parked"])
   expect(within(screen.getByRole("region", { name: "Recent" })).getByRole("img", { name: "Unmerged changes" })).toBeTruthy()
 })
 
-it("keeps an unread session past the hour until it is read", async () => {
-  api.threads = [thread("finished", 300 * MINUTE), thread("seen", 300 * MINUTE)]
+const minutesAgo = (minutes: number) => new Date(FILE_START_MS - minutes * MINUTE).toISOString()
+const readThread = (threadId: string, ageMinutes: number, readMinutesAgo: number, archived = false) => (
+  { ...thread(threadId, ageMinutes * MINUTE, archived), readAt: minutesAgo(readMinutesAgo) }
+)
+
+it("keeps finished work as done until it is read, however old, then as recent for 8 hours from reading it", async () => {
+  api.threads = [readThread("fresh", 400, 700), readThread("old", 600, 700), readThread("seen", 700, 690)]
+  await renderInbox(["fresh", "old"])
+  expect(within(screen.getByRole("region", { name: "Done" })).getAllByRole("button", { name: /^Archive / })).toHaveLength(2)
+
+  act(() => { markThreadRead("fresh"); markThreadRead("old") })
+  expect(cards()).toEqual(["fresh", "old"])
+  expect(within(screen.getByRole("region", { name: "Recent" })).getAllByRole("button", { name: /^Archive / })).toHaveLength(2)
+  expect(api.read.mock.calls).toEqual([["fresh"], ["old"]])
+})
+
+it("keeps a read session for 8 hours from its last activity or reading, whichever is later, and not once archived", async () => {
+  api.threads = [readThread("active since", 60, 59), readThread("read now", 540, 1), readThread("read long ago", 540, 481),
+    readThread("read and archived", 540, 1, true), thread("never timed", 540 * MINUTE)]
+  await renderInbox(["active since", "read now"])
+})
+
+it("tells the backend again when a session already read is read once more, but not at every look", async () => {
+  api.threads = [readThread("reopened", 540, 500)]
   await renderInbox([])
-  api.threads = [thread("finished", 90 * MINUTE), api.threads[1]]
-  await act(async () => { sessionRowsResource.invalidate() })
-  await waitFor(() => expect(cards()).toEqual(["finished"]))
-  act(() => markThreadRead("finished"))
-  expect(cards()).toEqual([])
+  act(() => { markThreadRead("reopened"); markThreadRead("reopened") })
+  expect(cards()).toEqual(["reopened"])
+  expect(api.read).toHaveBeenCalledTimes(1)
 })
 
 it("archives a card, closes the front tab's session, and shows the card again once restored", async () => {
@@ -153,20 +175,21 @@ it("renames a session in place, and keeps the typed name when that fails", async
 })
 
 it("keeps the typed name while the session changes its group or grows too old", async () => {
-  api.threads = [{ ...thread("other", 300 * MINUTE), status: "running" }, thread("still", MINUTE)]
+  api.threads = [{ ...thread("other", 600 * MINUTE), status: "running" }, thread("still", MINUTE)]
   await renderInbox(["other", "still"])
   fireEvent.click(screen.getByRole("button", { name: "Rename other" }))
   const field = screen.getByRole("textbox", { name: "Name of other" })
   fireEvent.change(field, { target: { value: "Roadmap" } })
 
-  api.threads = [thread("other", 300 * MINUTE), { ...thread("still", MINUTE), status: "waiting" }]
+  api.threads = [thread("other", 600 * MINUTE), { ...thread("still", MINUTE), status: "waiting" }]
   await act(async () => { sessionRowsResource.invalidate() })
-  await waitFor(() => expect(screen.getByRole("region", { name: "Needs you" })).toBeInTheDocument())
+  await waitFor(() => expect(screen.getByRole("img", { name: "Waits for your answer" })).toBeInTheDocument())
   expect(screen.getByRole("textbox", { name: "Name of other" })).toBe(field)
   expect(field).toHaveValue("Roadmap")
 
   fireEvent.keyDown(field, { key: "Escape" })
   expect(cards()).toEqual(["still"])
+  expect(screen.getByRole("region", { name: "Needs you" })).toBeInTheDocument()
 })
 
 it("marks the dot of a session that started a wave", async () => {
@@ -177,8 +200,8 @@ it("marks the dot of a session that started a wave", async () => {
 
 const workspace = (state: ThreadWorkspace["state"], followUp: ThreadWorkspace["follow_up"] = null) => openWorkspace({ state, follow_up: followUp })
 
-it("keeps a running session past the hour, and lists an older one whose merge began in its tab", async () => {
-  api.threads = [{ ...thread("long call", 90 * MINUTE), status: "running" }, thread("old", 300 * MINUTE)]
+it("keeps a running session past 8 hours, and lists an older one whose merge began in its tab", async () => {
+  api.threads = [{ ...thread("long call", 90 * MINUTE), status: "running" }, thread("old", 600 * MINUTE)]
   await renderInbox(["long call"])
   api.workspaces = { old: workspace("landing") }
   act(() => threadWorkspaceResource("old").set({ workspace: workspace("landing"), preview: null }))
@@ -195,13 +218,13 @@ it("groups sessions by what they need, a review or merge of their work with the 
   }
   await renderInbox(["broken", "asking", "working", "reviewed", "merged", "scheduled", "done"])
   const group = (name: string) => within(screen.getByRole("region", { name }))
-  expect(group("Needs you").getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Failed", "Waiting"])
+  expect(group("Needs you").getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Failed", "Waits for your answer"])
   expect(group("Running").getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Running", "Reviewing", "Merging", "Merge scheduled"])
   expect(group("Recent").getAllByRole("button", { name: /^Archive / })).toHaveLength(1)
 })
 
 it("counts an idle session whose subagents still work as running, one that waits or failed as needing the user", async () => {
-  api.threads = [thread("scouting", 300 * MINUTE), { ...thread("asking", 300 * MINUTE), status: "waiting" }, { ...thread("broken", 300 * MINUTE), status: "failed" }, thread("older", 300 * MINUTE)]
+  api.threads = [thread("scouting", 600 * MINUTE), { ...thread("asking", 600 * MINUTE), status: "waiting" }, { ...thread("broken", 600 * MINUTE), status: "failed" }, thread("older", 600 * MINUTE)]
   api.subagents = ["scouting", "asking", "broken"]
   await renderInbox(["asking", "broken", "scouting"])
   expect(within(screen.getByRole("region", { name: "Running" })).getByRole("img", { name: "Running subagents" })).toBeInTheDocument()
@@ -210,7 +233,7 @@ it("counts an idle session whose subagents still work as running, one that waits
 
 it("says why a session needs the user, a failed merge nobody works on included", async () => {
   const failed = (followUp: ThreadWorkspace["follow_up"] = null) => ({ ...workspace("open", followUp), last_land: { ok: false, commit: null, reason: "gates", detail: null } })
-  api.threads = [thread("stuck", MINUTE), thread("stuck long", 300 * MINUTE), { ...thread("asking", 2 * MINUTE), status: "waiting" }, thread("repairing", 3 * MINUTE)]
+  api.threads = [thread("stuck", MINUTE), thread("stuck long", 600 * MINUTE), { ...thread("asking", 2 * MINUTE), status: "waiting" }, thread("repairing", 3 * MINUTE)]
   api.workspaces = { stuck: failed(), repairing: failed({ kind: "fix", attempt: 1, max_attempts: 2, waits_for: [] }) }
   await renderInbox(["stuck", "asking", "repairing"])
   api.workspaces["stuck long"] = failed()
@@ -235,7 +258,7 @@ it("shows a merge's share around its dot and its time left in place of the proje
   const gate_progress = { gates: ["npm test"], finished: 0, started_at: "2026-01-01T00:00:00Z", usual_ms: [360_000], took_ms: [null], tests: { done: 30, total: 60, unit: "tests" }, status: null }
   api.workspaces = { merging: { ...workspace("landing"), gate_progress } }
   await renderInbox(["merging"])
-  expect(screen.getByRole("img", { name: "Merging" })).toHaveAttribute("data-share", "50")
+  expect(screen.getByRole("img", { name: "Merging" }).querySelector("[data-share]")).toHaveAttribute("data-share", "50")
   expect(await screen.findByText("~3 min")).toBeInTheDocument()
   expect(screen.queryByText("proj")).toBeNull()
 })
@@ -245,7 +268,7 @@ const wave = (origin: string | null, stage: string, running = true) => ({
   createdAt: "2026-01-01T00:00:00Z", usage: null, endedAt: null,
   counts: { done: 0, total: 1 }, origin, tasks: [],
 })
-const supervisor = (threadId: string, ageMs = 300 * MINUTE): ThreadSummary => ({ ...thread(threadId, ageMs), isSupervisor: true, harnessSessionId: `pi-${threadId}` })
+const supervisor = (threadId: string, ageMs = 600 * MINUTE): ThreadSummary => ({ ...thread(threadId, ageMs), isSupervisor: true, harnessSessionId: `pi-${threadId}` })
 const markOf = (title: string) => within(screen.getByRole("button", { name: `Archive ${title}` }).closest("li")!).queryByRole("img", { name: /^Supervisor/ })?.getAttribute("aria-label")
 
 it("shows an idle supervisor by the work of its waves, found by either id, and one without work as before", async () => {
@@ -266,7 +289,7 @@ it("keeps a supervisor that waits or failed under Needs you while its waves run"
   await waitFor(() => expect(api.factory).toHaveBeenCalled())
   await act(async () => {})
   expect(screen.queryByRole("region", { name: "Running" })).toBeNull()
-  expect(["asking", "broken"].map(markOf)).toEqual(["Supervisor, Waiting", "Supervisor, Failed"])
+  expect(["asking", "broken"].map(markOf)).toEqual(["Supervisor, Waits for your answer", "Supervisor, Failed"])
 })
 
 it("asks the factory for nothing while no listed session started a wave", async () => {
@@ -328,10 +351,25 @@ it.each(["fails", "hangs"])("goes by the last known answer when the check for un
   expect(api.archive).not.toHaveBeenCalled()
 })
 
+it("holds the order while the pointer is over the list, and applies it once it leaves", async () => {
+  api.threads = [thread("first", MINUTE), thread("second", 2 * MINUTE)]
+  await renderInbox(["first", "second"])
+  const inbox = screen.getByRole("region", { name: "Inbox" })
+  fireEvent.pointerEnter(inbox)
+
+  api.threads = [thread("new", 0), thread("first", MINUTE), { ...thread("second", 2 * MINUTE), status: "waiting" }]
+  await act(async () => { sessionRowsResource.invalidate() })
+  await waitFor(() => expect(screen.getByRole("img", { name: "Waits for your answer" })).toBeInTheDocument())
+  expect(cards()).toEqual(["first", "second", "new"])
+
+  fireEvent.pointerLeave(inbox)
+  expect(cards()).toEqual(["second", "new", "first"])
+})
+
 it("gives the stepping keys the order the sidebar shows", async () => {
-  api.threads = [thread("newer", MINUTE), thread("older", 5 * MINUTE), thread("past", 300 * MINUTE), thread("shelved", MINUTE, true),
-    { ...thread("kept", 300 * MINUTE), pinned: true }, { ...thread("asking", 300 * MINUTE), status: "waiting" }, thread("unmerged", 301 * MINUTE)]
+  api.threads = [thread("recent", MINUTE), thread("second", 5 * MINUTE), thread("past", 600 * MINUTE), thread("shelved", MINUTE, true),
+    { ...thread("kept", 600 * MINUTE), pinned: true }, { ...thread("asking", 600 * MINUTE), status: "waiting" }, thread("unmerged", 601 * MINUTE)]
   api.unmerged = ["unmerged"]
-  await renderInbox(["asking", "kept", "newer", "older", "unmerged"])
+  await renderInbox(["asking", "kept", "recent", "second", "unmerged"])
   expect((await inboxOrder()).map((row) => row.key)).toEqual(cards())
 })

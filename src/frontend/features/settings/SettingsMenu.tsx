@@ -1,12 +1,13 @@
-// The sidebar's settings popover: system prompt, web search guidance, theme, display switches, the desktop app's server
-// settings, and the host-access actions (store, machines, passkeys and secrets, redeploy).
+// The sidebar's settings popover: choices made often, those set once behind "More settings", then the places it opens
+// (memory, zettelkasten, scheduled tasks, store, machines, passkeys and secrets) and the redeploy, all with host access only.
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, MessagesSquare, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, KeyRound, Settings, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
+import { Blend, MessagesSquare, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, KeyRound, Settings, SlidersHorizontal, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
-import { ThemeSection } from "./ThemeSection"
+import { ThemeSection, ThemeSliders, scrollIntoView, useThemeDraft } from "./ThemeSection"
+import { ThemeToggle } from "./ThemeToggle"
 import { SMALL_FIELD_CLASS, SMALL_ICON_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Field } from "@/components/ui/Field"
@@ -33,24 +34,33 @@ interface SettingsMenuProps {
   searchEnabled: boolean
 }
 
-function ChevronToggle({ ariaLabel, open, onToggle }: { ariaLabel: string; open: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      aria-label={ariaLabel}
-      className={SMALL_ICON_BUTTON_CLASS}
-    >
-      <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
-    </button>
-  )
-}
-
 const ROW_CLASS = "flex h-7 items-center justify-between"
 const ROW_LABEL_CLASS = "flex items-center gap-2 text-xs font-medium text-ink-subtle"
 const ACTION_ROW_CLASS = cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink")
 const SECTION_CLASS = "border-t border-divider/50 pt-2"
+
+/** Opens what belongs to `label` below its row; `children` is the row's own control at its right end. */
+function FoldRow({ icon: Icon, label, open, onToggle, children }: { icon: LucideIcon; label: string; open: boolean; onToggle: () => void; children?: ReactNode }) {
+  return (
+    <div className={ROW_CLASS}>
+      <button type="button" aria-expanded={open} onClick={onToggle} className={cn(ROW_LABEL_CLASS, "h-full flex-1 rounded-md transition-colors hover:text-ink")}>
+        <Icon className="h-3.5 w-3.5" />
+        {label}
+        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+      </button>
+      {children}
+    </div>
+  )
+}
+
+function PlaceRow({ icon: Icon, label, onOpen }: { icon: LucideIcon; label: ReactNode; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} className={ACTION_ROW_CLASS}>
+      <Icon className="h-3.5 w-3.5" />
+      {label}
+    </button>
+  )
+}
 
 function SwitchRow({ icon: Icon, label, checked, onToggle }: { icon: LucideIcon; label: string; checked: boolean; onToggle: () => void }) {
   return (
@@ -76,6 +86,8 @@ export function SettingsMenu({
 }: SettingsMenuProps) {
   const [promptOpen, setPromptOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const themeDraft = useThemeDraft()
   const neovim = useNeovimSetting()
   const [showsSessions, setShowsSessions] = useShowsSessions()
   const [glass, setGlass] = useUserSetting("glass")
@@ -110,17 +122,16 @@ export function SettingsMenu({
             transition={{ duration: 0.16, ease: "easeOut" }}
             className="absolute inset-x-1 bottom-full mb-1 max-h-[70vh] overflow-y-auto rounded-xl bg-surface-elevated px-3 py-2 shadow-[var(--shadow-md)] flex flex-col gap-2"
           >
-            <div>
-              <div className={ROW_CLASS}>
-                <div className={ROW_LABEL_CLASS}>
-                  <BookOpen className="h-3.5 w-3.5" />
-                  System Prompt
-                  <ChevronToggle ariaLabel="System Prompt" open={promptOpen} onToggle={() => setPromptOpen((o) => !o)} />
-                </div>
+            <div className="flex flex-col">
+              <FoldRow icon={Palette} label="Theme" open={themeOpen} onToggle={() => setThemeOpen((o) => !o)}>
+                <span className="-mr-2"><ThemeToggle /></span>
+              </FoldRow>
+              {themeOpen && <ThemeSection draft={themeDraft} />}
+              <FoldRow icon={BookOpen} label="System Prompt" open={promptOpen} onToggle={() => setPromptOpen((o) => !o)}>
                 <button aria-label="Edit prompts" onClick={() => { onEditPrompts(); close() }} className={SMALL_ICON_BUTTON_CLASS}>
                   <Pencil className="h-3 w-3" />
                 </button>
-              </div>
+              </FoldRow>
               {promptOpen && (
                 <div role="listbox" aria-label="System Prompt" className="mt-1 mb-1 flex flex-col gap-0.5">
                   {Object.keys(prompts).map((name) => (
@@ -141,102 +152,66 @@ export function SettingsMenu({
                   ))}
                 </div>
               )}
-            </div>
-
-            {searchEnabled && (
-              <div className={SECTION_CLASS}>
-                <div className={cn(ROW_CLASS, "justify-start", ROW_LABEL_CLASS)}>
-                  <Globe className="h-3.5 w-3.5" />
-                  Web Search
-                </div>
-                <div className="space-y-3 pt-2 pb-1">
-                  <Field label="Domain filter" compact>
-                    <input
-                      value={config.searchDomain}
-                      onChange={(e) => onConfigChange({ searchDomain: e.target.value })}
-                      placeholder="site:nature.com -reddit.com"
-                      spellCheck={false}
-                      className={SMALL_FIELD_CLASS}
-                    />
-                  </Field>
-                  <Field label="System instructions" compact>
-                    <textarea
-                      value={config.searchSystemInstructions}
-                      onChange={(e) => onConfigChange({ searchSystemInstructions: e.target.value })}
-                      placeholder="Optional guidance for the answer…"
-                      rows={2}
-                      spellCheck={false}
-                      className={cn(SMALL_FIELD_CLASS, "resize-none")}
-                    />
-                  </Field>
-                </div>
-              </div>
-            )}
-
-            <div className={SECTION_CLASS}>
-              <div className={cn(ROW_CLASS, "justify-start", ROW_LABEL_CLASS)}>
-                <Palette className="h-3.5 w-3.5" />
-                Theme
-                <ChevronToggle ariaLabel="Theme" open={themeOpen} onToggle={() => setThemeOpen((o) => !o)} />
-              </div>
-              {themeOpen && <ThemeSection />}
-            </div>
-
-            <div className={cn(SECTION_CLASS, "flex flex-col")}>
-              <SwitchRow icon={ImageDown} label="Downscale images" checked={config.downscaleImages} onToggle={() => onConfigChange({ downscaleImages: !config.downscaleImages })} />
-
               <SwitchRow icon={MessagesSquare} label="Chats and agents in projects" checked={showsSessions} onToggle={() => setShowsSessions(!showsSessions)} />
-
-              <SwitchRow icon={Blend} label="Glass" checked={glass} onToggle={() => setGlass(!glass)} />
-
               {animatedBackground !== null && (
                 <SwitchRow icon={Waves} label="Animated background" checked={animatedBackground} onToggle={() => setAnimatedBackground(!animatedBackground)} />
               )}
-
               {neovim.available && (
                 <SwitchRow icon={SquareTerminal} label="Neovim editor" checked={neovim.enabled} onToggle={() => neovim.setPreferred(!neovim.enabled)} />
               )}
+              <FoldRow icon={SlidersHorizontal} label="More settings" open={moreOpen} onToggle={() => setMoreOpen((o) => !o)} />
+              {moreOpen && (
+                <div ref={scrollIntoView} className="flex flex-col gap-2 pb-1">
+                  <div>
+                    <SwitchRow icon={Blend} label="Glass" checked={glass} onToggle={() => setGlass(!glass)} />
+                    <SwitchRow icon={ImageDown} label="Downscale images" checked={config.downscaleImages} onToggle={() => onConfigChange({ downscaleImages: !config.downscaleImages })} />
+                    {platform.kind === "desktop" && <>
+                      <ServerAddressSetting rowClassName={ROW_CLASS} labelClassName={ROW_LABEL_CLASS} />
+                      <DesktopModeSetting rowClassName={ROW_CLASS} labelClassName={ROW_LABEL_CLASS} />
+                    </>}
+                  </div>
+                  {searchEnabled && (
+                    <div>
+                      <div className={cn(ROW_CLASS, "justify-start", ROW_LABEL_CLASS)}>
+                        <Globe className="h-3.5 w-3.5" />
+                        Web Search
+                      </div>
+                      <div className="space-y-3 pt-2 pb-1">
+                        <Field label="Domain filter" compact>
+                          <input
+                            value={config.searchDomain}
+                            onChange={(e) => onConfigChange({ searchDomain: e.target.value })}
+                            placeholder="site:nature.com -reddit.com"
+                            spellCheck={false}
+                            className={SMALL_FIELD_CLASS}
+                          />
+                        </Field>
+                        <Field label="System instructions" compact>
+                          <textarea
+                            value={config.searchSystemInstructions}
+                            onChange={(e) => onConfigChange({ searchSystemInstructions: e.target.value })}
+                            placeholder="Optional guidance for the answer…"
+                            rows={2}
+                            spellCheck={false}
+                            className={cn(SMALL_FIELD_CLASS, "resize-none")}
+                          />
+                        </Field>
+                      </div>
+                    </div>
+                  )}
+                  <ThemeSliders draft={themeDraft} />
+                </div>
+              )}
             </div>
-
-            {platform.kind === "desktop" && (
-              <div className={SECTION_CLASS}>
-                <ServerAddressSetting rowClassName={ROW_CLASS} labelClassName={ROW_LABEL_CLASS} />
-                <DesktopModeSetting rowClassName={ROW_CLASS} labelClassName={ROW_LABEL_CLASS} />
-              </div>
-            )}
 
             {hostAccess && (
               <div className={SECTION_CLASS}>
                 {sidebarToolKinds().filter(({ sidebarTool }) => sidebarTool?.scope === "settings").map((tool) => (
-                  <button key={tool.kind} type="button" onClick={() => { enterMode(tool); close() }} className={ACTION_ROW_CLASS}>
-                    <tool.icon className="h-3.5 w-3.5" />
-                    <span className="inline-block first-letter:uppercase">{tool.noun}</span>
-                  </button>
+                  <PlaceRow key={tool.kind} icon={tool.icon} label={<span className="inline-block first-letter:uppercase">{tool.noun}</span>} onOpen={() => { enterMode(tool); close() }} />
                 ))}
-                <button
-                  type="button"
-                  onClick={() => { onOpenStore(); close() }}
-                  className={ACTION_ROW_CLASS}
-                >
-                  <Store className="h-3.5 w-3.5" />
-                  Store
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { onOpenMachines(); close() }}
-                  className={ACTION_ROW_CLASS}
-                >
-                  <Network className="h-3.5 w-3.5" />
-                  gigachad network
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { onOpenVaultAccess(); close() }}
-                  className={ACTION_ROW_CLASS}
-                >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  Passkeys and secrets
-                </button>
+                <PlaceRow icon={Store} label="Store" onOpen={() => { onOpenStore(); close() }} />
+                <PlaceRow icon={Network} label="gigachad network" onOpen={() => { onOpenMachines(); close() }} />
+                <PlaceRow icon={KeyRound} label="Passkeys and secrets" onOpen={() => { onOpenVaultAccess(); close() }} />
                 <button
                   type="button"
                   onClick={() => void redeploy.run()}

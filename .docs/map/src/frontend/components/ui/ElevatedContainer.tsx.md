@@ -29,7 +29,6 @@ Facts:
 - [`src/frontend/components/ui/BoardColumn.tsx`](BoardColumn.tsx.md)
 - [`src/frontend/components/ui/ContainerCard.tsx`](ContainerCard.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../../features/factory/FactoryBoard.tsx.md)
-- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../../features/projects/ProjectDashboard.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../../features/threads/SecretRequestCard.tsx.md)
 
@@ -38,7 +37,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ElevatedContainer`](#interface-ElevatedContainer) | function | ×5 | ×14 |  | `src/frontend/components/ui/ElevatedContainer.tsx:22-43` |
-| [`ElevationProvider`](#interface-ElevationProvider) | function | ×3 | ×6 | Starts the nesting of the containers below at `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
+| [`ElevationProvider`](#interface-ElevationProvider) | function | ×2 | ×4 | Starts the nesting of the containers below at `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
 
 <a id="interface-ElevatedContainer"></a>
 
@@ -50,7 +49,7 @@ export function ElevatedContainer({ hoverLift = false, className, children, ref,
 
 <a id="interface-ElevationProvider"></a>
 
-**`ElevationProvider`** · `src/frontend/components/ui/ElevatedContainer.tsx:13-15` · function · ×3 files · ×6 uses
+**`ElevationProvider`** · `src/frontend/components/ui/ElevatedContainer.tsx:13-15` · function · ×2 files · ×4 uses
 
 ```tsx
 export function ElevationProvider({ base = 0, children }: { base?: number; children: React.ReactNode })

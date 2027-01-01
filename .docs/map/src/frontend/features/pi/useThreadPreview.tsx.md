@@ -5,15 +5,16 @@ Puts a session's app preview into the agent tab: its panel tab, its buttons and 
 A thread can work in its own workspace, a separate checkout, of which the backend can run a preview. Starting and keeping it alive is done by the preview hooks this file uses.
 
 Consumes:
-- The preview read and the start and stop controls of `useWorkspacePreview.ts`
+- The preview read and the start, stop, replace-data and open-page controls of `useWorkspacePreview.ts`
 
 Provides:
-- A Preview launcher in the file panel and an eye button for the composer row, for a thread that has a preview; both start a stopped one
-- The pinned Preview panel while the preview is not stopped, is being started or failed to start; closing it stops the preview
-- The whole-window view while the app tab is active
+- A Preview launcher in the file panel, with the key `p`, and an eye button for the composer row, for a thread that has a preview; both start a closed or stopped one
+- The pinned Preview panel while the preview is not stopped and not closed by the user, is being started, or an action on it failed; closing it stops the preview
+- The whole-window view after the user opens the preview as the app, while the agent tab is active
+- An `Open this page` button for the agent's browser panel, which opens the agent's page in the user's preview with its session storage where that can be read
 
 Facts:
-- Viewing a thread does not start a preview: a click does, or the agent's browser
+- Viewing a thread does not start a preview: a click or key does, or the agent's browser
 - The panel also appears when the agent started the preview, since it follows the preview's state
 
 ## Directory

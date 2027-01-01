@@ -34,7 +34,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/components/ui/SessionDot.tsx`](../../components/ui/SessionDot.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../conversation/composer/useComposerDraft.ts.md)
@@ -43,6 +43,7 @@ Facts:
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](useUnmergedConfirmation.tsx.md)
 - [`src/frontend/features/threads/WorkspaceProgress.tsx`](../threads/WorkspaceProgress.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../threads/sessionCheckouts.ts.md)
+- [`src/frontend/features/threads/sessionStandings.ts`](../threads/sessionStandings.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -61,20 +62,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiStatusDot`](#interface-PiStatusDot) | function | ×2 | ×2 | Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it. | `src/frontend/features/pi/usePiSidebar.tsx:53-56` |
-| [`ReadFront`](#interface-ReadFront) | type | ×2 | ×2 | The tab in front at the time of the call. | `src/frontend/features/pi/usePiSidebar.tsx:68` |
-| [`sessionRowId`](#interface-sessionRowId) | constant | ×1 | ×1 | Id of a session's sidebar row. | `src/frontend/features/pi/usePiSidebar.tsx:95` |
-| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent. The caller… | `src/frontend/features/pi/usePiSidebar.tsx:109-187` |
-| [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 |  | `src/frontend/features/pi/usePiSidebar.tsx:58-60` |
-| [`useReadFront`](#interface-useReadFront) | function | ×1 | ×1 | A stable function: those who only get it do not render on a tab switch. | `src/frontend/features/pi/usePiSidebar.tsx:71-76` |
-| [`useSessionDelete`](#interface-useSessionDelete) | function | ×1 | ×1 | `deleteSession` for the enclosing tab, in the app's chrome the tab in front. | `src/frontend/features/pi/usePiSidebar.tsx:89-92` |
-| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses`. | `src/frontend/features/pi/usePiSidebar.tsx:63-65` |
-| [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:29-33` |
-| [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:36-46` |
+| [`PiStatusDot`](#interface-PiStatusDot) | function | ×3 | ×3 | Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it. | `src/frontend/features/pi/usePiSidebar.tsx:54-57` |
+| [`ReadFront`](#interface-ReadFront) | type | ×2 | ×2 | The tab in front at the time of the call. | `src/frontend/features/pi/usePiSidebar.tsx:65` |
+| [`sessionRowId`](#interface-sessionRowId) | constant | ×1 | ×1 | Id of a session's sidebar row. | `src/frontend/features/pi/usePiSidebar.tsx:92` |
+| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent. The caller… | `src/frontend/features/pi/usePiSidebar.tsx:106-186` |
+| [`useReadFront`](#interface-useReadFront) | function | ×1 | ×1 | A stable function: those who only get it do not render on a tab switch. | `src/frontend/features/pi/usePiSidebar.tsx:68-73` |
+| [`useSessionDelete`](#interface-useSessionDelete) | function | ×1 | ×1 | `deleteSession` for the enclosing tab, in the app's chrome the tab in front. | `src/frontend/features/pi/usePiSidebar.tsx:86-89` |
+| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses`. | `src/frontend/features/pi/usePiSidebar.tsx:60-62` |
+| [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:30-34` |
+| [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:37-47` |
 
 <a id="interface-PiStatusDot"></a>
 
-**`PiStatusDot`** · `src/frontend/features/pi/usePiSidebar.tsx:53-56` · function · ×2 files · ×2 uses
+**`PiStatusDot`** · `src/frontend/features/pi/usePiSidebar.tsx:54-57` · function · ×3 files · ×3 uses
 
 ```tsx
 export function PiStatusDot({ status, isSupervisor, progress = null }: { status: SessionStatus; isSupervisor?: boolean; progress?: GateProgress | null })
@@ -84,7 +84,7 @@ Turns cold on screen when the session's cache does; `progress` of its merge show
 
 <a id="interface-ReadFront"></a>
 
-**`ReadFront`** · `src/frontend/features/pi/usePiSidebar.tsx:68` · type · ×2 files · ×2 uses
+**`ReadFront`** · `src/frontend/features/pi/usePiSidebar.tsx:65` · type · ×2 files · ×2 uses
 
 ```tsx
 export type ReadFront
@@ -94,7 +94,7 @@ The tab in front at the time of the call.
 
 <a id="interface-sessionRowId"></a>
 
-**`sessionRowId`** · `src/frontend/features/pi/usePiSidebar.tsx:95` · constant · ×1 files · ×1 uses
+**`sessionRowId`** · `src/frontend/features/pi/usePiSidebar.tsx:92` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const sessionRowId
@@ -104,7 +104,7 @@ Id of a session's sidebar row.
 
 <a id="interface-usePiSidebar"></a>
 
-**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:109-187` · function · ×1 files · ×1 uses
+**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:106-186` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiSidebar({ readFront, onOpen, workspaceActions }: {
@@ -118,17 +118,9 @@ export function usePiSidebar({ readFront, onOpen, workspaceActions }: {
 Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent.
 The caller renders `dialog`, which asks before unmerged work is deleted, and marks the row of the session in front.
 
-<a id="interface-usePiThreadUnread"></a>
-
-**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:58-60` · function · ×1 files · ×1 uses
-
-```tsx
-export function usePiThreadUnread(threadId: string | null): boolean
-```
-
 <a id="interface-useReadFront"></a>
 
-**`useReadFront`** · `src/frontend/features/pi/usePiSidebar.tsx:71-76` · function · ×1 files · ×1 uses
+**`useReadFront`** · `src/frontend/features/pi/usePiSidebar.tsx:68-73` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useReadFront(): ReadFront
@@ -138,7 +130,7 @@ A stable function: those who only get it do not render on a tab switch.
 
 <a id="interface-useSessionDelete"></a>
 
-**`useSessionDelete`** · `src/frontend/features/pi/usePiSidebar.tsx:89-92` · function · ×1 files · ×1 uses
+**`useSessionDelete`** · `src/frontend/features/pi/usePiSidebar.tsx:86-89` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useSessionDelete(): (row: SessionRow) => Promise<void>
@@ -148,7 +140,7 @@ export function useSessionDelete(): (row: SessionRow) => Promise<void>
 
 <a id="interface-PiSessionsDot"></a>
 
-**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:63-65` · function · ×0 files · ×0 uses
+**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:60-62` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[] })
@@ -158,7 +150,7 @@ The most pressing dot of `statuses`.
 
 <a id="interface-PiWorkspaceGroup"></a>
 
-**`PiWorkspaceGroup`** · `src/frontend/features/pi/usePiSidebar.tsx:29-33` · interface · ×0 files · ×0 uses
+**`PiWorkspaceGroup`** · `src/frontend/features/pi/usePiSidebar.tsx:30-34` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PiWorkspaceGroup
@@ -166,7 +158,7 @@ export interface PiWorkspaceGroup
 
 <a id="interface-unmountedPiWorkspaces"></a>
 
-**`unmountedPiWorkspaces`** · `src/frontend/features/pi/usePiSidebar.tsx:36-46` · function · ×0 files · ×0 uses
+**`unmountedPiWorkspaces`** · `src/frontend/features/pi/usePiSidebar.tsx:37-47` · function · ×0 files · ×0 uses
 
 ```tsx
 export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf: (row: SessionRow) => PiRepository | undefined, mounts: readonly string[]): PiWorkspaceGroup[]

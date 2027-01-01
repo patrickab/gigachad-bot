@@ -1,17 +1,12 @@
 /**
- * System notifications when a run of one of the user's agent threads finishes, waits or fails (port of omp-web's notification rules, MIT).
- * The thread in view raises none and is marked read instead.
+ * System notifications when a session of the user needs him or finished its work (rules in `notificationRules.ts`).
+ * The session in view raises none and is marked read instead.
  */
-import { markThreadRead, observeSessionThreads, type ThreadStatus, type ThreadSummary } from "@/lib/client"
-import { isTurnInProgress } from "@/lib/domain/threads"
+import { markThreadRead, type ThreadSummary } from "@/lib/client"
 import { platform } from "@/lib/platform"
-
-export type ThreadRunEventType = "settled" | "waiting" | "failed"
-
-export interface ThreadRunEvent {
-  thread: ThreadSummary
-  type: ThreadRunEventType
-}
+import { watchComposerTyping } from "./composerTyping"
+import { isStillTrue, planNews, wordNews, type SessionNews } from "./notificationRules"
+import { watchSessionNews } from "./sessionNews"
 
 export interface PiNotificationTabs {
   /** The thread the frontmost tab shows, null when it shows none. */
@@ -22,75 +17,75 @@ export interface PiNotificationTabs {
   open: (thread: ThreadSummary) => void
 }
 
-const BODIES: Record<ThreadRunEventType, string> = {
-  settled: "Finished",
-  waiting: "Waiting for your answer",
-  failed: "Run failed",
-}
+const tagOf = (news: readonly SessionNews[]) => news.map(({ threadId, kind }) => `${threadId}:${kind}`).join(" ")
 
-const EVENT_TYPES = Object.keys(BODIES) as ThreadRunEventType[]
-
-function notificationTag(threadId: string, type: ThreadRunEventType): string {
-  return `${threadId}:${type}`
-}
-
-function closeThreadNotifications(threadId: string) {
-  for (const type of EVENT_TYPES) platform.closeNotification(notificationTag(threadId, type))
-}
-
-/** The run events between two reads of the thread list; a thread first seen raises none. */
-export function threadRunEvents(previous: ReadonlyMap<string, ThreadStatus>, threads: readonly ThreadSummary[]): ThreadRunEvent[] {
-  const events: ThreadRunEvent[] = []
-  for (const thread of threads) {
-    const { status } = thread
-    const before = previous.get(thread.threadId)
-    if (before === undefined || before === status) continue
-    if (status === "waiting") events.push({ thread, type: "waiting" })
-    else if (status === "failed") events.push({ thread, type: "failed" })
-    // The list carries no abort flag, so an interrupted run counts as finished too
-    else if (status === "idle" && isTurnInProgress(before)) events.push({ thread, type: "settled" })
-  }
-  return events
-}
-
-function isInView(tabs: PiNotificationTabs, threadId: string): boolean {
-  return document.visibilityState === "visible" && tabs.activeThread() === threadId
-}
-
-/** Notify about the runs of the user's threads; returns the stop. */
+/** Notify about the user's sessions; returns the stop. */
 export function startPiNotifications(tabs: PiNotificationTabs): () => void {
-  let statuses = new Map<string, ThreadStatus>()
+  let threads = new Map<string, ThreadSummary>()
+  let pending: SessionNews[] = []
+  let timer: ReturnType<typeof setTimeout> | undefined
+  /** The sessions each shown notification tells of that the user has not seen since, by its tag. */
+  const unseenByTag = new Map<string, Set<string>>()
+  const typing = watchComposerTyping()
 
-  const show = ({ thread, type }: ThreadRunEvent) =>
-    platform.notify(tabs.titleOf(thread.threadId) ?? (thread.title || "Pi"), {
-      body: BODIES[type],
-      tag: notificationTag(thread.threadId, type),
-      onClick: () => tabs.open(thread),
-      isObsolete: () => isInView(tabs, thread.threadId),
+  const isInView = (threadId: string) => document.visibilityState === "visible" && tabs.activeThread() === threadId
+  const nameOf = (threadId: string) => tabs.titleOf(threadId) ?? (threads.get(threadId)?.title || "Pi")
+
+  const send = (due: SessionNews[]) => {
+    const tag = tagOf(due)
+    const firstThread = threads.get(due[0].threadId)
+    unseenByTag.set(tag, new Set(due.map(({ threadId }) => threadId)))
+    const { title, body } = wordNews(due, nameOf)
+    void platform.notify(title, {
+      body,
+      tag,
+      onClick: () => { if (firstThread) tabs.open(firstThread) },
+      isObsolete: () => !unseenByTag.has(tag),
     })
+  }
+
+  const check = () => {
+    clearTimeout(timer)
+    pending = pending.filter((news) => isStillTrue(news, threads.get(news.threadId)?.status) && !isInView(news.threadId))
+    const { due, checkInMs } = planNews(pending, Date.now(), typing.isTyping())
+    pending = pending.filter((news) => !due.includes(news))
+    if (due.length > 0) send(due)
+    if (checkInMs !== null) timer = setTimeout(check, checkInMs)
+  }
 
   // The thread in view stays read: every read may carry a newer `updatedAt`
   const readInView = () => {
     const threadId = tabs.activeThread()
     if (!threadId || document.visibilityState !== "visible") return
     markThreadRead(threadId)
-    closeThreadNotifications(threadId)
+    pending = pending.filter((news) => news.threadId !== threadId)
+    for (const [tag, unseen] of unseenByTag) {
+      unseen.delete(threadId)
+      if (unseen.size > 0) continue
+      unseenByTag.delete(tag)
+      platform.closeNotification(tag)
+    }
   }
 
-  const stopObserving = observeSessionThreads((threads) => {
-    const events = threadRunEvents(statuses, threads)
-    statuses = new Map(threads.map((thread) => [thread.threadId, thread.status]))
-    readInView()
-    for (const event of events) {
-      if (!isInView(tabs, event.thread.threadId)) void show(event)
-    }
+  const stopWatching = watchSessionNews({
+    onThreads: (listed) => {
+      threads = new Map(listed.map((thread) => [thread.threadId, thread]))
+      readInView()
+    },
+    onNews: ({ threadId }, kind) => {
+      if (isInView(threadId)) return
+      // Only the latest of a session counts
+      pending = [...pending.filter((news) => news.threadId !== threadId), { threadId, kind, arrivedAtMs: Date.now() }]
+      check()
+    },
   })
-
   document.addEventListener("visibilitychange", readInView)
 
   return () => {
-    stopObserving()
+    stopWatching()
+    typing.stop()
+    clearTimeout(timer)
     document.removeEventListener("visibilitychange", readInView)
-    for (const threadId of statuses.keys()) closeThreadNotifications(threadId)
+    for (const tag of unseenByTag.keys()) platform.closeNotification(tag)
   }
 }

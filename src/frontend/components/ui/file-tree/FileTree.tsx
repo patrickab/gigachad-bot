@@ -62,6 +62,8 @@ export interface FileTreeItem<T = unknown> {
   /** Children shown before a "Show more" row; one holding the active item always shows. */
   childLimit?: number
   isActive?: boolean
+  /** Holds something the user has not seen yet. */
+  isUnread?: boolean
   badge?: ReactNode
   /** Stands for a section in its strip. */
   icon?: ElementType
@@ -398,7 +400,7 @@ const TreeRow = memo(function TreeRow({ item, depth, isLast, ancestors, hasLines
         >
           {item.prefix && <span className="-mr-1 min-w-0 shrink-[2] truncate text-ink-faint">{`${item.prefix} `}</span>}
           <span className="flex min-w-0">
-            <span className={cn("truncate", item.git && GIT_TONE[item.git])}>{item.label}</span>
+            <span className={cn("truncate", item.git && GIT_TONE[item.git], item.isUnread && "font-semibold")}>{item.label}</span>
             {branch && !isHead && <span aria-hidden className="text-ink-faint">/</span>}
           </span>
           {item.badge != null && <span className="shrink-0 text-ink-faint">{item.badge}</span>}

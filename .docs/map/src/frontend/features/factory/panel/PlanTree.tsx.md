@@ -20,77 +20,55 @@ Invariants:
 
 ## Imports
 
-- [`src/frontend/components/ui/ListRow.tsx`](../../../components/ui/ListRow.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/components/ui/TreeGuides.tsx`](../../../components/ui/TreeGuides.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](agentWindow.ts.md)
-- [`src/frontend/features/factory/panel/planTree.ts`](planTree.ts.md)
+- [`src/frontend/features/factory/panel/planGoals.ts`](planGoals.ts.md)
+- [`src/frontend/features/factory/panel/planGraph/StateDot.tsx`](planGraph/StateDot.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](planGraph/planGraphModel.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
-- [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
-- [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
-- [`src/frontend/lib/settings/userSettings.ts`](../../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../pi/factory/FactoryOverview.tsx.md)
+- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryTree.tsx`](FactoryTree.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanTree`](#interface-PlanTree) | function | ×2 | ×3 |  | `src/frontend/features/factory/panel/PlanTree.tsx:446-544` |
-| [`ConventionalTitle`](#interface-ConventionalTitle) | function | ×1 | ×1 | A conventional commit title with its scope, else its type, as a tag. | `src/frontend/features/factory/panel/PlanTree.tsx:343-351` |
-| [`SlimTreeContext`](#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:52` |
-| [`useTreeViewAction`](#interface-useTreeViewAction) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/PlanTree.tsx:156-162` |
+| [`TreeWork`](#interface-TreeWork) | interface | ×4 | ×7 | What the rows read of the repository's work. | `src/frontend/features/factory/panel/PlanTree.tsx:20-24` |
+| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×1 | `unloadedPart` stands in for the goals of an ended plan until they are read. | `src/frontend/features/factory/panel/PlanTree.tsx:203-255` |
+
+<a id="interface-TreeWork"></a>
+
+**`TreeWork`** · `src/frontend/features/factory/panel/PlanTree.tsx:20-24` · interface · ×4 files · ×7 uses
+
+```tsx
+export interface TreeWork
+```
+
+What the rows read of the repository's work.
 
 <a id="interface-PlanTree"></a>
 
-**`PlanTree`** · `src/frontend/features/factory/panel/PlanTree.tsx:446-544` · function · ×2 files · ×3 uses
+**`PlanTree`** · `src/frontend/features/factory/panel/PlanTree.tsx:203-255` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PlanTree({ tree, unloadedPart, planTitle, planHeader, planHeaderEditor, focusId, belowPlanRow, onOpenSpecification }: {
-  tree: PlanTreeModel
-  // Mounted only while the plan is open
+export function PlanTree({ node, look, goals, title, chevron, unloadedPart, treeWork, selectedId, onOpenItem }: SharedRowProps & {
+  /** The plan's; null while nothing worked on it. */
+  node: WorkNode | null
+  look: StateLook
+  goals: readonly Goal[]
+  title: string
+  /** Closes the tree. */
+  chevron: ReactNode
   unloadedPart?: ReactNode
-  planTitle: string
-  /** Without it the plan row is the plain title with the view switch. */
-  planHeader?: Omit<ListRowProps, "className">
-  planHeaderEditor?: ReactNode
-  /** The plan, or the specification, wave or task of it, the tree opens for and scrolls to. */
-  focusId?: string
-  belowPlanRow?: ReactNode
-  onOpenSpecification?: (specification: BrainstormSpecification) => void
 })
 ```
 
-<a id="interface-ConventionalTitle"></a>
-
-**`ConventionalTitle`** · `src/frontend/features/factory/panel/PlanTree.tsx:343-351` · function · ×1 files · ×1 uses
-
-```tsx
-export function ConventionalTitle({ title, className }: { title: string; className?: string })
-```
-
-A conventional commit title with its scope, else its type, as a tag.
-
-<a id="interface-SlimTreeContext"></a>
-
-**`SlimTreeContext`** · `src/frontend/features/factory/panel/PlanTree.tsx:52` · constant · ×1 files · ×2 uses
-
-```tsx
-export const SlimTreeContext
-```
-
-Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways.
-
-<a id="interface-useTreeViewAction"></a>
-
-**`useTreeViewAction`** · `src/frontend/features/factory/panel/PlanTree.tsx:156-162` · function · ×1 files · ×2 uses
-
-```tsx
-export function useTreeViewAction(): RowAction | null
-```
+`unloadedPart` stands in for the goals of an ended plan until they are read.

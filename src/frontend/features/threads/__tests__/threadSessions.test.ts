@@ -7,7 +7,8 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import {
   archiveSessionRow, backendConfigResource, deleteSessionRow, loadBackendConfigAtStart, markThreadRead, sessionForest, sessionRows, threadOfSession, type SessionNode,
 } from "@/lib/client"
-import { sessionGroupMark, useSessionRows, useSessionStatuses, useThreadSessionStatus } from "../threadSessions"
+import { sessionGroupMark, sessionStatusMark, useSessionRows, useSessionStatuses } from "../threadSessions"
+import type { SessionState } from "@/components/ui/SessionDot"
 
 const thread = (threadId: string, updatedAt: string, extra: Partial<ThreadSummary> = {}) => threadSummary(threadId, { updatedAt, ...extra })
 
@@ -197,53 +198,64 @@ describe("archiveSessionRow and deleteSessionRow", () => {
   })
 })
 
-describe("sessionGroupMark", () => {
-  const NOW = 1_000
+describe("session states", () => {
   const calm = { running: false, waiting: false, unread: false }
-  const warm = { ...calm, cachedUntil: NOW + 1 }
+  const warm = { ...calm, cachedUntil: Date.now() + 60 * 60_000 }
   const byUrgency = [
-    ["Waiting", { ...calm, waiting: true }],
-    ["Reviewing", { ...calm, workspaceJob: "Reviewing" }],
-    ["Merging", { ...calm, workspaceJob: "Merging" }],
-    ["Merge scheduled", { ...calm, workspaceJob: "Merge scheduled" }],
-    ["Running and merging", { ...calm, factoryWork: { building: true, merging: true } }],
-    ["Merging waves", { ...calm, factoryWork: { building: false, merging: true } }],
-    ["Running", { ...calm, running: true }],
-    ["Running waves", { ...calm, factoryWork: { building: true, merging: false } }],
-    ["Running subagents", { ...calm, hasSubagents: true }],
-    ["Failed", { ...calm, failed: true }],
-    ["Merge failed", { ...calm, mergeFailure: "The gates failed" }],
-    ["Unread, ready", { ...warm, unread: true }],
-    ["Unread", { ...calm, unread: true }],
-    ["Ready", warm],
-  ] satisfies [string, Parameters<typeof sessionGroupMark>[0][number]][]
+    ["needsYou", "Waits for your answer", { ...calm, waiting: true }],
+    ["needsYou", "Failed", { ...calm, failed: true }],
+    ["needsYou", "Merge failed", { ...calm, mergeFailure: "The gates failed" }],
+    ["done", "Done, unread, cache warm", { ...warm, unread: true }],
+    ["done", "Done, unread", { ...calm, unread: true }],
+    ["merging", "Reviewing", { ...calm, workspaceJob: "Reviewing" }],
+    ["merging", "Merging", { ...calm, workspaceJob: "Merging" }],
+    ["merging", "Merging waves", { ...calm, factoryWork: { building: false, merging: true } }],
+    ["merging", "Running and merging", { ...calm, factoryWork: { building: true, merging: true } }],
+    ["working", "Running", { ...calm, running: true }],
+    ["working", "Running waves", { ...calm, factoryWork: { building: true, merging: false } }],
+    ["working", "Running subagents", { ...calm, hasSubagents: true }],
+    ["pending", "Merge scheduled", { ...calm, workspaceJob: "Merge scheduled" }],
+  ] satisfies [SessionState, string, Parameters<typeof sessionStatusMark>[0]][]
 
-  it("shows the most pressing mark of the group, whatever the order of its sessions", () => {
-    const statuses = byUrgency.map(([, status]) => status)
-    const shown = statuses.map((_, index) => sessionGroupMark([calm, ...statuses.slice(index).reverse()], NOW)?.label)
-    expect(shown).toEqual(byUrgency.map(([label]) => label))
-    expect(sessionGroupMark([calm], NOW)).toBeNull()
+  it.each(byUrgency)("shows %s for %s", (state, label, status) => {
+    expect(sessionStatusMark(status)).toEqual({ state, label })
+  })
+
+  it("shows what is done and read as done only while its cache is warm", () => {
+    expect(sessionStatusMark(warm)).toEqual({ state: "done", label: "Done, cache warm" })
+    expect(sessionStatusMark(calm)).toBeNull()
+  })
+
+  it("marks a group by its most pressing session, whatever their order, and not by what is done and read", () => {
+    const statuses = byUrgency.map(([, , status]) => status)
+    const shown = statuses.map((_, index) => sessionGroupMark([calm, ...statuses.slice(index).reverse()])?.label)
+    expect(shown).toEqual(byUrgency.map(([, label]) => label))
+    expect(sessionGroupMark([calm, warm])).toBeNull()
   })
 })
 
 describe("unread marks", () => {
-  it("counts a thread first seen as read, marks it unread once its updatedAt moves on, and clears on read", async () => {
-    backend.threads = [thread("watched", "2026-01-01T00:00:00Z")]
-    const { result, rerender } = renderHook(() => ({ rows: useSessionRows(), status: useThreadSessionStatus("watched") }))
+  it("marks a thread unread once it changed since it was read, never while it runs, and clears on read", async () => {
+    const readAt = "2026-01-01T00:00:00Z"
+    backend.threads = [thread("watched", "2026-01-01T00:00:00Z", { readAt })]
+    const { result, rerender } = renderHook(() => {
+      const rows = useSessionRows()
+      return { rows, status: useSessionStatuses(rows.rows).get("watched") }
+    })
     await waitFor(() => expect(result.current.rows.rows).toHaveLength(1))
-    expect(result.current.status.unread).toBe(false)
+    expect(result.current.status?.unread).toBe(false)
 
-    backend.threads = [thread("watched", "2026-01-01T00:05:00Z", { status: "running" })]
+    backend.threads = [thread("watched", "2026-01-01T00:05:00Z", { status: "running", readAt })]
     act(() => window.dispatchEvent(new Event("focus")))
-    await waitFor(() => expect(result.current.status.running).toBe(true))
-    expect(result.current.status.unread).toBe(false)
+    await waitFor(() => expect(result.current.status?.running).toBe(true))
+    expect(result.current.status?.unread).toBe(false)
 
-    backend.threads = [thread("watched", "2026-01-01T00:10:00Z")]
+    backend.threads = [thread("watched", "2026-01-01T00:10:00Z", { readAt })]
     act(() => window.dispatchEvent(new Event("focus")))
-    await waitFor(() => expect(result.current.status.unread).toBe(true))
+    await waitFor(() => expect(result.current.status?.unread).toBe(true))
 
     act(() => markThreadRead("watched"))
     rerender()
-    expect(result.current.status.unread).toBe(false)
+    expect(result.current.status?.unread).toBe(false)
   })
 })

@@ -195,7 +195,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     right: <>
       {actions}
       <TopBarPill>{usage}</TopBarPill>
-      <TopBarPill><ThemeToggle /></TopBarPill>
       {filePanelToggle}
     </>,
     runsUnderTopBar: true,

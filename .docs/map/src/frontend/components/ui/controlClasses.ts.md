@@ -35,7 +35,7 @@ Provides:
 | [`ICON_BUTTON_CLASS`](#interface-ICON_BUTTON_CLASS) | constant | ×4 | ×5 |  | `src/frontend/components/ui/controlClasses.ts:12` |
 | [`FIELD_CLASS`](#interface-FIELD_CLASS) | constant | ×3 | ×7 |  | `src/frontend/components/ui/controlClasses.ts:3` |
 | [`SMALL_FIELD_CLASS`](#interface-SMALL_FIELD_CLASS) | constant | ×3 | ×5 | For a field within a menu or popover. | `src/frontend/components/ui/controlClasses.ts:6` |
-| [`SMALL_ICON_BUTTON_CLASS`](#interface-SMALL_ICON_BUTTON_CLASS) | constant | ×2 | ×3 | For an icon at the end of a menu row. | `src/frontend/components/ui/controlClasses.ts:15` |
+| [`SMALL_ICON_BUTTON_CLASS`](#interface-SMALL_ICON_BUTTON_CLASS) | constant | ×2 | ×2 | For an icon at the end of a menu row. | `src/frontend/components/ui/controlClasses.ts:15` |
 
 <a id="interface-PRIMARY_BUTTON_CLASS"></a>
 
@@ -81,7 +81,7 @@ For a field within a menu or popover.
 
 <a id="interface-SMALL_ICON_BUTTON_CLASS"></a>
 
-**`SMALL_ICON_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:15` · constant · ×2 files · ×3 uses
+**`SMALL_ICON_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:15` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SMALL_ICON_BUTTON_CLASS

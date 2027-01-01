@@ -56,7 +56,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/pi/factory/ThreadAnalytics.tsx`](../../pi/factory/ThreadAnalytics.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryAnalyticsPage.tsx`](../../pi/factory/FactoryAnalyticsPage.tsx.md)
 
 ## Interfaces
 

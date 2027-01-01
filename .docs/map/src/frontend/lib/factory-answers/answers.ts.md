@@ -42,7 +42,10 @@ Facts:
 - [`src/frontend/features/factory/AgentPage.tsx`](../../features/factory/AgentPage.tsx.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/factory/panel/AgentLine.tsx`](../../features/factory/panel/AgentLine.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](../../features/factory/panel/BrainstormDocument.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../../features/factory/panel/FactoryDocs.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](../../features/factory/panel/FactoryGraphPage.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryTree.tsx`](../../features/factory/panel/FactoryTree.tsx.md)
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](../../features/factory/panel/InsightBlockers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightContext.tsx`](../../features/factory/panel/InsightContext.tsx.md)
 - [`src/frontend/features/factory/panel/InsightHandOvers.tsx`](../../features/factory/panel/InsightHandOvers.tsx.md)
@@ -51,6 +54,7 @@ Facts:
 - [`src/frontend/features/factory/panel/InsightStandstills.tsx`](../../features/factory/panel/InsightStandstills.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSummary.tsx`](../../features/factory/panel/InsightSummary.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](../../features/factory/panel/InsightSwimlanes.tsx.md)
+- [`src/frontend/features/factory/panel/NodeDetails.tsx`](../../features/factory/panel/NodeDetails.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../../features/factory/panel/PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](../../features/factory/panel/UnloadedPlan.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../../features/factory/panel/WaveAnalytics.tsx.md)
@@ -58,12 +62,12 @@ Facts:
 - [`src/frontend/features/factory/panel/decideInbox.ts`](../../features/factory/panel/decideInbox.ts.md)
 - [`src/frontend/features/factory/panel/decisionsByNodeId.ts`](../../features/factory/panel/decisionsByNodeId.ts.md)
 - [`src/frontend/features/factory/panel/mapAgentView.ts`](../../features/factory/panel/mapAgentView.ts.md)
+- [`src/frontend/features/factory/panel/planGoals.ts`](../../features/factory/panel/planGoals.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](../../features/factory/panel/planGraph/PlanGraph.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx`](../../features/factory/panel/planGraph/PlanGraphCard.tsx.md)
-- [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](../../features/factory/panel/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](../../features/factory/panel/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](../../features/factory/panel/planGraph/planGraphModel.ts.md)
-- [`src/frontend/features/factory/panel/planTree.ts`](../../features/factory/panel/planTree.ts.md)
+- [`src/frontend/features/factory/panel/planStatus.ts`](../../features/factory/panel/planStatus.ts.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../../features/factory/panel/useBrainstorm.ts.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](../../features/factory/panel/usePlanPages.ts.md)
 - [`src/frontend/features/factory/panel/waveAnalytics.ts`](../../features/factory/panel/waveAnalytics.ts.md)
@@ -83,11 +87,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentType`](#interface-AgentType) | type | ×11 | ×25 |  | `src/frontend/lib/factory-answers/answers.ts:786` |
-| [`WorkGraph`](generated-answers.ts.md#interface-WorkGraph) | re-export | ×10 | ×17 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
-| [`BrainstormSettledPlan`](#interface-BrainstormSettledPlan) | type | ×5 | ×6 | An ended plan as its closed row shows it. | `src/frontend/lib/factory-answers/answers.ts:1399-1410` |
-| [`WorkNode`](generated-answers.ts.md#interface-WorkNode) | re-export | ×5 | ×46 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
-| [`Tier`](#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:206` |
+| [`WorkGraph`](generated-answers.ts.md#interface-WorkGraph) | re-export | ×12 | ×18 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
+| [`AgentType`](#interface-AgentType) | type | ×10 | ×23 |  | `src/frontend/lib/factory-answers/answers.ts:786` |
+| [`WorkNode`](generated-answers.ts.md#interface-WorkNode) | re-export | ×10 | ×55 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
+| [`BrainstormSettledPlan`](#interface-BrainstormSettledPlan) | type | ×4 | ×5 | An ended plan as its closed row shows it. | `src/frontend/lib/factory-answers/answers.ts:1399-1410` |
+| [`Tier`](#interface-Tier) | type | ×4 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:206` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×7 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:1357-1373` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×3 | ×14 |  | `src/frontend/lib/factory-answers/answers.ts:713` |
 | [`ConfigForm`](#interface-ConfigForm) | interface | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1716-1734` |
@@ -104,7 +108,6 @@ Facts:
 | [`CONTEXT_PART_KINDS`](#interface-CONTEXT_PART_KINDS) | constant | ×2 | ×3 | Every kind of part in an agent's first context. | `src/frontend/lib/factory-answers/answers.ts:981` |
 | [`FiveNumbers`](#interface-FiveNumbers) | type | ×2 | ×2 | Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default). | `src/frontend/lib/factory-answers/answers.ts:946` |
 | [`GraphCommit`](#interface-GraphCommit) | type | ×2 | ×3 | A merged task's commit: git's short hash and its subject line. | `src/frontend/lib/factory-answers/answers.ts:768` |
-| [`GraphTokens`](#interface-GraphTokens) | type | ×2 | ×2 | `input` the uncached input: the four never overlap. | `src/frontend/lib/factory-answers/answers.ts:764` |
 | [`HandOverCounts`](#interface-HandOverCounts) | type | ×2 | ×4 | The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. | `src/frontend/lib/factory-answers/answers.ts:967-979` |
 | [`InsightSummary`](#interface-InsightSummary) | type | ×2 | ×4 | What stands out in the waves begun from `from` to the answer's `at`, against those from `baselineFrom` to `from`. | `src/frontend/lib/factory-answers/answers.ts:1216-1231` |
 | [`Insights`](#interface-Insights) | interface | ×2 | ×2 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `src/frontend/lib/factory-answers/answers.ts:1304-1349` |
@@ -123,7 +126,6 @@ Facts:
 | [`WaveReview`](#interface-WaveReview) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:495-513` |
 | [`WaveView`](#interface-WaveView) | interface | ×2 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `src/frontend/lib/factory-answers/answers.ts:551-608` |
 | [`WavesListAnswer`](#interface-WavesListAnswer) | type | ×2 | ×2 | The answer of `waves.list`. | `src/frontend/lib/factory-answers/answers.ts:1433` |
-| [`WorkKind`](generated-answers.ts.md#interface-WorkKind) | re-export | ×2 | ×3 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`commitTitleFaults`](#interface-commitTitleFaults) | function | ×2 | ×2 | Every fault of a commit title, [] for none. | `src/frontend/lib/factory-answers/answers.ts:754-758` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×1 | ×1 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `src/frontend/lib/factory-answers/answers.ts:43-49` |
 | [`AnsweredFinding`](#interface-AnsweredFinding) | interface | ×1 | ×2 | A finding of a task's or wave's review as published. | `src/frontend/lib/factory-answers/answers.ts:53-60` |
@@ -140,7 +142,7 @@ Facts:
 | [`GateTime`](#interface-GateTime) | type | ×1 | ×1 | Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those… | `src/frontend/lib/factory-answers/answers.ts:1008` |
 | [`GraphNode`](#interface-GraphNode) | type | ×1 | ×1 | `state`: a wave's stage, a task's state, an agent's status; null for a brainstorm record. `cost` (dollars, unrounded)… | `src/frontend/lib/factory-answers/answers.ts:781` |
 | [`GraphNodeKind`](#interface-GraphNodeKind) | type | ×1 | ×2 |  | `src/frontend/lib/factory-answers/answers.ts:761` |
-| [`GraphSpan`](#interface-GraphSpan) | type | ×1 | ×2 | ISO times; `end` null while it runs or does not rest, never earlier than `start`. | `src/frontend/lib/factory-answers/answers.ts:766` |
+| [`GraphTokens`](#interface-GraphTokens) | type | ×1 | ×1 | `input` the uncached input: the four never overlap. | `src/frontend/lib/factory-answers/answers.ts:764` |
 | [`InsightFinding`](#interface-InsightFinding) | type | ×1 | ×2 | One notable fact of the recent waves in words, with the comparison behind it. `worse`/`better`: against the baseline;… | `src/frontend/lib/factory-answers/answers.ts:1212` |
 | [`InsightLane`](#interface-InsightLane) | type | ×1 | ×6 | One run of a wave on its timeline: ms since the wave began; `endMs` null when its time at work is unknown. | `src/frontend/lib/factory-answers/answers.ts:1067` |
 | [`InsightOutlier`](#interface-InsightOutlier) | type | ×1 | ×4 | An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `&lt;type>:&lt;id>`… | `src/frontend/lib/factory-answers/answers.ts:950` |
@@ -197,6 +199,7 @@ Facts:
 | [`WaveTableRow`](#interface-WaveTableRow) | interface | ×1 | ×5 | One agent of a wave. | `src/frontend/lib/factory-answers/answers.ts:870-890` |
 | [`WavesListParts`](#interface-WavesListParts) | type | ×1 | ×1 | Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones. | `src/frontend/lib/factory-answers/answers.ts:1445` |
 | [`WorkAction`](generated-answers.ts.md#interface-WorkAction) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
+| [`WorkKind`](generated-answers.ts.md#interface-WorkKind) | re-export | ×1 | ×1 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`WorkLink`](generated-answers.ts.md#interface-WorkLink) | re-export | ×1 | ×1 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`WorkState`](generated-answers.ts.md#interface-WorkState) | re-export | ×1 | ×6 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`WorkspaceView`](generated-answers.ts.md#interface-WorkspaceView) | re-export | ×1 | ×1 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
@@ -239,6 +242,7 @@ Facts:
 | [`GatePhase`](#interface-GatePhase) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:116` |
 | [`GateStep`](#interface-GateStep) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:103-115` |
 | [`GraphAgent`](#interface-GraphAgent) | type | ×0 | ×0 | An agent node's launch (null while none is recorded), first-request cache share and its `contexts.get` handle. | `src/frontend/lib/factory-answers/answers.ts:770` |
+| [`GraphSpan`](#interface-GraphSpan) | type | ×0 | ×0 | ISO times; `end` null while it runs or does not rest, never earlier than `start`. | `src/frontend/lib/factory-answers/answers.ts:766` |
 | [`GraphStatus`](#interface-GraphStatus) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:762` |
 | [`InputTokens`](#interface-InputTokens) | type | ×0 | ×0 | Input tokens by kind, as reported; `uncached` is `Usage.input`. | `src/frontend/lib/factory-answers/answers.ts:795` |
 | [`InsightDay`](#interface-InsightDay) | type | ×0 | ×0 | The waves begun on one UTC day (`YYYY-MM-DD`). `tasks`: merged; `sentBackShare`: of the tasks with recorded rounds,… | `src/frontend/lib/factory-answers/answers.ts:1214` |
@@ -322,23 +326,29 @@ Facts:
 | [`factoryIdFaults`](#interface-factoryIdFaults) | function | ×0 | ×0 | One fault per kind of factory ID or trailer `text` holds: a repository's history names none. | `src/frontend/lib/factory-answers/answers.ts:737-743` |
 | [`titleLimitFaults`](#interface-titleLimitFaults) | function | ×0 | ×0 | The faults of length and characters, which a title of any form has to be free of. | `src/frontend/lib/factory-answers/answers.ts:746-751` |
 
+<a id="interface-WorkGraph"></a>
+
+**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:16` · re-export · ×12 files · ×18 uses
+
+Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkGraph)
+
 <a id="interface-AgentType"></a>
 
-**`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:786` · type · ×11 files · ×25 uses
+**`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:786` · type · ×10 files · ×23 uses
 
 ```ts
 export type AgentType
 ```
 
-<a id="interface-WorkGraph"></a>
+<a id="interface-WorkNode"></a>
 
-**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:16` · re-export · ×10 files · ×17 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:16` · re-export · ×10 files · ×55 uses
 
-Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkGraph)
+Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkNode)
 
 <a id="interface-BrainstormSettledPlan"></a>
 
-**`BrainstormSettledPlan`** · `src/frontend/lib/factory-answers/answers.ts:1399-1410` · type · ×5 files · ×6 uses
+**`BrainstormSettledPlan`** · `src/frontend/lib/factory-answers/answers.ts:1399-1410` · type · ×4 files · ×5 uses
 
 ```ts
 export type BrainstormSettledPlan
@@ -346,15 +356,9 @@ export type BrainstormSettledPlan
 
 An ended plan as its closed row shows it.
 
-<a id="interface-WorkNode"></a>
-
-**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:16` · re-export · ×5 files · ×46 uses
-
-Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkNode)
-
 <a id="interface-Tier"></a>
 
-**`Tier`** · `src/frontend/lib/factory-answers/answers.ts:206` · type · ×4 files · ×5 uses
+**`Tier`** · `src/frontend/lib/factory-answers/answers.ts:206` · type · ×4 files · ×4 uses
 
 ```ts
 export type Tier
@@ -512,16 +516,6 @@ export type GraphCommit
 ```
 
 A merged task's commit: git's short hash and its subject line.
-
-<a id="interface-GraphTokens"></a>
-
-**`GraphTokens`** · `src/frontend/lib/factory-answers/answers.ts:764` · type · ×2 files · ×2 uses
-
-```ts
-export type GraphTokens
-```
-
-`input` the uncached input: the four never overlap.
 
 <a id="interface-HandOverCounts"></a>
 
@@ -704,12 +698,6 @@ The answer of `waves.list`.
 - `unknown`: each agent whose usage is unknown, each ended wave whose record could not be computed and each wave this
   release cannot read, which the answer leaves out; empty when all is known
 
-<a id="interface-WorkKind"></a>
-
-**`WorkKind`** · `src/frontend/lib/factory-answers/answers.ts:16` · re-export · ×2 files · ×3 uses
-
-Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkKind)
-
 <a id="interface-commitTitleFaults"></a>
 
 **`commitTitleFaults`** · `src/frontend/lib/factory-answers/answers.ts:754-758` · function · ×2 files · ×2 uses
@@ -870,15 +858,15 @@ reviewer's `title` is "".
 export type GraphNodeKind
 ```
 
-<a id="interface-GraphSpan"></a>
+<a id="interface-GraphTokens"></a>
 
-**`GraphSpan`** · `src/frontend/lib/factory-answers/answers.ts:766` · type · ×1 files · ×2 uses
+**`GraphTokens`** · `src/frontend/lib/factory-answers/answers.ts:764` · type · ×1 files · ×1 uses
 
 ```ts
-export type GraphSpan
+export type GraphTokens
 ```
 
-ISO times; `end` null while it runs or does not rest, never earlier than `start`.
+`input` the uncached input: the four never overlap.
 
 <a id="interface-InsightFinding"></a>
 
@@ -1404,6 +1392,12 @@ Every part a `waves.list` call can name in `parts`: those of the full answer and
 
 Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkAction)
 
+<a id="interface-WorkKind"></a>
+
+**`WorkKind`** · `src/frontend/lib/factory-answers/answers.ts:16` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkKind)
+
 <a id="interface-WorkLink"></a>
 
 **`WorkLink`** · `src/frontend/lib/factory-answers/answers.ts:16` · re-export · ×1 files · ×1 uses
@@ -1778,6 +1772,16 @@ export type GraphAgent
 ```
 
 An agent node's launch (null while none is recorded), first-request cache share and its `contexts.get` handle.
+
+<a id="interface-GraphSpan"></a>
+
+**`GraphSpan`** · `src/frontend/lib/factory-answers/answers.ts:766` · type · ×0 files · ×0 uses
+
+```ts
+export type GraphSpan
+```
+
+ISO times; `end` null while it runs or does not rest, never earlier than `start`.
 
 <a id="interface-GraphStatus"></a>
 

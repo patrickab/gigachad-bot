@@ -5,16 +5,17 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Bot, Pin, PinOff } from "lucide-react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
-import { StatusDot } from "@/components/ui/StatusDot"
 import { newPiItem, piThreadOf, threadItem, useTab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { forgetComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "./composerInput"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
+import { SessionDot } from "@/components/ui/SessionDot"
+import { useFollowedStandings } from "@/features/threads/sessionStandings"
 import { overallShare, type GateProgress } from "@/features/threads/WorkspaceProgress"
 import { useNowMs } from "@/hooks/useNowMs"
 import { isSessionInside, piSessionFolder, piSessionRepository, piSessionWorktree, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import {
-  sessionGroupMark, sessionStatusMark, useNowUntil, useSessionRows, useSessionStatuses, useThreadSessionStatus, type SessionStatusMark,
+  sessionGroupMark, sessionStatusMark, useNowUntil, useSessionRows, type SessionStatusMark,
 } from "@/features/threads/threadSessions"
 import {
   deleteSessionRow, pinSessionRow, sessionForest, type PiRepository, type SessionNode, type SessionRow, type SessionStatus,
@@ -46,7 +47,7 @@ export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf:
 }
 
 function MarkDot({ mark, isSupervisor = false, share }: { mark: SessionStatusMark | null; isSupervisor?: boolean; share?: number }) {
-  return mark ? <StatusDot label={isSupervisor ? `Supervisor, ${mark.label}` : mark.label} tone={mark.tone} hollow={mark.hollow} large={isSupervisor} share={share} /> : null
+  return mark ? <SessionDot state={mark.state} label={isSupervisor ? `Supervisor, ${mark.label}` : mark.label} share={share} /> : null
 }
 
 /** Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it. */
@@ -55,13 +56,9 @@ export function PiStatusDot({ status, isSupervisor, progress = null }: { status:
   return <MarkDot isSupervisor={isSupervisor} share={progress ? overallShare(progress, now) : 0} mark={sessionStatusMark(status, useNowUntil([status.cachedUntil]))} />
 }
 
-export function usePiThreadUnread(threadId: string | null): boolean {
-  return useThreadSessionStatus(threadId).unread
-}
-
 /** The most pressing dot of `statuses`. */
 export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[] }) {
-  return <MarkDot mark={sessionGroupMark(statuses, useNowUntil(statuses.map((status) => status.cachedUntil)))} />
+  return <MarkDot mark={sessionGroupMark(statuses)} />
 }
 
 /** The tab in front at the time of the call. */
@@ -119,7 +116,7 @@ export function usePiSidebar({ readFront, onOpen, workspaceActions }: {
   const [error, setError] = useState("")
   const { confirmRemoval, dialog } = useUnmergedConfirmation()
   const rows = listed.filter((row) => !row.thread.archived && !deleted.has(row.key))
-  const statuses = useSessionStatuses(listed)
+  const { statusOf } = useFollowedStandings(listed)
   const checkouts = useMemo(() => new Map(listed.map((row) => [row.key, piSessionRepository(row, repositories)])), [listed, repositories])
   const repositoryOf = (row: SessionRow) => checkouts.get(row.key)
 
@@ -153,12 +150,14 @@ export function usePiSidebar({ readFront, onOpen, workspaceActions }: {
 
   const sessionItem = (node: SessionNode, projectSlug: string | null): FileTreeItem<string> => {
     const { row } = node
+    const status = statusOf(row)
     const { pinned } = row
     return {
       id: sessionRowId(row.key),
       label: row.title,
+      isUnread: status.unread,
       type: node.forks.length > 0 ? "folder" : "element",
-      meta: <SessionMeta worktree={piSessionWorktree(row, repositoryOf(row))} pinned={pinned} status={statuses.get(row.key)!} isSupervisor={row.thread.isSupervisor} />,
+      meta: <SessionMeta worktree={piSessionWorktree(row, repositoryOf(row))} pinned={pinned} status={status} isSupervisor={row.thread.isSupervisor} />,
       onSelect: () => open(row, projectSlug),
       actions: [
         { label: `${pinned ? "Unpin" : "Pin"} ${row.title}`, menuLabel: pinned ? "Unpin" : "Pin", icon: pinned ? PinOff : Pin, onClick: () => { void pin(row, !pinned) } },
@@ -172,7 +171,7 @@ export function usePiSidebar({ readFront, onOpen, workspaceActions }: {
     id: `${directory}/:code`,
     label: "Sessions",
     icon: Bot,
-    signal: <PiSessionsDot statuses={directoryRows.map((row) => statuses.get(row.key)!)} />,
+    signal: <PiSessionsDot statuses={directoryRows.map(statusOf)} />,
     type: "folder",
     create: { label: `New session in ${name}`, onClick: () => onOpen?.(newPiItem(directory, projectSlug), true) },
     childLimit: SESSION_LIMIT,

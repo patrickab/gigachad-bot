@@ -1,9 +1,9 @@
 // @vitest-environment node
-// Tests of the document behind a card: what it gathers, its tabs and its headings.
+// Tests of the document behind a card: what it gathers and its headings.
 import { describe, expect, it } from "vitest"
 import { brainstormOverview } from "../brainstormOverview"
 import {
-  documentHeadings, documentOf, OVERVIEW_TAB, resolvedTab, specificationHeadings, type IdeaDocument, type PlanDocument,
+  documentHeadings, documentOf, type IdeaDocument, type PlanDocument,
 } from "../brainstormDocument"
 import { brainstormOf, decision, graphNode, idea, plan, point, question, specification } from "./brainstormBuilders"
 
@@ -67,11 +67,9 @@ describe("documentOf", () => {
   })
 
   it("carries each specification line's waves with their tasks", () => {
-    const waves = MAIN.card.specifications.map((line) => line.waves.map((wave) => ({
-      id: wave.id, dot: wave.dot, stage: wave.stage, tasks: wave.tasks.map((task) => [task.id, task.dot]),
-    })))
+    const waves = MAIN.card.specifications.map((line) => line.waves)
     expect(waves).toEqual([
-      [{ id: "mainWave", dot: "working", stage: "building", tasks: [["doneTask", "done"], ["pendingTask", "notYet"]] }],
+      [{ id: "mainWave", taskIds: ["doneTask", "pendingTask"] }],
       [],
     ])
   })
@@ -89,34 +87,11 @@ describe("documentOf", () => {
   })
 })
 
-describe("resolvedTab", () => {
-  it.each([
-    ["a specification of the plan", "mainSpec", "mainSpec"],
-    ["another plan's specification", "baseSpec", OVERVIEW_TAB],
-    ["an unknown tab", "ghost", OVERVIEW_TAB],
-  ])("resolves %s", (_case, tab, expected) => {
-    expect(resolvedTab(MAIN, tab)).toBe(expected)
-  })
-
-  it("gives an idea only the overview tab", () => {
-    expect(resolvedTab(ROOT_IDEA, "mainSpec")).toBe(OVERVIEW_TAB)
-  })
-})
-
-describe("documentHeadings", () => {
-  it.each([
-    ["a plan", "mainPlan", ["Comes from", "Questions", "Decisions", "Builds on", "Points"]],
-    ["an idea with questions and plans", "rootIdea", ["Open questions", "Answered questions", "Decisions", "Plans"]],
-    ["an idea with only text", "textOnlyIdea", []],
-  ])("lists the non-empty sections of %s", (_case, id, expected) => {
-    expect(documentHeadings(documentById(id)).map(({ title }) => title)).toEqual(expected)
-  })
-
-  it.each([
-    ["with waves", "mainSpec", ["Work", "What must hold", "Today", "Limits"]],
-    ["without waves", "emptySpec", ["What must hold", "Today", "Limits"]],
-  ])("lists what a specification %s shows", (_case, id, expected) => {
-    const { specifications } = (documentById("mainPlan") as PlanDocument).card
-    expect(specificationHeadings(specifications.find(({ specification }) => specification.id === id)!).map(({ title }) => title)).toEqual(expected)
-  })
+it.each([
+  ["a started plan with an open question", "mainPlan", ["Comes from", "Questions"], ["Decisions", "Builds on", "Points"]],
+  ["an idea with questions and plans", "rootIdea", ["Open questions", "Answered questions", "Decisions", "Plans"], []],
+  ["an idea with only text", "textOnlyIdea", [], []],
+])("lists the non-empty sections of %s, what is seldom needed apart", (_case, id, main, more) => {
+  const headings = documentHeadings(documentById(id))
+  expect([headings.main, headings.more].map((entries) => entries.map(({ title }) => title))).toEqual([main, more])
 })

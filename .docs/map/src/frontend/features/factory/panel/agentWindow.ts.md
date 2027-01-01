@@ -19,31 +19,30 @@ Facts:
 
 - [`src/frontend/app/_components/AppShell.tsx`](../../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../../app/_components/WorkspaceSurface.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
-- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
-- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](BrainstormRecords.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryTree.tsx`](FactoryTree.tsx.md)
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](InsightBlockers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
+- [`src/frontend/features/factory/panel/NodeDetails.tsx`](NodeDetails.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
-- [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/factory/snapAgentView.tsx`](../snapAgentView.tsx.md)
 - [`src/frontend/features/pi/ThreadAgents.tsx`](../../pi/ThreadAgents.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../../pi/ThreadWorkspaceControls.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../pi/factory/FactoryOverview.tsx.md)
+- [`src/frontend/features/pi/factory/openItem.ts`](../../pi/factory/openItem.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAgentWindow`](#interface-useAgentWindow) | function | ×8 | ×9 | Null where there is no place to open an agent's page, as on the phone. | `src/frontend/features/factory/panel/agentWindow.ts:15-17` |
+| [`useAgentWindow`](#interface-useAgentWindow) | function | ×7 | ×8 | Null where there is no place to open an agent's page, as on the phone. | `src/frontend/features/factory/panel/agentWindow.ts:15-17` |
 | [`OpenAgentWindow`](#interface-OpenAgentWindow) | type | ×3 | ×12 | Takes the factory's handle of the agent: `coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ... | `src/frontend/features/factory/panel/agentWindow.ts:10` |
 | [`AGENT_VIEW`](#interface-AGENT_VIEW) | constant | ×2 | ×3 | The kind under which an agent's page is known to the snap views. | `src/frontend/features/factory/panel/agentWindow.ts:7` |
 | [`AgentWindowContext`](#interface-AgentWindowContext) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/agentWindow.ts:12` |
 
 <a id="interface-useAgentWindow"></a>
 
-**`useAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:15-17` · function · ×8 files · ×9 uses
+**`useAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:15-17` · function · ×7 files · ×8 uses
 
 ```ts
 export function useAgentWindow(): OpenAgentWindow | null

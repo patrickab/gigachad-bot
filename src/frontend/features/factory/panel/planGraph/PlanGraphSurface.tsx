@@ -16,7 +16,7 @@ import { usePlanLoads, type UnloadedPlans } from "../UnloadedPlan"
 import { CardActionsContext, PlanGraphCard, type CardActions, type PartLoad, type PlanGraphCardNode } from "./PlanGraphCard"
 import { joinPieces, splitAtBorders } from "./planGraphCrossings"
 import { CARD_SIZE, FRAME_PADDING, layoutPlanGraph } from "./planGraphLayout"
-import { cardSummary, chainOf, isParked, pathTo, planCounts, visibleGraph, type GraphCard, type GraphChain, type NodeFacts, type PlanCount, type VisibleGraph } from "./planGraphModel"
+import { cardSummary, chainOf, pathTo, planCounts, runningTime, visibleGraph, type GraphCard, type GraphChain, type NodeFacts, type PlanCount, type VisibleGraph } from "./planGraphModel"
 import { StateDot } from "./StateDot"
 
 interface PlanGraphSurfaceProps {
@@ -30,8 +30,6 @@ interface PlanGraphSurfaceProps {
   onSelect: (id: string | null) => void
   /** null when `work` holds all ended plans. */
   unloadedPlans?: UnloadedPlans | null
-  /** The plan the graph is about: it starts with its waves in sight, and no switch hides ended or parked plans. */
-  focusPlanId?: string | null
 }
 
 const loadNothing = async () => {}
@@ -57,15 +55,17 @@ const edgeTypes = { "plan-graph-line": PlanGraphLine }
 const TOOLBAR_BUTTON_CLASS = "h-7 rounded-md px-1.5 text-xs transition-colors hover:bg-hover hover:text-ink pointer-coarse:h-11"
 
 /** Fills its parent's box. */
-export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect, unloadedPlans = null, focusPlanId = null }: PlanGraphSurfaceProps): ReactElement {
-  const hasFocusPlan = focusPlanId !== null
-  const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(() => new Set(hasFocusPlan ? [focusPlanId] : []))
-  const [areEndedShown, setAreEndedShown] = useState(hasFocusPlan)
-  const [areParkedShown, setAreParkedShown] = useState(hasFocusPlan)
+export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect, unloadedPlans = null }: PlanGraphSurfaceProps): ReactElement {
+  const nodeById = useMemo(() => new Map(work.nodes.map((node) => [node.id, node])), [work])
+  // What is being built starts with its goals in sight
+  const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(() => new Set(work.nodes.filter(isRunningPlan).map(openKey)))
+  const [areEndedShown, setAreEndedShown] = useState(false)
+  const [areParkedShown, setAreParkedShown] = useState(false)
+  const selectedPlanId = pathTo(selectedId, nodeById).at(0)?.id ?? null
   const openIds = useMemo(() => new Set(work.nodes.filter((node) => openKeys.has(openKey(node))).map(({ id }) => id)), [work, openKeys])
   const settledPlans = unloadedPlans?.settledById
-  const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown, areParkedShown, factsById, settledPlans }),
-    [work, shownPlanIds, openIds, areEndedShown, areParkedShown, factsById, settledPlans])
+  const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown, areParkedShown, selectedPlanId, factsById, settledPlans }),
+    [work, shownPlanIds, openIds, areEndedShown, areParkedShown, selectedPlanId, factsById, settledPlans])
   const awaitedPlanIds = graph.cards.filter((card) => card.isAwaitingPart).map(({ id }) => id)
   const { failures: loadFailures, retry: retryLoad } = usePlanLoads(awaitedPlanIds, unloadedPlans?.loadPlan ?? loadNothing)
   const placedCards = useMemo(() => layoutPlanGraph(graph.cards, graph.connections), [graph])
@@ -79,26 +79,19 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
     return new Set(chainConnections.flatMap(({ source, target }) => [source, target]))
   }, [graph, chain])
 
-  const nodeById = useMemo(() => new Map(work.nodes.map((node) => [node.id, node])), [work])
-  // With a focus plan, also a card selected from the start is brought into sight
-  const [followedId, setFollowedId] = useState(hasFocusPlan ? null : selectedId)
+  const [followedId, setFollowedId] = useState<string | null>(null)
   // Only a new selection opens cards: a new answer never reopens what the owner closed
   if (selectedId !== followedId) {
     setFollowedId(selectedId)
     const path = pathTo(selectedId, nodeById)
-    const plan = path.at(0)
-    if (plan && shownPlanIds.has(plan.id)) {
-      const isPlanDrawn = graph.cards.some(({ id }) => id === plan.id)
-      if (!isPlanDrawn) (isParked(plan) ? setAreParkedShown : setAreEndedShown)(true)
-      const holderKeys = path.slice(0, -1).map(openKey)
-      if (holderKeys.some((key) => !openKeys.has(key))) setOpenKeys(new Set([...openKeys, ...holderKeys]))
-    }
+    const holderKeys = path.slice(0, -1).map(openKey)
+    if (holderKeys.some((key) => !openKeys.has(key))) setOpenKeys(new Set([...openKeys, ...holderKeys]))
   }
 
   const cardDataById = useMemo(() => new Map(graph.cards.map((card) => [card.id, {
-    card, summary: cardSummary(card.node, factsById, nodeById, nowMs),
+    card, summary: cardSummary(card.node, factsById, nodeById), time: runningTime(card.node, factsById.get(card.id), nowMs),
     isSelected: card.id === selectedId, emphasis: cardEmphasis(card.id, chain, linkedCardIds), partLoad: partLoadOf(card, loadFailures),
-  }])), [graph, factsById, nowMs, nodeById, selectedId, chain, linkedCardIds, loadFailures])
+  }])), [graph, factsById, nodeById, nowMs, selectedId, chain, linkedCardIds, loadFailures])
   const nodes = useUnchangedItems(useMemo(() => {
     const cardNodes = nestCards(placedCards, ({ id, width, height }) =>
       ({ type: "plan-graph-card" as const, data: cardDataById.get(id)!, measured: { width, height } }))
@@ -145,10 +138,7 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   }
 
   const counts = useMemo(() => planCounts(work, shownPlanIds, factsById), [work, shownPlanIds, factsById])
-  const countedPlanIds = [...shownPlanIds].filter((id) => nodeById.get(id)?.state !== "parked")
-  const agentCount = countedPlanIds.reduce((count, id) => count + (factsById.get(id)?.agentCount ?? 0), 0)
-  // Around one plan there is nothing to walk through, and selecting a card there opens its page
-  const hasToolbar = !hasFocusPlan && (counts.length > 0 || agentCount > 0 || graph.endedPlanCount + graph.parkedPlanCount > 0)
+  const hasToolbar = counts.length > 0 || graph.endedPlanCount + graph.parkedPlanCount > 0
   // Selecting the selected card again would open its page
   const walkTo = (id: string) => id === selectedId ? surfaceRef.current?.reveal(id, CARD_SIZE) : onSelect(id)
 
@@ -159,7 +149,6 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onPaneClick={() => onSelect(null)}
         toolbar={hasToolbar && <div className="@container flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {counts.map((count) => <CountButton key={count.tone} count={count} selectedId={selectedId} onWalkTo={walkTo} />)}
-          {agentCount > 0 && <span className="px-1.5 text-xs tabular-nums text-ink-subtle">{agentCount} {agentCount === 1 ? "agent" : "agents"}</span>}
           <PlanSwitch kind="ended" planCount={graph.endedPlanCount} areShown={areEndedShown} onToggle={() => toggleSwitch(setAreEndedShown)} />
           <PlanSwitch kind="parked" planCount={graph.parkedPlanCount} areShown={areParkedShown} onToggle={() => toggleSwitch(setAreParkedShown)} />
         </div>}
@@ -200,6 +189,8 @@ function PlanSwitch({ kind, planCount, areShown, onToggle }: {
 function partLoadOf({ id, isAwaitingPart }: GraphCard, failures: ReadonlyMap<string, string>): PartLoad | null {
   return isAwaitingPart ? { failure: failures.get(id) ?? null } : null
 }
+
+const isRunningPlan = ({ kind, state }: WorkNode) => kind === "plan" && state === "running"
 
 // The waves of a plan open and close together, also one that a later answer adds
 function openKey({ kind, id, parent }: WorkNode): string {

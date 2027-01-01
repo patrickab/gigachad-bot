@@ -11,8 +11,8 @@ vi.mock("@/lib/perf", async (importOriginal) => ({
   cancelInteraction: (name: string) => calls.push(`cancel ${name}`),
 }))
 vi.mock("@/features/factory/panel/FactorySidebar", () => ({
-  FactorySidebar: function Plans({ isShown, planHere, firstScope }: { isShown: boolean; planHere?: ReactNode; firstScope?: string }) {
-    const [scope] = useState(firstScope)
+  FactorySidebar: function Plans({ isShown, planHere, viewOf }: { isShown: boolean; planHere?: ReactNode; viewOf: string }) {
+    const [scope] = useState(viewOf)
     useEffect(() => { if (isShown) calls.push("drawn") }, [isShown])
     return <>{scope}{planHere}</>
   },
@@ -27,7 +27,7 @@ import { frontTab } from "@/components/ui/snap-view/content"
 import { frontThread } from "../../frontThread"
 import { FactoryOverview } from "../FactoryOverview"
 
-const overview = (isShown: boolean, projectRepo: string | null = "/git/a") => <FactoryOverview projectRepo={projectRepo} isShown={isShown} revealDecisionId={null} onRevealed={() => {}} />
+const overview = (isShown: boolean, projectRepo: string | null = "/git/a") => <FactoryOverview projectRepo={projectRepo} isShown={isShown} />
 
 beforeEach(() => {
   calls.length = 0
@@ -61,8 +61,8 @@ const showThread = (isFactorySession: boolean | null, repo: string | null) => {
 }
 
 it.each([
-  ["its own plans of a factory session", true, null, "local"],
-  ["all plans of a project, also beside a factory session", true, "/git/a", "global"],
+  ["its own plans of a factory session", true, null, "session"],
+  ["all plans of a project, also beside a factory session", true, "/git/a", "project"],
 ] as const)("opens on %s", (_case, isFactorySession, repo, scope) => {
   showThread(isFactorySession, repo)
   expect(screen.getByText(scope)).toBeTruthy()
@@ -73,7 +73,7 @@ it("turns to the session's own plans once it is no longer the project's", () => 
   frontThread.set({ tabId: "tab-a", threadId: "t", repo: "/git/a", isFactorySession: true } as NonNullable<ReturnType<typeof frontThread.get>>)
   const { rerender } = render(overview(true, "/git/a"))
   rerender(overview(true, null))
-  expect(screen.getByText("local")).toBeTruthy()
+  expect(screen.getByText("session")).toBeTruthy()
 })
 
 it.each([["not known yet", null], ["without factory work", false]])("shows no plans of others for a session %s", (_case, isFactorySession) => {

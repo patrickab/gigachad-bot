@@ -27,10 +27,8 @@ Facts:
 - [`src/frontend/components/ui/Spinner.tsx`](../../../components/ui/Spinner.tsx.md)
 - [`src/frontend/components/ui/snap-view/content.ts`](../../../components/ui/snap-view/content.ts.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../factory/panel/FactorySidebar.tsx.md)
-- [`src/frontend/features/factory/panel/PlanTree.tsx`](../../factory/panel/PlanTree.tsx.md)
-- [`src/frontend/features/factory/panel/agentWindow.ts`](../../factory/panel/agentWindow.ts.md)
-- [`src/frontend/features/pi/factory/factoryPaths.ts`](factoryPaths.ts.md)
-- [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
+- [`src/frontend/features/pi/factory/openItem.ts`](openItem.ts.md)
+- [`src/frontend/features/pi/factory/snapFactoryPage.tsx`](snapFactoryPage.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](../projectThread.ts.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](../useThreadWork.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../../hooks/useAsyncAction.ts.md)
@@ -46,14 +44,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryOverview`](#interface-FactoryOverview) | function | ×0 | ×0 | `projectRepo`: checkout of the project it was opened for, null to follow the session in front. `isSlim`: it lies in the… | `src/frontend/features/pi/factory/FactoryOverview.tsx:73-91` |
+| [`FactoryOverview`](#interface-FactoryOverview) | function | ×0 | ×0 | `projectRepo`: checkout of the project it was opened for, null to follow the session in front. | `src/frontend/features/pi/factory/FactoryOverview.tsx:58-71` |
 
 <a id="interface-FactoryOverview"></a>
 
-**`FactoryOverview`** · `src/frontend/features/pi/factory/FactoryOverview.tsx:73-91` · function · ×0 files · ×0 uses
+**`FactoryOverview`** · `src/frontend/features/pi/factory/FactoryOverview.tsx:58-71` · function · ×0 files · ×0 uses
 
 ```tsx
-export function FactoryOverview({ projectRepo, isSlim = false, ...props }: OverviewProps & { projectRepo: string | null; isSlim?: boolean })
+export function FactoryOverview({ projectRepo, isShown }: { projectRepo: string | null; isShown: boolean })
 ```
 
-`projectRepo`: checkout of the project it was opened for, null to follow the session in front. `isSlim`: it lies in the sidebar, where the trees show no figures.
+`projectRepo`: checkout of the project it was opened for, null to follow the session in front.

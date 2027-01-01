@@ -58,7 +58,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadOwners`](#interface-ThreadOwners) | class | ×14 | ×33 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
+| [`ThreadOwners`](#interface-ThreadOwners) | class | ×14 | ×33 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-266` |
 | [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×12 | ×20 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`SparePlace`](#interface-SparePlace) | class | ×2 | ×6 | What a spare thread was started for, in the order of its columns; '' stands for no branch or agent. | `src/lib/threads/thread_owners.py:68-75` |
 | [`announce_change`](#interface-announce_change) | function | ×1 | ×1 | Tell every worker that the thread's entry in the lists changed, once *connection*'s transaction commits. | `src/lib/threads/thread_owners.py:78-80` |
@@ -73,7 +73,7 @@ Facts:
 
 <a id="interface-ThreadOwners"></a>
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×14 files · ×33 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-266` · class · ×14 files · ×33 uses
 
 ```python
 class ThreadOwners

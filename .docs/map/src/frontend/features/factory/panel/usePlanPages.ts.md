@@ -27,27 +27,60 @@ Invariants:
 - [`src/frontend/features/factory/panel/decisionsByNodeId.ts`](decisionsByNodeId.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](planGraph/planGraphModel.ts.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](useBrainstorm.ts.md)
+- [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
+- [`src/frontend/lib/store.ts`](../../../lib/store.ts.md)
 
 ## Imported by
 
 - [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](FactoryGraphPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryPage.tsx`](../../pi/factory/FactoryPage.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PLAN_SCOPES`](#interface-PLAN_SCOPES) | constant | ×2 | ×2 | The options of whose plans show. | `src/frontend/features/factory/panel/usePlanPages.ts:16` |
-| [`usePlanPages`](#interface-usePlanPages) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/usePlanPages.ts:23-42` |
-| [`PlanScope`](#interface-PlanScope) | type | ×1 | ×3 |  | `src/frontend/features/factory/panel/usePlanPages.ts:17` |
-| [`coderHandle`](#interface-coderHandle) | function | ×1 | ×1 | The agent page of a task that was started, null for every other node. | `src/frontend/features/factory/panel/usePlanPages.ts:45-48` |
+| [`FactoryViewOf`](#interface-FactoryViewOf) | type | ×3 | ×3 | What the factory view was opened for: its plans show in full at first, a session's own ones alone. | `src/frontend/features/factory/panel/usePlanPages.ts:22` |
+| [`usePlanPages`](#interface-usePlanPages) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/usePlanPages.ts:42-61` |
+| [`usePlanScope`](#interface-usePlanScope) | constant | ×2 | ×2 |  | `src/frontend/features/factory/panel/usePlanPages.ts:27` |
+| [`PLAN_SCOPES`](#interface-PLAN_SCOPES) | constant | ×1 | ×1 | The options of whose plans show. | `src/frontend/features/factory/panel/usePlanPages.ts:18` |
+| [`PlanPages`](#interface-PlanPages) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/usePlanPages.ts:40` |
+| [`switchPlanScope`](#interface-switchPlanScope) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/usePlanPages.ts:25` |
+| [`useOwnPlansFirst`](#interface-useOwnPlansFirst) | function | ×1 | ×1 | Ends what was switched to with each look at a session's view, so that it always opens on that session's own plans. | `src/frontend/features/factory/panel/usePlanPages.ts:30-34` |
+| [`PlanScope`](#interface-PlanScope) | type | ×0 | ×0 |  | `src/frontend/features/factory/panel/usePlanPages.ts:19` |
+
+<a id="interface-FactoryViewOf"></a>
+
+**`FactoryViewOf`** · `src/frontend/features/factory/panel/usePlanPages.ts:22` · type · ×3 files · ×3 uses
+
+```ts
+export type FactoryViewOf
+```
+
+What the factory view was opened for: its plans show in full at first, a session's own ones alone.
+
+<a id="interface-usePlanPages"></a>
+
+**`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:42-61` · function · ×3 files · ×3 uses
+
+```ts
+export function usePlanPages(brainstormRef: BrainstormRef | null, origin: string | null, isShown: boolean)
+```
+
+<a id="interface-usePlanScope"></a>
+
+**`usePlanScope`** · `src/frontend/features/factory/panel/usePlanPages.ts:27` · constant · ×2 files · ×2 uses
+
+```ts
+export const usePlanScope
+```
 
 <a id="interface-PLAN_SCOPES"></a>
 
-**`PLAN_SCOPES`** · `src/frontend/features/factory/panel/usePlanPages.ts:16` · constant · ×2 files · ×2 uses
+**`PLAN_SCOPES`** · `src/frontend/features/factory/panel/usePlanPages.ts:18` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PLAN_SCOPES
@@ -55,28 +88,36 @@ export const PLAN_SCOPES
 
 The options of whose plans show.
 
-<a id="interface-usePlanPages"></a>
+<a id="interface-PlanPages"></a>
 
-**`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:23-42` · function · ×2 files · ×2 uses
+**`PlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:40` · type · ×1 files · ×1 uses
 
 ```ts
-export function usePlanPages(brainstormRef: BrainstormRef | null, origin: string | null, isShown: boolean)
+export type PlanPages
 ```
+
+<a id="interface-switchPlanScope"></a>
+
+**`switchPlanScope`** · `src/frontend/features/factory/panel/usePlanPages.ts:25` · constant · ×1 files · ×1 uses
+
+```ts
+export const switchPlanScope
+```
+
+<a id="interface-useOwnPlansFirst"></a>
+
+**`useOwnPlansFirst`** · `src/frontend/features/factory/panel/usePlanPages.ts:30-34` · function · ×1 files · ×1 uses
+
+```ts
+export function useOwnPlansFirst(viewOf: FactoryViewOf, isShown: boolean)
+```
+
+Ends what was switched to with each look at a session's view, so that it always opens on that session's own plans.
 
 <a id="interface-PlanScope"></a>
 
-**`PlanScope`** · `src/frontend/features/factory/panel/usePlanPages.ts:17` · type · ×1 files · ×3 uses
+**`PlanScope`** · `src/frontend/features/factory/panel/usePlanPages.ts:19` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlanScope
 ```
-
-<a id="interface-coderHandle"></a>
-
-**`coderHandle`** · `src/frontend/features/factory/panel/usePlanPages.ts:45-48` · function · ×1 files · ×1 uses
-
-```ts
-export function coderHandle(answer: Brainstorm | null, nodeId: string): string | null
-```
-
-The agent page of a task that was started, null for every other node.
