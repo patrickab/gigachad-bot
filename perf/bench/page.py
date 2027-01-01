@@ -171,13 +171,14 @@ class Sample:
 class Page:
     """One browser tab, driven by real mouse and key events."""
 
-    def __init__(self, url: str, size: tuple[int, int]) -> None:
+    def __init__(self, url: str, size: tuple[int, int], pixel_ratio: int = 1) -> None:
         self._url = url.rstrip("/")
         self._session = f"perf-page-{uuid4().hex[:8]}"
         self._size = size
+        self._pixel_ratio = pixel_ratio
 
     def __enter__(self) -> "Page":
-        self._command("set", "viewport", *map(str, self._size))
+        self._command("set", "viewport", *map(str, (*self._size, self._pixel_ratio)))
         return self
 
     def __exit__(self, *_exception: object) -> None:
@@ -185,6 +186,10 @@ class Page:
 
     def open(self, path: str) -> None:
         self._command("open", self._url + path)
+
+    def devtools_url(self) -> str:
+        """Where the browser takes DevTools commands, for what this class cannot do."""
+        return str(self._command("get", "cdp-url")["cdpUrl"])
 
     def leave(self) -> None:
         """Go to an empty page without the tabs of this one: the records leave when the page gets hidden."""
@@ -199,14 +204,20 @@ class Page:
 
     def click(self, selector: str, text: str = "", *, is_last: bool = False) -> None:
         """Click the first (with *is_last* the last) visible match of *selector* that holds *text*, once there is one."""
+        x, y = self.center_of(selector, text, is_last=is_last)
+        self._command("mouse", "move", str(x), str(y))
+        self._command("mouse", "down")
+        self._command("mouse", "up")
+
+    def center_of(self, selector: str, text: str = "", *, is_last: bool = False) -> tuple[int, int]:
+        """Where a click hits that match, once it is there, rests and lies on top."""
         self.wait_for(selector, text)
         try:
             center = str(self.evaluate(f"({CENTER_AT_REST})(() => {_visible(selector, text, is_last=is_last)})"))
         except PageError as error:
             raise PageError(f"{selector} {text} stayed covered or moving") from error
-        self._command("mouse", "move", *center.split())
-        self._command("mouse", "down")
-        self._command("mouse", "up")
+        x, y = map(int, center.split())
+        return x, y
 
     def click_label(self, label: str) -> None:
         self.click(f'[aria-label="{label}"]')

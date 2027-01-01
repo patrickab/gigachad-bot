@@ -21,6 +21,7 @@ Invariants:
 - No upstream is looked up for a final wave: the lookup reads records and stores on each call, and the answer is polled
 - A standalone task joins only the relation graph, and only when it is of the brainstorm's repository, belongs to no wave and names records it comes from
 - A change of the kept wave input's shape, or of how a wave's look computes it, raises `WAVE_INPUT_VERSION`; a raised `SNAPSHOT_VERSION` of the session summaries renews the kept inputs by itself
+- A wave's input is not kept when a session summary read for it lacked its threads' messages: the input of a final wave would otherwise stay without them
 - Building the answer starts no gate proof
 
 State:

@@ -172,6 +172,20 @@ describe("moving the camera", () => {
     act(() => { target.dispatchEvent(event) })
   }
 
+  it("pans from a stroke without handing the strokes or windows the panning cursor", () => {
+    const { container } = renderCanvas({ strokes: [stroke("s1", 100, 100)] })
+    const strokePath = inkLayer(container).querySelector("g > path[d]")!
+    const strokesGroup = strokePath.parentElement!
+    const windowLayer = container.querySelector("div.origin-top-left")!
+
+    fireEvent.pointerDown(strokePath, at(30, 30))
+
+    expect(capturedBy.get(1)).toBe(inkLayer(container))
+    expect(inkLayer(container).parentElement).toHaveClass("cursor-grabbing")
+    expect(strokesGroup).toHaveClass("cursor-grab")
+    expect(windowLayer).toHaveClass("cursor-grab")
+  })
+
   it("moves the finished picture and lays the canvas out once it settled", () => {
     const { container } = renderCanvas({ strokes: [stroke("s1", 100, 100)], texts: [note] })
     const before = laidOut(container)

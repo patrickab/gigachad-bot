@@ -1,14 +1,48 @@
-import { act, render, screen } from "@testing-library/react"
+import { useState } from "react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
+import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
+import { emptyCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import { CompanionCanvas, companionScale } from "../CompanionCanvas"
 
-vi.mock("@/lib/client", () => ({ canvasEndpoint: (path: string) => path }))
-vi.mock("../../canvas/CanvasEditor", () => ({
-  CollaborativeCanvasEditor: ({ hostScale }: { hostScale: number }) => <><output>{hostScale}</output><InTopBar name="drawing">pens</InTopBar><InTopBar name="view">zoom</InTopBar></>,
+const editor = vi.hoisted(() => ({ isReal: false }))
+vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<object>(), canvasEndpoint: (path: string) => path }))
+vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
+vi.mock("../useCollaborativeCanvas", () => ({
+  useCollaborativeCanvas: () => {
+    const [document, replace] = useState<CanvasDocument>(() => ({
+      ...emptyCanvasDoc(),
+      attachments: [{ id: "inner", kind: "canvas", title: "Inner", x: 0, y: 0, width: 400 }],
+    }))
+    return { document, replace, status: "ready", retry: () => {} }
+  },
 }))
+vi.mock("../../canvas/CanvasEditor", async (importOriginal) => {
+  const { CollaborativeCanvasEditor } = await importOriginal<typeof import("../CanvasEditor")>()
+  return {
+    CollaborativeCanvasEditor: (props: React.ComponentProps<typeof CollaborativeCanvasEditor>) => editor.isReal
+      ? <CollaborativeCanvasEditor {...props} />
+      : <><output>{props.hostScale}</output><InTopBar name="drawing">pens</InTopBar><InTopBar name="view">zoom</InTopBar></>,
+  }
+})
 
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+afterEach(() => { editor.isReal = false; vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+it("hides the tools while a window fills the canvas, until it is restored or removed", () => {
+  editor.isReal = true
+  render(<UndoDeleteProvider><CompanionCanvas path="note/ideas.canvas" projectSlug={null} /></UndoDeleteProvider>)
+  const bar = document.querySelector("[data-canvas-bar]")
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
+  expect(bar).toBeVisible()
+  click("Expand Inner")
+  expect(bar).not.toBeVisible()
+  click("Restore Inner")
+  expect(bar).toBeVisible()
+  click("Expand Inner")
+  click("Remove attachment")
+  expect(bar).toBeVisible()
+})
 
 it("shows the canvas's tools in pills over the drawing", () => {
   render(<CompanionCanvas path="note/ideas.canvas" projectSlug={null} />)

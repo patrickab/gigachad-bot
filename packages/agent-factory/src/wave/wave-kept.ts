@@ -12,6 +12,7 @@ import type { AgentRun } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 import { cancelScouts, type ScoutDeclaration } from "../agents/scouts.ts";
 import type { Kept } from "../agents/metrics.ts";
+import { trackSummaryReads } from "../task/task-views.ts";
 import { appendWaveEvent, readWave } from "./wave-store.ts";
 import { lookWave, type WaveLook } from "./wave-views.ts";
 import { computeWaveTable } from "./wave-table.ts";
@@ -39,8 +40,10 @@ export async function recordWaveKept(id: string): Promise<boolean> {
   const isLandedUpdate = (scout: ScoutDeclaration) => fold.stage === "merged" && isMapUpdateScout(scout);
   await cancelScouts({ kind: "wave", id }, isLandedUpdate);
   for (const task of fold.tasks) if (task.started) await cancelScouts({ kind: "task", id: task.id });
+  const { value: look, isComplete } = await trackSummaryReads(() => lookWave(id));
+  if (!isComplete) return false;
   let isWhole = true;
-  const kept = await keptOf(await lookWave(id), () => (isWhole = false));
+  const kept = await keptOf(look, () => (isWhole = false));
   if (isWhole) await appendWaveEvent(id, { kind: "kept", ...kept });
   return isWhole;
 }

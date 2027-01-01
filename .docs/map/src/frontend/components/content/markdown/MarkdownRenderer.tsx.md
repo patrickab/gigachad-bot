@@ -13,6 +13,7 @@ Provides:
 - One renderer registered with the loader as the module runs
 - Task checkboxes, table cells and blocks that edit the source when `onContentChange` is set
 - A click on a display equation copies its LaTeX; a failed copy says so under the equation for a moment
+- A `data-markdown-padded` mark on a root with the `padding` prop, which the stylesheet selects on
 
 Invariants:
 - Streamdown's `components` and `remarkPlugins` must stay referentially stable, or every block is parsed again

@@ -2,11 +2,11 @@
 
 Shows a whole canvas read-only on the phone, moved with one finger and zoomed with two.
 
-A canvas is a free drawing surface with ink, images, notes and embedded file windows; editing stays on the desktop. Embedded files show as tiles that open the phone's own view of that file.
+A canvas is a free drawing surface with ink, diagrams, images, notes and embedded file windows; editing stays on the desktop. Embedded files show as tiles that open the phone's own view of that file.
 
 Consumes:
 - A parsed canvas document, which can change while it is shown, and the key it is stored under
-- The shared drawing code for ink, so strokes look as on the desktop
+- The shared drawing code for ink and diagrams, so they look as on the desktop
 - The touch camera hook of the phone's read-only surfaces for pan and pinch
 
 Provides:
@@ -19,6 +19,8 @@ State:
 - The camera, in component state; fitted once on first show and kept through later document updates
 
 Facts:
+- While a gesture moves the camera, a paused no-op animation makes Chromium move the layer as a finished picture; it is cancelled 150 ms after the last movement so the layer is drawn sharp and frees its memory
+- `will-change` alone does not stop Chromium from compositing the whole page anew for each new transform
 - An inline nested canvas has no file, so its tile is not tappable
 
 ## Directory
@@ -51,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasViewer`](#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` |
+| [`CanvasViewer`](#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:73-103` |
 
 <a id="interface-CanvasViewer"></a>
 
-**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` · function · ×1 files · ×1 uses
+**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:73-103` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument })

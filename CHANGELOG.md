@@ -2,6 +2,39 @@
 
 # 2027-01-01
 
+## perf(canvas): open, pan and draw faster on large canvases
+
+*Brainstorm plan canvas-speed*
+
+- Canvases open much faster: about 0.13 instead of 0.44 seconds for a small one (200 KB), and 0.23 instead of 0.59 seconds for a large one (1 MB)
+- Panning a large canvas no longer freezes, and zooming it is smoother
+- On a large canvas, a finished pen stroke, an undo right after it and a lasso selection show up in about half the time or less
+- On the phone, large canvases pan smoothly
+
+<details><summary>What changed</summary>
+
+- `python -m perf.bench.canvas` times every canvas action on two sample canvases and compares frontend builds; see `perf/README.md`
+- The comparison and the causes found are in `perf/reports/2027-01-01-0251-canvas.md`
+- Views loaded through `hooks/lazyView.tsx` show as soon as their code is there, without React's 300 ms hold
+- Two pieces of code look removable but carry the gain: the invisible boxes around the ink in `CanvasStrokeLayer.tsx` and the paused animation in the phone's `CanvasViewer.tsx`
+
+</details>
+
+## fix(factory): open views at once when no Pi service is running
+
+*Brainstorm plan canvas-speed*
+
+- The factory's task board and brainstorm open without the 5 s delay when the Pi service is not running, for example in a preview: about 0.4 s and 0.5 s instead of 5.3 s and 5.5 s
+- A finished wave no longer keeps zero usage for good when it was first read while the Pi service was away
+
+<details><summary>What changed</summary>
+
+- `viewEngine` tries once for a running service and does not remember that none was found; `agentEngine` and `connectEngine` still wait up to 5 s for one that is starting
+- `closeEngine` also waits for a view that is still connecting, so a command cannot hang at its end
+- Final waves are stored, in the brainstorm cache and as kept records, only when all their agent sessions could be read in full
+
+</details>
+
 ## feat(ui): open canvases large, with a grip and a short toolbar
 
 *Interactive session*

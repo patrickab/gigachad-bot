@@ -1,10 +1,10 @@
 # `src/frontend/features/editor/canvas`
 
-The infinite drawing canvas: handwriting, text notes, pages, images and live document windows, edited together live.
+The infinite drawing canvas: ink, diagrams, text notes, images and live document windows, edited together live.
 
 The same editing surface serves every place a canvas is edited on the desktop: a canvas in the database, one kept as a file on disk, one opened through a share link, a stored canvas beside a tab's surface in a window or side panel, and canvases nested inside others.
 
-`CanvasEditor.tsx` holds no document itself: it joins camera, ink, selection and attachments and reports each edit to its owner. Local edits pass through `useCanvasHistory.ts`, which records gestures so that undo spares changes other people made afterwards. For database and shared canvases, and for nested ones that refer to a canvas in the database, the collaboration-bound editor in the same file takes the document from `useCollaborativeCanvas.ts`, which shows the edit at once, sends it as small changes and applies the server's ordered stream of accepted ones. When the network fails it retries a limited number of times and keeps the canvas editable, and the editor shows a line with Retry while the sync is interrupted or offline. A canvas file opened on its own has no live sync: it is autosaved as a whole and read again when it changes on disk while nothing is unsaved; a save refused because the file changed elsewhere stops the autosave until the user replaces the file, and a drawing whose save failed or was refused is kept in the browser and restored on reopening. A failed action such as a rename or a screenshot is told in one line the user can dismiss (`canvasFailures.tsx`). The unsaved canvas that older builds kept in browser storage is stored as a canvas at app start (`oldScratch.ts`). Zoom, selection and undo steps live in the open editor and are lost when it closes.
+`CanvasEditor.tsx` holds no document itself: it joins camera, ink, diagram shapes, selection and attachments and reports each edit to its owner. Local edits pass through `useCanvasHistory.ts`, which records gestures so that undo spares changes other people made afterwards. For database and shared canvases, and for nested ones that refer to a canvas in the database, the collaboration-bound editor in the same file takes the document from `useCollaborativeCanvas.ts`, which shows the edit at once, sends it as small changes and applies the server's ordered stream of accepted ones. When the network fails it retries a limited number of times and keeps the canvas editable, and the editor shows a line with Retry while the sync is interrupted or offline; edits still unsent when a canvas closes are sent on while the page stays. A canvas file opened on its own has no live sync: it is autosaved as a whole and read again when it changes on disk while nothing is unsaved; a save refused because the file changed elsewhere stops the autosave until the user replaces the file, and a drawing whose save failed or was refused is kept in the browser and restored on reopening. A failed action such as a rename or a screenshot is told in one line the user can dismiss (`canvasFailures.tsx`). The unsaved canvas that older builds kept in browser storage is stored as a canvas at app start (`oldScratch.ts`). Zoom, selection and undo steps live in the open editor and are lost when it closes. So that a large canvas shows soon, its first picture holds only the ink and text notes in view, and the rest is drawn right after.
 
 ## Boundaries
 
@@ -17,6 +17,7 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 
 - Add a new kind of content that can be placed on a canvas: `src/frontend/features/editor/canvas/CanvasEditor.tsx`, `src/frontend/features/editor/canvas/attachments`
 - Change what the mouse, pen or its side button does: `src/frontend/features/editor/canvas/ink/canvasInk.ts`, `src/frontend/features/editor/canvas/ink/useInkSurface.ts`, `src/frontend/features/editor/canvas/useCanvasPointer.ts`
+- Make a canvas with much ink open, pan or zoom faster: `src/frontend/features/editor/canvas/CanvasEditor.tsx`, `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`, `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`
 - Change live sync, retries or offline behaviour: `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`
 - Change how a canvas is loaded or saved for one kind of storage: `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`, `src/frontend/features/editor/canvas/FileCanvasEditor.tsx`, `src/frontend/features/editor/canvas/SharedCanvas.tsx`
 - Bring PDF export of a canvas back into the app: `src/frontend/features/editor/canvas/exportCanvasPdf.ts`
@@ -33,9 +34,9 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 | [`camera/`](canvas/camera.md)                                      | Pan and zoom of the drawing canvas, with the dotted background grid that moves along. |
 | [`diagram/`](canvas/diagram.md)                                    | ? |
 | [`ink/`](canvas/ink.md)                                            | Handwriting on the canvas: pen settings and controls, pointer input turned into strokes, and drawing the finished ones. |
-| [`selection/`](canvas/selection.md)                                | Selecting, moving and resizing things on the canvas: lasso for ink, drags for frames, windows and text notes. |
+| [`selection/`](canvas/selection.md)                                | Selecting, moving and resizing things on the canvas: lasso for ink and shapes, drags for frames, windows and notes. |
 | [`CanvasDocumentEditor.tsx`](canvas/CanvasDocumentEditor.tsx.md)   | Full-screen editor for a canvas stored in the database, synced live with other clients. |
-| [`CanvasEditor.tsx`](canvas/CanvasEditor.tsx.md)                   | The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar. |
+| [`CanvasEditor.tsx`](canvas/CanvasEditor.tsx.md)                   | The infinite pan and zoom canvas itself: assembles ink, diagrams, frames, attachment windows, text notes and toolbar. |
 | [`CanvasResizeHandle.tsx`](canvas/CanvasResizeHandle.tsx.md)       | The corner grip that resizes text notes and attachment windows on the canvas. |
 | [`CanvasTextNote.tsx`](canvas/CanvasTextNote.tsx.md)               | A text note on the canvas: rendered Markdown that turns into its source text while edited. |
 | [`CanvasToolMenu.tsx`](canvas/CanvasToolMenu.tsx.md)               | The tools a pen with its buttons does not need, behind one menu, and the button that puts the chosen one away. |
@@ -85,17 +86,17 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 | [`CanvasCaptureContext`](canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the… | `src/frontend/features/editor/canvas/LazyCanvas.ts:8` |
 | [`ERASER_RADIUS_PX`](canvas/ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:39` |
 | [`InkTools`](canvas/ink/InkTools.tsx.md#interface-InkTools) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/InkTools.tsx:126-136` |
-| [`LazyCanvasDocumentEditor`](canvas/LazyCanvas.ts.md#interface-LazyCanvasDocumentEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:15-18` |
-| [`LazyCompanionCanvas`](canvas/LazyCanvas.ts.md#interface-LazyCompanionCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` |
-| [`LazyFileCanvasEditor`](canvas/LazyCanvas.ts.md#interface-LazyFileCanvasEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:20-23` |
-| [`LazySharedCanvas`](canvas/LazyCanvas.ts.md#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
+| [`LazyCanvasDocumentEditor`](canvas/LazyCanvas.ts.md#interface-LazyCanvasDocumentEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:12` |
+| [`LazyCompanionCanvas`](canvas/LazyCanvas.ts.md#interface-LazyCompanionCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:10` |
+| [`LazyFileCanvasEditor`](canvas/LazyCanvas.ts.md#interface-LazyFileCanvasEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:14` |
+| [`LazySharedCanvas`](canvas/LazyCanvas.ts.md#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:16` |
 | [`appendPointerSamples`](canvas/ink/canvasInk.ts.md#interface-appendPointerSamples) | function | ×1 | ×1 | Coalesced events carry the pen's full sample rate instead of one point per frame | `src/frontend/features/editor/canvas/ink/canvasInk.ts:54-56` |
 | [`finishStroke`](canvas/ink/canvasInk.ts.md#interface-finishStroke) | function | ×1 | ×1 | The finished stroke's points, or null when too short to keep. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:59-63` |
 | [`newStroke`](canvas/ink/canvasInk.ts.md#interface-newStroke) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:79-81` |
 | [`pointerInkRole`](canvas/ink/canvasInk.ts.md#interface-pointerInkRole) | function | ×1 | ×1 | What a press does with ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:71-77` |
 | [`pointerSample`](canvas/ink/canvasInk.ts.md#interface-pointerSample) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:48-51` |
 | [`storeOldScratch`](canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses… | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
-| [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-119` |
+| [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:101-107` |
 | [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Every local write of the document goes through here. Undo and redo replay only the gesture's own changes, so what… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:34-116` |
 | [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:69-240` |
 | [`useInkSettings`](canvas/ink/InkTools.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:95-110` |
@@ -120,25 +121,25 @@ export const ERASER_RADIUS_PX
 export function InkTools({ ink }: { ink: InkSettings })
 ```
 
-**`LazyCanvasDocumentEditor`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:15-18` · constant · ×1 files · ×1 uses
+**`LazyCanvasDocumentEditor`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:12` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyCanvasDocumentEditor
 ```
 
-**`LazyCompanionCanvas`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` · constant · ×1 files · ×1 uses
+**`LazyCompanionCanvas`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:10` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyCompanionCanvas
 ```
 
-**`LazyFileCanvasEditor`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:20-23` · constant · ×1 files · ×1 uses
+**`LazyFileCanvasEditor`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:14` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyFileCanvasEditor
 ```
 
-**`LazySharedCanvas`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` · constant · ×1 files · ×1 uses
+**`LazySharedCanvas`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:16` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazySharedCanvas
@@ -191,7 +192,7 @@ export async function storeOldScratch(): Promise<void>
 
 Stores it as `Scratch <date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses stays.
 
-**`strokesAfterErase`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-119` · function · ×1 files · ×1 uses
+**`strokesAfterErase`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:101-107` · function · ×1 files · ×1 uses
 
 ```ts
 export function strokesAfterErase<Stroke extends StrokeData>(strokes: Stroke[], ex: number, ey: number, threshold: number): Stroke[]

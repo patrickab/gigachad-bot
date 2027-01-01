@@ -121,3 +121,21 @@ export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
   return minX === Infinity ? null : { minX, minY, maxX, maxY }
 }
 
+/** Whether two spaces share any point, touching edges included. */
+export function boundsOverlap(first: Bounds, second: Bounds): boolean {
+  return first.minX <= second.maxX && first.maxX >= second.minX && first.minY <= second.maxY && first.maxY >= second.minY
+}
+
+// Cached per object, as the outlines are
+const strokeBoundsCache = new WeakMap<StrokeData, Bounds | null>()
+
+/** The space of a stroke's points, without its width; null for one without points. */
+export function strokeBounds(stroke: StrokeData): Bounds | null {
+  let bounds = strokeBoundsCache.get(stroke)
+  if (bounds === undefined) {
+    bounds = pointsBounds(stroke.points)
+    strokeBoundsCache.set(stroke, bounds)
+  }
+  return bounds
+}
+

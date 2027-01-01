@@ -124,9 +124,9 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
     const camera = { scale: (viewport?.scale ?? 0.5) * hostScaleRef.current, centerX: viewport?.centerX ?? 0, centerY: viewport?.centerY ?? 0 }
     setCamera(cameraToOffset(camera, { width: el.clientWidth, height: el.clientHeight }), camera.scale)
   })
-  useEffect(() => restoreViewport(), [])
+  // Before the first paint and with the box's measured size, so that the first picture is laid out once, in its place
+  useLayoutEffect(() => restoreViewport(), [])
 
-  // Called after the restore effect, so that it records the frame the restore used
   useViewportReframe(containerRef, {
     hostScale,
     ready: true,

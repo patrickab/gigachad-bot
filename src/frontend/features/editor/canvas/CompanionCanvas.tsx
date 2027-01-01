@@ -36,17 +36,19 @@ function useCompanionScale() {
 /** Its host puts it in a `KeyScope`. Its tools float over the drawing. */
 export const CompanionCanvas = memo(function CompanionCanvas({ path, projectSlug }: { path: string; projectSlug: string | null }) {
   const { ref, scale } = useCompanionScale()
+  const [isFilledByWindow, setIsFilledByWindow] = useState(false)
   return (
     // The tab's top bar belongs to the surface underneath
     <TopBarSlotProvider>
-      <div ref={ref} className="group/companion relative h-full">
+      <div ref={ref} className="relative h-full">
         {/* The drawing takes the scale as its host's zoom and not by CSS, so the pen stays exact.
-            The tools hide while an attachment fills the canvas, whose title bar would lie under them. */}
-        <div data-canvas-bar style={{ top: TOOLS_TOP_PX }} className="pointer-events-none absolute inset-x-2 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2 group-has-[[data-canvas-full]]/companion:hidden">
+            The tools hide while an attachment fills the canvas, whose title bar would lie under them.
+            State, not `:has()`, which would restyle the whole canvas for every node inserted into it. */}
+        <div data-canvas-bar hidden={isFilledByWindow} style={{ top: TOOLS_TOP_PX }} className="pointer-events-none absolute inset-x-2 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <div className="col-start-2"><TopBarSlot name="drawing">{(slot) => <TopBarPill ref={slot} />}</TopBarSlot></div>
           <div className="flex justify-end"><TopBarSlot name="view">{(slot) => <TopBarPill ref={slot} />}</TopBarSlot></div>
         </div>
-        <CollaborativeCanvasEditor endpoint={canvasEndpoint(path)} slug={projectSlug ?? ""} docPath={path} loadStateSize="panel" hostScale={scale} />
+        <CollaborativeCanvasEditor endpoint={canvasEndpoint(path)} slug={projectSlug ?? ""} docPath={path} loadStateSize="panel" hostScale={scale} onWindowFillChange={setIsFilledByWindow} />
       </div>
     </TopBarSlotProvider>
   )

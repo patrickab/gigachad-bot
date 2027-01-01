@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CanvasDocument, CanvasShape } from "@/lib/domain/canvasDocument"
 import { connectionEnds, connectionLine, shapeAt } from "@/lib/domain/diagramGeometry"
 import { scaleDrawn } from "@/features/editor/canvas/selection/canvasSelection"
+import { strokePath } from "@/lib/drawing"
 import { inkLayer, pickTool, renderCanvas, setUpPointerInput } from "./canvasHarness"
 
 vi.mock("@/lib/client/streams/syncStream", () => ({ subscribeSync: () => () => {} }))
@@ -216,6 +217,16 @@ describe("canvas diagram", () => {
       expect(doc().strokes[0]!.points[0]!.slice(0, 2)).toEqual([250, 130])
       fireEvent.click(screen.getByLabelText("Undo"))
       expect(doc()).toMatchObject(connected)
+    })
+
+    it("shows the ink at the dragged place before the release, without writing it", () => {
+      const { container, doc } = lassoUpperRow()
+      fireEvent.pointerDown(container.querySelector('path[style*="grab"]')!, at(300, 150))
+      fireEvent.pointerMove(window, at(350, 180))
+      const drawings = [...container.querySelectorAll(`path[d="${strokePath(connected.strokes[0]!)}"]`)]
+      expect(drawings.map((path) => [path.getAttribute("fill"), path.closest("g[transform]")!.getAttribute("transform")]))
+        .toEqual([["var(--ink)", "translate(50,30)"], ["none", "translate(50,30)"]])
+      expect(doc().strokes).toEqual(connected.strokes)
     })
 
     it("deletes them with every connection they had", () => {

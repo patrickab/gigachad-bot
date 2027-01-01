@@ -13,9 +13,9 @@ import type { EdgeStyle } from "@/lib/domain/edgeRouting"
 import { baseName, kindOf } from "@/lib/paths"
 import { LazyArchitectureWindow } from "./architecture/LazyArchitectureWindow"
 import { LazyCompanionCanvas } from "./canvas/LazyCanvas"
+import { LazyDocumentEditor } from "./LazyDocumentEditor"
 import { LazyAnnotatedPdfViewer } from "./pdf/LazyAnnotatedPdfViewer"
 
-const LazyDocumentEditor = dynamic(() => import("./DocumentEditor").then((m) => ({ default: m.DocumentEditor })), { ssr: false })
 const LazyFilePreview = dynamic(() => import("./RootFileView").then((m) => ({ default: m.FilePreview })), { ssr: false })
 
 /** Name of a document as the sidebar shows it. */

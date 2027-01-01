@@ -85,8 +85,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×17 | ×60 |  | `src/frontend/lib/domain/canvasDocument.ts:107-116` |
-| [`CanvasShape`](#interface-CanvasShape) | interface | ×11 | ×54 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
+| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×17 | ×62 |  | `src/frontend/lib/domain/canvasDocument.ts:107-116` |
+| [`CanvasShape`](#interface-CanvasShape) | interface | ×11 | ×58 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
 | [`CanvasConnection`](#interface-CanvasConnection) | interface | ×7 | ×11 | An arrow that stays attached to the shapes `from` and `to`. | `src/frontend/lib/domain/canvasDocument.ts:98-105` |
 | [`CanvasAttachment`](#interface-CanvasAttachment) | type | ×6 | ×10 | A live window on a file or nested canvas, not part of the export. | `src/frontend/lib/domain/canvasDocument.ts:58` |
 | [`CanvasFrame`](#interface-CanvasFrame) | interface | ×5 | ×5 | A page or image that is part of the artwork and so of the export. | `src/frontend/lib/domain/canvasDocument.ts:16-23` |
@@ -133,7 +133,7 @@ Facts:
 
 <a id="interface-CanvasDocument"></a>
 
-**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:107-116` · interface · ×17 files · ×60 uses
+**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:107-116` · interface · ×17 files · ×62 uses
 
 ```ts
 export interface CanvasDocument
@@ -141,7 +141,7 @@ export interface CanvasDocument
 
 <a id="interface-CanvasShape"></a>
 
-**`CanvasShape`** · `src/frontend/lib/domain/canvasDocument.ts:85-95` · interface · ×11 files · ×54 uses
+**`CanvasShape`** · `src/frontend/lib/domain/canvasDocument.ts:85-95` · interface · ×11 files · ×58 uses
 
 ```ts
 export interface CanvasShape

@@ -1,18 +1,20 @@
 # `perf`
 
-Records the app's timings, machine state and factory history, and reports and benchmarks where time goes.
+Records the app's timings, machine state, factory history and tool calls, and reports and benchmarks where time goes.
 
 The measurements show which waits and sizes of the app are worth improving and how they change between commits. They lie outside the repository, in one folder per machine: raw lines per day, and for each compacted day a compressed file of records and one of daily summaries. A process of the app writes its own raw file once its start code turns recording on and names which instance of the app it is; without that nothing is recorded. Besides events, processes record samples, a state taken about every 10 seconds, such as the machine's load and processes, the lag of an event loop or which agent sessions run, so that a slow event can be explained by its moment.
 
 A recorded call only appends to memory, and about once a second the lines go to the process's file of the current day; what cannot be written is dropped and counted. The backend's recorder is in Python and genai-host's in TypeScript, and `record-cases.json` holds example events both must write the same way. The backend also records what the browser page measured, and marks what an agent's browser caused with an instance of its own, except in a preview. Compaction, a command the backend starts regularly, turns each finished day's raw files into the two compressed files, deletes the raw files only after both are in place, and removes the records of days beyond an age or total size limit while their summaries stay. Reading merges raw lines and compacted records, so a caller asks for dates and need not know which form a day has.
 
-On top of that, one report command ranks what took the most time, leaving samples out unless asked for, and another follows one figure over the commits; unless an instance is asked for, both leave out previews and agents' browsers, except that the report of one trace or one moment shows every instance. The parts they share lie in `report_parts.py`. To tell whether the machine was loaded, the ranking also reads the samples that the agent factory (the part that has coding agents build changes in the background) writes itself. With `--at` or `--slowest` the report puts events beside the samples of their time, and with `--browser` it shows what the user felt instead: it splits each wait into page, network, backend, engine and model by joining the page's record with the server records of the same trace. The benchmarks in `bench/` measure chosen waits and sizes on demand and record them like any other measurement; one of them instead drives a browser through the app and checks that the page's own records arrive. `reports/` holds written reports of evaluation rounds on the app and the factory, and `README.md` explains how to use all of it and how to add a measurement.
+On top of that, one report command ranks what took the most time, leaving samples out unless asked for, and another follows one figure over the commits; unless an instance is asked for, both leave out previews and agents' browsers, except that the report of one trace or one moment shows every instance. The parts they share lie in `report_parts.py`. To tell whether the machine was loaded, the ranking reads the machine samples. With `--at` or `--slowest` the report puts events beside the samples of their time, and with `--browser` it shows what the user felt instead: it splits each wait into page, network, backend, engine and model by joining the page's record with the server records of the same trace. The benchmarks in `bench/` measure chosen waits and sizes on demand and record them like any other measurement; one of them instead drives a browser through the app and checks that the page's own records arrive. `reports/` holds written reports of evaluation rounds on the app and the factory, and `README.md` explains how to use all of it and how to add a measurement.
 
-Apart from these records, what the factory did and what its reviews read and said is kept for good: figures on waves, tasks, agents, reviews and gates, review findings, the reviewers' prompts, patches and reports, and, from the app's database, what became of workspace review rounds and their translations. `factory_export.py`, which the backend runs at start and hourly outside a preview, asks the factory and the database for them; `factory_records.py` stores and reads the tables, those that may hold prompts, code or answers in a folder apart, and `review_records.py` declares the review tables. A part of the export that fails leaves its stored records whole and the other parts their turn, and after a failed or broken-off factory part the next export asks for everything again.
+Apart from these records, what the factory did and what its reviews read and said is kept for good: figures on waves, tasks, agents, reviews, gates and messages, review findings, the reviewers' prompts, patches and reports, and, from the app's database, what became of workspace review rounds and their translations. So is every tool call of every Pi session on the machine, the user's included. `factory_export.py`, which the backend runs at start and hourly outside a preview, asks the factory and the database for them and has `tool_calls.py` read the changed session files; `factory_records.py` stores and reads the tables, those that may hold prompts, code or answers in a folder apart, and `review_records.py` declares the review tables. A part of the export that fails leaves its stored records whole and the other parts their turn, and after a failed or broken-off factory part the next export asks for everything again.
+
+Because the calls are stored, `session_cleanup.py` can remove old tool output from Pi's session files for good: from factory agents' sessions that a factory analysis report has judged, and from any session idle for a month. It only counts without `--delete`.
 
 ## Boundaries
 
-- The reader, compaction and the factory and review records must not be imported by a serving process: their table library, polars, would cost memory and start time
+- The reader, compaction and the factory, review and tool call records must not be imported by a serving process: their table library, polars, would cost memory and start time
 - The Python recorder uses the standard library only; the app imports it through `lib.foundation.perf`
 
 ## Where to change
@@ -21,6 +23,7 @@ Apart from these records, what the factory did and what its reviews read and sai
 - Change how long records are kept: `perf/compact.py`
 - Change how a user's wait is split among page, network, backend, engine and model: `perf/browser_report.py`
 - Keep another figure or review text of the factory for good: `perf/factory_export.py`, `perf/factory_records.py`, `perf/review_records.py`
+- Change what is stored of a tool call, or which session output is removed: `perf/session_cleanup.py`, `perf/session_links.py`, `perf/tool_calls.py`
 
 ## Parent
 
@@ -62,6 +65,7 @@ Apart from these records, what the factory did and what its reviews read and sai
 ## Imports from
 
 - [`src/`](src.md)
+- [`src/backend/`](src/backend.md)
 - [`src/lib/factory_client/`](src/lib/factory_client.md)
 - [`src/lib/foundation/`](src/lib/foundation.md)
 - [`src/lib/storage/`](src/lib/storage.md)

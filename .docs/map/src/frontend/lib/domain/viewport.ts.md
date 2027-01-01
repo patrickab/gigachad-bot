@@ -44,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OffsetCamera`](#interface-OffsetCamera) | interface | ×5 | ×7 | Shows world point `p` at screen point `p * scale + (x, y)`. | `src/frontend/lib/domain/viewport.ts:61` |
+| [`OffsetCamera`](#interface-OffsetCamera) | interface | ×5 | ×8 | Shows world point `p` at screen point `p * scale + (x, y)`. | `src/frontend/lib/domain/viewport.ts:61` |
 | [`ViewportSize`](#interface-ViewportSize) | interface | ×3 | ×6 |  | `src/frontend/lib/domain/viewport.ts:4-7` |
 | [`ZoomAnchor`](#interface-ZoomAnchor) | type | ×2 | ×2 |  | `src/frontend/lib/domain/viewport.ts:15` |
 | [`cameraToOffset`](#interface-cameraToOffset) | function | ×2 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:18-23` |
@@ -57,7 +57,7 @@ Facts:
 
 <a id="interface-OffsetCamera"></a>
 
-**`OffsetCamera`** · `src/frontend/lib/domain/viewport.ts:61` · interface · ×5 files · ×7 uses
+**`OffsetCamera`** · `src/frontend/lib/domain/viewport.ts:61` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface OffsetCamera

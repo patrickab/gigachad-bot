@@ -47,6 +47,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 - [`packages/memory-store/ts/repo_map/visualize/`](packages/memory-store/ts/repo_map/visualize.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/`](packages/memory-store/ts/repo_map/visualize/client.md)
 - [`perf/`](perf.md)
+- [`perf/bench/`](perf/bench.md)
 - [`templates/latex/`](templates/latex.md)
 
 ## Interfaces
@@ -71,6 +72,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`FedFolders`](src/lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview keeps what it is fed. | `src/lib/previews/preview_plans.py:60-90` |
 | [`FileRoots`](src/lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×1 | ×1 |  | `src/lib/host_files/file_roots.py:69-296` |
 | [`GitError`](src/lib/foundation/git.py.md#interface-GitError) | class | ×1 | ×1 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
+| [`METHODS`](src/backend/reverse_proxy.py.md#interface-METHODS) | constant | ×1 | ×1 |  | `src/backend/reverse_proxy.py:18` |
 | [`OWN_WHEEL_ATTRIBUTE`](src/frontend/lib/wheelGestures.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×1 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the zoom of a desktop app alone. | `src/frontend/lib/wheelGestures.ts:5` |
 | [`PostgresDataStore`](src/lib/storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×1 | ×1 | One user's files. Every write and delete is logged for the user's devices. | `src/lib/storage/postgres_data_store.py:28-336` |
 | [`PostgresFileRootRepository`](src/lib/host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 |  | `src/lib/host_files/file_roots_repository.py:40-90` |
@@ -83,6 +85,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
 | [`TreeEntry`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-TreeEntry) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:5-11` |
 | [`TreeRow`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-TreeRow) | interface | ×1 | ×5 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:13-17` |
+| [`UiFiles`](src/backend/ui.py.md#interface-UiFiles) | class | ×1 | ×1 | The current build. Pages still open on a former build get its files while that build is kept. | `src/backend/ui.py:24-78` |
 | [`UserScope`](src/lib/storage/changes.py.md#interface-UserScope) | class | ×1 | ×4 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
 | [`WORKBENCH`](src/config.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:9` |
 | [`ancestorIds`](src/frontend/lib/repo-map/nodes.ts.md#interface-ancestorIds) | function | ×1 | ×2 | The directories above `id`, outermost first; [] for the root. | `src/frontend/lib/repo-map/nodes.ts:21-25` |
@@ -92,6 +95,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`document_folder`](src/lib/content/workbench.py.md#interface-document_folder) | function | ×1 | ×1 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
 | [`factory_actions`](src/lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:95-100` |
 | [`finding_answers`](src/lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:302-319` |
+| [`forwardable_headers`](src/lib/foundation/upstream.py.md#interface-forwardable_headers) | function | ×1 | ×1 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`install_stand_in`](src/lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Put a stand-in before the factory's CLI *command* that shows and lets change only what *scope* allows. | `src/lib/previews/preview_plans.py:234-267` |
 | [`machine_settings`](src/lib/foundation/machine_settings.py.md#interface-machine_settings) | function | ×1 | ×1 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
@@ -99,10 +103,12 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`parentId`](src/frontend/lib/repo-map/nodes.ts.md#interface-parentId) | function | ×1 | ×1 | The id of the directory directly holding `id` (a node id or a path); null for the root. | `src/frontend/lib/repo-map/nodes.ts:13-18` |
 | [`prepareSearch`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-prepareSearch) | function | ×1 | ×2 |  | `src/frontend/lib/repo-map/palette-lib.ts:67-69` |
 | [`rankEntries`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-rankEntries) | function | ×1 | ×1 | Best first; none for a query without words. | `src/frontend/lib/repo-map/palette-lib.ts:72-82` |
+| [`relay_websocket`](src/backend/reverse_proxy.py.md#interface-relay_websocket) | function | ×1 | ×1 | Accept *websocket* and relay both ways until either side closes, then close both. | `src/backend/reverse_proxy.py:54-65` |
 | [`remove_fed_data`](src/lib/previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote. | `src/lib/previews/preview_plans.py:176-184` |
 | [`resolve_user`](src/lib/storage/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`. | `src/lib/storage/identity_store.py:16-47` |
 | [`resultRowHtml`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-resultRowHtml) | function | ×1 | ×1 | `state` is null for an id the graph does not hold. | `src/frontend/lib/repo-map/palette-lib.ts:243-257` |
 | [`stored_findings`](src/lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:288-295` |
+| [`streaming_response`](src/backend/reverse_proxy.py.md#interface-streaming_response) | function | ×1 | ×1 | Relay the open *upstream* answer unbuffered, without the headers whose lowercase name *drop* refuses. | `src/backend/reverse_proxy.py:68-77` |
 | [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
 | [`user_pi_agent_dir`](src/config.py.md#interface-user_pi_agent_dir) | function | ×1 | ×3 | The user's own agent folder, also for a process that an agent session started. | `src/config.py:28-30` |
 | [`visibleRows`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-visibleRows) | function | ×1 | ×1 | The root, then depth-first the children of every open directory. | `src/frontend/lib/repo-map/sidebar-lib.ts:36-45` |
@@ -249,6 +255,12 @@ class GitError(RuntimeError)
 
 A git command failed, with git's own message (or the timeout/OS error).
 
+**`METHODS`** · `src/backend/reverse_proxy.py:18` · constant · ×1 files · ×1 uses
+
+```python
+METHODS
+```
+
 **`OWN_WHEEL_ATTRIBUTE`** · `src/frontend/lib/wheelGestures.ts:5` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -352,6 +364,14 @@ export interface TreeEntry
 export interface TreeRow
 ```
 
+**`UiFiles`** · `src/backend/ui.py:24-78` · class · ×1 files · ×1 uses
+
+```python
+class UiFiles(StaticFiles)
+```
+
+The current build. Pages still open on a former build get its files while that build is kept.
+
 **`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×1 files · ×4 uses
 
 ```python
@@ -422,6 +442,14 @@ def finding_answers(row: dict) -> dict[str, FindingAnswer]
 
 The agent's answers to the round's findings by their ids; empty until it reported.
 
+**`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×1 files · ×1 uses
+
+```python
+def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[str] = frozenset()) -> list[tuple[str, str]]
+```
+
+*headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
+
 **`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×1 files · ×1 uses
 
 ```python
@@ -474,6 +502,14 @@ export function rankEntries(prepared: readonly PreparedEntry[], query: string, l
 
 Best first; none for a query without words.
 
+**`relay_websocket`** · `src/backend/reverse_proxy.py:54-65` · function · ×1 files · ×1 uses
+
+```python
+async def relay_websocket(websocket: WebSocket, upstream: ClientConnection) -> None
+```
+
+Accept *websocket* and relay both ways until either side closes, then close both.
+
 **`remove_fed_data`** · `src/lib/previews/preview_plans.py:176-184` · function · ×1 files · ×1 uses
 
 ```python
@@ -505,6 +541,14 @@ def stored_findings(row: dict) -> list[WorkspaceFinding]
 ```
 
 The round's findings, also those of an older round, stored as lines.
+
+**`streaming_response`** · `src/backend/reverse_proxy.py:68-77` · function · ×1 files · ×1 uses
+
+```python
+def streaming_response(upstream: httpx.Response, drop: Callable[[str], bool] | None = None) -> StreamingResponse
+```
+
+Relay the open *upstream* answer unbuffered, without the headers whose lowercase name *drop* refuses.
 
 **`upgrade`** · `src/lib/storage/db_schema.py:101-123` · function · ×1 files · ×1 uses
 

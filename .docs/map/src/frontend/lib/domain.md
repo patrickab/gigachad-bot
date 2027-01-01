@@ -2,9 +2,9 @@
 
 The web frontend's shared vocabulary: types of what the backend answers, and the display-free rules all views agree on.
 
-Desktop views, phone views and the API clients all handle the same things: chats, agent threads, canvases, projects, diagrams and the agent factory's background coding tasks. Naming those things and their rules once keeps a saved canvas or a model choice reading the same everywhere. API clients type the backend's answers with these definitions, and views draw from them.
+Desktop views, phone views and the API clients all handle the same things: chats, agent threads, canvases, projects, diagrams and the agent factory's background coding tasks. Naming those things and their rules once keeps a saved canvas or a model choice reading the same everywhere. API clients type the backend's answers with these definitions, and views draw from them. Geometry that several views share lies here too, such as the space that canvas content takes and how diagram connections meet their shapes.
 
-Many shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Others are taken from the types of the part that produces them, so the type check fails when the frontend no longer fits: agent thread data from the contract of harness-bridge (the library that runs those threads), diagram models and edits from the diagram service, and the factory's tasks, timeline, settings and waves from the factory's published types. Some are hand-written copies that no type check compares with their source, among them memory edits, the usage report and a few factory answers such as a wave's detail.
+Many shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Others are taken from the types of the part that produces them, so the type check fails when the frontend no longer fits: agent thread data from the contract of harness-bridge (the library that runs those threads), diagram models and edits from the diagram service, and the factory's tasks, timeline, settings and waves from the factory's published types. The repo map's answers are typed by re-exporting the types in `lib/repo-map`. Some are hand-written copies that no type check compares with their source, among them memory edits, the usage report and a few factory answers such as a wave's detail.
 
 The factory is released separately, so its answers to the supported actions pass through a parser that returns either the typed answer or one readable problem; answers of other actions, such as a single task or wave, are read unchecked. Blank text of a saved canvas is read as a new, empty canvas; text that is no canvas, one of another version, or one of an old unsupported shape is refused with an error, because shown as empty it would be overwritten by the next save. The routing of diagram connections around cards lives here too; it runs in web workers, since a dense diagram takes seconds. Without a worker or its library no routes arrive, and callers draw the geometry that needs neither.
 
@@ -135,8 +135,8 @@ The factory is released separately, so its answers to the supported actions pass
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×26 | ×113 |  | `src/frontend/lib/domain/types.ts:14-33` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×26 | ×88 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×25 | ×87 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×26 | ×90 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×25 | ×89 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×18 | ×84 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×18 | ×44 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×59 |  | `src/frontend/lib/domain/canvasDocument.ts:107-116` |
@@ -146,7 +146,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×11 | ×19 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
-| [`CanvasShape`](domain/canvasDocument.ts.md#interface-CanvasShape) | interface | ×10 | ×43 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
+| [`CanvasShape`](domain/canvasDocument.ts.md#interface-CanvasShape) | interface | ×10 | ×47 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
 | [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×10 | ×28 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
 | [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×9 | ×22 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
@@ -185,7 +185,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`DiagramLook`](domain/diagramGeometry.ts.md#interface-DiagramLook) | type | ×5 | ×19 | How diagrams are drawn: with hand-traced outlines and handwriting, or exact. | `src/frontend/lib/domain/diagramGeometry.ts:7` |
 | [`ModelProvider`](domain/types.ts.md#interface-ModelProvider) | type | ×5 | ×16 |  | `src/frontend/lib/domain/types.ts:144` |
 | [`NestedToolCall`](domain/threads.ts.md#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:149-157` |
-| [`OffsetCamera`](domain/viewport.ts.md#interface-OffsetCamera) | interface | ×5 | ×7 | Shows world point `p` at screen point `p * scale + (x, y)`. | `src/frontend/lib/domain/viewport.ts:61` |
+| [`OffsetCamera`](domain/viewport.ts.md#interface-OffsetCamera) | interface | ×5 | ×8 | Shows world point `p` at screen point `p * scale + (x, y)`. | `src/frontend/lib/domain/viewport.ts:61` |
 | [`OpenSecretRequest`](domain/threads.ts.md#interface-OpenSecretRequest) | type | ×5 | ×8 | A secret or passkey an agent asked for, open until the user answers or declines it. For a passkey `name` is the host of… | `src/frontend/lib/domain/threads.ts:288` |
 | [`PasskeyApprovalAnswer`](domain/threads.ts.md#interface-PasskeyApprovalAnswer) | type | ×5 | ×7 |  | `src/frontend/lib/domain/threads.ts:289` |
 | [`PendingMessage`](domain/threads.ts.md#interface-PendingMessage) | type | ×5 | ×8 | A message to a running thread that the agent has not read yet. | `src/frontend/lib/domain/threads.ts:50` |
@@ -270,7 +270,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`compactStateLabel`](domain/factory.ts.md#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:92-94` |
 | [`connectionEnds`](domain/diagramGeometry.ts.md#interface-connectionEnds) | function | ×3 | ×3 | Where every connection meets its shapes. Several on one side share it evenly, in the order of the shapes they lead to. | `src/frontend/lib/domain/diagramGeometry.ts:66-96` |
 | [`connectionLine`](domain/diagramGeometry.ts.md#interface-connectionLine) | function | ×3 | ×3 | A line in right angles, straight between ends that lie on one axis. | `src/frontend/lib/domain/diagramGeometry.ts:99-116` |
-| [`contentBounds`](domain/canvasBounds.ts.md#interface-contentBounds) | function | ×3 | ×3 | Null for an empty canvas. `ink` takes bounds of its strokes that are already known. | `src/frontend/lib/domain/canvasBounds.ts:22-32` |
+| [`contentBounds`](domain/canvasBounds.ts.md#interface-contentBounds) | function | ×3 | ×3 | Null for an empty canvas. `ink` takes bounds of its strokes that are already known. | `src/frontend/lib/domain/canvasBounds.ts:40-50` |
 | [`formatAge`](domain/factory.ts.md#interface-formatAge) | function | ×3 | ×3 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
 | [`isFolderNode`](domain/files.ts.md#interface-isFolderNode) | constant | ×3 | ×8 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×7 |  | `src/frontend/lib/domain/files.ts:15` |
@@ -358,6 +358,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`firstNamedModel`](domain/threads.ts.md#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:312-314` |
 | [`hasWaveSummary`](domain/factoryNotices.ts.md#interface-hasWaveSummary) | function | ×2 | ×3 | Whether the notice's body is a merged wave's summary, written for the user. | `src/frontend/lib/domain/factoryNotices.ts:128-130` |
 | [`injectedContextLabel`](domain/threads.ts.md#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows. | `src/frontend/lib/domain/threads.ts:490-493` |
+| [`inkBounds`](domain/canvasBounds.ts.md#interface-inkBounds) | function | ×2 | ×2 |  | `src/frontend/lib/domain/canvasBounds.ts:17-23` |
 | [`isModelSetByPlace`](domain/threads.ts.md#interface-isModelSetByPlace) | function | ×2 | ×2 | Whether the model is set by a place the user's most recently used model does not override: project, agent or thread. | `src/frontend/lib/domain/threads.ts:104-106` |
 | [`isRejecting`](domain/severities.ts.md#interface-isRejecting) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/severities.ts:10` |
 | [`isSeeThrough`](domain/diagramGeometry.ts.md#interface-isSeeThrough) | constant | ×2 | ×2 | Whether what lies under the shape shows through it and can be pressed there. | `src/frontend/lib/domain/diagramGeometry.ts:119` |
@@ -486,7 +487,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`formatKnown`](domain/factory.ts.md#interface-formatKnown) | function | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:207-209` |
 | [`frameHeight`](domain/canvasBounds.ts.md#interface-frameHeight) | function | ×1 | ×1 | Image frames store no height: their bounds assume the fallback aspect | `src/frontend/lib/domain/canvasBounds.ts:7-9` |
 | [`historyChanges`](domain/canvasDocument.ts.md#interface-historyChanges) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:365-372` |
-| [`inkBounds`](domain/canvasBounds.ts.md#interface-inkBounds) | function | ×1 | ×1 |  | `src/frontend/lib/domain/canvasBounds.ts:17-19` |
+| [`inkAndNotesInView`](domain/canvasBounds.ts.md#interface-inkAndNotesInView) | function | ×1 | ×1 | The strokes and text notes of `document` that `view` shows any part of. | `src/frontend/lib/domain/canvasBounds.ts:26-37` |
 | [`isBrowserTool`](domain/threads.ts.md#interface-isBrowserTool) | constant | ×1 | ×4 |  | `src/frontend/lib/domain/threads.ts:146` |
 | [`isClearOfCards`](domain/edgeRouting.ts.md#interface-isClearOfCards) | function | ×1 | ×1 | Whether no segment of a right-angled route runs through a card. | `src/frontend/lib/domain/edgeRouting.ts:145-154` |
 | [`isNewFileIn`](domain/files.ts.md#interface-isNewFileIn) | function | ×1 | ×1 | Whether `path` lies below one of `folders` without being in their listed trees yet: a file created since they were… | `src/frontend/lib/domain/files.ts:36-39` |
@@ -522,13 +523,13 @@ The factory is released separately, so its answers to the supported actions pass
 export interface Attachment
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:4` · interface · ×26 files · ×88 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:4` · interface · ×26 files · ×90 uses
 
 ```ts
 export interface Point
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:7` · re-export · ×25 files · ×87 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:7` · re-export · ×25 files · ×89 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 
@@ -605,7 +606,7 @@ export type ProjectListItem
 `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:
 `linked_root`, what the user linked, else the mount named like its slug.
 
-**`CanvasShape`** · `src/frontend/lib/domain/canvasDocument.ts:85-95` · interface · ×10 files · ×43 uses
+**`CanvasShape`** · `src/frontend/lib/domain/canvasDocument.ts:85-95` · interface · ×10 files · ×47 uses
 
 ```ts
 export interface CanvasShape
@@ -893,7 +894,7 @@ export interface NestedToolCall
 
 A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept.
 
-**`OffsetCamera`** · `src/frontend/lib/domain/viewport.ts:61` · interface · ×5 files · ×7 uses
+**`OffsetCamera`** · `src/frontend/lib/domain/viewport.ts:61` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface OffsetCamera
@@ -1503,7 +1504,7 @@ export function connectionLine({ start, end }: ConnectionEnds): ConnectionLine
 
 A line in right angles, straight between ends that lie on one axis.
 
-**`contentBounds`** · `src/frontend/lib/domain/canvasBounds.ts:22-32` · function · ×3 files · ×3 uses
+**`contentBounds`** · `src/frontend/lib/domain/canvasBounds.ts:40-50` · function · ×3 files · ×3 uses
 
 ```ts
 export function contentBounds(document: CanvasDocument, ink = inkBounds(document.strokes)): Bounds | null
@@ -2110,6 +2111,12 @@ export function injectedContextLabel(item: InjectedContextItem): string
 ```
 
 The one line an injected context shows.
+
+**`inkBounds`** · `src/frontend/lib/domain/canvasBounds.ts:17-23` · function · ×2 files · ×2 uses
+
+```ts
+export function inkBounds(strokes: readonly StrokeData[]): Bounds | null
+```
 
 **`isModelSetByPlace`** · `src/frontend/lib/domain/threads.ts:104-106` · function · ×2 files · ×2 uses
 
@@ -3016,11 +3023,13 @@ Image frames store no height: their bounds assume the fallback aspect
 export function historyChanges(before: CanvasDocument, after: CanvasDocument): CanvasHistoryChange[]
 ```
 
-**`inkBounds`** · `src/frontend/lib/domain/canvasBounds.ts:17-19` · function · ×1 files · ×1 uses
+**`inkAndNotesInView`** · `src/frontend/lib/domain/canvasBounds.ts:26-37` · function · ×1 files · ×1 uses
 
 ```ts
-export function inkBounds(strokes: readonly StrokeData[]): Bounds | null
+export function inkAndNotesInView({ strokes, texts }: CanvasDocument, view: Bounds): Pick<CanvasDocument, "strokes" | "texts">
 ```
+
+The strokes and text notes of `document` that `view` shows any part of.
 
 **`isBrowserTool`** · `src/frontend/lib/domain/threads.ts:146` · constant · ×1 files · ×4 uses
 

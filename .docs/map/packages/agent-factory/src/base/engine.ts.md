@@ -9,26 +9,29 @@ Consumes:
 - harness-bridge's Pi connection, which with the key starts the engine service when none runs
 
 Provides:
-- One connection per process, or null when the engine cannot be reached; connecting does not throw
-- For views: the same connection, or null at once for 30 seconds after a failed connect unless a later connect succeeded
-- Without the `engine` key: the service that runs at harness-bridge's default place, or null when none answers within 5 seconds
+- One connection per process, or null when the engine cannot be reached; an unreachable engine does not throw, a faulty agent configuration does
+- For views: the open or pending connection; else, without the `engine` key, null at once while no service serves, and with it null for 30 seconds after a failed connect
+- Without the `engine` key an agent's connect takes the service at harness-bridge's default place, or null when none answers within 5 seconds
 - The engine for an agent, throwing with the connect's reason when it cannot be reached
-- Ends the process's connection, leaving the service and its threads
+- Closing ends the process's connection after waiting for a view's connect under way, and leaves the service and its threads
 
 Invariants:
 - Without the `engine` key no service is started or replaced, at the connect or at a later reconnect
+- A view's probe for a running service uses a connection of its own that it closes: a connect that does not wait never becomes the process's
 - A process that runs once must close the connection before it can exit
 
 State:
-- The connection and the time of the last failed connect are kept in module variables for the life of the process
+- The connection, the view connect under way and the time of the last failed connect are kept in module variables for the life of the process
 
 Facts:
 - harness-bridge's Pi library is imported at the first connect, not with this module, because most commands of the CLI read without an engine: keep its static import type-only
 - An open connection keeps the process alive: a one-shot command that read a thread would answer and never exit
-- A connect that failed is not kept: the next call that is not a view's tries again and logs the failure again
-- A view reuses a failure because a hanging start costs seconds and some views read session after session
+- A connect that failed is not kept: a later call tries again and logs the failure again, except a view's within 30 seconds when the `engine` key is set
+- Views do not wait because a hanging start costs seconds and some views read session after session
+- Code that must reach a service that is just starting connects with `connectEngine`, since `viewEngine` answers null for it
 - A successful connect and closing the engine both forget the failed connect
 - The configuration is read at each connect, so a failed one picks up a changed file
+- `FACTORY_ENGINE_WAIT_MS` (for tests) replaces the 5 seconds and is read at each connect
 - A connection whose service ended is opened again by harness-bridge at the next call
 - Without a configured `agentDir` the connect takes the folder holding the factory home, links followed: a harness-bridge session's runners inherit a private `PI_CODING_AGENT_DIR` where no service of the user's lies
 
@@ -67,14 +70,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`closeEngine`](#interface-closeEngine) | function | ×7 | ×8 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:74-79` |
-| [`agentEngine`](#interface-agentEngine) | function | ×5 | ×7 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:39-49` |
-| [`connectEngine`](#interface-connectEngine) | function | ×5 | ×5 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:52-65` |
-| [`viewEngine`](#interface-viewEngine) | function | ×2 | ×2 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:68-71` |
+| [`closeEngine`](#interface-closeEngine) | function | ×7 | ×8 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:94-101` |
+| [`connectEngine`](#interface-connectEngine) | function | ×6 | ×6 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:55-68` |
+| [`agentEngine`](#interface-agentEngine) | function | ×5 | ×7 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:42-52` |
+| [`viewEngine`](#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs, waits for a service nor retries a configured one that just failed. | `packages/agent-factory/src/base/engine.ts:71-75` |
 
 <a id="interface-closeEngine"></a>
 
-**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:74-79` · function · ×7 files · ×8 uses
+**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:94-101` · function · ×7 files · ×8 uses
 
 ```ts
 export async function closeEngine(): Promise<void>
@@ -82,19 +85,9 @@ export async function closeEngine(): Promise<void>
 
 Ends this process's connection, if it made one; the engine service and its threads stay.
 
-<a id="interface-agentEngine"></a>
-
-**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:39-49` · function · ×5 files · ×7 uses
-
-```ts
-export async function agentEngine(log: (line: string) => void): Promise<Engine>
-```
-
-The engine an agent runs on.
-
 <a id="interface-connectEngine"></a>
 
-**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:52-65` · function · ×5 files · ×5 uses
+**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:55-68` · function · ×6 files · ×6 uses
 
 ```ts
 export function connectEngine(log: (line: string) => void): Promise<Engine | null>
@@ -102,12 +95,22 @@ export function connectEngine(log: (line: string) => void): Promise<Engine | nul
 
 The engine of this process; null when it cannot be reached.
 
-<a id="interface-viewEngine"></a>
+<a id="interface-agentEngine"></a>
 
-**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:68-71` · function · ×2 files · ×2 uses
+**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:42-52` · function · ×5 files · ×7 uses
 
 ```ts
-export function viewEngine(): Promise<Engine | null>
+export async function agentEngine(log: (line: string) => void): Promise<Engine>
 ```
 
-The engine for a view, which neither logs nor waits on a start that failed moments ago.
+The engine an agent runs on.
+
+<a id="interface-viewEngine"></a>
+
+**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:71-75` · function · ×1 files · ×1 uses
+
+```ts
+export async function viewEngine(): Promise<Engine | null>
+```
+
+The engine for a view, which neither logs, waits for a service nor retries a configured one that just failed.

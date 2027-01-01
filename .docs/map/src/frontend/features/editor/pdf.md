@@ -60,10 +60,10 @@ The annotating viewer asks the backend for the key of the PDF's annotation docum
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyAnnotatedPdfViewer`](pdf/LazyAnnotatedPdfViewer.ts.md#interface-LazyAnnotatedPdfViewer) | constant | ×3 | ×3 |  | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` |
+| [`LazyAnnotatedPdfViewer`](pdf/LazyAnnotatedPdfViewer.ts.md#interface-LazyAnnotatedPdfViewer) | constant | ×3 | ×3 |  | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6` |
 | [`LazyPdfAssistant`](pdf/LazyPdfAssistant.ts.md#interface-LazyPdfAssistant) | constant | ×1 | ×2 |  | `src/frontend/features/editor/pdf/LazyPdfAssistant.ts:6-9` |
 
-**`LazyAnnotatedPdfViewer`** · `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` · constant · ×3 files · ×3 uses
+**`LazyAnnotatedPdfViewer`** · `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6` · constant · ×3 files · ×3 uses
 
 ```ts
 export const LazyAnnotatedPdfViewer

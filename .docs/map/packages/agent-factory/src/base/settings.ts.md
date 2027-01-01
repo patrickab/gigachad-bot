@@ -72,7 +72,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`resolveSettings`](#interface-resolveSettings) | function | ×11 | ×13 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:237-248` |
 | [`roleTier`](#interface-roleTier) | function | ×6 | ×6 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:252-258` |
-| [`agentConfig`](#interface-agentConfig) | function | ×4 | ×4 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:145-151` |
+| [`agentConfig`](#interface-agentConfig) | function | ×4 | ×5 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:145-151` |
 | [`loadDefaults`](#interface-loadDefaults) | function | ×3 | ×3 | The factory's default tiers and roles: every tier and role named. | `packages/agent-factory/src/base/settings.ts:100-110` |
 | [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×2 | ×2 | The tiers a role and a wave's task may run on: mini serves only scouts whose caller asks for it and `tasks.start`… | `packages/agent-factory/src/base/settings.ts:24` |
 | [`agentConfigPath`](#interface-agentConfigPath) | function | ×2 | ×3 |  | `packages/agent-factory/src/base/settings.ts:140-142` |
@@ -115,7 +115,7 @@ The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused
 
 <a id="interface-agentConfig"></a>
 
-**`agentConfig`** · `packages/agent-factory/src/base/settings.ts:145-151` · function · ×4 files · ×4 uses
+**`agentConfig`** · `packages/agent-factory/src/base/settings.ts:145-151` · function · ×4 files · ×5 uses
 
 ```ts
 export function agentConfig(): AgentConfig

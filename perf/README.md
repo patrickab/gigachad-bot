@@ -392,14 +392,23 @@ print(agents.select("trace", "id", "role", "state", "cpu_ms", "rss_bytes").colle
 | `factory_views` | the first read of the factory's Plans view and task board | read-only |
 | `bundle_size` | script bytes each page of the static build loads at first | needs `npm --prefix src/frontend run build`; no backend |
 | `page` | what the page itself records while a headless browser goes through its interactions, on desktop and phone | needs `agent-browser` and an instance that records, for a preview also `--backend`, `--page` and `--plans-repo`; fails when an expected record is missing; makes its own content and removes it; costs a little model use |
+| `canvas` | opening, drawing, undoing, selecting, dragging, erasing, panning and zooming on the drawing canvas, and opening and panning it on the phone, in static exports of the frontend, until the picture is on screen | needs `agent-browser`; makes its own canvases and removes them; `--trace FOLDER` keeps browser traces |
 
 - All but `bundle_size` need a running backend: `--instance` (default `dev`), for a preview also `--backend URL`
 - `page` records no `bench.page`: its results are the page's `browser.*` records, of instance `agent` (`preview` in a preview). It prints one browser report per device
   - The backend must record into the same folder (`GIGACHAD_PERF_DIR`) as the command reads
   - For a preview, `bash factory/preview.sh plans <page URL>` first; it names the copy for `--plans-repo`, and `--page` takes the page URL
   - Compare only runs of the same kind of frontend: a development build is slower, and compiles a page at its first visit
+- `canvas` compares builds in one call, in turn, so that machine load hits them alike. Build each version in a checkout of its own with `npm --prefix src/frontend run build`, then name the exports:
+  - `uv run python -m perf.bench.canvas --build before=<checkout>/src/frontend/out --build after=<other checkout>/src/frontend/out`
+  - `--action NAME` and `--canvas NAME`, both repeatable, measure only these; all actions on both canvases take about 1.5 minutes per run and build
+  - A claimed app's backend stops when nothing comes through its preview gate for a while: during a long call, request `/preview-api/<port of --backend>/api/projects` at the gate, the origin of the app's address, about every 20 s
+  - These requests do not keep the claim itself, which ends 30 minutes after the last claim, refresh or `browser` command on the app: in a longer call, refresh the app in between
+  - For names of functions and components in a trace, make its export with `npx next build --no-mangling` in `src/frontend`. Take no figures from it
+  - Without `--build` it measures the export of the checkout it runs from. In a factory worktree, call `.venv/bin/python` in place of `uv run python`: `uv` would rebuild the worktree's environment
+  - Results are recorded under the commit of their build. One whose commit is not certain is only printed: built with uncommitted changes, changed or switched to another commit since, with a `.env` or `.env.local`, from a worktree (its `deepfocus-ambient` is a copy git does not check), or moved out of its checkout
 - Against a preview, `session_start` shows no start with a spare (previews keep none) and `open_session` needs `--thread`
-- The records carry the commit of the measured checkout, so `perf.report --area bench --against-commit <commit>` compares two
+- The records carry the commit of the measured checkout (`canvas`: of the build), so `perf.report --area bench --against-commit <commit>` compares two
 
 One benchmark is a vitest file and records nothing: what a frame batch of streamed events costs the browser's main thread in a long agent session. From `src/frontend`, no backend needed:
 

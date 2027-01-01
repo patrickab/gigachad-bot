@@ -233,6 +233,7 @@ function MarkdownRenderer({
     <div
       ref={rootRef}
       data-markdown-root
+      data-markdown-padded={padding ? true : undefined}
       className={rootClass}
       style={paddedStyle(style, padding)}
       onCopy={handleCopy}

@@ -4,17 +4,19 @@ Ink rules for canvas and PDF writing: colours, widths, which pointer draws or er
 
 Functions and presets without any UI. They turn raw pointer events into strokes and decide what a press means, so that drawing feels the same on the canvas and on PDFs.
 
+Consumes:
+- The stroke format and the cached bounds of a stroke from the drawing helpers
+- The outline points and connection lines of diagrams, for the eraser
+
 Provides:
-- One rule for what a press does: touch never inks, the pen's eraser end always erases, a stylus writes without a selected tool, the mouse needs one
+- One rule for what a press does: touch never inks, the pen's eraser end always erases, otherwise only the primary button inks; a stylus writes without a selected tool, the mouse needs one
 - Strokes built from the pen's full sample rate instead of one point per frame
 - The strokes that remain after an eraser pass; a touched stroke is removed whole
+- The diagram shapes and connections an eraser touches; a shape counts only at its outline, so ink written inside it can be erased alone
 
 Invariants:
-- Finished strokes must never be mutated: their bounds are cached per object for the eraser
+- Finished strokes must never be mutated: their bounds, which the eraser reads, are cached per object
 - Only a pointer release adds a last point: cancel and lost capture often report 0, 0 and would draw a line to the origin
-
-State:
-- A weak cache of stroke bounds, freed when a stroke is dropped
 
 Facts:
 - The eraser tests the segments between points, because a straightened line has only two of them
@@ -50,11 +52,11 @@ Facts:
 | [`newStroke`](#interface-newStroke) | function | ×2 | ×2 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:79-81` |
 | [`pointerInkRole`](#interface-pointerInkRole) | function | ×2 | ×2 | What a press does with ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:71-77` |
 | [`pointerSample`](#interface-pointerSample) | function | ×2 | ×3 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:48-51` |
-| [`strokesAfterErase`](#interface-strokesAfterErase) | function | ×2 | ×2 | The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-119` |
+| [`strokesAfterErase`](#interface-strokesAfterErase) | function | ×2 | ×2 | The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:101-107` |
 | [`HIGHLIGHT_COLORS`](#interface-HIGHLIGHT_COLORS) | constant | ×1 | ×2 | The first is the default. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:15-20` |
 | [`PRESET_COLORS`](#interface-PRESET_COLORS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:7-12` |
 | [`StrokeSize`](#interface-StrokeSize) | type | ×1 | ×4 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:31` |
-| [`diagramTouchedByEraser`](#interface-diagramTouchedByEraser) | function | ×1 | ×1 | Ids of the shapes and connections an eraser of radius `threshold` touches at (ex, ey), all in canvas units. A shape is… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:125-129` |
+| [`diagramTouchedByEraser`](#interface-diagramTouchedByEraser) | function | ×1 | ×1 | Ids of the shapes and connections an eraser of radius `threshold` touches at (ex, ey), all in canvas units. A shape is… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-117` |
 | [`isInkTool`](#interface-isInkTool) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:27-29` |
 | [`strokeWidth`](#interface-strokeWidth) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:35-37` |
 | [`appendStrokePoint`](#interface-appendStrokePoint) | function | ×0 | ×0 | Appends unless the pen has not moved since the last point. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:42-46` |
@@ -126,7 +128,7 @@ export function pointerSample(e: { clientX: number; clientY: number; pressure: n
 
 <a id="interface-strokesAfterErase"></a>
 
-**`strokesAfterErase`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-119` · function · ×2 files · ×2 uses
+**`strokesAfterErase`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:101-107` · function · ×2 files · ×2 uses
 
 ```ts
 export function strokesAfterErase<Stroke extends StrokeData>(strokes: Stroke[], ex: number, ey: number, threshold: number): Stroke[]
@@ -162,7 +164,7 @@ export type StrokeSize
 
 <a id="interface-diagramTouchedByEraser"></a>
 
-**`diagramTouchedByEraser`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:125-129` · function · ×1 files · ×1 uses
+**`diagramTouchedByEraser`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-117` · function · ×1 files · ×1 uses
 
 ```ts
 export function diagramTouchedByEraser(shapes: readonly CanvasShape[], lines: ReadonlyMap<string, ConnectionLine>, ex: number, ey: number, threshold: number): Set<string>
