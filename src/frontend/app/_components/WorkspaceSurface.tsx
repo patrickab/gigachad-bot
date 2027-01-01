@@ -4,8 +4,8 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
-import { createPortal } from "react-dom"
-import { Columns2, MessageSquare, X } from "lucide-react"
+import { Columns2, Ellipsis, X } from "lucide-react"
+import { UnfoldingTools } from "@/components/ui/UnfoldingTools"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
@@ -25,7 +25,6 @@ import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
 import { openAgent } from "@/features/factory/snapAgentView"
 import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
-import { centered, useWorkbenchPlaces, type WorkbenchPlaces } from "@/features/workbench/arrangement"
 import { saveOpenDocument } from "@/features/editor/openDocuments"
 import { stepOutOfTab } from "@/components/ui/snap-view/content"
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
@@ -43,14 +42,13 @@ import { useSidebar } from "@/features/navigation/SidebarContext"
 import { InTopBar, TopBarSlot, useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
 import { fileItem, shownItem, tabSurface, useMarkTabActivity, useReadTabActive, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { CanvasLedge, useLeaveItem } from "./CanvasLedge"
-import { FloatViewButton, FloatWorkbenchButton } from "./FloatViewButton"
+import { FloatViewButton } from "./FloatViewButton"
 import { useEventListener } from "@/hooks/useEventListener"
 import { cn, isEditableTarget } from "@/lib/utils"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { workbenchKindOf } from "@/lib/domain/workbench"
 import { IconButton } from "@/components/ui/IconButton"
-import { sidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { closeView, navigateView, openViews, ownedViewId, PUT_AWAY, returnView } from "@/components/ui/snap-view/openViews"
 import { snapViewKind } from "@/components/ui/snap-view/defineSnapView"
 import { returnToDefaultView } from "@/components/ui/snap-view/sidebarTools"
@@ -97,18 +95,25 @@ const ITEM_OPENINGS: readonly InteractionName[] = ["open_session", "return_sessi
 
 function SidebarOpenButton() {
   const { collapsed, toggleCollapsed } = useSidebar()
-  const isHoldingChat = useStore(sidebarTakeover, (claim) => claim !== null && claim.holds === "chat" && claim.isCovering)
-  if (collapsed && isHoldingChat) return <IconButton icon={MessageSquare} label="Show the chat (Alt+4)" onClick={toggleCollapsed} />
   return collapsed && <PanelToggleButton side="left" open={false} onClick={toggleCollapsed} openLabel="Open sidebar" closeLabel="Close sidebar" />
 }
 
+/** The rarely needed tools of the document in the center, folded until asked for. */
+function DocumentTools() {
+  const [isOpen, setOpen] = useState(false)
+  return (
+    <UnfoldingTools icon={Ellipsis} label="More tools" opensTo="left" isOpen={isOpen} onToggle={() => setOpen(!isOpen)}>
+      <TopBarSlot name="documentActions">{(ref) => <div ref={ref} className="flex items-center" />}</TopBarSlot>
+      <ThemeToggle />
+    </UnfoldingTools>
+  )
+}
+
 /** The LaTeX or Markdown workbench of the tab's item. A stored document is moved to disk first, and the item takes its new path. */
-function WorkbenchItemBody({ item, onItemChange, onItemMoved, places, onClose, modelProps }: {
+function WorkbenchItemBody({ item, onItemChange, onItemMoved, modelProps }: {
   item: WorkspaceItem
   onItemChange: (item: WorkspaceItem) => void
   onItemMoved: (item: WorkspaceItem) => void
-  places: WorkbenchPlaces
-  onClose: () => void
   modelProps: ModelProps
 }) {
   const { ready, error, retry } = usePreparedWorkbench(item.path, (path) => onItemMoved({ ...item, path }), item.sessionKey)
@@ -121,12 +126,11 @@ function WorkbenchItemBody({ item, onItemChange, onItemMoved, places, onClose, m
     chatSessionId: item.chat?.sessionId,
     originThread: item.fromThread,
     onChatSessionChange: (sessionId: string) => onItemChange({ ...item, chat: { sessionId } }),
-    places,
     modelProps,
   }
   const navigate = (path: string) => onItemChange(fileItem(path, item.projectSlug))
   return workbenchKindOf(item.path) === "latex"
-    ? <LazyLatexWorkbench key={sessionKey} {...chatProps} onPathChange={(path) => onItemChange({ ...item, path, sessionKey })} onClose={onClose} projectSlug={item.projectSlug} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
+    ? <LazyLatexWorkbench key={sessionKey} {...chatProps} onPathChange={(path) => onItemChange({ ...item, path, sessionKey })} projectSlug={item.projectSlug} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
     : <LazyMarkdownWorkbench key={sessionKey} {...chatProps} projectSlug={item.projectSlug} onNavigate={navigate} />
 }
 
@@ -175,7 +179,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   const shown = shownItem(tab)
   const isWorkbench = shown?.kind === "workbench"
   const isNotebook = shown?.kind === "document" && isNotebookPath(shown.path)
-  const workbenchPlaces = useWorkbenchPlaces(isWorkbench || isNotebook ? shown.sessionKey ?? shown.path : null)
+  const isMarkdown = isWorkbench && workbenchKindOf(shown.path) === "markdown"
   const { config } = tab
   const launchPicking = useHarnessModelPicking(launchHarness?.controls, launchHarness?.choice ?? undefined, modelProps.models)
   const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage") }
@@ -201,7 +205,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     </>,
     runsUnderTopBar: true,
   })
-  const workbenchChatProps = { places: workbenchPlaces, modelProps }
   const [canvasChatOpen, setCanvasChatOpen] = useBarePanel(false)
   const [canvasInsertion, setCanvasInsertion] = useState<PiInsertion | null>(null)
   const [architectureEdgeStyle, setArchitectureEdgeStyle] = useState<EdgeStyle>("elbow")
@@ -210,11 +213,11 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     setCanvasChatOpen(true)
     setCanvasInsertion({ id: ++captureCount.current, text: "", files: [png] })
   }, [setCanvasChatOpen, setCanvasInsertion])
-  // The document of the tab's workbench in a window or panel: the tab shows its chat like an agent's
-  const ownView = useStore(openViews, (views) => isWorkbench ? views.find((view) => view.owner === tab.id) : undefined)
+  // The Markdown file of the tab in a window or panel, other documents stay in the tab
+  const ownView = useStore(openViews, (views) => isMarkdown ? views.find((view) => view.owner === tab.id) : undefined)
   const ownViewId = ownedViewId(workbenchView.kind, tab.id)
-  const workbenchPath = isWorkbench ? shown.path : null
-  const workbenchSlug = isWorkbench ? shown.projectSlug : null
+  const workbenchPath = isMarkdown ? shown.path : null
+  const workbenchSlug = isMarkdown ? shown.projectSlug : null
   useEffect(() => {
     if (workbenchPath === null) {
       if (openViews.get().some((view) => view.id === ownViewId)) returnView(ownViewId)
@@ -249,8 +252,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     if (isOpenedByUser) setWorkspaceItem({ ...item, pi })
     else followItem({ ...item, pi })
   }
-  const isWorkbenchChatCentered = ownView !== undefined || ((isWorkbench || isNotebook) && workbenchPlaces.arrangement.center === "chat")
-  const isDocumentCentered = (isWorkbench || isNotebook) && !isWorkbenchChatCentered
   // A document in a window of its own is closed there
   const hasWorkbenchToLeave = isActive && (isWorkbench || isNotebook) && ownView === undefined
   const closeWorkbench = () => {
@@ -259,17 +260,16 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   }
   const closeSaved = useEffectEvent((path: string) => {
     // Saving takes a moment, in which the tab may have moved on
-    if (hasWorkbenchToLeave && isWorkbenchChatCentered && shown?.path === path) closeWorkbench()
+    if (hasWorkbenchToLeave && shown?.path === path) closeWorkbench()
   })
   const hasDiffToLeave = isActive && shown?.kind === "diff"
   const closeSavedDiff = useEffectEvent((path: string) => {
     if (hasDiffToLeave && shown?.path === path) hideItem()
   })
   const stepOut = useEffectEvent(async () => {
-    if (!hasDiffToLeave && !isWorkbenchChatCentered) return workbenchPlaces.arrange((from) => centered("chat", from))
     // Closing ends the editor's session. A key pressed by reflex must not drop unsaved text, the X does
-    const path = shown!.path
-    if (!await saveOpenDocument(path)) return
+    const path = shown?.path
+    if (path === undefined || !await saveOpenDocument(path)) return
     if (hasDiffToLeave) closeSavedDiff(path)
     else closeSaved(path)
   })
@@ -278,35 +278,37 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     stepOutOfTab.set(() => void stepOut())
     return () => stepOutOfTab.set(null)
   }, [hasWorkbenchToLeave, hasDiffToLeave])
-  const chatSessionsSlot = <TopBarSlot name="sessions">{(ref) => <div ref={ref} className="flex items-center" />}</TopBarSlot>
-  const chatUsageSlot = <TopBarSlot name="usage">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot>
-  const documentControlsSlot = useTopBarSlot("documentControls")
-  /** A workbench's bar is a chat's. The file's sessions and what works on the document's layout lie in the document's last line, or in the bar while the document is out of view. */
-  const workbenchBar = (actions?: ReactNode) => {
-    const controls = <>
-      <TopBarSlot name="workbenchTools">{(ref) => <div ref={ref} className="flex items-center" />}</TopBarSlot>
+  /** A Markdown file's bar is its chat's, with the file's sessions. */
+  const markdownBar = (actions: ReactNode) => ({
+    left: <>
+      <TopBarSlot name="reasoning">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
+      <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} canShrink />}</TopBarSlot>
+    </>,
+    // Without a middle the model name gets the bar's free room
+    center: <TopBarPill>
       {actions}
       <IconButton icon={X} label="Close file" onClick={closeWorkbench} />
-    </>
-    // A document in the center has no bar above it
-    if (isDocumentCentered) return { left: null, right: <InTopBar name="documentControls">{controls}{filePanelToggle}</InTopBar> }
-    return {
-      left: <>
-        <TopBarSlot name="reasoning">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
-        <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} canShrink />}</TopBarSlot>
-      </>,
-      // Without a middle the model name gets the bar's free room
-      center: documentControlsSlot ? undefined : <TopBarPill>{controls}</TopBarPill>,
-      right: <>
-        {documentControlsSlot ? createPortal(<>
-          {chatSessionsSlot}
-          {controls}
-        </>, documentControlsSlot) : <TopBarPill>{chatSessionsSlot}</TopBarPill>}
-        <TopBarPill>{chatUsageSlot}</TopBarPill>
-        <TopBarPill><ThemeToggle /></TopBarPill>
-        {filePanelToggle}
-      </>,
-    }
+    </TopBarPill>,
+    right: <>
+      <TopBarPill><TopBarSlot name="sessions">{(ref) => <div ref={ref} className="flex items-center" />}</TopBarSlot></TopBarPill>
+      <TopBarPill><TopBarSlot name="usage">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot></TopBarPill>
+      <TopBarPill><ThemeToggle /></TopBarPill>
+      {filePanelToggle}
+    </>,
+  })
+  /** A LaTeX document or notebook fills the center like a canvas: its state or controls on the left, page or editor in the middle. */
+  const documentBar = {
+    left: <>
+      <TopBarSlot name="documentStatus">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
+      <TopBarSlot name="center">{(ref) => <div ref={ref} className="flex min-w-0 items-center" />}</TopBarSlot>
+    </>,
+    center: <TopBarSlot name="documentView">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
+    right: <>
+      <TopBarPill>{isNotebook ? <ThemeToggle /> : <DocumentTools />}</TopBarPill>
+      <TopBarTransparent><IconButton icon={X} label="Close file" onClick={closeWorkbench} /></TopBarTransparent>
+      <TopBarSlot name="openChat">{(ref) => <TopBarTransparent ref={ref} />}</TopBarSlot>
+      {filePanelToggle}
+    </>,
   }
   const surfaceFor = (): Surface => {
     switch (shown?.kind) {
@@ -378,14 +380,14 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       case "document": case "changelog": {
         const isPdfDocument = shown.kind === "document" && shown.path.toLowerCase().endsWith(".pdf")
         if (isNotebook) return {
-          ...workbenchBar(),
+          ...documentBar,
           runsUnderTopBar: true,
           body: <LazyNotebookWorkbench
             path={shown.path}
             tabId={tab.id}
             chatSessionId={shown.chat?.sessionId}
             onChatSessionChange={(sessionId) => setWorkspaceItem({ ...shown, chat: { sessionId } })}
-            {...workbenchChatProps}
+            modelProps={modelProps}
           />,
         }
         return {
@@ -443,17 +445,15 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       }
       case "workbench": return {
         // Closing the document's window takes its controls along; opening its file again shows both
-        ...workbenchBar(ownView
-          ? ownView.dockedIn !== PUT_AWAY && <IconButton icon={Columns2} label="Open workbench" onClick={() => returnView(ownView.id)} />
-          : !isWorkbenchChatCentered && <FloatWorkbenchButton path={shown.path} projectSlug={shown.projectSlug} />),
+        ...(!isMarkdown ? documentBar : markdownBar(ownView && ownView.dockedIn !== PUT_AWAY
+          && <IconButton icon={Columns2} label="Open workbench" onClick={() => returnView(ownView.id)} />)),
         runsUnderTopBar: true,
         body: (
           <WorkbenchItemBody
             item={shown}
             onItemChange={setWorkspaceItem}
             onItemMoved={followItem}
-            onClose={() => closeView(ownViewId)}
-            {...workbenchChatProps}
+            modelProps={modelProps}
           />
         ),
       }
@@ -485,7 +485,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   const hasSidebarBeside = useStore(isSidebarBeside, (isBeside) => shown?.kind === "diff" && isBeside)
   const surface = surfaceFor()
   // These have a chat column for the bar to fit against
-  const conversation = shown?.kind === undefined || shown.kind === "pi" || isWorkbenchChatCentered
+  const conversation = shown?.kind === undefined || shown.kind === "pi" || isMarkdown
   // The tab picker's order: a keystroke on a canvas, an edit in a document, notebook or workbench (agent turns mark it in `ThreadView`)
   const bodyRef = useRef<HTMLDivElement>(null)
   useSidebarInsets(bodyRef, surface.runsUnderSidebars ?? false)
@@ -496,7 +496,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
 
   return <TopBarFitContext.Provider value={barFit}><AgentWindowContext.Provider value={openAgent}>
     <TopBar
-      left={<><TopBarTransparent><div className={cn("flex items-center gap-3", isDocumentCentered && "ml-3.5")}><SidebarOpenButton /></div></TopBarTransparent>{surface.left}</>}
+      left={<><TopBarTransparent><div className="flex items-center gap-3"><SidebarOpenButton /></div></TopBarTransparent>{surface.left}</>}
       center={surface.center}
       right={surface.right}
       adaptive={conversation}

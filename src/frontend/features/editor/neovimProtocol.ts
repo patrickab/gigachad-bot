@@ -10,8 +10,6 @@ export type NeovimCommand =
   | { type: "edit_content"; content: string; base: string; path: string }
   /** Save the buffer of `path` like `:w` when it has unsaved edits. */
   | { type: "write"; path: string }
-  /** Show the text between two places (0-based row, 0-based UTF-8 byte column, `last` exclusive) like a visual selection, the cursor stays. Without them it ends. */
-  | { type: "show_passage"; path: string; first?: [number, number]; last?: [number, number] }
   /** The file of buffer `from` was renamed to `path`, the buffer keeps its text and unsaved edits. */
   | { type: "renamed"; from: string; path: string }
   /** Insert a Beamer frame after the frame enclosing the cursor, else below the cursor. */

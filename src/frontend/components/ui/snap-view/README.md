@@ -21,7 +21,6 @@ openSnapView(plotView, { path, projectSlug })
 - Moving between window, sidebar and side panel never remounts the content: an embedded page keeps its state. This relies on `Element.moveBefore`; a browser without it reloads embedded pages. "Open as tab" renders the tab's own surface anew
 - The content lies outside every tab: `useTabId()` is null there, and `useTab()` throws
 - `path` identifies the view within its kind and project. Set `showsFile: false` when it is no file
-- `hasControls` gives the bar a place for the content's own buttons (`InSnapBar`)
 - `hasLedge` is for content that is either large in a tab or in the left sidebar, like the canvas: its `Ledge` (drag sideways or tap) takes it to the other place. Nothing floats it: it closes in the sidebar when another view that is no tool docks there
 - A surface that shows the same content offers `FloatViewButton` (`app/_components`) or a `PinnedPanel` with `detach`
 
@@ -39,7 +38,7 @@ openSnapView(plotView, { path, projectSlug })
 - One way out: `leaveMode` closes the list and all views opened from it (`OpenView.mode`) and puts the sidebar back. A view taken out as a window stays
 - Each tab has its own mode, with its own pages of it: two tabs may show the same one. The sidebar follows the tab in front
 - A project's mode shows that project (`repo` of its view), or the session in front while it belongs to it. The view keeps its `repo` as a window and in a tab
-- `ModeKeys` is the keyboard: Alt+`altKey` toggles, arrows walk the list, Escape closes the pages beside a stage, the stage, then the mode, then what the tab shows (`stepOutOfTab`: a workbench goes back to its chat, then closes). Its Escape is heard last, after menus, windows and a running turn
+- `ModeKeys` is the keyboard: Alt+`altKey` toggles, arrows walk the list, Escape closes the pages beside a stage, the stage, then the mode, then what the tab shows (`stepOutOfTab`: a workbench or notebook saves and closes). Its Escape is heard last, after menus, windows and a running turn
 
 - Its button opens it in the sidebar, is lit while the tool is open anywhere, and closes it. The head itself never changes
 - One tool takes the place of another, which closes and later opens again at its `path`. Any other view in the sidebar, e.g. a canvas, is covered and returns once the tool leaves
@@ -66,7 +65,7 @@ The app's pattern for anything one browses: a tool of the sidebar lists the entr
 
 ## Content that must keep living in its tab
 
-The workbench's document holds unsaved text and, for LaTeX, a Neovim session, which end with its component. So its tab renders it wherever it shows (`features/workbench/snapWorkbenchView.tsx`):
+The Markdown workbench's document holds unsaved text, which ends with its component. So its tab renders it wherever it shows (`features/workbench/snapWorkbenchView.tsx`):
 
 - The kind has no `render`. The tab renders `OwnSnapContent` with a `SnapSlot` for the time no frame shows it, and opens it with `floatOwnView`
 - Closing its window only puts it away (`PUT_AWAY`); `returnView` gives it back to the tab. It ends with the tab

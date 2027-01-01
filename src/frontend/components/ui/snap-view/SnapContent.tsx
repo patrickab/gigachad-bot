@@ -120,29 +120,6 @@ export function OwnSnapContent({ id, isInFrame, children }: { id: string; isInFr
   )
 }
 
-const controlPlaces = createStore<ReadonlyMap<string, HTMLElement>>(new Map())
-
-/** Where a frame's bar shows the controls of view `id`. */
-export function SnapControls({ id }: { id: string }) {
-  const ref = useCallback((element: HTMLElement | null) => {
-    if (!element) return
-    controlPlaces.set(new Map(controlPlaces.get()).set(id, element))
-    return () => {
-      if (controlPlaces.get().get(id) !== element) return
-      const others = new Map(controlPlaces.get())
-      others.delete(id)
-      controlPlaces.set(others)
-    }
-  }, [id])
-  return <div ref={ref} className="flex items-center" />
-}
-
-/** Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. */
-export function InSnapBar({ id, children }: { id: string; children: ReactNode }) {
-  const place = useStore(controlPlaces, (places) => places.get(id))
-  return place ? createPortal(children, place) : null
-}
-
 const openNothing = () => {}
 const OpenItemContext = createContext<(item: WorkspaceItem, inNewTab?: boolean) => void>(openNothing)
 

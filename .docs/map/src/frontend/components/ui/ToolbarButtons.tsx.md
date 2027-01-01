@@ -15,6 +15,7 @@ Provides:
 
 ## Imported by
 
+- [`src/frontend/components/ui/UnfoldingTools.tsx`](UnfoldingTools.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureWindow.tsx`](../../features/editor/architecture/ArchitectureWindow.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasToolMenu.tsx`](../../features/editor/canvas/CanvasToolMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../../features/editor/canvas/CanvasToolbar.tsx.md)

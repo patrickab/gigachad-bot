@@ -1,13 +1,12 @@
 // The chat beside a workbench file over a stubbed backend: which thread it opens and what it tells that thread.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { useState, type ReactNode } from "react"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { ThreadHeaderProps } from "@/features/pi/ThreadView"
 import { dropRestingThreads, type OpenedWorkbenchChat, type WorkbenchChatLink } from "@/lib/client"
 import type { ModelRef, ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
-import { FIRST_ARRANGEMENT, type WorkbenchPlaces } from "../arrangement"
 import { openedChat, workbenchThread } from "./chatFixtures"
 
 type OpenRequest = { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }
@@ -25,6 +24,8 @@ const api = vi.hoisted(() => ({
   fetchThreadContextUsage: vi.fn(async () => null),
   fetchThreadUiParts: vi.fn(async () => []),
   fetchThreadToolStatus: vi.fn(async () => []),
+  fetchThreads: vi.fn(async (): Promise<ThreadSummary[]> => []),
+  fetchPiRepositories: vi.fn(async () => []),
 }))
 vi.mock("@/lib/client/api", async () => ({
   ...api,
@@ -68,15 +69,14 @@ vi.mock("@/features/pi/ThreadView", () => ({
   </div>,
 }))
 
-import { useWorkbenchChat, WorkbenchChat } from "../WorkbenchChat"
+import { useWorkbenchChat } from "../WorkbenchChat"
+import { DocumentChat } from "../DocumentChat"
 import { FileChat } from "../FileChat"
 import { useDocumentChat } from "@/hooks/useDocumentChat"
 import { fileLead, projectLead, owedLeads } from "@/lib/workbenchLead"
 
 const MARKDOWN = "/work/markdown/notes.md"
 const MARKDOWN_CWD = "/work/markdown"
-
-const PLACES: WorkbenchPlaces = { arrangement: FIRST_ARRANGEMENT, arrange: () => {} }
 
 /** A workbench's chat as its owner wires it: the item holds the shown thread (starting at `threadId`), a button quotes `quoted` into the draft. */
 function Harness({ chatKey, lead, threadId, originThread, onThreadChange = () => {}, quoted = "" }: {
@@ -92,11 +92,11 @@ function Harness({ chatKey, lead, threadId, originThread, onThreadChange = () =>
     setItemThread(next)
     onThreadChange(next)
   }
-  const props = { chatSessionId: itemThread, originThread, onChatSessionChange, places: PLACES, modelProps: MODEL_PROPS }
+  const props = { chatSessionId: itemThread, originThread, onChatSessionChange, modelProps: MODEL_PROPS }
   const state = useWorkbenchChat(chatKey, lead, props)
   return <>
     <button type="button" onClick={() => state.quote(quoted)}>quote</button>
-    <WorkbenchChat state={state} place="left" modelProps={MODEL_PROPS} />
+    <DocumentChat {...state} modelProps={MODEL_PROPS} onClose={() => {}} />
   </>
 }
 
@@ -224,6 +224,27 @@ describe("Markdown workbench chat", () => {
     expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, threadId: "t2" })
   })
 
+  it("goes on with a session that began elsewhere, found by its name", async () => {
+    const onThreadChange = vi.fn()
+    api.fetchWorkbenchChats.mockResolvedValue({ link: { active: "t1", sessionIds: ["t1"], moved: [] }, threads: [workbenchThread("t1", { cwd: MARKDOWN_CWD, title: "Fix the intro" })] })
+    api.fetchThreads.mockResolvedValue([
+      workbenchThread("t1", { cwd: MARKDOWN_CWD, title: "Fix the intro" }),
+      workbenchThread("t7", { cwd: "/work/solver", title: "Train the model" }),
+      workbenchThread("t8", { cwd: "/work/solver", title: "File: outliers.md\n\nPlot them" }),
+    ])
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" onThreadChange={onThreadChange} />)
+    await screen.findByText(/thread t1/)
+
+    fireEvent.click(screen.getByRole("button", { name: "Sessions of this file" }))
+    const others = within(await screen.findByRole("region", { name: "Continue another session" }))
+    await others.findByRole("button", { name: /Train the model/ })
+    expect(others.queryByRole("button", { name: /Fix the intro/ })).toBeNull()
+    fireEvent.change(others.getByRole("searchbox"), { target: { value: "outliers" } })
+    expect(others.queryByRole("button", { name: /Train the model/ })).toBeNull()
+    fireEvent.click(others.getByRole("button", { name: /File: outliers\.md/ }))
+    expect(onThreadChange).toHaveBeenCalledWith("t8")
+  })
+
   it("starts a new thread on the shown thread's model", async () => {
     const onThreadChange = vi.fn()
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" onThreadChange={onThreadChange} />)
@@ -293,7 +314,7 @@ describe("A chat that began elsewhere", () => {
   it("gets no message through the document's earlier chat when it cannot be attached, and is tried again with the next one", async () => {
     api.openWorkbenchChat.mockResolvedValueOnce(openedChat({ id: "t1", cwd: MARKDOWN_CWD }))
     const { result, rerender } = renderHook(({ chatSessionId }) => useWorkbenchChat(MARKDOWN, markdownLead, {
-      chatSessionId, onChatSessionChange: () => {}, places: PLACES, modelProps: MODEL_PROPS,
+      chatSessionId, onChatSessionChange: () => {},
     }), { initialProps: { chatSessionId: "t1" } })
     await waitFor(() => expect(result.current.chat.opened?.thread.threadId).toBe("t1"))
 
@@ -311,10 +332,21 @@ describe("A chat that began elsewhere", () => {
     expect(result.current.outgoing?.take()?.text).toBe("shorten it")
   })
 
+  it("gives a message back whose chat is refused its place", async () => {
+    api.openWorkbenchChat.mockResolvedValue(attached())
+    const { result } = renderHook(() => useWorkbenchChat(MARKDOWN, markdownLead, {
+      chatSessionId: "t9", onChatSessionChange: () => {},
+    }, { isOpen: false, open: async () => false }))
+    let sent!: Promise<boolean>
+    await act(async () => { sent = result.current.submit("shorten it") })
+    await expect(sent).resolves.toBe(false)
+    expect(result.current.outgoing).toBeNull()
+  })
+
   it("answers a question about a passage before its chat has opened", async () => {
     api.openWorkbenchChat.mockResolvedValue(attached())
     const { result } = renderHook(() => useWorkbenchChat(MARKDOWN, markdownLead, {
-      chatSessionId: "t9", onChatSessionChange: () => {}, places: PLACES, modelProps: MODEL_PROPS,
+      chatSessionId: "t9", onChatSessionChange: () => {},
     }))
     expect(await result.current.threadId()).toBe("t9")
     expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, threadId: "t9" })

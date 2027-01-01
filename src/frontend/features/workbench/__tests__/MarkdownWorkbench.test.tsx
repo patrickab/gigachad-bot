@@ -13,7 +13,7 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 vi.mock("@/contexts/TabContext", async (original) => ({ ...await original<object>(), useTabId: () => "t1", useTabActive: () => true }))
 vi.mock("@/contexts/tabWorkingDirectory", async (original) => ({ ...await original<object>(), useTabWorkingDirectory: () => {} }))
 vi.mock("@/features/editor/MarkdownEditor", () => ({ MarkdownEditor: ({ path }: { path: string }) => <article>{path}</article> }))
-vi.mock("../WorkbenchChat", () => ({ useWorkbenchChat: () => ({}), WorkbenchChat: ({ place }: { place: string }) => <div>chat in the {place}</div> }))
+vi.mock("../WorkbenchChat", () => ({ useWorkbenchChat: () => ({}), WorkbenchChat: () => <div>the chat</div> }))
 
 const props = { path: "/p/plan.md", projectSlug: null, onNavigate: () => {} } as unknown as Parameters<typeof MarkdownWorkbench>[0]
 const open = () => render(<FilePanelProvider><main><MarkdownWorkbench {...props} /></main><FilePanelSlot /></FilePanelProvider>)
@@ -23,7 +23,7 @@ beforeEach(() => openViews.set([]))
 
 it("shows the chat in the tab and the file once, at the right", async () => {
   open()
-  expect(screen.getByRole("main")).toHaveTextContent("chat in the center")
+  expect(screen.getByRole("main")).toHaveTextContent("the chat")
   await waitFor(() => expect(documentTab()).toContainElement(screen.getByRole("article")))
   expect(screen.getAllByRole("article")).toHaveLength(1)
   expect(sidebarTakeover.get()).toBeNull()

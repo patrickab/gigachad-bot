@@ -56,7 +56,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionRow`](#interface-SessionRow) | interface | ×11 | ×53 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:24-32` |
+| [`SessionRow`](#interface-SessionRow) | interface | ×12 | ×54 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:24-32` |
 | [`SessionStatus`](#interface-SessionStatus) | interface | ×6 | ×17 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:49-64` |
 | [`archiveSessionRow`](#interface-archiveSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:333-339` |
 | [`markThreadRead`](#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:167-172` |
@@ -85,7 +85,7 @@ Facts:
 
 <a id="interface-SessionRow"></a>
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:24-32` · interface · ×11 files · ×53 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:24-32` · interface · ×12 files · ×54 uses
 
 ```ts
 export interface SessionRow

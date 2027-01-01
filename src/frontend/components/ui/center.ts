@@ -28,8 +28,6 @@ export const leftCover = createStore<CenterCover | null>(null)
 
 /** The side panel of the tab in front, null before there is one. */
 export const rightPanel = createStore<CenterCover & {
-  /** It shows what the tab itself opened there, e.g. a workbench's editor, not a pinned tab. */
-  isOwnerShown: boolean
   /** The tab it shows covers the center by itself, until the user pulls it off. */
   isCentered: boolean
   /** It and the left sidebar belong together and need no bars above them, as the session's diff with its files. */
@@ -55,9 +53,6 @@ export function uncoverCenter({ isCenteredKept = false } = {}): boolean {
   return covers.length > 0
 }
 
-/** Runs when the user pushes the sidebar of this side over the center, in place of covering it. Null: the sidebar covers it. */
-export const centerYield = createStore<((side: "left" | "right") => void) | null>(null)
-
 /** Pointer travel past the center's narrowest width at which a sidebar snaps over it, while still held. */
 export const SNAP_IN_PX = 24
 /** Pointer travel that pulls it off again: longer, so that a snap holds against a trembling hand. */
@@ -70,8 +65,5 @@ export function stretched(pulledPx: number): number {
   return MAX_STRETCH_PX * (1 - Math.exp(-Math.max(0, pulledPx) / STRETCH_SOFTNESS_PX))
 }
 
-/** While parts glide to new places the sidebars take their widths at once: easing too, they would move the places the parts head for. */
-export const isGliding = createStore(false)
-
-/** While the user drags the edge of a sidebar or the seam between document and editor. */
+/** While the user drags the edge of a sidebar. */
 export const isResizing = createStore(false)

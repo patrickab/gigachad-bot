@@ -137,8 +137,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×26 | ×113 |  | `src/frontend/lib/domain/types.ts:14-33` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×26 | ×90 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×25 | ×89 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
+| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×45 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×18 | ×84 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
-| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×18 | ×44 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×59 |  | `src/frontend/lib/domain/canvasDocument.ts:107-116` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
 | [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
@@ -171,7 +171,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`architectureSlug`](domain/architecturePaths.ts.md#interface-architectureSlug) | constant | ×7 | ×7 |  | `src/frontend/lib/domain/architecturePaths.ts:5` |
 | [`formatTokens`](domain/factory.ts.md#interface-formatTokens) | function | ×7 | ×16 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
 | [`parseHistoryFile`](domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×7 | ×10 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
-| [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×7 | ×10 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
+| [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×7 | ×11 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
 | [`CanvasConnection`](domain/canvasDocument.ts.md#interface-CanvasConnection) | interface | ×6 | ×10 | An arrow that stays attached to the shapes `from` and `to`. | `src/frontend/lib/domain/canvasDocument.ts:98-105` |
 | [`ChatRequest`](domain/types.ts.md#interface-ChatRequest) | type | ×6 | ×13 | The request of `POST /api/chat`. The server ignores tools it does not offer; no `tools` means a tool-free completion. | `src/frontend/lib/domain/types.ts:133-135` |
 | [`DiffStart`](domain/files.ts.md#interface-DiffStart) | type | ×6 | ×7 | What a branch's diff starts from: its target branch, or the commit its task or workspace started on. | `src/frontend/lib/domain/files.ts:10` |
@@ -533,15 +533,7 @@ export interface Point
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×18 files · ×84 uses
-
-```ts
-export type ThreadItem
-```
-
-One item of a transcript as every agent view shows it, whatever harness ran the thread.
-
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:220` · type · ×18 files · ×44 uses
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:220` · type · ×19 files · ×45 uses
 
 ```ts
 export type ThreadSummary
@@ -552,6 +544,14 @@ A thread as lists and headers show it.
 - `harnessSessionId` is the harness's own id of the session, null until the harness started it
 - `isSupervisor`: it started a factory wave
 - `imported` is set for a thread made from an old Pi or OMP session
+
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×18 files · ×84 uses
+
+```ts
+export type ThreadItem
+```
+
+One item of a transcript as every agent view shows it, whatever harness ran the thread.
 
 **`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:107-116` · interface · ×16 files · ×59 uses
 
@@ -792,7 +792,7 @@ export function parseHistoryFile(historyFile: string): { slug: string | null; fi
 
 A bare filename has no slug.
 
-**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:10-15` · function · ×7 files · ×10 uses
+**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:10-15` · function · ×7 files · ×11 uses
 
 ```ts
 export function workbenchKindOf(path: string): WorkbenchKind | null

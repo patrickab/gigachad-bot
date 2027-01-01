@@ -5,6 +5,8 @@ import { ListChecks } from "lucide-react"
 import { afterEach, expect, it, vi } from "vitest"
 import { centerNeeds } from "@/components/ui/center"
 import { DEVICE_SETTINGS, writeDeviceSetting } from "@/lib/settings/deviceSettings"
+import { useOutgoing } from "@/hooks/useOutgoing"
+import { useSavesOnMove } from "../openDocuments"
 import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, useBarePanel, useOpenFile, useRevealPanelTab } from "../FilePanel"
 
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
@@ -207,4 +209,36 @@ it.each([737.25, 737.75])("stays as wide as the chat leaves room for while it ea
 
   expect(widths[0]).toBeCloseTo(rowWidth - GUTTER_PX - CHAT_NEEDS_PX, 0)
   expect(new Set(widths).size).toBe(1)
+})
+
+/** A document that sends to its chat, in whose place a link of that chat opens a file. */
+function SendingTab({ saveFile, onSettled }: { saveFile: () => Promise<boolean>; onSettled: (isSent: boolean) => void }) {
+  const [isOpen, setOpen] = useBarePanel(true)
+  const openFile = useOpenFile()
+  const { outgoing, submit } = useOutgoing({ isOpen, open: () => setOpen(true) })
+  useSavesOnMove("/repo/plot.png", saveFile)
+  return (
+    <>
+      {isOpen && <FilePanel label="Chat" bare onClose={() => setOpen(false)}>
+        <button onClick={() => outgoing?.take()?.settle(true)}>{outgoing ? "message waits" : "chat is empty"}</button>
+      </FilePanel>}
+      <button onClick={() => openFile("/repo/plot.png")}>open file</button>
+      <button onClick={() => void submit("comments").then(onSettled)}>send</button>
+      <FilePanelSlot />
+    </>
+  )
+}
+
+it.each([true, false])("sends to a chat that waits for the file in its place to be saved, or gives the message back, stored: %s", async (isStored) => {
+  const saving = Promise.withResolvers<boolean>()
+  const onSettled = vi.fn()
+  render(<FilePanelProvider><SendingTab saveFile={() => saving.promise} onSettled={onSettled} /></FilePanelProvider>)
+  press("open file")
+  await screen.findByRole("img", { name: "plot.png" })
+  await act(async () => press("send"))
+  expect(onSettled).not.toHaveBeenCalled()
+  await act(async () => saving.resolve(isStored))
+  if (isStored) await act(async () => press("message waits"))
+  else expect(screen.getByRole("img", { name: "plot.png" })).toBeInTheDocument()
+  expect(onSettled).toHaveBeenCalledExactlyOnceWith(isStored)
 })

@@ -35,6 +35,7 @@ export function InsertIntoDocument({ path, projectSlug, editor, onNotice }: {
   }
   const insertImage = ({ placeholder_path, reference }: StoredImage) => insert({ type: "insert_image", path: placeholder_path, reference })
   return <InsertVisual
+    isIconOnly
     projectSlug={projectSlug}
     onPlot={async (plot) => insertImage(await storePlotImage(path, plot))}
     onDiagram={async (diagram) => {

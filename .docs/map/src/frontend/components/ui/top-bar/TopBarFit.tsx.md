@@ -22,23 +22,23 @@ Invariants:
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../../../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../../../features/settings/ModelDropdown.tsx.md)
-- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../../../features/workbench/WorkbenchFrame.tsx.md)
+- [`src/frontend/features/workbench/DocumentFrame.tsx`](../../../features/workbench/DocumentFrame.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useTopBarFit`](#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19-21` |
-| [`BARRIER_TOP`](#interface-BARRIER_TOP) | constant | ×2 | ×2 | Where a page below the bar starts, as `top-*`, `pt-*` and in px. Literals, since Tailwind cannot read computed classes. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:35` |
+| [`BARRIER_TOP`](#interface-BARRIER_TOP) | constant | ×3 | ×3 | Where a page below the bar starts, as `top-*`, `pt-*` and in px. Literals, since Tailwind cannot read computed classes. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:35` |
 | [`NO_TOP_BAR_FIT`](#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:14` |
 | [`TopBarExtra`](#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-32` |
 | [`TopBarFit`](#interface-TopBarFit) | interface | ×2 | ×7 | What of a bar would cover the chat column under it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` |
 | [`TopBarFitContext`](#interface-TopBarFitContext) | constant | ×2 | ×3 | The surrounding bar's fit; null outside a bar, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
-| [`roundedPageClip`](#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` |
 | [`BARRIER_PAD`](#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:36` |
+| [`BARRIER_TOP_PX`](#interface-BARRIER_TOP_PX) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` |
 | [`PAGE_CLASS`](#interface-PAGE_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:40` |
 | [`PAGE_GUTTER`](#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:38` |
-| [`BARRIER_TOP_PX`](#interface-BARRIER_TOP_PX) | constant | ×0 | ×0 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` |
+| [`roundedPageClip`](#interface-roundedPageClip) | function | ×1 | ×1 | `clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` |
 
 <a id="interface-useTopBarFit"></a>
 
@@ -50,7 +50,7 @@ export function useTopBarFit(): TopBarFit | null
 
 <a id="interface-BARRIER_TOP"></a>
 
-**`BARRIER_TOP`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:35` · constant · ×2 files · ×2 uses
+**`BARRIER_TOP`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:35` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const BARRIER_TOP
@@ -99,22 +99,20 @@ export const TopBarFitContext
 
 The surrounding bar's fit; null outside a bar, where controls stay expanded.
 
-<a id="interface-roundedPageClip"></a>
-
-**`roundedPageClip`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` · function · ×2 files · ×2 uses
-
-```tsx
-export function roundedPageClip(width: string, { roundBottom = true, radius = "var(--radius-2xl)" }: { roundBottom?: boolean; radius?: string } = {}): string
-```
-
-`clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners.
-
 <a id="interface-BARRIER_PAD"></a>
 
 **`BARRIER_PAD`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:36` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const BARRIER_PAD
+```
+
+<a id="interface-BARRIER_TOP_PX"></a>
+
+**`BARRIER_TOP_PX`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` · constant · ×1 files · ×1 uses
+
+```tsx
+export const BARRIER_TOP_PX
 ```
 
 <a id="interface-PAGE_CLASS"></a>
@@ -133,10 +131,12 @@ export const PAGE_CLASS
 export const PAGE_GUTTER
 ```
 
-<a id="interface-BARRIER_TOP_PX"></a>
+<a id="interface-roundedPageClip"></a>
 
-**`BARRIER_TOP_PX`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` · constant · ×0 files · ×0 uses
+**`roundedPageClip`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` · function · ×1 files · ×1 uses
 
 ```tsx
-export const BARRIER_TOP_PX
+export function roundedPageClip(width: string, { roundBottom = true, radius = "var(--radius-2xl)" }: { roundBottom?: boolean; radius?: string } = {}): string
 ```
+
+`clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners.

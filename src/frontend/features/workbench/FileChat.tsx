@@ -10,7 +10,7 @@ import { useLoaded } from "@/hooks/useLoaded"
 import { prepareWorkbench } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 import { DocumentChat } from "./DocumentChat"
-import { EditorNote } from "./WorkbenchFrame"
+import { EditorNote } from "./WorkbenchNotes"
 import { fileLead } from "@/lib/workbenchLead"
 import { useDocumentChat } from "@/hooks/useDocumentChat"
 

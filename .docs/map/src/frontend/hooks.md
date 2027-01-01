@@ -151,15 +151,15 @@ Beside the hooks, `lazyView.tsx` loads a view's code when it is first rendered a
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×40 | ×75 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
-| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×40 | ×70 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×38 | ×64 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×33 | ×37 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×32 | ×39 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×22 | ×34 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:65-86` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×21 | ×24 | Current time in ms, renewed every `intervalMs` while `active`. | `src/frontend/hooks/useNowMs.ts:7-15` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes. | `src/frontend/hooks/useResetOnChange.ts:7-13` |
-| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×13 | ×14 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:15-35` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×13 | ×14 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:69-104` |
+| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×12 | ×13 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:15-35` |
 | [`useQuietResource`](hooks/useResource.ts.md#interface-useQuietResource) | function | ×12 | ×16 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:60-62` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×12 | ×14 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:14-28` |
@@ -184,6 +184,7 @@ Beside the hooks, `lazyView.tsx` loads a view's code when it is first rendered a
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×4 | ×4 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:7-14` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×4 | ×5 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×4 | ×4 |  | `src/frontend/hooks/useTwoFingerGesture.ts:19-87` |
+| [`Opening`](hooks/useOutgoing.ts.md#interface-Opening) | type | ×3 | ×6 | How bringing a chat into view went: `true` at once, else whether it came, once that is decided. | `src/frontend/hooks/useOutgoing.ts:24` |
 | [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:40-42` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path`: the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:77-161` |
 | [`useFactoryNotices`](hooks/useFactoryNotices.ts.md#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each… | `src/frontend/hooks/useFactoryNotices.ts:28-69` |
@@ -202,7 +203,7 @@ Beside the hooks, `lazyView.tsx` loads a view's code when it is first rendered a
 | [`useCameraGestures`](hooks/useCameraGestures.ts.md#interface-useCameraGestures) | function | ×2 | ×2 | Zooms glide to their target and a flicked drag coasts to a stop, both at once with reduced motion; a new gesture ends… | `src/frontend/hooks/useCameraGestures.ts:35-179` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes, build output aside. | `src/frontend/hooks/useLatexBuild.ts:42-69` |
 | [`useMenuEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useMenuEscapeLayer) | function | ×2 | ×2 | `useEscapeLayer` for a menu made of `boxes`: an Escape pressed inside one of them is left to the key handlers there. | `src/frontend/hooks/useEscapeLayer.ts:68-72` |
-| [`useOutgoing`](hooks/useOutgoing.ts.md#interface-useOutgoing) | function | ×2 | ×2 | `isOpen` is whether the chat shows. One closed before it could send, or that failed to open for the reason `failure`,… | `src/frontend/hooks/useOutgoing.ts:29-55` |
+| [`useOutgoing`](hooks/useOutgoing.ts.md#interface-useOutgoing) | function | ×2 | ×2 | `isOpen` is whether the chat shows. One closed before it could send, that was refused its place, or that failed to open… | `src/frontend/hooks/useOutgoing.ts:32-68` |
 | [`useQuietResourceFamily`](hooks/useResource.ts.md#interface-useQuietResourceFamily) | function | ×2 | ×2 | The values of `useQuietResourceFamilyState`. | `src/frontend/hooks/useResource.ts:153-155` |
 | [`useRefreshed`](hooks/useRefreshed.ts.md#interface-useRefreshed) | function | ×2 | ×3 | Polls `read` while `active`. A failure keeps the earlier value of the same `key`; `error` is null once a read succeeds. | `src/frontend/hooks/useRefreshed.ts:20-31` |
 | [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. Every enabled view of a key scope hears each press: with… | `src/frontend/hooks/useUndoRedoKeys.ts:12-32` |
@@ -217,7 +218,7 @@ Beside the hooks, `lazyView.tsx` loads a view's code when it is first rendered a
 | [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down: a stream has dropped and a request goes unanswered too. Nothing is polled while… | `src/frontend/hooks/useConnectionState.ts:15-40` |
 | [`useLiveSelection`](hooks/useSelectionAction.ts.md#interface-useLiveSelection) | function | ×1 | ×1 | The selection as `read` answers it while it is being made, null as soon as `read` rejects it. | `src/frontend/hooks/useSelectionAction.ts:29-35` |
 | [`useQuietResourceFamilyState`](hooks/useResource.ts.md#interface-useQuietResourceFamilyState) | function | ×1 | ×1 | Like `useResourceFamily`, loading by a quiet read. `errors` says by key why a member without a value could not be read. | `src/frontend/hooks/useResource.ts:143-150` |
-| [`useRefusedOutgoing`](hooks/useOutgoing.ts.md#interface-useRefusedOutgoing) | function | ×1 | ×2 | Gives `outgoing` back when the chat it waits for `hasFailed` to open. | `src/frontend/hooks/useOutgoing.ts:24-26` |
+| [`useRefusedOutgoing`](hooks/useOutgoing.ts.md#interface-useRefusedOutgoing) | function | ×1 | ×2 | Gives `outgoing` back when the chat it waits for `hasFailed` to open. | `src/frontend/hooks/useOutgoing.ts:27-29` |
 | [`useReleasedSelection`](hooks/useSelectionAction.ts.md#interface-useReleasedSelection) | function | ×1 | ×1 | The selection once the pointer or key that made it is released. It stays when `read` rejects a later one, and goes when… | `src/frontend/hooks/useSelectionAction.ts:38-53` |
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×1 | ×1 | Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while one… | `src/frontend/hooks/useResource.ts:136-140` |
 | [`useSharedPolling`](hooks/usePolling.ts.md#interface-useSharedPolling) | function | ×1 | ×1 | `usePolling` with one timer for all readers of `load`, which run it every `intervalMs` together. | `src/frontend/hooks/usePolling.ts:53-60` |
@@ -234,14 +235,6 @@ export function useEventListener<K extends keyof WindowEventMap>(target: "window
 
 Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element mounted when listening starts.
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×40 files · ×70 uses
-
-```ts
-export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
-```
-
-`select` must return a primitive or a reference the value holds, never a new object.
-
 **`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×38 files · ×40 uses
 
 ```ts
@@ -249,6 +242,14 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 ```
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
+
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×38 files · ×64 uses
+
+```ts
+export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
+```
+
+`select` must return a primitive or a reference the value holds, never a new object.
 
 **`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×33 files · ×37 uses
 
@@ -295,15 +296,6 @@ export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 
 Call `reset(value)` during render whenever `value` changes.
 
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-35` · function · ×13 files · ×14 uses
-
-```ts
-export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE, { keepsWhileHidden = false } = {}): Size
-```
-
-Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the resize.
-`keepsWhileHidden`: an element taken out of layout, e.g. with its tab, keeps its last size, so neither hiding nor showing it renders.
-
 **`usePolling`** · `src/frontend/hooks/usePolling.ts:69-104` · function · ×13 files · ×14 uses
 
 ```ts
@@ -315,6 +307,15 @@ Run `load` at once and then every `intervalMs`, never twice at the same time.
 - Each start (activation, a new `intervalMs` or `restartKey`, the page showing again) begins with a run, even beside an earlier one still under way
 - `load` gets a signal that aborts when polling stops, so a late result can be dropped
 - `load` may be an inline closure: the latest one is called
+
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-35` · function · ×12 files · ×13 uses
+
+```ts
+export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE, { keepsWhileHidden = false } = {}): Size
+```
+
+Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the resize.
+`keepsWhileHidden`: an element taken out of layout, e.g. with its tab, keeps its last size, so neither hiding nor showing it renders.
 
 **`useQuietResource`** · `src/frontend/hooks/useResource.ts:60-62` · function · ×12 files · ×16 uses
 
@@ -521,6 +522,14 @@ JSON value under `key` in `localStorage`, kept in sync across components and tab
 export function useTwoFingerGesture<S>(ref: RefObject<HTMLElement | null>, options: TwoFingerOptions<S>)
 ```
 
+**`Opening`** · `src/frontend/hooks/useOutgoing.ts:24` · type · ×3 files · ×6 uses
+
+```ts
+export type Opening
+```
+
+How bringing a chat into view went: `true` at once, else whether it came, once that is decided.
+
 **`isRefusedOverStored`** · `src/frontend/hooks/useRootFileDocument.ts:40-42` · function · ×3 files · ×3 uses
 
 ```ts
@@ -676,13 +685,13 @@ export function useMenuEscapeLayer(boxes: RefObject<HTMLElement | null>[], onEsc
 
 `useEscapeLayer` for a menu made of `boxes`: an Escape pressed inside one of them is left to the key handlers there.
 
-**`useOutgoing`** · `src/frontend/hooks/useOutgoing.ts:29-55` · function · ×2 files · ×2 uses
+**`useOutgoing`** · `src/frontend/hooks/useOutgoing.ts:32-68` · function · ×2 files · ×2 uses
 
 ```ts
-export function useOutgoing({ isOpen, open, failure = null }: { isOpen: boolean; open: () => void; failure?: string | null }): Outgoing
+export function useOutgoing({ isOpen, open, failure = null }: { isOpen: boolean; open: () => Opening; failure?: string | null }): Outgoing
 ```
 
-`isOpen` is whether the chat shows. One closed before it could send, or that failed to open for the reason `failure`, sends nothing.
+`isOpen` is whether the chat shows. One closed before it could send, that was refused its place, or that failed to open for the reason `failure`, sends nothing.
 
 **`useQuietResourceFamily`** · `src/frontend/hooks/useResource.ts:153-155` · function · ×2 files · ×2 uses
 
@@ -807,7 +816,7 @@ export function useQuietResourceFamilyState<T>(
 
 Like `useResourceFamily`, loading by a quiet read. `errors` says by key why a member without a value could not be read.
 
-**`useRefusedOutgoing`** · `src/frontend/hooks/useOutgoing.ts:24-26` · function · ×1 files · ×2 uses
+**`useRefusedOutgoing`** · `src/frontend/hooks/useOutgoing.ts:27-29` · function · ×1 files · ×2 uses
 
 ```ts
 export function useRefusedOutgoing(outgoing: OutgoingText | null, hasFailed: boolean)

@@ -86,7 +86,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | --- | --- | --- | --- | --- | --- |
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×26 | ×27 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:198-200` |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×25 | ×52 |  | `src/frontend/contexts/TabContext.tsx:13-47` |
-| [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×19 | ×23 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:191-195` |
+| [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×19 | ×22 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:191-195` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×17 | ×16 | Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:61-63` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×14 | ×14 |  | `src/frontend/contexts/UndoDeleteContext.tsx:103-105` |
 | [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×11 | ×11 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:38-41` |
@@ -157,7 +157,7 @@ Whether the enclosing tab is frontmost; true outside a tab.
 export interface WorkspaceItem
 ```
 
-**`useTab`** · `src/frontend/contexts/TabContext.tsx:191-195` · function · ×19 files · ×23 uses
+**`useTab`** · `src/frontend/contexts/TabContext.tsx:191-195` · function · ×19 files · ×22 uses
 
 ```tsx
 export function useTab(): TabContextValue

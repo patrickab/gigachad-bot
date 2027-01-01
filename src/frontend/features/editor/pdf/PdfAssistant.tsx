@@ -14,7 +14,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import { PREVIEW_PAGE } from "@/components/ui/pages"
 import { usePolling } from "@/hooks/usePolling"
-import { useOutgoing, type OutgoingText } from "@/hooks/useOutgoing"
+import { useOutgoing, type OutgoingText, type Opening } from "@/hooks/useOutgoing"
 import { attachReference, rewriteImages } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 import { baseName } from "@/lib/paths"
@@ -89,7 +89,8 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
   path: string
   model: string
   chatOpen: boolean
-  onChatOpenChange: (open: boolean) => void
+  /** Answers whether an opened chat came into view. */
+  onChatOpenChange: (open: boolean) => Opening
   renderChat?: (panel: { width: number; onClose: () => void; outgoing: OutgoingText | null }) => ReactNode
   children: ReactNode
 }) {

@@ -6,6 +6,7 @@ import { useState } from "react"
 import { ChartLine } from "lucide-react"
 import { CommandPicker, type PickerGroup } from "@/components/ui/CommandPicker"
 import { isDiagramPath, isPlotPath, visualTitle } from "@/components/content/visualFiles"
+import { cn } from "@/lib/utils"
 import { useQuietResource } from "@/hooks/useResource"
 import { allDocumentsResource, loadFileViewerText, notesResource, projectDocumentsResource } from "@/lib/client"
 import type { ProjectDocument } from "@/lib/domain/projects"
@@ -19,6 +20,7 @@ interface InsertVisualProps {
   onPlot: (path: string) => Promise<void>
   onDiagram: (path: string) => Promise<void>
   onError: (cause: unknown) => void
+  isIconOnly?: boolean
 }
 
 /** The diagram's fence alone, without the heading a Mermaid document starts with. */
@@ -30,7 +32,7 @@ export async function loadDiagram(path: string): Promise<string> {
   return fenceOf(await loadFileViewerText(path))
 }
 
-export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: InsertVisualProps) {
+export function InsertVisual({ projectSlug, onPlot, onDiagram, onError, isIconOnly = false }: InsertVisualProps) {
   const listedInProject = useQuietResource(projectSlug ? projectDocumentsResource(projectSlug) : allDocumentsResource)
   const listedGlobal = useQuietResource(notesResource)
   const inProject = listedInProject ?? NO_DOCUMENTS
@@ -57,9 +59,9 @@ export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: Insert
     triggerLabel="Insert plot or diagram"
     triggerContent={<>
       <ChartLine className="h-3.5 w-3.5 shrink-0" />
-      <span className="truncate">{isInserting ? "Inserting…" : "Insert"}</span>
+      <span className={cn("truncate", isIconOnly && "sr-only")}>{isInserting ? "Inserting…" : "Insert"}</span>
     </>}
-    triggerClassName="px-2.5"
+    triggerClassName={isIconOnly ? "px-1.5" : "px-2.5"}
     disabled={isInserting}
     label="Saved plots and diagrams"
     kind="visuals"

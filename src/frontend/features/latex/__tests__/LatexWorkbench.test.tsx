@@ -40,10 +40,10 @@ vi.mock("@/features/workbench/Workbench", () => ({
     workbench.props = props
     const editor: WorkbenchEditorActions = { reveal: workbench.reveal, send: workbench.send, focus: workbench.focus }
     return <div data-testid="workbench">
-      {props.renderPane({ layout: { width: 600, top: 56, bottom: 12, height: 500 }, showPassage: () => {}, saveUnsaved: async () => {}, comments: { recipient: "document:/p", submit: async () => true, renderAsk: () => null }, editor })}
+      {props.renderPane({ layout: { width: 600, top: 56, bottom: 12, height: 500 }, isShown: true, saveUnsaved: async () => {}, comments: { recipient: "document:/p", submit: async () => true, renderAsk: () => null }, editor })}
       {props.status}
       {props.notices?.notice && <span role="alert">{props.notices.notice}</span>}
-      {props.editorActions?.(editor)}
+      {props.tools(editor)}
     </div>
   },
 }))

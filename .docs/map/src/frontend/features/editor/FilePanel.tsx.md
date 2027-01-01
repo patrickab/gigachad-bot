@@ -2,20 +2,24 @@
 
 The right side panel of a tab, beside the chat: shows opened files, pinned tabs and other side content.
 
-Every surface of a tab that wants something beside the chat goes through this one panel, such as file links in an agent's answer or a PDF chat. The provider holds which content owns the panel, content is rendered into it through portals, and pinned tabs stay beside whatever is shown.
+Content that a tab wants beside the chat, such as a file opened from an agent's answer or a PDF chat, goes into this one panel. The provider holds which content owns the panel, content is rendered into it through portals, and pinned tabs stay in its tab row beside the owner.
 
 Consumes:
 - The Neovim setting, which decides whether text files opened one after another share a session
 - The device's stored share of the width
-- The element before the panel must be the tab's main surface, whose width it measures
+- The panel's parent element, whose width it measures; the element before the panel must be the tab's main surface, which shares that width
+- The shared center stores: the width the main surface needs and whether the left sidebar is beside; the active tab's panel publishes there how it stands
+- The center card's width and look, so that a centered tab covering the main surface is sized and follows the center like a center card
 
 Provides:
 - Opening a file at a line from anywhere under the provider
 - One owner at a time: a new owner closes the previous one through its close callback
 - Pinned tabs that stay mounted while another shows, and whether a given one shows
+- Leaving or closing a pinned tab that is in front puts back what it covered, another tab or a shut panel
+- A centered pinned tab takes the main surface's place while it shows, until the user pulls it off
 - Launchers: a pinned panel's tab that stays in the header whether or not the panel is open
 - The user-facing messages for files that cannot be loaded
-- The start of the `open_file` performance record for a newly opened file, cancelled when the file is closed or the panel holding it is collapsed
+- The start of the `open_file` performance record for a newly opened file, cancelled when the file is closed or the panel is shut by its toggle
 - One fixed order of the tab row by each tab's place; a new pinned tab needs a place in it
 - What the user opens comes to the front; what the app opens does too, except over a held tab such as a docked canvas
 
@@ -24,12 +28,14 @@ Invariants:
 - Collapsing only hides: content stays mounted, so Neovim keeps running
 
 State:
-- Owner, pinned tabs, launchers, shown tab, shown file and collapse state live in the provider, one per tab
+- Owner, pinned tabs, launchers, shown tab, what each tab covered, shown file and collapse state live in the provider, one per tab
 - The dragged width is stored on the device as a share of the width
 
 Facts:
 - Hidden or collapsed content goes on loading unless it asks whether it shows
-- Collapsing while the panel holds a file cancels any running `open_file`, also one started for a file outside the panel
+- Opening a file that cannot join the shown file's Neovim session first saves the open document; if that fails, the shown file stays
+- Shutting the panel by its toggle while it holds a file cancels any running `open_file`, also one started for a file outside the panel
+- A centered tab closed for good while it shuts the panel is unmounted only once the panel is shut, so the panel does not slide away emptied
 - The file view is loaded with the first opened file to keep Neovim, notebooks and viewers out of the start page's bundle
 - A new object per opened line, so reopening the shown file at the same line moves the cursor again
 
@@ -50,6 +56,7 @@ Facts:
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](RootFileView.tsx.md)
 - [`src/frontend/features/editor/openDocuments.ts`](openDocuments.ts.md)
+- [`src/frontend/hooks/useOutgoing.ts`](../../hooks/useOutgoing.ts.md)
 - [`src/frontend/hooks/useRequiredContext.ts`](../../hooks/useRequiredContext.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
@@ -81,54 +88,36 @@ Facts:
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../workbench/DocumentChat.tsx.md)
+- [`src/frontend/features/workbench/DocumentFrame.tsx`](../workbench/DocumentFrame.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../workbench/Workbench.tsx.md)
-- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../workbench/WorkbenchFrame.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePanel`](#interface-FilePanel) | function | ×7 | ×20 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:621-653` |
-| [`PinnedPanel`](#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the tab has a close button. | `src/frontend/features/editor/FilePanel.tsx:662-701` |
-| [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×4 | ×5 |  | `src/frontend/features/editor/FilePanel.tsx:712-717` |
-| [`useOpenFile`](#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:155-157` |
-| [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×4 | ×4 | Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page. | `src/frontend/features/editor/FilePanel.tsx:206-209` |
-| [`usePanelView`](#interface-usePanelView) | function | ×4 | ×5 | Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without… | `src/frontend/features/editor/FilePanel.tsx:192-203` |
-| [`useRevealPanelTab`](#interface-useRevealPanelTab) | function | ×4 | ×4 | Show a pinned tab by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:165-167` |
-| [`CHAT_PANEL_WIDTH_PX`](#interface-CHAT_PANEL_WIDTH_PX) | constant | ×2 | ×3 |  | `src/frontend/features/editor/FilePanel.tsx:35` |
-| [`PanelLauncher`](#interface-PanelLauncher) | function | ×2 | ×2 | Keep the tab of pinned panel `id` in the row while mounted, whether or not that panel is there. `onOpen` runs on every… | `src/frontend/features/editor/FilePanel.tsx:704-710` |
-| [`useBarePanel`](#interface-useBarePanel) | function | ×2 | ×3 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:170-178` |
-| [`FilePanelProvider`](#interface-FilePanelProvider) | function | ×1 | ×2 | Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a… | `src/frontend/features/editor/FilePanel.tsx:223-434` |
-| [`FilePanelSlot`](#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself. It must directly follow the tab's main surface, whose width it shares. | `src/frontend/features/editor/FilePanel.tsx:442-545` |
-| [`FilePanelToggle`](#interface-FilePanelToggle) | function | ×1 | ×1 | Opens the collapsed or empty file panel; not there while the panel shows, which has its own toggle. | `src/frontend/features/editor/FilePanel.tsx:548-552` |
-| [`PanelOpener`](#interface-PanelOpener) | type | ×1 | ×1 | Who opens something in the panel. What the user opens comes to the front; what the app opens does too, except over a… | `src/frontend/features/editor/FilePanel.tsx:46` |
-| [`useOpenInWorkbench`](#interface-useOpenInWorkbench) | function | ×1 | ×2 | Open an absolute Markdown or LaTeX path in a workbench tab, undefined where the app offers none. | `src/frontend/features/editor/FilePanel.tsx:160-162` |
-| [`PanelView`](#interface-PanelView) | interface | ×0 | ×0 |  | `src/frontend/features/editor/FilePanel.tsx:180-189` |
-
-<a id="interface-FilePanel"></a>
-
-**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:621-653` · function · ×7 files · ×20 uses
-
-```tsx
-export function FilePanel({ label, onClose, actions, width, bare = false, children }: {
-  label: string
-  onClose: () => void
-  actions?: ReactNode
-  width?: number
-  bare?: boolean
-  children: ReactNode
-})
-```
-
-Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the user dragged last.
-
-`bare` is for owners with their own reopen control, which hold their state in `useBarePanel`: the header has no label, and its toggle closes them.
+| [`PinnedPanel`](#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the tab has a close button. | `src/frontend/features/editor/FilePanel.tsx:683-722` |
+| [`FilePanel`](#interface-FilePanel) | function | ×6 | ×18 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:642-674` |
+| [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×4 | ×5 |  | `src/frontend/features/editor/FilePanel.tsx:733-738` |
+| [`useOpenFile`](#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:158-160` |
+| [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×4 | ×4 | Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page. | `src/frontend/features/editor/FilePanel.tsx:220-223` |
+| [`usePanelView`](#interface-usePanelView) | function | ×4 | ×5 | Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without… | `src/frontend/features/editor/FilePanel.tsx:206-217` |
+| [`useRevealPanelTab`](#interface-useRevealPanelTab) | function | ×4 | ×4 | Show a pinned tab by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:168-170` |
+| [`CHAT_PANEL_WIDTH_PX`](#interface-CHAT_PANEL_WIDTH_PX) | constant | ×2 | ×3 |  | `src/frontend/features/editor/FilePanel.tsx:36` |
+| [`PanelLauncher`](#interface-PanelLauncher) | function | ×2 | ×2 | Keep the tab of pinned panel `id` in the row while mounted, whether or not that panel is there. `onOpen` runs on every… | `src/frontend/features/editor/FilePanel.tsx:725-731` |
+| [`useBarePanel`](#interface-useBarePanel) | function | ×2 | ×3 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:183-192` |
+| [`FilePanelProvider`](#interface-FilePanelProvider) | function | ×1 | ×2 | Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a… | `src/frontend/features/editor/FilePanel.tsx:237-458` |
+| [`FilePanelSlot`](#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself. It must directly follow the tab's main surface, whose width it shares. | `src/frontend/features/editor/FilePanel.tsx:466-566` |
+| [`FilePanelToggle`](#interface-FilePanelToggle) | function | ×1 | ×1 | Opens the collapsed or empty file panel; not there while the panel shows, which has its own toggle. | `src/frontend/features/editor/FilePanel.tsx:569-573` |
+| [`PanelOpener`](#interface-PanelOpener) | type | ×1 | ×1 | Who opens something in the panel. What the user opens comes to the front; what the app opens does too, except over a… | `src/frontend/features/editor/FilePanel.tsx:47` |
+| [`useOpenInWorkbench`](#interface-useOpenInWorkbench) | function | ×1 | ×2 | Open an absolute Markdown or LaTeX path in a workbench tab, undefined where the app offers none. | `src/frontend/features/editor/FilePanel.tsx:163-165` |
+| [`useOwnerPanel`](#interface-useOwnerPanel) | function | ×1 | ×1 | What the tab itself opens in its panel: whether that is in front there and not collapsed, and `open`, which brings it… | `src/frontend/features/editor/FilePanel.tsx:173-180` |
+| [`PanelView`](#interface-PanelView) | interface | ×0 | ×0 |  | `src/frontend/features/editor/FilePanel.tsx:194-203` |
 
 <a id="interface-PinnedPanel"></a>
 
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:662-701` · function · ×7 files · ×16 uses
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:683-722` · function · ×7 files · ×16 uses
 
 ```tsx
 export function PinnedPanel({ id, label, icon, place, isActive = false, onClose, isHeld = false, isCentered = false, detach, revealKey = null, children }: {
@@ -152,9 +141,28 @@ Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the t
 - `isHeld`: the app opens nothing over it once it was revealed, picked or pressed
 - `isCentered`: it takes the main surface's place while it shows, until the user pulls it off
 
+<a id="interface-FilePanel"></a>
+
+**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:642-674` · function · ×6 files · ×18 uses
+
+```tsx
+export function FilePanel({ label, onClose, actions, width, bare = false, children }: {
+  label: string
+  onClose: () => void
+  actions?: ReactNode
+  width?: number
+  bare?: boolean
+  children: ReactNode
+})
+```
+
+Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the user dragged last.
+
+`bare` is for owners with their own reopen control, which hold their state in `useBarePanel`: the header has no label, and its toggle closes them.
+
 <a id="interface-LOAD_MESSAGES"></a>
 
-**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:712-717` · constant · ×4 files · ×5 uses
+**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:733-738` · constant · ×4 files · ×5 uses
 
 ```tsx
 export const LOAD_MESSAGES: Record<FileLoadFailure, string>
@@ -162,7 +170,7 @@ export const LOAD_MESSAGES: Record<FileLoadFailure, string>
 
 <a id="interface-useOpenFile"></a>
 
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:155-157` · function · ×4 files · ×4 uses
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:158-160` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useOpenFile(): (path: string, line?: number) => void
@@ -172,7 +180,7 @@ Open an absolute file path in this tab's file panel, at 1-based `line` when give
 
 <a id="interface-usePanelTabShown"></a>
 
-**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:206-209` · function · ×4 files · ×4 uses
+**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:220-223` · function · ×4 files · ×4 uses
 
 ```tsx
 export function usePanelTabShown(id: string): boolean
@@ -182,7 +190,7 @@ Whether pinned tab `id` is in front and the panel is not collapsed. It knows not
 
 <a id="interface-usePanelView"></a>
 
-**`usePanelView`** · `src/frontend/features/editor/FilePanel.tsx:192-203` · function · ×4 files · ×5 uses
+**`usePanelView`** · `src/frontend/features/editor/FilePanel.tsx:206-217` · function · ×4 files · ×5 uses
 
 ```tsx
 export function usePanelView(id: string, show: () => void, unmount?: () => void): PanelView
@@ -192,7 +200,7 @@ Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPane
 
 <a id="interface-useRevealPanelTab"></a>
 
-**`useRevealPanelTab`** · `src/frontend/features/editor/FilePanel.tsx:165-167` · function · ×4 files · ×4 uses
+**`useRevealPanelTab`** · `src/frontend/features/editor/FilePanel.tsx:168-170` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useRevealPanelTab(): (id: string, openedBy: PanelOpener) => void
@@ -202,7 +210,7 @@ Show a pinned tab by its id, expanding the panel; one not pinned yet shows once 
 
 <a id="interface-CHAT_PANEL_WIDTH_PX"></a>
 
-**`CHAT_PANEL_WIDTH_PX`** · `src/frontend/features/editor/FilePanel.tsx:35` · constant · ×2 files · ×3 uses
+**`CHAT_PANEL_WIDTH_PX`** · `src/frontend/features/editor/FilePanel.tsx:36` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const CHAT_PANEL_WIDTH_PX
@@ -210,7 +218,7 @@ export const CHAT_PANEL_WIDTH_PX
 
 <a id="interface-PanelLauncher"></a>
 
-**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:704-710` · function · ×2 files · ×2 uses
+**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:725-731` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PanelLauncher({ id, label, icon, place, onOpen }: Launcher)
@@ -220,17 +228,17 @@ Keep the tab of pinned panel `id` in the row while mounted, whether or not that 
 
 <a id="interface-useBarePanel"></a>
 
-**`useBarePanel`** · `src/frontend/features/editor/FilePanel.tsx:170-178` · function · ×2 files · ×3 uses
+**`useBarePanel`** · `src/frontend/features/editor/FilePanel.tsx:183-192` · function · ×2 files · ×3 uses
 
 ```tsx
-export function useBarePanel(isOpenFromStart: boolean): [isOpen: boolean, setOpenByUser: (isOpen: boolean) => void]
+export function useBarePanel(isOpenFromStart: boolean): [isOpen: boolean, setOpenByUser: (isOpen: boolean) => Opening]
 ```
 
 Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the front. One open from the start was opened by the app.
 
 <a id="interface-FilePanelProvider"></a>
 
-**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:223-434` · function · ×1 files · ×2 uses
+**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:237-458` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWorkbench?: (path: string) => void; children: ReactNode })
@@ -240,7 +248,7 @@ Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbenc
 
 <a id="interface-FilePanelSlot"></a>
 
-**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:442-545` · function · ×1 files · ×1 uses
+**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:466-566` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelSlot()
@@ -250,7 +258,7 @@ The panel itself. It must directly follow the tab's main surface, whose width it
 
 <a id="interface-FilePanelToggle"></a>
 
-**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:548-552` · function · ×1 files · ×1 uses
+**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:569-573` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelToggle()
@@ -260,7 +268,7 @@ Opens the collapsed or empty file panel; not there while the panel shows, which 
 
 <a id="interface-PanelOpener"></a>
 
-**`PanelOpener`** · `src/frontend/features/editor/FilePanel.tsx:46` · type · ×1 files · ×1 uses
+**`PanelOpener`** · `src/frontend/features/editor/FilePanel.tsx:47` · type · ×1 files · ×1 uses
 
 ```tsx
 export type PanelOpener
@@ -270,7 +278,7 @@ Who opens something in the panel. What the user opens comes to the front; what t
 
 <a id="interface-useOpenInWorkbench"></a>
 
-**`useOpenInWorkbench`** · `src/frontend/features/editor/FilePanel.tsx:160-162` · function · ×1 files · ×2 uses
+**`useOpenInWorkbench`** · `src/frontend/features/editor/FilePanel.tsx:163-165` · function · ×1 files · ×2 uses
 
 ```tsx
 export function useOpenInWorkbench(): ((path: string) => void) | undefined
@@ -278,9 +286,19 @@ export function useOpenInWorkbench(): ((path: string) => void) | undefined
 
 Open an absolute Markdown or LaTeX path in a workbench tab, undefined where the app offers none.
 
+<a id="interface-useOwnerPanel"></a>
+
+**`useOwnerPanel`** · `src/frontend/features/editor/FilePanel.tsx:173-180` · function · ×1 files · ×1 uses
+
+```tsx
+export function useOwnerPanel(): { isShown: boolean; open: (show: () => void) => Opening }
+```
+
+What the tab itself opens in its panel: whether that is in front there and not collapsed, and `open`, which brings it there by `show` without losing text of a file in its place, and answers whether it came.
+
 <a id="interface-PanelView"></a>
 
-**`PanelView`** · `src/frontend/features/editor/FilePanel.tsx:180-189` · interface · ×0 files · ×0 uses
+**`PanelView`** · `src/frontend/features/editor/FilePanel.tsx:194-203` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PanelView

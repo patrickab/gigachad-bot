@@ -113,9 +113,16 @@ export function PillPopover({
   }, [placement, align, triggerRef, panelRef])
   const atTrigger = portal === "trigger"
   useLayoutEffect(() => { if (atTrigger && open) placeAnchor() }, [atTrigger, open, placeAnchor])
-  // A centred panel is measured once it has mounted, so it is placed again then
+  // A centred panel is placed by its width: again once it has mounted, and whenever its content changes it
   const isPanelMounted = anchor !== null
-  useLayoutEffect(() => { if (atTrigger && open && align === "center" && isPanelMounted) placeAnchor() }, [atTrigger, open, align, isPanelMounted, placeAnchor])
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    if (!atTrigger || !open || align !== "center" || !isPanelMounted || !panel) return
+    placeAnchor()
+    const observer = new ResizeObserver(placeAnchor)
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [atTrigger, open, align, isPanelMounted, placeAnchor, panelRef])
   useEventListener("window", "resize", placeAnchor, { active: atTrigger && open })
   useTopLayer(rootRef, panelRef, open && !portal)
   const isHydrated = useIsHydrated()

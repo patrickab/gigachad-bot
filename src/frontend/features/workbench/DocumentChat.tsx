@@ -11,6 +11,7 @@ import type { PiInsertion } from "@/features/pi/PiComposer"
 import { PiPanelBar, type PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { OutgoingText } from "@/hooks/useOutgoing"
 import { ThreadView, type ThreadHeaderProps } from "@/features/pi/ThreadView"
+import { OtherSessions } from "@/features/pi/OtherSessions"
 import { useUnmergedConfirmation } from "@/features/pi/useUnmergedConfirmation"
 import { archiveThread, fetchWorkbenchChats } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
@@ -18,7 +19,7 @@ import { cn, errorMessage } from "@/lib/utils"
 import { withoutFileLead } from "@/lib/workbenchLead"
 import type { DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
 import type { ShownThread } from "./WorkbenchChat"
-import { EditorNote } from "./WorkbenchFrame"
+import { EditorNote } from "./WorkbenchNotes"
 
 const ICON_BUTTON = "rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink"
 
@@ -26,7 +27,7 @@ function titleOf(thread: ThreadSummary): string {
   return withoutFileLead(thread.title ?? "").trim() || "New session"
 }
 
-/** The menu of the file's threads and a New session button. Archiving the shown thread starts a new one. */
+/** The menu of the file's threads and of other sessions to go on with, and a New session button. Archiving the shown thread starts a new one. */
 export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => void }) {
   const [threads, setThreads] = useState<ThreadSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -75,7 +76,8 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
       )}
     >
       {(open, close) => open && (
-        <ul className="absolute right-0 top-full z-50 mt-1 flex max-h-[60vh] w-72 max-w-[80vw] flex-col overflow-y-auto rounded-2xl border border-divider/50 bg-surface p-1 text-xs shadow-[var(--shadow-lg)]">
+        <div className="absolute right-0 top-full z-50 mt-1 flex max-h-[60vh] w-72 max-w-[80vw] flex-col overflow-y-auto rounded-2xl border border-divider/50 bg-surface p-1 text-xs shadow-[var(--shadow-lg)]">
+        <ul className="flex flex-col">
           {threads === null && !error && <li className="px-2.5 py-1.5 text-ink-faint">Loading…</li>}
           {threads?.map((thread) => (
             <li key={thread.threadId} className="group flex items-center rounded-xl transition-colors hover:bg-hover">
@@ -100,8 +102,10 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
               </button>
             </li>
           ))}
-          {error && <ErrorText className="px-2.5 py-1">{error}</ErrorText>}
+          {error && <li><ErrorText className="px-2.5 py-1">{error}</ErrorText></li>}
         </ul>
+        {threads && <OtherSessions path={chat.path} linked={threads} onPick={(threadId) => { close(); chat.select(threadId) }} />}
+        </div>
       )}
     </MenuPopover>
     <button type="button" aria-label="New session" onClick={onNew} className={ICON_BUTTON}>
@@ -159,22 +163,11 @@ function DocumentThread({ chat, visited, bar, modelProps, insertion, onInserted,
 }
 
 /** One file's chat in the tab's file panel. */
-export function DocumentChat({ width, onClose, ...thread }: DocumentThreadProps & { width: number; onClose: () => void }) {
+export function DocumentChat({ width, onClose, ...thread }: DocumentThreadProps & { width?: number; onClose: () => void }) {
   const [bar, setBar] = useState<HTMLDivElement | null>(null)
   return (
     <FilePanel label="Chat" bare onClose={onClose} width={width} actions={<div ref={setBar} className="flex min-w-0 flex-1" />}>
       <DocumentThread bar={bar} {...thread} />
     </FilePanel>
-  )
-}
-
-/** One file's chat in the left sidebar. */
-export function SidebarDocumentChat(thread: DocumentThreadProps) {
-  const [bar, setBar] = useState<HTMLDivElement | null>(null)
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={setBar} className="flex h-9 shrink-0 items-center px-3 text-[11px] text-ink-subtle" />
-      <DocumentThread bar={bar} {...thread} />
-    </div>
   )
 }

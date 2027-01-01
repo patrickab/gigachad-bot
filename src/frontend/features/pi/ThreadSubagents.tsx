@@ -60,28 +60,28 @@ export function useThreadSubagents(threadId: string): readonly Subagent[] {
   return subagents
 }
 
-/** `1/3` while some work, `3` once all ended; nothing for a thread without subagents. */
+/** A spinner with the number at work, or how many there were once all ended; nothing for a thread without subagents. */
 export function SubagentsPopover({ threadId }: { threadId: string }) {
   const subagents = useThreadSubagents(threadId)
   const popover = usePillPopover()
   if (subagents.length === 0) return null
-  const endedCount = subagents.filter((subagent) => !isAtWork(subagent)).length
-  const isAnyAtWork = endedCount < subagents.length
-  const Icon = isAnyAtWork ? LoaderCircle : Users
+  const atWorkCount = subagents.filter(isAtWork).length
   return (
     <PillPopover
       popover={popover}
-      triggerLabel={`${endedCount} of ${subagents.length} subagents ended`}
+      triggerLabel={atWorkCount > 0 ? `${atWorkCount} subagents running` : `${subagents.length} subagents ended`}
       triggerContent={<span className="flex items-center gap-1">
-        <Icon size={11} aria-hidden="true" className={isAnyAtWork ? "animate-spin text-working" : undefined} />
-        {isAnyAtWork ? `${endedCount}/${subagents.length}` : subagents.length}
+        {atWorkCount > 0
+          ? <LoaderCircle size={11} aria-hidden="true" className="animate-spin text-working" />
+          : <Users size={11} aria-hidden="true" />}
+        {atWorkCount || subagents.length}
       </span>}
-      triggerClassName="h-6 px-1.5 text-xs tabular-nums text-ink-muted"
+      triggerClassName="h-6 pl-3 pr-1.5 text-xs tabular-nums text-ink-muted"
       label="Subagents"
       placement="below"
       align="center"
       portal="trigger"
-      panelClassName="w-[36rem] max-w-[calc(100vw-1rem)] max-h-[min(70vh,40rem)] overflow-y-auto p-1.5"
+      panelClassName="w-max max-w-[min(36rem,calc(100vw-1rem))] max-h-[min(70vh,40rem)] overflow-y-auto p-1.5"
     >
       <SubagentList threadId={threadId} subagents={subagents} />
     </PillPopover>

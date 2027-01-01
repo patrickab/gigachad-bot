@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { centerNeeds, leftCover, rightPanel, uncoverCenter } from "@/components/ui/center"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { dockView, openView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
-import { sidebarTakeover, type SidebarClaim } from "@/components/ui/SidebarTakeover"
+import { sidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { DEVICE_SETTINGS, readDeviceSetting, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 import { SidebarProvider, useSidebar } from "../SidebarContext"
 
@@ -14,6 +14,9 @@ const TOOL = defineSnapView({
   sidebarTool: { order: 1, scope: "app", windowSize: { width: 700, height: 500 } },
 })
 
+const DOCUMENT = defineSnapView({ kind: "text", noun: "text", icon: Blocks, useTitle: () => "text" })
+const dock = (kind: string) => act(() => dockView(openView(kind, { path: "", projectSlug: null }), SIDEBAR_DOCK))
+
 const sidebar = {} as ReturnType<typeof useSidebar>
 function Probe() {
   const current = useSidebar()
@@ -21,13 +24,13 @@ function Probe() {
   return null
 }
 
-/** Puts `holds` over the navigation as a view of the tab in front does. */
-function layOver(holds: SidebarClaim["holds"]) {
+/** Puts the files of a diff in front over the navigation. */
+function layFilesOver() {
   const show = (shown: { isOpen?: boolean; isCovering?: boolean }) => {
     const claim = sidebarTakeover.get()
     if (claim) sidebarTakeover.set({ ...claim, ...shown })
   }
-  act(() => sidebarTakeover.set({ host: document.createElement("div"), holds, reservedWidth: 0, isOpen: true, isCovering: true, show }))
+  act(() => sidebarTakeover.set({ host: document.createElement("div"), isOpen: true, isCovering: true, show }))
 }
 
 function open(windowWidth: number) {
@@ -46,17 +49,17 @@ afterEach(() => {
 it("gives the navigation its default width back once what lay over it is gone", () => {
   open(1440)
   act(() => sidebar.setWidth(450))
-  layOver("chat")
+  dock(TOOL.kind)
   act(() => sidebar.setWidth(333))
-  act(() => sidebarTakeover.set(null))
+  act(() => openViews.set([]))
   expect(sidebar.width).toBe(280)
-  layOver("chat")
+  dock(TOOL.kind)
   expect(sidebar.width).toBe(333)
 })
 
 it("lets content dragged too wide take the center, and gives it back at the last width that fit", () => {
   open(1440)
-  layOver("content")
+  dock(DOCUMENT.kind)
   act(() => sidebar.setWidth(700))
   act(() => sidebar.setWidth(1200))
   expect(sidebar.isCoveringCenter).toBe(true)
@@ -66,7 +69,7 @@ it("lets content dragged too wide take the center, and gives it back at the last
 
 it("shows content or the center, never both, in a window too narrow for them", () => {
   open(700)
-  layOver("content")
+  dock(DOCUMENT.kind)
   expect(sidebar.isCoveringCenter).toBe(true)
   act(() => { uncoverCenter() })
   expect(sidebar).toMatchObject({ isCoveringCenter: false, collapsed: true })
@@ -74,7 +77,7 @@ it("shows content or the center, never both, in a window too narrow for them", (
 
 it("closes content pulled off a center it has no room beside, and keeps its width for a wider window", () => {
   open(560)
-  layOver("content")
+  dock(DOCUMENT.kind)
   const shareBefore = readDeviceSetting(DEVICE_SETTINGS.sidebarContentShare)
   act(() => sidebar.setWidth(sidebar.maxWidth!))
   expect(sidebar).toMatchObject({ isCoveringCenter: false, collapsed: true })
@@ -84,7 +87,7 @@ it("closes content pulled off a center it has no room beside, and keeps its widt
 it("stays as wide as it was while a diff's changed files lie over the navigation, and afterwards", () => {
   open(1440)
   act(() => sidebar.setWidth(350))
-  layOver("companion")
+  layFilesOver()
   expect(sidebar.width).toBe(350)
   act(() => sidebarTakeover.set(null))
   expect(sidebar.width).toBe(350)
@@ -92,16 +95,16 @@ it("stays as wide as it was while a diff's changed files lie over the navigation
 
 it("keeps the width of a sidebar tool while a diff's changed files lie over it", () => {
   open(1440)
-  act(() => dockView(openView(TOOL.kind, { path: "", projectSlug: null }), SIDEBAR_DOCK))
+  dock(TOOL.kind)
   act(() => sidebar.setWidth(410))
-  layOver("companion")
+  layFilesOver()
   expect(sidebar.width).toBe(410)
 })
 
 it("joins a panel dragged over the center, but not a diff, which stays a card of its own", () => {
   open(1440)
   const coverWith = (isCentered: boolean) => act(() => rightPanel.set({
-    isCovering: true, isCentered, isBarless: isCentered, isOwnerShown: false, collapse: vi.fn(), setCovering: vi.fn(),
+    isCovering: true, isCentered, isBarless: isCentered, collapse: vi.fn(), setCovering: vi.fn(),
   }))
   coverWith(false)
   expect(sidebar.isJoined).toBe(true)
@@ -112,14 +115,14 @@ it("joins a panel dragged over the center, but not a diff, which stays a card of
 
 it("never lets a list take the center", () => {
   open(700)
-  layOver("companion")
+  layFilesOver()
   expect(sidebar.isCoveringCenter).toBe(false)
   expect(leftCover.get()).toBeNull()
 })
 
 it("narrows content when the chat beside it needs more room", () => {
   open(1000)
-  layOver("content")
+  dock(DOCUMENT.kind)
   act(() => sidebar.setWidth(500))
   const needsBefore = centerNeeds.get()
   act(() => centerNeeds.set(600))

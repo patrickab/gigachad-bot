@@ -692,46 +692,6 @@ code {
 .ink-highlight { opacity: var(--highlight-opacity); mix-blend-mode: multiply; }
 :root:not(.light) .ink-highlight { mix-blend-mode: screen; }
 
-/* A workbench's parts glide to their places. The chat springs into the center from below, and leaves towards its icon in the corner */
-:root {
-  --glide-duration: 320ms;
-  --ease-glide: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-snap: linear(0, 0.42 10%, 0.75 20%, 0.94 32%, 1.012 45%, 1.01 60%, 1);
-}
-::view-transition-group(workbench-editor),
-::view-transition-group(workbench-render),
-::view-transition-group(workbench-chat) {
-  animation-duration: var(--glide-duration);
-  animation-timing-function: var(--ease-glide);
-}
-::view-transition-image-pair(workbench-editor),
-::view-transition-image-pair(workbench-render),
-::view-transition-image-pair(workbench-chat) {
-  overflow: clip;
-}
-/* Text keeps its size and is cut at the edge, instead of stretching with the part */
-::view-transition-old(workbench-editor),
-::view-transition-new(workbench-editor),
-::view-transition-old(workbench-chat),
-::view-transition-new(workbench-chat) {
-  height: 100%;
-  object-fit: none;
-  object-position: top left;
-}
-/* Unseen for the first frames, in which the sidebars beside it still take their widths */
-::view-transition-new(workbench-chat):only-child {
-  animation: workbench-chat-rise var(--glide-duration) var(--ease-snap) 80ms both;
-}
-::view-transition-old(workbench-chat):only-child {
-  animation: workbench-chat-tuck 180ms ease-in both;
-}
-@keyframes workbench-chat-rise {
-  from { transform: translateY(14%); opacity: 0; }
-}
-@keyframes workbench-chat-tuck {
-  to { transform: translate(-6%, -4%) scale(0.96); opacity: 0; }
-}
-
 /* The theme switch reveals the new palette through a soft-edged circle */
 @property --theme-bloom-radius {
   syntax: "<length>";

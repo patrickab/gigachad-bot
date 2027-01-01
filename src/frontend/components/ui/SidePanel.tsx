@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
-import { centerGrowth, isGliding, isResizing, SNAP_IN_PX, SNAP_OUT_PX, stretched } from "@/components/ui/center"
+import { centerGrowth, isResizing, SNAP_IN_PX, SNAP_OUT_PX, stretched } from "@/components/ui/center"
 import { capturePointerDrag } from "@/lib/pointer"
 import { cn } from "@/lib/utils"
 
@@ -125,7 +125,7 @@ function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() =>
     // A sheet follows its box, and a switch between card and sheet, at once
     const isSheetInvolved = isSheet || previous.isSheet
     // Easing after the edge another sidebar is dragged by, this one would trail behind the hand
-    const isInstant = reduceMotion || isGliding.get() || isResizing.get() || (isSheetInvolved && previous.open === open)
+    const isInstant = reduceMotion || isResizing.get() || (isSheetInvolved && previous.open === open)
     const isSliding = isOverCenter || previous.isOverCenter
     // Until its place is measured the extent is not positive, and nothing has moved yet
     const isMeasured = previous.extent > 0

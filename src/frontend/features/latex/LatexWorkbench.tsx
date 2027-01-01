@@ -20,7 +20,7 @@ import { LatexComments } from "./LatexComments"
 import { useForwardSearch, useInverseSearch, useSlideGap } from "./useSynctex"
 import { useTexProject } from "./useTexProject"
 
-type ProjectWorkbenchProps = Omit<WorkbenchProps, "project" | "renderPane" | "status" | "editorActions" | "notices" | "onSaved" | "quoteLanguage" | "onForwardSearch"> & {
+type ProjectWorkbenchProps = Omit<WorkbenchProps, "project" | "renderPane" | "status" | "tools" | "notices" | "onSaved" | "quoteLanguage" | "onForwardSearch"> & {
   /** The project whose saved plots can be inserted, null for a file outside any. */
   projectSlug: string | null
 }
@@ -75,10 +75,10 @@ function ProjectWorkbench({ project, projectSlug, reload, choose, ...props }: Pr
       {...props}
       project={{ folder: project.folder, root: project.root }}
       notices={notices}
-      renderPane={({ layout, editor, saveUnsaved, showPassage, comments }) => project.root === null && project.candidates.length > 0 ? (
+      renderPane={({ layout, editor, saveUnsaved, isShown, comments }) => project.root === null && project.candidates.length > 0 ? (
         <LatexRootPicker folder={project.folder} candidates={project.candidates} onChoose={choose} />
       ) : (
-        <LatexComments root={project.root} path={props.path} showPassage={showPassage} comments={comments} saveUnsaved={saveUnsaved} onNotice={notices.report}><LatexPdfPane
+        <LatexComments root={project.root} isShown={isShown} comments={comments} saveUnsaved={saveUnsaved} onNotice={notices.report}><LatexPdfPane
           url={build.pdfUrl}
           documentKey={project.root}
           building={build.building}
@@ -94,19 +94,17 @@ function ProjectWorkbench({ project, projectSlug, reload, choose, ...props }: Pr
           }}
         /></LatexComments>
       )}
-      status={<>
-        <LatexBuildStatus build={build} path={props.path} folder={project.folder} />
+      status={<LatexBuildStatus build={build} path={props.path} folder={project.folder} />}
+      tools={(editor) => <>
+        {editor && <InsertIntoDocument path={props.path} projectSlug={projectSlug} editor={editor} onNotice={notices.report} />}
+        {editor && theme !== null && <AddSlide theme={theme} primitives={primitives} onInsert={(text) => {
+          if (!editor.send({ type: "insert_frame", text }, "Neovim is not ready, the slide was not added")) return false
+          editor.focus()
+          slideGap.clear()
+          return true
+        }} />}
         {project.root !== null && <DownloadPdfButton pdfUrl={build.pdfUrl} fileName={pdfFileNameOf(project.root)} />}
         {project.root !== null && <PresentButton pdfUrl={build.pdfUrl} />}
-      </>}
-      editorActions={(editor) => <>
-        <InsertIntoDocument path={props.path} projectSlug={projectSlug} editor={editor} onNotice={notices.report} />
-        {theme !== null && <AddSlide theme={theme} primitives={primitives} onInsert={(text) => {
-        if (!editor.send({ type: "insert_frame", text }, "Neovim is not ready, the slide was not added")) return false
-        editor.focus()
-        slideGap.clear()
-        return true
-      }} />}
       </>}
       onForwardSearch={forwardSearch.reveal}
       onSaved={(_, savedPath) => {

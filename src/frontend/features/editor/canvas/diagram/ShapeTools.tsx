@@ -2,9 +2,9 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowUpRight, ChevronRight, Circle, Diamond, Shapes, Square, StickyNote, Type, type LucideIcon } from "lucide-react"
-import { ToolButton, toolButton } from "@/components/ui/ToolbarButtons"
-import { cn } from "@/lib/utils"
+import { ArrowUpRight, Circle, Diamond, Shapes, Square, StickyNote, Type, type LucideIcon } from "lucide-react"
+import { ToolButton } from "@/components/ui/ToolbarButtons"
+import { UnfoldingTools } from "@/components/ui/UnfoldingTools"
 import type { DiagramTool } from "./useDiagram"
 
 const SHAPES: { tool: DiagramTool; label: string; icon: LucideIcon }[] = [
@@ -25,18 +25,10 @@ export function ShapeTools({ tool, onPick }: { tool: string | null; onPick: (too
     setIsOpen(!isOpen)
   }
   return (
-    <>
-      <button type="button" aria-label="Shapes" aria-expanded={isOpen} onClick={toggle} className={cn(toolButton(isOpen), "flex items-center")}>
-        <Shapes className="h-4 w-4" />
-        <ChevronRight className={cn("-mr-0.5 h-2.5 w-2.5 transition-transform", isOpen && "rotate-180")} />
-      </button>
-      {isOpen && (
-        <div className="motion-expand-in flex items-center gap-1">
-          {SHAPES.map(({ tool: name, label, icon }) => (
-            <ToolButton key={name} icon={icon} label={label} toggle active={tool === name} onClick={() => onPick(tool === name ? null : name)} />
-          ))}
-        </div>
-      )}
-    </>
+    <UnfoldingTools icon={Shapes} label="Shapes" isOpen={isOpen} onToggle={toggle}>
+      {SHAPES.map(({ tool: name, label, icon }) => (
+        <ToolButton key={name} icon={icon} label={label} toggle active={tool === name} onClick={() => onPick(tool === name ? null : name)} />
+      ))}
+    </UnfoldingTools>
   )
 }

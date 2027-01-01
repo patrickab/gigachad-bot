@@ -4,7 +4,6 @@
 import { useEffect, useRef, type RefObject } from "react"
 import type { Terminal } from "@xterm/xterm"
 import type { WebglAddon } from "@xterm/addon-webgl"
-import { isResizing } from "@/components/ui/center"
 import { useEventListener } from "@/hooks/useEventListener"
 import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
@@ -59,15 +58,10 @@ export function useTerminalSlot(terminal: TerminalHandle | null, fitDelayMs?: nu
       fitTimer = setTimeout(() => terminal.fit(), fitDelayMs)
     })
     observer.observe(slot)
-    // A drag only scaled the terminal: its end is the final size, known after this frame's layout
-    const unsubscribe = isResizing.subscribe(() => {
-      if (!isResizing.get()) requestAnimationFrame(() => setTimeout(() => terminal.fit()))
-    })
     terminal.focus()
     return () => {
       clearTimeout(fitTimer)
       observer.disconnect()
-      unsubscribe()
       terminal.detach()
     }
   }, [terminal, fitDelayMs])

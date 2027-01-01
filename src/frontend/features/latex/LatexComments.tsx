@@ -1,16 +1,15 @@
 // Comments and questions on the built PDF of a LaTeX project: they go to the project's chat, named by their source lines.
 // - A comment whose source lines SyncTeX does not find keeps its page and full quote
-// - Pointing at a comment marks its source lines in Neovim when they lie in the open file
 "use client"
 
-import { useRef, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { commentsFor, updateComment } from "@/components/content/passages/commentStore"
 import { anchorOfLines, holdsWordsOf, linesOf, locate } from "@/components/content/passages/passage"
 import { CommentTray } from "@/components/content/passages/CommentTray"
 import { Passages } from "@/components/content/passages/Passages"
 import { useSendComments } from "@/components/content/passages/useSendComments"
 import { PDF_SCOPES, pdfSpotsOf, readPdfPassage } from "@/components/content/pdf/pdfPassages"
-import type { WorkbenchComments, WorkbenchPane } from "@/features/workbench/Workbench"
+import type { WorkbenchComments } from "@/features/workbench/Workbench"
 import type { ReportNotice } from "@/features/workbench/useWorkbenchNotice"
 import { findSynctexSource, loadFileViewerText } from "@/lib/client"
 
@@ -36,11 +35,10 @@ async function relocateSources(recipient: string) {
   }
 }
 
-export function LatexComments({ root, path, showPassage, comments, saveUnsaved, onNotice, children }: {
+export function LatexComments({ root, isShown, comments, saveUnsaved, onNotice, children }: {
   root: string | null
-  /** The file open in Neovim. */
-  path: string
-  showPassage: WorkbenchPane["showPassage"]
+  /** False while the PDF is out of view: its cards hide with it. */
+  isShown: boolean
   comments: WorkbenchComments
   saveUnsaved: () => Promise<void>
   onNotice: ReportNotice
@@ -59,26 +57,17 @@ export function LatexComments({ root, path, showPassage, comments, saveUnsaved, 
       if (anchor && comment && holdsWordsOf(anchor.quote, comment.text)) updateComment(recipient, id, { lines: source.lines, source: anchor, document: { key: source.path, name: source.path, isReadable: true } })
     }).catch(() => {})
   }
-  const lastPointed = useRef<Range | null>(null)
-  const point = (range: Range | null) => {
-    lastPointed.current = range
-    if (range === null || root === null) return showPassage(null)
-    sourceOf(root, range).then((source) => {
-      if (lastPointed.current !== range) return
-      showPassage(source?.path === path ? { first: [source.lines.start - 1, 0], last: [source.lines.end, 0] } : null)
-    }).catch(() => {})
-  }
   return (
     <div className="relative h-full">
       <div ref={setPages} className="h-full">{children}</div>
       {pages && root !== null && (
         <Passages
           root={pages}
+          isShown={isShown}
           recipient={recipient}
           scopes={PDF_SCOPES}
           read={(range) => readPdfPassage(range, { key: root, name: `the PDF built from ${root}`, isReadable: false })}
           onAdded={nameSource}
-          onPoint={point}
           renderAsk={renderAsk}
         />
       )}

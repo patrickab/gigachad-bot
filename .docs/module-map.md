@@ -29,6 +29,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 .
 ├── .agents/                                      The repository's own addition to the setup of every agent thread that works in it: the project rules.
 │   └── place.md                                  Sets what every agent thread in this repository gets, whatever its role: AGENTS.md and two analysis skills.
+├── .factory-scratch/                             ?
+│   └── profile-yXdhou/                           ?
+│       └── Default/                              ?
+│           └── Preferences                       ?
 ├── .factory/                                     What this repository adds to the agent factory, which has agents code changes in the background and merges them.
 │   ├── .gitignore                                Keeps the factory folder's output directory `out/` out of git.
 │   └── agents/                                   This repository's own instructions for the agent factory's coding and reviewing agents.
@@ -1450,6 +1454,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── Switch.tsx                    The app's on/off switch for settings.
 │   │   │       ├── ToolbarButtons.tsx            Parts of an icon toolbar: separator, tool button and undo and redo buttons.
 │   │   │       ├── TreeGuides.tsx                Drawing parts of the compact tree lists: connecting lines, row marks and aligned value columns.
+│   │   │       ├── UnfoldingTools.tsx            A toolbar button that unfolds further tools sideways, for those rarely needed.
 │   │   │       ├── ViewSwitch.tsx                Segmented switch between a few views or modes, one pressed button per option.
 │   │   │       ├── WorktreesIcon.tsx             The icon for git worktrees: one node branching into three, drawn in lucide's style.
 │   │   │       ├── center.ts                     The room of the center between the two sidebars: it is wide enough to work in, or a sidebar takes its place whole.
@@ -1747,7 +1752,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── UnloadedPlan.tsx          Loads an ended plan once a view opens it, and shows the loading state or the failure in its place
 │   │   │   │   │   ├── WaveAnalytics.tsx         The factory's analytics page: where money and time went, for all waves or a single one
 │   │   │   │   │   ├── agentWindow.ts            The context through which any view below the app shell opens a factory agent's page
-│   │   │   │   │   ├── brainstormDocument.ts     Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists
+│   │   │   │   │   ├── brainstormDocument.ts     Models the page of one brainstorm idea or plan: its headings and its merged question, decision and foreign-spec lists.
 │   │   │   │   │   ├── brainstormOverview.ts     The model of the factory overview: every idea and plan of a brainstorm as a card in one section
 │   │   │   │   │   ├── cardRuns.ts               Runs the owner's actions on a factory card and keeps a failure's message with that card
 │   │   │   │   │   ├── decideInbox.ts            Collects the open brainstorm questions and unapproved plans that wait on the owner into one ordered list
@@ -1944,6 +1949,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── InjectedContext.tsx           Draws the thin transcript line for text the system put into an agent's context, such as an ended background process
 │   │   │   │   ├── LegacySessionTab.tsx          Opens tabs that still point to an old Pi session: moves them to the matching thread or shows a read-only transcript
 │   │   │   │   ├── MemoryTool.tsx                Shows an agent's calls to the user memory tools as one-line transcript rows with their changes.
+│   │   │   │   ├── OtherSessions.tsx             A searchable list of sessions that began elsewhere, for a document's chat to go on with one of them.
 │   │   │   │   ├── PiComposer.tsx                The message box of agent threads: sends prompts, shell commands and attachments, and answers the agent's questions.
 │   │   │   │   ├── PiSearchBar.tsx               Small bar above a thread's transcript for stepping through search hits and clearing the search
 │   │   │   │   ├── PiSessionPicker.tsx           The Alt+A panel to find, preview, pin, open, archive and delete the user's coding-agent sessions
@@ -2088,21 +2094,19 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── useThreadShell.ts             Runs a shell command the user typed with `!` or `!!` in an agent thread's folder.
 │   │   │   ├── workbench/                        The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side.
 │   │   │   │   ├── DocumentChat.tsx              The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads.
+│   │   │   │   ├── DocumentFrame.tsx             Lays out a LaTeX document or notebook: its page or its editor in the center, its chat beside it in the right panel.
 │   │   │   │   ├── FileChat.tsx                  The agent chat beside a file that is only viewed, such as a PDF or a canvas.
 │   │   │   │   ├── InsertIntoDocument.tsx        Inserts a saved plot or diagram into the workbench document being edited in Neovim.
-│   │   │   │   ├── JoinedHalves.tsx              Document and editor as one surface: the seam between them moves, and its grip pulls them apart like a rubber band.
 │   │   │   │   ├── LazyWorkbench.ts              Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle.
 │   │   │   │   ├── MarkdownWorkbench.tsx         The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side.
 │   │   │   │   ├── NotebookWorkbench.tsx         The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat.
 │   │   │   │   ├── Workbench.tsx                 The desktop workspace for editing a file or LaTeX project: Neovim, the rendered result and an agent chat.
 │   │   │   │   ├── WorkbenchChat.tsx             The chat drawer of a workbench, including putting quoted lines from the editor into the message draft.
-│   │   │   │   ├── WorkbenchFrame.tsx            The layout of a workbench: editor page and rendered pane side by side, the chat drawer and the top bar controls.
+│   │   │   │   ├── WorkbenchNotes.tsx            The short texts of a workbench: a note in place of content, and what went wrong.
 │   │   │   │   ├── WorkbenchSplit.tsx            Decides how a workbench splits editor and rendered file: the view switch, page sizes and drag-to-resize edges.
-│   │   │   │   ├── arrangement.ts                Where a workbench's parts lie: chat and rendered pane share the center and the left sidebar, the editor opens in the…
 │   │   │   │   ├── quote.ts                      Turns lines selected in Neovim into a quote for the chat draft, with file name and line range.
 │   │   │   │   ├── snapWorkbenchView.tsx         Lets the workbench's document float or snap aside while its chat fills the tab.
 │   │   │   │   ├── usePreparedWorkbench.ts       Gets a file ready on disk before the workbench opens it, asking the backend only once per file.
-│   │   │   │   ├── useScaledWhileResizing.ts     Keeps a drag smooth: a part of the workbench is only scaled while its place changes size, and laid out anew once on…
 │   │   │   │   └── useWorkbenchNotice.ts         Holds the single error notice a workbench shows when something beside the editor fails.
 │   │   │   └── zettelkasten/                     The app's views of the zettelkasten, the user's notes: browse, search, follow links, read and edit them.
 │   │   │       ├── MoveMenu.tsx                  The menu that moves a zettelkasten note into another folder.
@@ -2762,6 +2766,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 
 - [`.agents/`](map/.agents.md)
 - [`.factory/`](map/.factory.md)
+- [`.factory-scratch/`](map/.factory-scratch.md)
 - [`.gitattributes`](map/.gitattributes.md)
 - [`.githooks/`](map/.githooks.md)
 - [`.github/`](map/.github.md)

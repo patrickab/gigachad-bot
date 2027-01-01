@@ -35,11 +35,11 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AddSlide`](#interface-AddSlide) | function | ×1 | ×1 | The "Add slide" button and its list of slide primitives. The list stays open when `onInsert` returns false. | `src/frontend/features/latex/AddSlide.tsx:21-51` |
+| [`AddSlide`](#interface-AddSlide) | function | ×1 | ×1 | The "Add slide" button and its list of slide primitives. The list stays open when `onInsert` returns false. | `src/frontend/features/latex/AddSlide.tsx:21-48` |
 
 <a id="interface-AddSlide"></a>
 
-**`AddSlide`** · `src/frontend/features/latex/AddSlide.tsx:21-51` · function · ×1 files · ×1 uses
+**`AddSlide`** · `src/frontend/features/latex/AddSlide.tsx:21-48` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AddSlide({ theme, primitives, onInsert }: { theme: string; primitives: LatexPrimitive[]; onInsert: (text: string) => boolean })

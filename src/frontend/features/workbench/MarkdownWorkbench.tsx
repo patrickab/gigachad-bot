@@ -103,7 +103,7 @@ export function MarkdownWorkbench({ path, projectSlug, onNavigate, ...chatProps 
 
   return (
     <div className="flex h-full">
-      <WorkbenchChat state={chat} place="center" modelProps={chatProps.modelProps} />
+      <WorkbenchChat state={chat} modelProps={chatProps.modelProps} />
       <OwnSnapContent id={id} isInFrame={isFramed}>
         <MarkdownEditor
           path={path}

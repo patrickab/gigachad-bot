@@ -36,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DockedViews`](#interface-DockedViews) | function | ×1 | ×1 |  | `src/frontend/features/editor/DockedViews.tsx:29-37` |
+| [`DockedViews`](#interface-DockedViews) | function | ×1 | ×1 |  | `src/frontend/features/editor/DockedViews.tsx:28-36` |
 
 <a id="interface-DockedViews"></a>
 
-**`DockedViews`** · `src/frontend/features/editor/DockedViews.tsx:29-37` · function · ×1 files · ×1 uses
+**`DockedViews`** · `src/frontend/features/editor/DockedViews.tsx:28-36` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DockedViews()

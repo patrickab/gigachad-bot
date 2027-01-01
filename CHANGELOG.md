@@ -2,6 +2,26 @@
 
 # 2027-01-01
 
+## feat(workbench): put the document in the center with its chat beside it
+
+*Interactive session*
+
+- LaTeX files and notebooks open in the center, with their chat in a sidebar on the right
+- Switch between the PDF or cells and the editor at the top, or with `Alt+2` and `Alt+3`. A double-click in the PDF opens the editor at that line
+- Any document's chat can go on with a session you started elsewhere: the clock icon lists and searches them
+- Rarely used buttons sit in a menu that unfolds sideways, and `Escape` saves and closes a LaTeX file or notebook
+- Running subagents show as a spinner with their number again, closer to the context use, and their list is only as wide as it needs to be
+
+<details><summary>What changed</summary>
+
+- One frame serves LaTeX and notebooks, and the code of the arrangement around the chat is gone
+- LaTeX files no longer float as windows; Markdown files still do
+- `Alt+1` closes and opens the chat, and stores a file opened in the chat's place first
+- Comments sent to a closed chat wait until it is in view, and stay in the tray when it cannot open
+- Pointing at a comment on a built PDF no longer marks its source lines in Neovim, as both never show at once
+
+</details>
+
 ## docs(perf): report the waits before and after the 31 December round
 
 *Interactive session*

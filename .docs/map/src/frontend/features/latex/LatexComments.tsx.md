@@ -42,18 +42,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexComments`](#interface-LatexComments) | function | ×1 | ×2 |  | `src/frontend/features/latex/LatexComments.tsx:39-90` |
+| [`LatexComments`](#interface-LatexComments) | function | ×1 | ×2 |  | `src/frontend/features/latex/LatexComments.tsx:38-79` |
 
 <a id="interface-LatexComments"></a>
 
-**`LatexComments`** · `src/frontend/features/latex/LatexComments.tsx:39-90` · function · ×1 files · ×2 uses
+**`LatexComments`** · `src/frontend/features/latex/LatexComments.tsx:38-79` · function · ×1 files · ×2 uses
 
 ```tsx
-export function LatexComments({ root, path, showPassage, comments, saveUnsaved, onNotice, children }: {
+export function LatexComments({ root, isShown, comments, saveUnsaved, onNotice, children }: {
   root: string | null
-  /** The file open in Neovim. */
-  path: string
-  showPassage: WorkbenchPane["showPassage"]
+  /** False while the PDF is out of view: its cards hide with it. */
+  isShown: boolean
   comments: WorkbenchComments
   saveUnsaved: () => Promise<void>
   onNotice: ReportNotice

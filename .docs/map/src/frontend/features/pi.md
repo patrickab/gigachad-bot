@@ -48,6 +48,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`InjectedContext.tsx`](pi/InjectedContext.tsx.md)                   | Draws the thin transcript line for text the system put into an agent's context, such as an ended background process |
 | [`LegacySessionTab.tsx`](pi/LegacySessionTab.tsx.md)                 | Opens tabs that still point to an old Pi session: moves them to the matching thread or shows a read-only transcript |
 | [`MemoryTool.tsx`](pi/MemoryTool.tsx.md)                             | Shows an agent's calls to the user memory tools as one-line transcript rows with their changes. |
+| [`OtherSessions.tsx`](pi/OtherSessions.tsx.md)                       | A searchable list of sessions that began elsewhere, for a document's chat to go on with one of them. |
 | [`PiComposer.tsx`](pi/PiComposer.tsx.md)                             | The message box of agent threads: sends prompts, shell commands and attachments, and answers the agent's questions. |
 | [`PiSearchBar.tsx`](pi/PiSearchBar.tsx.md)                           | Small bar above a thread's transcript for stepping through search hits and clearing the search |
 | [`PiSessionPicker.tsx`](pi/PiSessionPicker.tsx.md)                   | The Alt+A panel to find, preview, pin, open, archive and delete the user's coding-agent sessions |
@@ -143,8 +144,8 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`PiCatalogProps`](pi/PiTopBar.tsx.md#interface-PiCatalogProps) | type | ×4 | ×5 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:49` |
 | [`PiInsertion`](pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×4 | ×5 | Text or files put into the composer from outside, e.g. a quoted selection. | `src/frontend/features/pi/PiComposer.tsx:98-108` |
-| [`PiCatalogProps`](pi/PiTopBar.tsx.md#interface-PiCatalogProps) | type | ×3 | ×4 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:49` |
 | [`ThreadAsk`](pi/ThreadAsk.tsx.md#interface-ThreadAsk) | function | ×3 | ×3 | Every question goes to the one thread `open` makes, which is deleted once the card closes. | `src/frontend/features/pi/ThreadAsk.tsx:22-88` |
 | [`ReadFront`](pi/usePiSidebar.tsx.md#interface-ReadFront) | type | ×2 | ×2 | The tab in front at the time of the call. | `src/frontend/features/pi/usePiSidebar.tsx:68` |
 | [`SessionInbox`](pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×2 | ×2 | Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its… | `src/frontend/features/pi/SessionInbox.tsx:54-126` |
@@ -155,6 +156,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`FactoryNoticeBody`](pi/FactoryNoticeRows.tsx.md#interface-FactoryNoticeBody) | function | ×1 | ×1 | What a notice says beyond its title and a merged wave's summary. | `src/frontend/features/pi/FactoryNoticeRows.tsx:30-41` |
 | [`HostPicker`](pi/HostPicker.tsx.md#interface-HostPicker) | function | ×1 | ×1 | Hidden without host access and while there is no second host. | `src/frontend/features/pi/HostPicker.tsx:19-21` |
 | [`LaunchHarness`](pi/PiTab.tsx.md#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:72-79` |
+| [`OtherSessions`](pi/OtherSessions.tsx.md#interface-OtherSessions) | function | ×1 | ×1 | Sessions of the checkout that holds `path` first, then the newest others, without the `linked` ones the document has… | `src/frontend/features/pi/OtherSessions.tsx:16-47` |
 | [`PiPanelBar`](pi/PiTopBar.tsx.md#interface-PiPanelBar) | function | ×1 | ×1 | The controls of a thread in a side panel, like a Pi tab's top bar, with a live dot and `actions`. | `src/frontend/features/pi/PiTopBar.tsx:293-308` |
 | [`PiSessionPicker`](pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:170-331` |
 | [`PiTab`](pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×2 | The thread of `view`, its Pi session, or else the new-thread launcher, with the controls in the tab's top bar `slots`.… | `src/frontend/features/pi/PiTab.tsx:115-154` |
@@ -190,6 +192,14 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`useUnmergedConfirmation`](pi/useUnmergedConfirmation.tsx.md#interface-useUnmergedConfirmation) | function | ×1 | ×1 |  | `src/frontend/features/pi/useUnmergedConfirmation.tsx:12-45` |
 | [`useWorkspacePreview`](pi/useWorkspacePreview.ts.md#interface-useWorkspacePreview) | function | ×1 | ×1 | The thread's preview, a running one kept while `isInView`; undefined until the workspace is read (`readError` says why… | `src/frontend/features/pi/useWorkspacePreview.ts:142-151` |
 
+**`PiCatalogProps`** · `src/frontend/features/pi/PiTopBar.tsx:49` · type · ×4 files · ×5 uses
+
+```tsx
+export type PiCatalogProps
+```
+
+The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models.
+
 **`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:98-108` · interface · ×4 files · ×5 uses
 
 ```tsx
@@ -197,14 +207,6 @@ export interface PiInsertion
 ```
 
 Text or files put into the composer from outside, e.g. a quoted selection.
-
-**`PiCatalogProps`** · `src/frontend/features/pi/PiTopBar.tsx:49` · type · ×3 files · ×4 uses
-
-```tsx
-export type PiCatalogProps
-```
-
-The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models.
 
 **`ThreadAsk`** · `src/frontend/features/pi/ThreadAsk.tsx:22-88` · function · ×3 files · ×3 uses
 
@@ -283,6 +285,14 @@ export interface LaunchHarness
 ```
 
 The harness an empty chat's first message starts its session on, picked in the chat's bar.
+
+**`OtherSessions`** · `src/frontend/features/pi/OtherSessions.tsx:16-47` · function · ×1 files · ×1 uses
+
+```tsx
+export function OtherSessions({ path, linked, onPick }: { path: string; linked: readonly ThreadSummary[]; onPick: (threadId: string) => void })
+```
+
+Sessions of the checkout that holds `path` first, then the newest others, without the `linked` ones the document has already.
 
 **`PiPanelBar`** · `src/frontend/features/pi/PiTopBar.tsx:293-308` · function · ×1 files · ×1 uses
 

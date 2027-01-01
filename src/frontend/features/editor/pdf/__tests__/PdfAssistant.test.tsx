@@ -33,7 +33,7 @@ function mount(path: string, { chatOpen = false } = {}) {
   return render(<TopBarSlotProvider>
     <TopBarSlot name="pdf">{(ref) => <div ref={ref} />}</TopBarSlot>
     <FilePanelProvider>
-      <PdfAssistant path={path} model="m" chatOpen={chatOpen} onChatOpenChange={() => {}}><div>pages</div></PdfAssistant>
+      <PdfAssistant path={path} model="m" chatOpen={chatOpen} onChatOpenChange={() => true}><div>pages</div></PdfAssistant>
       <FilePanelSlot />
     </FilePanelProvider>
   </TopBarSlotProvider>)

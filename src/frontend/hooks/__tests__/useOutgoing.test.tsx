@@ -45,3 +45,21 @@ it("a chat that failed refuses the message waiting for it", async () => {
   act(() => { renderHook(() => useRefusedOutgoing(view.result.current.outgoing, true)) })
   await expect(sent).resolves.toBe(false)
 })
+
+it.each([
+  { case: "comes", isShown: true },
+  { case: "is refused its place", isShown: false },
+])("keeps a message while its chat is on its way, which then $case", async ({ isShown }) => {
+  const opening = Promise.withResolvers<boolean>()
+  const view = renderHook(({ isOpen }) => useOutgoing({ isOpen, open: () => opening.promise }), { initialProps: { isOpen: false } })
+  let sent!: Promise<boolean>
+  act(() => { sent = view.result.current.submit("text") })
+  expect(view.result.current.outgoing).not.toBeNull()
+  await act(async () => {
+    opening.resolve(isShown)
+    if (isShown) view.rerender({ isOpen: true })
+  })
+  if (isShown) act(() => view.result.current.outgoing!.take()!.settle(true))
+  await expect(sent).resolves.toBe(isShown)
+  expect(view.result.current.outgoing).toBeNull()
+})

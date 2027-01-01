@@ -8,7 +8,7 @@ import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { createPortal } from "react-dom"
 import dynamic from "next/dynamic"
 import { PictureInPicture2, X, type LucideIcon } from "lucide-react"
-import { BARLESS_CLASS, centerNeeds, centerYield, isSidebarBeside, MIN_PANEL_PX, rightPanel } from "@/components/ui/center"
+import { BARLESS_CLASS, centerNeeds, isSidebarBeside, MIN_PANEL_PX, rightPanel } from "@/components/ui/center"
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { PillTabs } from "@/components/ui/PillTabs"
@@ -22,6 +22,7 @@ import { isNotebookPath, kindOf } from "@/lib/paths"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { cn } from "@/lib/utils"
 import type { FileLoadFailure } from "@/hooks/useRootFileDocument"
+import type { Opening } from "@/hooks/useOutgoing"
 import { saveOpenDocument } from "./openDocuments"
 
 // Loaded with the first file the panel shows: Neovim, the notebook and the file viewers stay out of the start page's bundle.
@@ -121,6 +122,8 @@ interface FilePanelContextValue {
   revealTab: (id: string, openedBy: PanelOpener, isHeld?: boolean) => void
   /** Bring the owner to the front for the user and expand the panel; one that is not there yet shows once it is. */
   revealOwner: () => void
+  /** Run `show`, which takes the opened file's place, once that file's unsaved text is stored. A file that could not be stored comes to the front instead. Answers whether `show` ran: not for such a file, nor when something else was opened meanwhile. */
+  replaceFile: (show: () => void) => Opening
   /** Put back what `id` covered, once it is gone; behind another tab only forget it. */
   leaveTab: (id: string) => void
   /** Put back what `id` covers and keep it as a tab; alone in the panel it is collapsed. */
@@ -166,14 +169,25 @@ export function useRevealPanelTab(): (id: string, openedBy: PanelOpener) => void
   return useFilePanelContext().revealTab
 }
 
+/** What the tab itself opens in its panel: whether that is in front there and not collapsed, and `open`, which brings it there by `show` without losing text of a file in its place, and answers whether it came. */
+export function useOwnerPanel(): { isShown: boolean; open: (show: () => void) => Opening } {
+  const { shownTab, collapsed, revealOwner, replaceFile } = useFilePanelContext()
+  const open = useCallback((show: () => void) => replaceFile(() => {
+    revealOwner()
+    show()
+  }), [revealOwner, replaceFile])
+  return { isShown: shownTab === OWNER_TAB && !collapsed, open }
+}
+
 /** Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the front. One open from the start was opened by the app. */
-export function useBarePanel(isOpenFromStart: boolean): [isOpen: boolean, setOpenByUser: (isOpen: boolean) => void] {
-  const { revealOwner } = useFilePanelContext()
+export function useBarePanel(isOpenFromStart: boolean): [isOpen: boolean, setOpenByUser: (isOpen: boolean) => Opening] {
+  const { open } = useOwnerPanel()
   const [isOpen, setOpen] = useState(isOpenFromStart)
   const setOpenByUser = useCallback((isOpening: boolean) => {
-    if (isOpening) revealOwner()
-    setOpen(isOpening)
-  }, [revealOwner])
+    if (isOpening) return open(() => setOpen(true))
+    setOpen(false)
+    return true
+  }, [open])
   return [isOpen, setOpenByUser]
 }
 
@@ -379,20 +393,30 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     // Reopening the shown file claims nothing, so show it here too
     setFront(null)
   }, [])
-  // The shown file stays when its unsaved text could not be stored: closing it would drop that
-  const openFile = useCallback((path: string, line?: number) => {
+  const replaceFile = useCallback((show: () => void): Opening => {
     const opening = ++lastOpening.current
     const shown = fileRef.current
-    const joinsSession = shown !== null && isNeovimEnabled && isTextPath(shown.path) && isTextPath(path)
-    if (shown !== null && (shown.path === path || joinsSession)) return showFile(path, shown.sessionKey, line)
-    const showNew = () => showFile(path, ++lastSessionKey.current, line)
-    if (shown === null) return showNew()
-    void saveOpenDocument(shown.path).then((isSaved) => {
-      if (opening !== lastOpening.current) return
-      if (isSaved) showNew()
+    if (shown === null) {
+      show()
+      return true
+    }
+    return saveOpenDocument(shown.path).then((isSaved) => {
+      if (opening !== lastOpening.current) return false
+      if (isSaved) show()
       else revealOwner()
+      return isSaved
     })
-  }, [isNeovimEnabled, showFile, revealOwner])
+  }, [revealOwner])
+  const openFile = useCallback((path: string, line?: number) => {
+    const shown = fileRef.current
+    const joinsSession = shown !== null && isNeovimEnabled && isTextPath(shown.path) && isTextPath(path)
+    if (shown !== null && (shown.path === path || joinsSession)) {
+      // Overtakes a file still waiting for its turn
+      lastOpening.current++
+      return showFile(path, shown.sessionKey, line)
+    }
+    void replaceFile(() => showFile(path, ++lastSessionKey.current, line))
+  }, [isNeovimEnabled, showFile, replaceFile])
 
   const shownTab = shownTabOf(front, pinnedTabs, ownerId)
   const hasContent = ownerId !== null || pinnedTabs.length > 0
@@ -422,8 +446,8 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setOpenedByUser(false)
   }, [])
   const value = useMemo(
-    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab, closeTab, onShut }),
-    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab, closeTab, onShut],
+    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, replaceFile, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab, closeTab, onShut }),
+    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, replaceFile, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab, closeTab, onShut],
   )
   return (
     <FilePanelContext.Provider value={value}>
@@ -479,7 +503,6 @@ export function FilePanelSlot() {
     if (!isTabActive) return
     rightPanel.set({
       isCovering,
-      isOwnerShown: !isPinnedShown,
       isCentered: isCenteredCovering,
       // The left sidebar still holds the diff's files for some frames of the slide
       isBarless: isLaidOver && hasBarsHidden,
@@ -518,8 +541,6 @@ export function FilePanelSlot() {
   const widest = widestBesideCenter(sharedWidth, centerWidth)
   const dragTo = (width: number) => {
     const isRoomLeft = width <= widest
-    const yieldCenter = centerYield.get()
-    if (!isRoomLeft && !isPinnedShown && yieldCenter) return yieldCenter("right")
     askToCover(!isRoomLeft)
     if (!isRoomLeft) return
     // Pulled off a main surface it has no room beside

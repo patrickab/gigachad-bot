@@ -3,7 +3,7 @@
 "use client"
 
 import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
-import { centerNeeds, centerYield, isSidebarBeside, leftCover, MIN_CONTENT_PX, rightPanel, sidebarContentWidth } from "@/components/ui/center"
+import { centerNeeds, isSidebarBeside, leftCover, MIN_CONTENT_PX, rightPanel, sidebarContentWidth } from "@/components/ui/center"
 import { SIDE_CARD_INSET_PX } from "@/components/ui/SidePanel"
 import { sidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { useSidebarView } from "@/components/ui/snap-view/SidebarView"
@@ -28,14 +28,13 @@ interface SidebarContextValue {
 
 const SidebarContext = createContext<SidebarContextValue | null>(null)
 
-type SidebarLayer = "navigation" | "list" | "chat" | "content"
+type SidebarLayer = "navigation" | "list" | "content"
 
 function useSidebarLayer(): SidebarLayer {
-  const takeover = useStore(sidebarTakeover, (claim) => claim?.isCovering ? claim.holds : null)
+  const isTakenOver = useStore(sidebarTakeover, (claim) => claim?.isCovering === true)
   const view = useSidebarView()
-  if (takeover && takeover !== "companion") return takeover
   if (view && isSidebarTool(view)) return "list"
-  return view && !takeover ? "content" : "navigation"
+  return view && !isTakenOver ? "content" : "navigation"
 }
 
 function watchWindow(onChange: () => void) {
@@ -46,12 +45,10 @@ function watchWindow(onChange: () => void) {
 function useLayerWidth(layer: SidebarLayer) {
   const [navigationWidth, setNavigationWidth] = useDeviceSetting(DEVICE_SETTINGS.sidebarWidth)
   const [listWidth, setListWidth] = useDeviceSetting(DEVICE_SETTINGS.sidebarListWidth)
-  const [chatWidth, setChatWidth] = useDeviceSetting(DEVICE_SETTINGS.sidebarChatWidth)
   const [contentShare, setContentShare] = useDeviceSetting(DEVICE_SETTINGS.sidebarContentShare)
   const [isExpanded, setExpanded] = useState(false)
   const sharedWidth = useSyncExternalStore(watchWindow, () => window.innerWidth, () => 0) - SIDE_CARD_INSET_PX.side
   const isContent = layer === "content"
-  const reservedWidth = useStore(sidebarTakeover, (claim) => claim?.isCovering ? claim.reservedWidth : 0)
   const centerWidth = useStore(centerNeeds)
 
   const [layerBefore, setLayerBefore] = useState(layer)
@@ -64,21 +61,18 @@ function useLayerWidth(layer: SidebarLayer) {
     return () => setNavigationWidth(DEVICE_SETTINGS.sidebarWidth.fallback)
   }, [layer, setNavigationWidth])
 
-  const widestContent = sharedWidth - reservedWidth - centerWidth
+  const widestContent = sharedWidth - centerWidth
   const contentWidth = sidebarContentWidth(sharedWidth, contentShare, widestContent)
   const isRoomShort = isContent && sharedWidth > 0 && widestContent < MIN_CONTENT_PX
   const isFull = isContent && (isExpanded || isRoomShort)
   const setContentWidth = useCallback((width: number) => {
     const isRoomLeft = width <= widestContent
-    const yieldCenter = centerYield.get()
-    if (!isRoomLeft && yieldCenter) return yieldCenter("left")
     setExpanded(!isRoomLeft)
     if (isRoomLeft) setContentShare(width / sharedWidth)
   }, [sharedWidth, widestContent, setContentShare])
 
   if (layer === "navigation") return { isFull, isRoomShort, setExpanded, width: navigationWidth, setWidth: setNavigationWidth }
   if (layer === "list") return { isFull, isRoomShort, setExpanded, width: listWidth, setWidth: setListWidth }
-  if (layer === "chat") return { isFull, isRoomShort, setExpanded, width: chatWidth, setWidth: setChatWidth }
   return {
     isFull, isRoomShort, setExpanded,
     width: isFull ? sharedWidth - SIDE_CARD_INSET_PX.side : contentWidth,

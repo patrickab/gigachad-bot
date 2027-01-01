@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useEffect } from "react"
 import type { NeovimDocument } from "@/features/editor/NeovimEditor"
 import type { NeovimCommand, NeovimEventHandlers } from "@/features/editor/neovimProtocol"
@@ -15,6 +15,7 @@ const neovim = vi.hoisted(() => ({
   save: null as ((text: string, path: string) => Promise<string>) | null,
   quit: null as (() => void) | null,
   options: {} as NeovimOptions,
+  focus: vi.fn(),
   saveUnsaved: vi.fn(async (_path: string) => {}),
   send: vi.fn<(command: NeovimCommand) => boolean>(() => true),
 }))
@@ -29,7 +30,7 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
     neovim.save = save
     neovim.quit = quit
     neovim.options = options
-    return { unsaved: new Map(), saveUnsaved: neovim.saveUnsaved, terminal: null, status: { state: "running" }, restart: () => {}, send: neovim.send }
+    return { unsaved: new Map(), saveUnsaved: neovim.saveUnsaved, terminal: { focus: neovim.focus }, status: { state: "running" }, restart: () => {}, send: neovim.send }
   },
 }))
 // Keyed by the generation like the real one, so another notebook in the tab mounts afresh and binds `notebook.model` as it is then
@@ -45,9 +46,10 @@ vi.mock("@/features/notebook/NotebookDocument", () => ({
   ),
 }))
 // The chat itself is not under test
-vi.mock("../DocumentChat", () => ({ DocumentChat: () => null }))
+vi.mock("../DocumentChat", () => ({ DocumentChat: () => <p>chat</p> }))
 
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
+import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { NotebookWorkbench } from "../NotebookWorkbench"
 
 const PATH = "/home/me/project/notebooks/analysis.ipynb"
@@ -73,14 +75,16 @@ afterEach(() => {
 })
 
 const workbenchOf = (path = PATH) => (
-  <FilePanelProvider><NotebookWorkbench
+  <FilePanelProvider><TopBarSlotProvider>
+    <TopBarSlot name="documentStatus">{(ref) => <div ref={ref} />}</TopBarSlot>
+    <NotebookWorkbench
     path={path}
     tabId="tab"
     chatSessionId={undefined}
     onChatSessionChange={vi.fn()}
-    places={{ arrangement: { center: "render", isEditorOpen: true, sidebar: { isOpen: true, request: 0 } }, arrange: () => {} }}
     modelProps={{} as never}
-  /><FilePanelSlot /></FilePanelProvider>
+  /><FilePanelSlot />
+  </TopBarSlotProvider></FilePanelProvider>
 )
 
 describe("NotebookWorkbench Neovim", () => {
@@ -130,6 +134,23 @@ describe("NotebookWorkbench Neovim", () => {
     expect(reopened.length).toBeGreaterThan(0)
     expect(reopened.every((document) => document?.path === `${PATH}.py` && document.content === "# %%\nx = 4\n" && document.notebook)).toBe(true)
     expect(screen.getByText("neovim")).toBeTruthy()
+  })
+
+  it("opens another notebook in the tab on its cells with the chat, however the last one was left", async () => {
+    notebook.model = notebookOf("x = 1")
+    const { rerender } = render(workbenchOf())
+    const neovimHalf = await screen.findByText("neovim")
+    fireEvent.keyDown(window, { key: "3", altKey: true })
+    fireEvent.keyDown(window, { key: "1", altKey: true })
+    expect(neovim.focus).toHaveBeenCalledOnce()
+    expect(neovimHalf.closest(".invisible")).toBeNull()
+    expect(screen.queryByText("chat")).toBeNull()
+
+    const other = "/home/me/project/notebooks/other.ipynb"
+    notebook.model = notebookOf("y = 1")
+    rerender(workbenchOf(other))
+    expect(screen.getByText(`notebook ${other}`).closest(".invisible")).toBeNull()
+    expect(screen.getByText("chat")).toBeInTheDocument()
   })
 
   it("never opens a session for another notebook with the previous notebook's text", async () => {

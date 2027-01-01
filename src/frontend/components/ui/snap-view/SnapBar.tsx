@@ -6,7 +6,6 @@ import { X, type LucideIcon } from "lucide-react"
 import { KeyScopeHandle } from "@/contexts/KeyScope"
 import type { SnapViewKind } from "./defineSnapView"
 import { closeView, type OpenView } from "./openViews"
-import { SnapControls } from "./SnapContent"
 
 export function BarButton({ icon: Icon, label, onClick, isPressed }: { icon: LucideIcon; label: string; onClick: () => void; isPressed?: boolean }) {
   return (
@@ -27,7 +26,6 @@ export function SnapBar({ view, kind, onPress, onClosed, leading, children }: { 
       onPointerDown={(event) => { if (!(event.target as Element).closest("button")) onPress(event) }}
     >
       {leading}
-      {kind.hasControls && <SnapControls id={view.id} />}
       {/* 11.5rem: the room of the buttons on both sides */}
       <span className="absolute left-1/2 top-1/2 h-4 min-w-7 max-w-[calc(100%-11.5rem)] -translate-x-1/2 -translate-y-1/2 truncate rounded-full bg-ink-faint/25 px-2 text-center text-[10px] font-medium leading-4 text-ink-muted transition-colors group-hover/bar:bg-ink-faint/40 group-hover/bar:text-ink">{title}</span>
       <div className="ml-auto flex items-center">

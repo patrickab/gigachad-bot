@@ -46,8 +46,6 @@ export interface WorkbenchEditor {
   synced: RefObject<ReadonlyMap<string, string>>
   /** False when Neovim did not take `command`, `onNotice` then gets `refusal`. */
   send: (command: NeovimCommand, refusal: string) => boolean
-  /** Show the text between two places of the shown file (0-based row and byte column) like a visual selection, null ends it. The cursor stays. */
-  showPassage: (passage: { first: [number, number]; last: [number, number] } | null) => void
   /** Save the shown file's unsaved edits like `:w`. Rejects with the reason when it could not. */
   saveUnsaved: () => Promise<void>
   /** Save every open file, for use before something ends the session. Rejects with the reason when one could not be saved. */
@@ -235,7 +233,6 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     restart: () => startOver(editor.restart),
     content: startText ?? null,
     loadError,
-    showPassage: useCallback((passage) => { sendCommand({ type: "show_passage", path, ...passage }) }, [sendCommand, path]),
     saveUnsaved: useCallback(() => saveBuffer(path), [saveBuffer, path]),
     saveAll: useCallback(async () => { await Promise.all([...new Set([...syncedRef.current.keys(), path])].map(saveBuffer)) }, [saveBuffer, path]),
     synced: syncedRef,

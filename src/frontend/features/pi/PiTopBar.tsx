@@ -215,7 +215,7 @@ export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
   const tone = usage ? `inline-flex items-center ${contextTone(usage.tokens)}` : ""
   const activeCount = <span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin text-working" />{active}</span>
   return (
-    <span data-context-usage aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted">
+    <span data-context-usage aria-label={label} className="flex shrink-0 items-center whitespace-nowrap pr-3 text-xs tabular-nums text-ink-muted first:pl-3">
       {active > 0 && <>{openAgentWindow && activeAgents
         ? <ActiveAgentsPopover agents={activeAgents} count={activeCount} openAgentWindow={openAgentWindow} />
         : activeCount}{usage && <Dot />}</>}

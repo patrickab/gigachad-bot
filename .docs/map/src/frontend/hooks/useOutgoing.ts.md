@@ -21,6 +21,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/editor/FilePanel.tsx`](../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../features/editor/pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../features/workbench/DocumentChat.tsx.md)
@@ -32,8 +33,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`OutgoingText`](#interface-OutgoingText) | interface | ×5 | ×6 |  | `src/frontend/hooks/useOutgoing.ts:12-15` |
-| [`useOutgoing`](#interface-useOutgoing) | function | ×2 | ×2 | `isOpen` is whether the chat shows. One closed before it could send, or that failed to open for the reason `failure`,… | `src/frontend/hooks/useOutgoing.ts:29-55` |
-| [`useRefusedOutgoing`](#interface-useRefusedOutgoing) | function | ×1 | ×2 | Gives `outgoing` back when the chat it waits for `hasFailed` to open. | `src/frontend/hooks/useOutgoing.ts:24-26` |
+| [`Opening`](#interface-Opening) | type | ×3 | ×6 | How bringing a chat into view went: `true` at once, else whether it came, once that is decided. | `src/frontend/hooks/useOutgoing.ts:24` |
+| [`useOutgoing`](#interface-useOutgoing) | function | ×2 | ×2 | `isOpen` is whether the chat shows. One closed before it could send, that was refused its place, or that failed to open… | `src/frontend/hooks/useOutgoing.ts:32-68` |
+| [`useRefusedOutgoing`](#interface-useRefusedOutgoing) | function | ×1 | ×2 | Gives `outgoing` back when the chat it waits for `hasFailed` to open. | `src/frontend/hooks/useOutgoing.ts:27-29` |
 | [`Outgoing`](#interface-Outgoing) | interface | ×0 | ×0 |  | `src/frontend/hooks/useOutgoing.ts:17-21` |
 | [`WaitingMessage`](#interface-WaitingMessage) | interface | ×0 | ×0 |  | `src/frontend/hooks/useOutgoing.ts:6-10` |
 
@@ -45,19 +47,29 @@ Facts:
 export interface OutgoingText
 ```
 
-<a id="interface-useOutgoing"></a>
+<a id="interface-Opening"></a>
 
-**`useOutgoing`** · `src/frontend/hooks/useOutgoing.ts:29-55` · function · ×2 files · ×2 uses
+**`Opening`** · `src/frontend/hooks/useOutgoing.ts:24` · type · ×3 files · ×6 uses
 
 ```ts
-export function useOutgoing({ isOpen, open, failure = null }: { isOpen: boolean; open: () => void; failure?: string | null }): Outgoing
+export type Opening
 ```
 
-`isOpen` is whether the chat shows. One closed before it could send, or that failed to open for the reason `failure`, sends nothing.
+How bringing a chat into view went: `true` at once, else whether it came, once that is decided.
+
+<a id="interface-useOutgoing"></a>
+
+**`useOutgoing`** · `src/frontend/hooks/useOutgoing.ts:32-68` · function · ×2 files · ×2 uses
+
+```ts
+export function useOutgoing({ isOpen, open, failure = null }: { isOpen: boolean; open: () => Opening; failure?: string | null }): Outgoing
+```
+
+`isOpen` is whether the chat shows. One closed before it could send, that was refused its place, or that failed to open for the reason `failure`, sends nothing.
 
 <a id="interface-useRefusedOutgoing"></a>
 
-**`useRefusedOutgoing`** · `src/frontend/hooks/useOutgoing.ts:24-26` · function · ×1 files · ×2 uses
+**`useRefusedOutgoing`** · `src/frontend/hooks/useOutgoing.ts:27-29` · function · ×1 files · ×2 uses
 
 ```ts
 export function useRefusedOutgoing(outgoing: OutgoingText | null, hasFailed: boolean)

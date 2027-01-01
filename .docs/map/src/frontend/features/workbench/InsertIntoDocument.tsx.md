@@ -41,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsertIntoDocument`](#interface-InsertIntoDocument) | function | ×1 | ×1 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:15-46` |
+| [`InsertIntoDocument`](#interface-InsertIntoDocument) | function | ×1 | ×1 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:15-47` |
 
 <a id="interface-InsertIntoDocument"></a>
 
-**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:15-46` · function · ×1 files · ×1 uses
+**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:15-47` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InsertIntoDocument({ path, projectSlug, editor, onNotice }: {

@@ -25,8 +25,7 @@ Invariants:
 - [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
-- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
-- [`src/frontend/features/workbench/arrangement.ts`](arrangement.ts.md)
+- [`src/frontend/features/workbench/WorkbenchNotes.tsx`](WorkbenchNotes.tsx.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
 - [`src/frontend/hooks/useOutgoing.ts`](../../hooks/useOutgoing.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -36,72 +35,74 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
+- [`src/frontend/features/workbench/DocumentFrame.tsx`](DocumentFrame.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
-- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×3 | ×3 | The chat in its place: the tab's main view or the left sidebar. | `src/frontend/features/workbench/WorkbenchChat.tsx:149-153` |
-| [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×3 | ×3 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:20-28` |
-| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×3 | ×3 | The chat linked to `key`, a new thread gets `lead(cwd)`. | `src/frontend/features/workbench/WorkbenchChat.tsx:109-144` |
-| [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:38-51` |
-| [`ChatPlace`](#interface-ChatPlace) | type | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:146` |
-| [`ShownThread`](#interface-ShownThread) | interface | ×1 | ×2 | A thread as a workbench shows it, and the lines its next message starts with. | `src/frontend/features/workbench/WorkbenchChat.tsx:31-36` |
-
-<a id="interface-WorkbenchChat"></a>
-
-**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:149-153` · function · ×3 files · ×3 uses
-
-```tsx
-export function WorkbenchChat({ state, place, modelProps }: Pick<WorkbenchChatProps, "modelProps"> & { state: WorkbenchChatState; place: ChatPlace })
-```
-
-The chat in its place: the tab's main view or the left sidebar.
+| [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×3 | ×3 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:19-26` |
+| [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×3 | ×3 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:36-49` |
+| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×3 | ×3 | The chat linked to `key`, a new thread gets `lead(cwd)`. `place` tells where it can be away. | `src/frontend/features/workbench/WorkbenchChat.tsx:115-149` |
+| [`ShownThread`](#interface-ShownThread) | interface | ×1 | ×2 | A thread as a workbench shows it, and the lines its next message starts with. | `src/frontend/features/workbench/WorkbenchChat.tsx:29-34` |
+| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×1 | ×1 | The chat as the tab's main view, its controls in the top bar. | `src/frontend/features/workbench/WorkbenchChat.tsx:152-178` |
+| [`ChatPlace`](#interface-ChatPlace) | interface | ×0 | ×0 | Where a document keeps its chat. `open` brings it into view and answers whether it came. | `src/frontend/features/workbench/WorkbenchChat.tsx:52-55` |
 
 <a id="interface-WorkbenchChatProps"></a>
 
-**`WorkbenchChatProps`** · `src/frontend/features/workbench/WorkbenchChat.tsx:20-28` · interface · ×3 files · ×3 uses
+**`WorkbenchChatProps`** · `src/frontend/features/workbench/WorkbenchChat.tsx:19-26` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface WorkbenchChatProps
 ```
 
-<a id="interface-useWorkbenchChat"></a>
-
-**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:109-144` · function · ×3 files · ×3 uses
-
-```tsx
-export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, originThread: openedFrom, places }: WorkbenchChatProps): WorkbenchChatState
-```
-
-The chat linked to `key`, a new thread gets `lead(cwd)`.
-
 <a id="interface-WorkbenchChatState"></a>
 
-**`WorkbenchChatState`** · `src/frontend/features/workbench/WorkbenchChat.tsx:38-51` · interface · ×2 files · ×2 uses
+**`WorkbenchChatState`** · `src/frontend/features/workbench/WorkbenchChat.tsx:36-49` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface WorkbenchChatState
 ```
 
-<a id="interface-ChatPlace"></a>
+<a id="interface-useWorkbenchChat"></a>
 
-**`ChatPlace`** · `src/frontend/features/workbench/WorkbenchChat.tsx:146` · type · ×1 files · ×1 uses
+**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:115-149` · function · ×3 files · ×3 uses
 
 ```tsx
-export type ChatPlace
+export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, originThread: openedFrom }: Omit<WorkbenchChatProps, "modelProps">, place: ChatPlace = ALWAYS_IN_VIEW): WorkbenchChatState
 ```
+
+The chat linked to `key`, a new thread gets `lead(cwd)`. `place` tells where it can be away.
 
 <a id="interface-ShownThread"></a>
 
-**`ShownThread`** · `src/frontend/features/workbench/WorkbenchChat.tsx:31-36` · interface · ×1 files · ×2 uses
+**`ShownThread`** · `src/frontend/features/workbench/WorkbenchChat.tsx:29-34` · interface · ×1 files · ×2 uses
 
 ```tsx
 export interface ShownThread
 ```
 
 A thread as a workbench shows it, and the lines its next message starts with.
+
+<a id="interface-WorkbenchChat"></a>
+
+**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:152-178` · function · ×1 files · ×1 uses
+
+```tsx
+export function WorkbenchChat({ state, modelProps }: { state: WorkbenchChatState; modelProps: PiCatalogProps })
+```
+
+The chat as the tab's main view, its controls in the top bar.
+
+<a id="interface-ChatPlace"></a>
+
+**`ChatPlace`** · `src/frontend/features/workbench/WorkbenchChat.tsx:52-55` · interface · ×0 files · ×0 uses
+
+```tsx
+export interface ChatPlace
+```
+
+Where a document keeps its chat. `open` brings it into view and answers whether it came.
