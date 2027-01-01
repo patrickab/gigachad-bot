@@ -220,6 +220,7 @@ Facts:
 - [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/InjectedContext.tsx`](../../features/pi/InjectedContext.tsx.md)
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../../features/pi/LegacySessionTab.tsx.md)
+- [`src/frontend/features/pi/OtherSessions.tsx`](../../features/pi/OtherSessions.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
@@ -338,8 +339,8 @@ Facts:
 | [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×20 | ×69 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | re-export | ×17 | ×22 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`ThreadItem`](../domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×49 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
+| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | re-export | ×12 | ×54 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`fileViewerRawUrl`](urls.ts.md#interface-fileViewerRawUrl) | re-export | ×12 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:4` |
-| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | re-export | ×11 | ×53 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×19 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`FACTORY_VIEWS`](state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×7 | ×12 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
 | [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×7 | ×17 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
@@ -787,17 +788,17 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.m
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadItem)
 
+<a id="interface-SessionRow"></a>
+
+**`SessionRow`** · `src/frontend/lib/client/index.ts:27` · re-export · ×12 files · ×54 uses
+
+Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-SessionRow)
+
 <a id="interface-fileViewerRawUrl"></a>
 
 **`fileViewerRawUrl`** · `src/frontend/lib/client/index.ts:4` · re-export · ×12 files · ×15 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-fileViewerRawUrl)
-
-<a id="interface-SessionRow"></a>
-
-**`SessionRow`** · `src/frontend/lib/client/index.ts:27` · re-export · ×11 files · ×53 uses
-
-Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-SessionRow)
 
 <a id="interface-loadFileViewerText"></a>
 

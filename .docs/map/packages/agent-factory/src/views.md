@@ -8,7 +8,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 
 ## Boundaries
 
-- Cards, rows, panel layout, detail pages, the split of the brainstorm answer and text cleaning do no I/O: records are read by the tree input, the answer and plan card builders and the list of a session's landings
+- Cards, rows, panel layout, detail pages, the split of the brainstorm answer and text cleaning do no I/O: records are read by the tree input and the answer and plan card builders
 - Cards never import Pi: the terminal and the gigachad app both render them
 - The Pi panel computes no rows itself: it adds colours, formatting, the animation frame and stored panel state. Surfaces draw the factory's cards as given, but the card of a brainstorm's changes is built by Pi and by the gigachad app, each in its own way
 

@@ -16,16 +16,17 @@ Provides:
 - [`src/frontend/components/ui/snap-view/SidebarView.tsx`](snap-view/SidebarView.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
+- [`src/frontend/features/workbench/DocumentFrame.tsx`](../../features/workbench/DocumentFrame.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PanelToggleButton`](#interface-PanelToggleButton) | function | ×5 | ×8 |  | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
+| [`PanelToggleButton`](#interface-PanelToggleButton) | function | ×6 | ×9 |  | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
 
 <a id="interface-PanelToggleButton"></a>
 
-**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:9-26` · function · ×5 files · ×8 uses
+**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:9-26` · function · ×6 files · ×9 uses
 
 ```tsx
 export function PanelToggleButton({ open, onClick, openLabel, closeLabel, side = "right" }: {

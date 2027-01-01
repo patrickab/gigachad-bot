@@ -1,7 +1,7 @@
 // The LaTeX workbench's "Add slide" picker: slide primitives by group, the highlighted one previewed.
 "use client"
 
-import { Plus } from "lucide-react"
+import { CopyPlus } from "lucide-react"
 import { useState } from "react"
 import { CommandPicker } from "@/components/ui/CommandPicker"
 import { latexPreviewUrl } from "@/lib/client"
@@ -22,11 +22,8 @@ export function AddSlide({ theme, primitives, onInsert }: { theme: string; primi
   const [failedPreviews, setFailedPreviews] = useState<ReadonlySet<string>>(new Set())
   return <CommandPicker<LatexPrimitive>
     triggerLabel="Add slide"
-    triggerContent={<>
-      <Plus className="h-3.5 w-3.5 shrink-0" />
-      <span className="truncate">Add slide</span>
-    </>}
-    triggerClassName="px-2.5"
+    triggerContent={<CopyPlus className="h-3.5 w-3.5 shrink-0" />}
+    triggerClassName="px-1.5"
     label="Slide primitives"
     groups={groupsOf(primitives)}
     itemKey={(primitive) => primitive.id}

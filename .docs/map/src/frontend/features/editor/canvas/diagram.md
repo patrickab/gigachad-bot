@@ -36,7 +36,7 @@
 | [`DiagramControls`](diagram/DiagramControls.tsx.md#interface-DiagramControls) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/DiagramControls.tsx:39-98` |
 | [`DiagramLayer`](diagram/DiagramLayer.tsx.md#interface-DiagramLayer) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/DiagramLayer.tsx:32-82` |
 | [`DiagramTool`](diagram/useDiagram.ts.md#interface-DiagramTool) | type | ×1 | ×1 | What the next press on the canvas places. | `src/frontend/features/editor/canvas/diagram/useDiagram.ts:12` |
-| [`ShapeTools`](diagram/ShapeTools.tsx.md#interface-ShapeTools) | function | ×1 | ×1 | Folding the shapes in puts the chosen one away. | `src/frontend/features/editor/canvas/diagram/ShapeTools.tsx:20-42` |
+| [`ShapeTools`](diagram/ShapeTools.tsx.md#interface-ShapeTools) | function | ×1 | ×1 | Folding the shapes in puts the chosen one away. | `src/frontend/features/editor/canvas/diagram/ShapeTools.tsx:20-34` |
 | [`newConnection`](diagram/useDiagram.ts.md#interface-newConnection) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/useDiagram.ts:38-40` |
 | [`newShape`](diagram/useDiagram.ts.md#interface-newShape) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/useDiagram.ts:29-31` |
 | [`useDiagram`](diagram/useDiagram.ts.md#interface-useDiagram) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/useDiagram.ts:69-270` |
@@ -61,7 +61,7 @@ export type DiagramTool
 
 What the next press on the canvas places.
 
-**`ShapeTools`** · `src/frontend/features/editor/canvas/diagram/ShapeTools.tsx:20-42` · function · ×1 files · ×1 uses
+**`ShapeTools`** · `src/frontend/features/editor/canvas/diagram/ShapeTools.tsx:20-34` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShapeTools({ tool, onPick }: { tool: string | null; onPick: (tool: DiagramTool | null) => void })

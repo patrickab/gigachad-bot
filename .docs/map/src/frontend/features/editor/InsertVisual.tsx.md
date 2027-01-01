@@ -24,6 +24,7 @@ Facts:
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../../lib/domain/projects.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -35,21 +36,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsertVisual`](#interface-InsertVisual) | function | ×3 | ×3 |  | `src/frontend/features/editor/InsertVisual.tsx:33-80` |
-| [`loadDiagram`](#interface-loadDiagram) | function | ×3 | ×3 |  | `src/frontend/features/editor/InsertVisual.tsx:29-31` |
-| [`fenceOf`](#interface-fenceOf) | function | ×0 | ×0 | The diagram's fence alone, without the heading a Mermaid document starts with. | `src/frontend/features/editor/InsertVisual.tsx:25-27` |
+| [`InsertVisual`](#interface-InsertVisual) | function | ×3 | ×3 |  | `src/frontend/features/editor/InsertVisual.tsx:35-82` |
+| [`loadDiagram`](#interface-loadDiagram) | function | ×3 | ×3 |  | `src/frontend/features/editor/InsertVisual.tsx:31-33` |
+| [`fenceOf`](#interface-fenceOf) | function | ×0 | ×0 | The diagram's fence alone, without the heading a Mermaid document starts with. | `src/frontend/features/editor/InsertVisual.tsx:27-29` |
 
 <a id="interface-InsertVisual"></a>
 
-**`InsertVisual`** · `src/frontend/features/editor/InsertVisual.tsx:33-80` · function · ×3 files · ×3 uses
+**`InsertVisual`** · `src/frontend/features/editor/InsertVisual.tsx:35-82` · function · ×3 files · ×3 uses
 
 ```tsx
-export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: InsertVisualProps)
+export function InsertVisual({ projectSlug, onPlot, onDiagram, onError, isIconOnly = false }: InsertVisualProps)
 ```
 
 <a id="interface-loadDiagram"></a>
 
-**`loadDiagram`** · `src/frontend/features/editor/InsertVisual.tsx:29-31` · function · ×3 files · ×3 uses
+**`loadDiagram`** · `src/frontend/features/editor/InsertVisual.tsx:31-33` · function · ×3 files · ×3 uses
 
 ```tsx
 export async function loadDiagram(path: string): Promise<string>
@@ -57,7 +58,7 @@ export async function loadDiagram(path: string): Promise<string>
 
 <a id="interface-fenceOf"></a>
 
-**`fenceOf`** · `src/frontend/features/editor/InsertVisual.tsx:25-27` · function · ×0 files · ×0 uses
+**`fenceOf`** · `src/frontend/features/editor/InsertVisual.tsx:27-29` · function · ×0 files · ×0 uses
 
 ```tsx
 export function fenceOf(markdown: string): string

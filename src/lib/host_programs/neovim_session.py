@@ -419,14 +419,6 @@ class NeovimSession:
                 return
         raise RuntimeError("Neovim buffer kept changing, the image was not inserted")
 
-    async def show_passage(self, path: str, passage: tuple[tuple[int, int], tuple[int, int]] | None) -> None:
-        """Highlight *passage* of document *path* without moving the user's cursor, None clears it.
-
-        Both ends are (row, byte column), 0-based.
-        """
-        first, last = passage or (None, None)
-        await self._lua("return _G.gigachad_show_passage(...)", path, first and list(first), last and list(last))
-
     async def show_error(self, text: str) -> None:
         await self._lua("return _G.gigachad_show_error(...)", text)
 

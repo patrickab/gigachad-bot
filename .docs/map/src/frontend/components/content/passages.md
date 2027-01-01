@@ -62,7 +62,7 @@ A passage is a piece of text the user selected in content the app shows, such as
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Passages`](passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:62-178` |
+| [`Passages`](passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:60-170` |
 | [`AskProps`](passages/Passages.tsx.md#interface-AskProps) | interface | ×5 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:30` |
 | [`CommentTray`](passages/CommentTray.tsx.md#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
 | [`elementOf`](passages/shownText.ts.md#interface-elementOf) | constant | ×4 | ×6 | `node` itself, or the element around a text. | `src/frontend/components/content/passages/shownText.ts:7` |
@@ -92,10 +92,10 @@ A passage is a piece of text the user selected in content the app shows, such as
 | [`updateComment`](passages/commentStore.ts.md#interface-updateComment) | function | ×1 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:50-52` |
 | [`wholeWords`](passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:65-72` |
 
-**`Passages`** · `src/frontend/components/content/passages/Passages.tsx:62-178` · function · ×6 files · ×6 uses
+**`Passages`** · `src/frontend/components/content/passages/Passages.tsx:60-170` · function · ×6 files · ×6 uses
 
 ```tsx
-export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk, onPoint }: PassagesProps)
+export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk }: PassagesProps)
 ```
 
 **`AskProps`** · `src/frontend/components/content/passages/Passages.tsx:30` · interface · ×5 files · ×6 uses

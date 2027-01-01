@@ -120,10 +120,10 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×17 | ×22 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×17 | ×22 |  | `src/frontend/lib/client/state/liveThread.ts:85-92` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×49 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
+| [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×12 | ×54 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
+| [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×12 | ×54 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:24-32` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×12 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:4` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | function | ×12 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:48-51` |
-| [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×11 | ×53 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
-| [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×11 | ×53 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:24-32` |
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×11 | ×19 |  | `src/frontend/lib/client/api/fileroots.ts:80-83` |
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×19 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`FACTORY_VIEWS`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×7 | ×12 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
@@ -993,6 +993,18 @@ export function liveThread(threadId: string): LiveThread
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ThreadItem)
 
+**`SessionRow`** · `src/frontend/lib/client/index.ts:27` · re-export · ×12 files · ×54 uses
+
+Defined in [`src/frontend/lib/client/state/sessionRows.ts`](client/state/sessionRows.ts.md#interface-SessionRow)
+
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:24-32` · interface · ×12 files · ×54 uses
+
+```ts
+export interface SessionRow
+```
+
+One row of a session list: a thread.
+
 **`fileViewerRawUrl`** · `src/frontend/lib/client/index.ts:4` · re-export · ×12 files · ×15 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-fileViewerRawUrl)
@@ -1004,18 +1016,6 @@ export function fileViewerRawUrl(path: string, version = 0): string
 ```
 
 Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src; a new `version` makes the browser read a changed file again.
-
-**`SessionRow`** · `src/frontend/lib/client/index.ts:27` · re-export · ×11 files · ×53 uses
-
-Defined in [`src/frontend/lib/client/state/sessionRows.ts`](client/state/sessionRows.ts.md#interface-SessionRow)
-
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:24-32` · interface · ×11 files · ×53 uses
-
-```ts
-export interface SessionRow
-```
-
-One row of a session list: a thread.
 
 **`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:80-83` · function · ×11 files · ×19 uses
 

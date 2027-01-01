@@ -27,7 +27,6 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/center.ts`](../../components/ui/center.ts.md)
 - [`src/frontend/features/editor/terminalTheme.ts`](terminalTheme.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/usePaletteKey.ts`](../../hooks/usePaletteKey.ts.md)
@@ -44,14 +43,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TerminalHandle`](#interface-TerminalHandle) | interface | ×4 | ×5 | A running terminal whose host element survives React remounts. | `src/frontend/features/editor/terminalSlot.ts:17-24` |
-| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×2 | ×2 | Close code of a session the account may not open. | `src/frontend/features/editor/terminalSlot.ts:14` |
-| [`openWhenVisible`](#interface-openWhenVisible) | function | ×2 | ×2 | Open `xterm` in `host` if that is visible: "opened" on the call that opened it, "open" after. | `src/frontend/features/editor/terminalSlot.ts:27-41` |
-| [`useTerminalSlot`](#interface-useTerminalSlot) | function | ×2 | ×2 | Show `terminal` in the returned slot and focus it. Keys stop at the slot, so app shortcuts never steal them. It refits… | `src/frontend/features/editor/terminalSlot.ts:44-78` |
+| [`TerminalHandle`](#interface-TerminalHandle) | interface | ×4 | ×5 | A running terminal whose host element survives React remounts. | `src/frontend/features/editor/terminalSlot.ts:16-23` |
+| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×2 | ×2 | Close code of a session the account may not open. | `src/frontend/features/editor/terminalSlot.ts:13` |
+| [`openWhenVisible`](#interface-openWhenVisible) | function | ×2 | ×2 | Open `xterm` in `host` if that is visible: "opened" on the call that opened it, "open" after. | `src/frontend/features/editor/terminalSlot.ts:26-40` |
+| [`useTerminalSlot`](#interface-useTerminalSlot) | function | ×2 | ×2 | Show `terminal` in the returned slot and focus it. Keys stop at the slot, so app shortcuts never steal them. It refits… | `src/frontend/features/editor/terminalSlot.ts:43-72` |
 
 <a id="interface-TerminalHandle"></a>
 
-**`TerminalHandle`** · `src/frontend/features/editor/terminalSlot.ts:17-24` · interface · ×4 files · ×5 uses
+**`TerminalHandle`** · `src/frontend/features/editor/terminalSlot.ts:16-23` · interface · ×4 files · ×5 uses
 
 ```ts
 export interface TerminalHandle
@@ -61,7 +60,7 @@ A running terminal whose host element survives React remounts.
 
 <a id="interface-POLICY_VIOLATION"></a>
 
-**`POLICY_VIOLATION`** · `src/frontend/features/editor/terminalSlot.ts:14` · constant · ×2 files · ×2 uses
+**`POLICY_VIOLATION`** · `src/frontend/features/editor/terminalSlot.ts:13` · constant · ×2 files · ×2 uses
 
 ```ts
 export const POLICY_VIOLATION
@@ -71,7 +70,7 @@ Close code of a session the account may not open.
 
 <a id="interface-openWhenVisible"></a>
 
-**`openWhenVisible`** · `src/frontend/features/editor/terminalSlot.ts:27-41` · function · ×2 files · ×2 uses
+**`openWhenVisible`** · `src/frontend/features/editor/terminalSlot.ts:26-40` · function · ×2 files · ×2 uses
 
 ```ts
 export function openWhenVisible(xterm: Terminal, host: HTMLElement, Webgl: typeof WebglAddon): "hidden" | "opened" | "open"
@@ -81,7 +80,7 @@ Open `xterm` in `host` if that is visible: "opened" on the call that opened it, 
 
 <a id="interface-useTerminalSlot"></a>
 
-**`useTerminalSlot`** · `src/frontend/features/editor/terminalSlot.ts:44-78` · function · ×2 files · ×2 uses
+**`useTerminalSlot`** · `src/frontend/features/editor/terminalSlot.ts:43-72` · function · ×2 files · ×2 uses
 
 ```ts
 export function useTerminalSlot(terminal: TerminalHandle | null, fitDelayMs?: number): RefObject<HTMLDivElement | null>

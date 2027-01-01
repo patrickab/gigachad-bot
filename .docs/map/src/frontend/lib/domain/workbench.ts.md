@@ -47,7 +47,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workbenchKindOf`](#interface-workbenchKindOf) | function | ×7 | ×10 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
+| [`workbenchKindOf`](#interface-workbenchKindOf) | function | ×7 | ×11 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
 | [`opensInWorkbench`](#interface-opensInWorkbench) | function | ×4 | ×6 | Takes a storage key or disk path and the kinds that can open. Notes (`note/&lt;name>`) stay in the document editor. | `src/frontend/lib/domain/workbench.ts:18-21` |
 | [`WorkbenchKind`](#interface-WorkbenchKind) | type | ×3 | ×3 |  | `src/frontend/lib/domain/workbench.ts:4` |
 | [`WORKBENCH_KINDS`](#interface-WORKBENCH_KINDS) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/workbench.ts:6` |
@@ -56,7 +56,7 @@ Facts:
 
 <a id="interface-workbenchKindOf"></a>
 
-**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:10-15` · function · ×7 files · ×10 uses
+**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:10-15` · function · ×7 files · ×11 uses
 
 ```ts
 export function workbenchKindOf(path: string): WorkbenchKind | null

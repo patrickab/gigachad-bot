@@ -1,24 +1,23 @@
-// A notebook in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the chat.
+// A notebook in the workbench: the notebook view, or a Neovim buffer of its percent text, and the chat beside it.
 "use client"
 
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
+import { flushSync } from "react-dom"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { NeovimEditor, NeovimStopped, useNeovimTerminal } from "@/features/editor/NeovimEditor"
 import { useSavesOnMove } from "@/features/editor/openDocuments"
 import { NotebookDocument, useEditorPath } from "@/features/notebook/NotebookDocument"
 import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
-import { TopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
 import { baseName, dirName, extOf } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { fileLead } from "@/lib/workbenchLead"
-import { EDITOR_PAGE, FRAMED_PAGE, NOTEBOOK_PAGE } from "@/components/ui/pages"
+import { EDITOR_PAGE, NOTEBOOK_PAGE } from "@/components/ui/pages"
 import { quoteSelection } from "./quote"
-import { WorkbenchChat, useWorkbenchChat, type WorkbenchChatProps } from "./WorkbenchChat"
-import { EditorNote, PanePage, WorkbenchFrame, WorkbenchNotice } from "./WorkbenchFrame"
-import { useWorkbenchSnap } from "./snapWorkbenchView"
+import { DocumentFrame, useDocumentChatPanel, useDocumentView } from "./DocumentFrame"
+import { useWorkbenchChat, type WorkbenchChatProps } from "./WorkbenchChat"
+import { EditorNote, WorkbenchNotice } from "./WorkbenchNotes"
 import { useWorkbenchNotice } from "./useWorkbenchNotice"
-import { useFramedView } from "./WorkbenchSplit"
 
 /** `path` is the Neovim buffer's, e.g. `<notebook>.ipynb.py`. */
 function quoteLanguage(path: string): string {
@@ -30,16 +29,16 @@ type NotebookWorkbenchProps = WorkbenchChatProps & { path: string; tabId: string
 
 /**
  * The notebook stays the source of truth: Neovim's buffer of its percent text is never on disk, `:w` applies it.
- * `:q` leaves a button that opens a fresh buffer.
+ * `:q` shows the cells and leaves a button in the editor that opens a fresh buffer.
  */
 export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkbenchProps) {
   const neovim = useNeovimSetting()
   useTabWorkingDirectory(dirName(path))
-  const chat = useWorkbenchChat(path, (cwd) => fileLead(path, cwd), chatProps)
   const editor = useEditorPath(path)
-  const [framedView, setFramedView] = useFramedView()
-  const snap = useWorkbenchSnap()
   const sessionKey = `${tabId}:${editor.generation}`
+  const [view, setView] = useDocumentView(sessionKey)
+  const chatPanel = useDocumentChatPanel(sessionKey)
+  const chat = useWorkbenchChat(path, (cwd) => fileLead(path, cwd), chatProps, chatPanel)
   // One text store per session, so another notebook opened in the tab never starts its session with the previous notebook's text
   const [held, setHeld] = useState(() => ({ key: sessionKey, store: createNotebookTextStore() }))
   if (held.key !== sessionKey) setHeld({ key: sessionKey, store: createNotebookTextStore() })
@@ -55,7 +54,7 @@ export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkben
   const session = useNeovimTerminal(
     buffer,
     (edited) => textStore.save(edited),
-    () => setClosedKey(sessionKey),
+    () => { setClosedKey(sessionKey); setView("render") },
     {
       askKeymap: true,
       on: {
@@ -84,31 +83,30 @@ export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkben
   const bound = textState !== null
   useEffect(() => (bound ? textStore.follow((text) => push(text)) : undefined), [textStore, bound])
 
-  const neovimPage = (page: string) => closed
-    ? <div className={cn("relative min-h-0 flex-1", page)}><NeovimStopped action="Start Neovim" onAction={() => setClosedKey(null)} /></div>
-    : textState === null ? <EditorNote>Loading…</EditorNote>
-    : <NeovimEditor terminal={session.terminal} status={session.status} onRestart={session.restart} className={page} />
-
   return (
-    <WorkbenchFrame
-      places={chatProps.places}
-      framedView={framedView}
-      onFramedViewChange={setFramedView}
-      title={baseName(path)}
-      snap={snap}
-      status={<>
-        <TopBarSlot name="center">{(ref) => <div ref={ref} className="flex min-w-0 items-center" />}</TopBarSlot>
-        {notice && <WorkbenchNotice>{notice}</WorkbenchNotice>}
-      </>}
-      editor={neovim.enabled ? (layout) => neovimPage(cn(EDITOR_PAGE, layout.isFramed && FRAMED_PAGE)) : null}
+    <DocumentFrame
+      view={view}
+      onViewChange={(next) => {
+        // Out of view Neovim takes no focus
+        flushSync(() => setView(next))
+        if (next === "editor") session.terminal?.focus()
+      }}
+      renderName="Notebook"
+      editor={!neovim.enabled ? null
+        : closed ? <div className={cn("relative min-h-0 flex-1", EDITOR_PAGE)}><NeovimStopped action="Start Neovim" onAction={() => setClosedKey(null)} /></div>
+        : textState === null ? <EditorNote>Loading…</EditorNote>
+        : <NeovimEditor terminal={session.terminal} status={session.status} onRestart={session.restart} className={EDITOR_PAGE} />}
       renderPane={(layout) => (
-        <PanePage layout={layout}>
-          <div className={cn("relative min-h-0 flex-1", NOTEBOOK_PAGE, layout.isFramed && FRAMED_PAGE)}>
+        <div className="flex h-full justify-center" style={{ paddingTop: layout.top, paddingBottom: layout.bottom }}>
+          <div className={cn("relative h-full", NOTEBOOK_PAGE)} style={{ width: layout.width }}>
             <NotebookDocument editor={editor} tabId={tabId} textStore={textStore} />
           </div>
-        </PanePage>
+        </div>
       )}
-      renderChat={(place) => <WorkbenchChat state={chat} place={place} modelProps={chatProps.modelProps} />}
+      status={notice && <WorkbenchNotice>{notice}</WorkbenchNotice>}
+      chat={chat}
+      chatPanel={chatPanel}
+      modelProps={chatProps.modelProps}
     />
   )
 }

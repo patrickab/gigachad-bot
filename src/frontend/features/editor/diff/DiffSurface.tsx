@@ -135,7 +135,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, renderA
 
   const isTabActive = useTabActive()
   const surface = useRef<HTMLDivElement>(null)
-  const claim = useSidebarTakeover(surface, isTabActive && isShown, "companion", isEditing ? undefined : onClose)
+  const claim = useSidebarTakeover(surface, isTabActive && isShown, isEditing ? undefined : onClose)
   useDiffRecords({ files, patches, unavailable, isInFront: isTabActive && isShown, isLayoutKnown: split !== null, isComplete })
   const [asked, setAsked] = useState<SelectedComment | null>(null)
   // The card or comment opened on it replaces the selection, grown to whole words

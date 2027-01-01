@@ -44,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexPdfPane`](#interface-LatexPdfPane) | function | ×1 | ×1 | The built PDF. A new `url` for the same `documentKey` reloads in place, keeping zoom and scroll position. The old build… | `src/frontend/features/latex/LatexPdfPane.tsx:33-100` |
+| [`LatexPdfPane`](#interface-LatexPdfPane) | function | ×1 | ×1 | The built PDF. A new `url` for the same `documentKey` reloads in place, keeping zoom and scroll position. The old build… | `src/frontend/features/latex/LatexPdfPane.tsx:33-103` |
 
 <a id="interface-LatexPdfPane"></a>
 
-**`LatexPdfPane`** · `src/frontend/features/latex/LatexPdfPane.tsx:33-100` · function · ×1 files · ×1 uses
+**`LatexPdfPane`** · `src/frontend/features/latex/LatexPdfPane.tsx:33-103` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox, onPageDoubleClick, reveal, slideGap, onPageRenderSettled }: {

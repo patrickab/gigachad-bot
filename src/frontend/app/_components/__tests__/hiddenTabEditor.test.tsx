@@ -65,7 +65,8 @@ it("keeps the text typed into a picked file while its tab is in the back", async
   expect(screen.getByDisplayValue("unsaved work")).toBeInTheDocument()
 })
 
-it.each(["/mnt/notes/a.md", "/mnt/talk/main.tex"])("drops the workbench's controls from the top bar once the window of %s is closed", async (path) => {
+it("drops the workbench's controls from the top bar once the window of a Markdown file is closed", async () => {
+  const path = "/mnt/notes/a.md"
   render(<Tab isActive shows={{ kind: "workbench", path, projectSlug: null }} />)
   let view = ""
   await act(async () => { view = floatOwnView("workbench", "t1", { path, projectSlug: null }) })

@@ -1,24 +1,25 @@
 # `src/frontend/features/factory/panel/brainstormDocument.ts`
 
-Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists
+Models the page of one brainstorm idea or plan: its headings and its merged question, decision and foreign-spec lists.
 
-A card of the factory overview opens as a page beside the tab. This pure model derives that document from the overview's cards: a plan gets an overview tab and one tab per specification, an idea a single page.
+A card of the factory overview opens as a page of its own. This pure model derives that document from the overview's cards and says which headings the page and each specification of a plan show, and which specification is chosen (`tab`, the one shown unfolded).
 
 Consumes:
 - The sections and cards of the brainstorm overview model; nothing is read from the backend
 
 Provides:
 - The document of a card id, or null when no section holds it
-- The headings of a tab in page order, which also serve as the outline's jump targets
+- The headings of an idea's page, of a plan's own sections and of one specification, each in page order
+- Whether a specification's text fields have been loaded, which decides whether they are shown
 
 Invariants:
 - Records are the overview's own objects and are never copied, so one record in two documents is the same log item
 - Each question, decision and foreign specification appears once in its list of a plan document; a factory-made decision that answers one of the plan's own questions stands in the decision list and under that question
-- An unknown tab resolves to the overview tab
-- A section without content gets no heading, except a specification's three text fields, which always do
+- A tab that is no specification of the plan, and any tab of an idea, resolves to the overview tab
+- A section without content gets no heading; a specification's three text fields get theirs, empty or not, once they are loaded
 
 Facts:
-- The overview tab of a plan lists its specifications under a heading, beside the tab per specification
+- Texts count as loaded when at least one of today, requirements and constraints is defined: a specification of an ended plan comes without all three until its plan is loaded
 - A foreign specification is linked to its plan by plan name, so it has no link when no card carries that name
 
 ## Directory

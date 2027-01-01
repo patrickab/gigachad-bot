@@ -71,7 +71,7 @@ For threads, `threadChanges.ts` hears over the thread socket, which it follows o
 | --- | --- | --- | --- | --- | --- |
 | [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×20 | ×69 |  | `src/frontend/lib/client/state/liveThread.ts:26-41` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×17 | ×22 |  | `src/frontend/lib/client/state/liveThread.ts:85-92` |
-| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×11 | ×53 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:24-32` |
+| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×12 | ×54 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:24-32` |
 | [`FACTORY_VIEWS`](state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×7 | ×12 |  | `src/frontend/lib/client/state/factoryViews.ts:38-67` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×7 | ×10 |  | `src/frontend/lib/client/state/threadTypes.ts:16-23` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×7 | ×7 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:128-136` |
@@ -183,7 +183,7 @@ export interface LiveThreadState
 export function liveThread(threadId: string): LiveThread
 ```
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:24-32` · interface · ×11 files · ×53 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:24-32` · interface · ×12 files · ×54 uses
 
 ```ts
 export interface SessionRow

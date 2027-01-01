@@ -47,8 +47,6 @@ interface PassagesProps {
   /** False while `root` is out of sight within its tab, e.g. in a shut panel: its cards hide. */
   isShown?: boolean
   renderAsk?: (props: AskProps) => ReactNode
-  /** Where the comment under the pointer or being read is, null once it is left. */
-  onPoint?: (range: Range | null) => void
 }
 
 type Open = { kind: "ask" | "new"; passage: SelectedPassage } | { kind: "edit"; id: string; bounds: DOMRect }
@@ -59,7 +57,7 @@ const DRAFT = "draft"
 /** Where a press has its own meaning. */
 const OWN_PRESS = "a, button, input, textarea, summary, .gc-markdown-block-editor, [data-passage-ui]"
 
-export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk, onPoint }: PassagesProps) {
+export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk }: PassagesProps) {
   const isTabActive = useTabActive()
   const isInFront = isTabActive && isShown
   const stored = useComments(recipient)
@@ -105,12 +103,6 @@ export function Passages({ root, recipient, read, documentKey, isPartial = false
   // Not before the first search: until then no comment has a mark
   const [firstMarks] = useState(marks)
   useEffect(() => { if (marks !== firstMarks) follow() }, [marks, firstMarks])
-
-  const pointAt = useEffectEvent((id: string | null) => onPoint?.(marks.find((mark) => mark.id === id)?.range ?? null))
-  // With the marks: a draft's is found a frame after its card opened
-  const hasActiveMark = marks.some(({ id }) => id === activeId)
-  useEffect(() => { pointAt(hasActiveMark ? activeId : null) }, [activeId, hasActiveMark])
-  useEffect(() => () => pointAt(null), [])
 
   const rootRef = useMemo(() => ({ current: root }), [root])
   useEventListener(rootRef, "pointermove", (event) => {

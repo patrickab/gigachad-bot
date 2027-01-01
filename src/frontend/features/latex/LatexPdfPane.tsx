@@ -68,7 +68,10 @@ export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox
     <div
       className="relative h-full overflow-hidden"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && slideGap?.marked != null) slideGap.onClear()
+        if (event.key !== "Escape" || slideGap?.marked == null) return
+        // Else the same press closes the document
+        event.preventDefault()
+        slideGap.onClear()
       }}
     >
       {(building || isSwappingIn) && (

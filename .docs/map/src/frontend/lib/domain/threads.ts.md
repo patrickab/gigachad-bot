@@ -60,6 +60,7 @@ Facts:
 - [`src/frontend/features/mobile/thread/transcriptRows.ts`](../../features/mobile/thread/transcriptRows.ts.md)
 - [`src/frontend/features/pi/AgentPicker.tsx`](../../features/pi/AgentPicker.tsx.md)
 - [`src/frontend/features/pi/InjectedContext.tsx`](../../features/pi/InjectedContext.tsx.md)
+- [`src/frontend/features/pi/OtherSessions.tsx`](../../features/pi/OtherSessions.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PreviewBody.tsx`](../../features/pi/PreviewBody.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../../features/pi/SessionInbox.tsx.md)
@@ -112,7 +113,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadItem`](#interface-ThreadItem) | type | ×19 | ×85 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
-| [`ThreadSummary`](#interface-ThreadSummary) | type | ×18 | ×44 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
+| [`ThreadSummary`](#interface-ThreadSummary) | type | ×19 | ×45 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
 | [`ModelRef`](#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×10 | ×28 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
@@ -224,7 +225,7 @@ One item of a transcript as every agent view shows it, whatever harness ran the 
 
 <a id="interface-ThreadSummary"></a>
 
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:220` · type · ×18 files · ×44 uses
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:220` · type · ×19 files · ×45 uses
 
 ```ts
 export type ThreadSummary

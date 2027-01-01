@@ -64,6 +64,7 @@ Facts:
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../workbench/DocumentChat.tsx.md)
+- [`src/frontend/features/workbench/DocumentFrame.tsx`](../workbench/DocumentFrame.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](../workbench/WorkbenchChat.tsx.md)
 
@@ -71,7 +72,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiCatalogProps`](#interface-PiCatalogProps) | type | ×4 | ×7 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:49` |
+| [`PiCatalogProps`](#interface-PiCatalogProps) | type | ×5 | ×8 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:49` |
 | [`HarnessChoice`](../settings/ModelDropdown.tsx.md#interface-HarnessChoice) | re-export | ×2 | ×6 | from src/frontend/features/settings/ModelDropdown.tsx | `src/frontend/features/pi/PiTopBar.tsx:12` |
 | [`PiModelControls`](#interface-PiModelControls) | interface | ×2 | ×3 | The session's model and thinking level as a header shows and changes them, with every model the harness offers. | `src/frontend/features/pi/PiTopBar.tsx:38-46` |
 | [`PiPanelBar`](#interface-PiPanelBar) | function | ×1 | ×1 | The controls of a thread in a side panel, like a Pi tab's top bar, with a live dot and `actions`. | `src/frontend/features/pi/PiTopBar.tsx:293-308` |
@@ -88,7 +89,7 @@ Facts:
 
 <a id="interface-PiCatalogProps"></a>
 
-**`PiCatalogProps`** · `src/frontend/features/pi/PiTopBar.tsx:49` · type · ×4 files · ×7 uses
+**`PiCatalogProps`** · `src/frontend/features/pi/PiTopBar.tsx:49` · type · ×5 files · ×8 uses
 
 ```tsx
 export type PiCatalogProps

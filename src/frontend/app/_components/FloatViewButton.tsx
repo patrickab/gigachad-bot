@@ -7,10 +7,9 @@ import { IconButton } from "@/components/ui/IconButton"
 import { useTab } from "@/contexts/TabContext"
 import { openSnapView, type SnapViewKind } from "@/components/ui/snap-view/defineSnapView"
 import { useDetachDrag } from "@/components/ui/snap-view/detachDrag"
-import { floatOwnView, floatViewsOfTab, type SnapRect } from "@/components/ui/snap-view/openViews"
+import { floatViewsOfTab, type SnapRect } from "@/components/ui/snap-view/openViews"
 import { cn } from "@/lib/utils"
 import { saveOpenDocument } from "@/features/editor/openDocuments"
-import { workbenchView } from "@/features/workbench/snapWorkbenchView"
 import { TabStripContext } from "@/features/navigation/tabs"
 
 /**
@@ -52,12 +51,4 @@ export function FloatViewButton({ kind, path, title, repo, className }: { kind: 
       className={cn("size-8.5 touch-none rounded-full text-ink-muted [&>svg]:size-4", className)}
     />
   )
-}
-
-/** Move the workbench's document into a floating window, by a click or by dragging the button out; the chat then fills the tab. */
-export function FloatWorkbenchButton({ path, projectSlug }: { path: string; projectSlug: string | null }) {
-  const { tab } = useTab()
-  const float = (rect?: SnapRect) => floatOwnView(workbenchView.kind, tab.id, { path, projectSlug }, rect)
-  const startDrag = useDetachDrag({ subject: path }, float)
-  return <IconButton icon={PictureInPicture2} label="Float document" onClick={() => float()} onPointerDown={startDrag} className="size-8.5 touch-none rounded-full text-ink-muted [&>svg]:size-4" />
 }

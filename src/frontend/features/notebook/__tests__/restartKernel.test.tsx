@@ -59,6 +59,7 @@ async function restartKernel() {
   await screen.findByRole("button", { name: "Kernel: Python 3, idle" })
   await waitFor(() => expect(world.startKernel).toHaveBeenCalledTimes(1))
   world.startKernel.mockClear()
+  fireEvent.click(screen.getByRole("button", { name: "More tools" }))
   fireEvent.click(screen.getByRole("button", { name: "Restart kernel" }))
 }
 

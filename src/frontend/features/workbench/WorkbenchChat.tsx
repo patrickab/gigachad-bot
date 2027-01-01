@@ -1,4 +1,4 @@
-// A workbench's chat: its thread, quotes into the composer draft, and the chat in each of its places.
+// A workbench's chat: its thread, quotes into the composer draft, and the chat as the tab's main view.
 "use client"
 
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react"
@@ -6,15 +6,14 @@ import { createPortal } from "react-dom"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
 import { ThreadTab } from "@/features/pi/PiTab"
-import { useOutgoing, type OutgoingText } from "@/hooks/useOutgoing"
+import { useOutgoing, type Opening, type OutgoingText } from "@/hooks/useOutgoing"
 import { liveThread, markWorkbenchChatInformed } from "@/lib/client"
 import { dirName } from "@/lib/paths"
 import { owedLeads } from "@/lib/workbenchLead"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
-import { revealed, type WorkbenchPlaces } from "./arrangement"
-import { SessionMenu, SidebarDocumentChat, threadOf } from "./DocumentChat"
-import { EditorNote } from "./WorkbenchFrame"
+import { SessionMenu, threadOf } from "./DocumentChat"
+import { EditorNote } from "./WorkbenchNotes"
 import { openChatOn, useDocumentChat, type DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
 
 export interface WorkbenchChatProps {
@@ -23,7 +22,6 @@ export interface WorkbenchChatProps {
   onChatSessionChange: (sessionId: string) => void
   /** The agent thread the document was opened from: shown until the item has a chat, and attached to the document by the first message from here. */
   originThread?: string
-  places: WorkbenchPlaces
   modelProps: PiCatalogProps
 }
 
@@ -49,6 +47,14 @@ export interface WorkbenchChatState {
   /** The shown thread, opened when there is none yet. */
   threadId: () => Promise<string>
 }
+
+/** Where a document keeps its chat. `open` brings it into view and answers whether it came. */
+export interface ChatPlace {
+  isOpen: boolean
+  open: () => Opening
+}
+
+const ALWAYS_IN_VIEW: ChatPlace = { isOpen: true, open: () => true }
 
 const subscribeToNothing = () => () => {}
 
@@ -105,27 +111,26 @@ function useVisitedThread(key: string, lead: (cwd: string) => string, { originTh
   }
 }
 
-/** The chat linked to `key`, a new thread gets `lead(cwd)`. */
-export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, originThread: openedFrom, places }: WorkbenchChatProps): WorkbenchChatState {
+/** The chat linked to `key`, a new thread gets `lead(cwd)`. `place` tells where it can be away. */
+export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, originThread: openedFrom }: Omit<WorkbenchChatProps, "modelProps">, place: ChatPlace = ALWAYS_IN_VIEW): WorkbenchChatState {
   // Without its agent thread the document has the chat of any other file
   const isOriginMissing = useIsThreadMissing(chatSessionId === undefined ? openedFrom : undefined)
   const originThread = isOriginMissing ? undefined : openedFrom
-  const showChat = () => places.arrange((from) => revealed("chat", from))
   const isOnlyVisiting = chatSessionId === undefined && originThread !== undefined
   const chat = useDocumentChat(key, lead, { sessionId: chatSessionId, onSessionChange: onChatSessionChange }, !isOnlyVisiting)
   const visited = useVisitedThread(key, lead, { originThread, chatSessionId, onChatSessionChange }, chat.opened !== null)
   const [insertion, setInsertion] = useState<PiInsertion | null>(null)
   const insertionCount = useRef(0)
   const quote = (text: string) => {
-    showChat()
+    void place.open()
     setInsertion({ id: ++insertionCount.current, text })
   }
   const failure = visited === null && (chat.opened === null || chat.isSwitching) ? chat.error : null
   const { outgoing, submit } = useOutgoing({
-    isOpen: true,
+    isOpen: place.isOpen,
     open: () => {
-      showChat()
       if (failure !== null) chat.retry()
+      return place.open()
     },
     failure,
   })
@@ -143,16 +148,8 @@ export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { c
   return { chat, visited, insertion, quote, onInserted: () => setInsertion(null), outgoing: chat.isSwitching ? null : outgoing, submit, threadId }
 }
 
-export type ChatPlace = "left" | "center"
-
-/** The chat in its place: the tab's main view or the left sidebar. */
-export function WorkbenchChat({ state, place, modelProps }: Pick<WorkbenchChatProps, "modelProps"> & { state: WorkbenchChatState; place: ChatPlace }) {
-  if (place === "center") return <WorkbenchMainChat state={state} modelProps={modelProps} />
-  const { chat, visited, insertion, onInserted, outgoing } = state
-  return <SidebarDocumentChat {...{ chat, visited, modelProps, insertion, onInserted, outgoing }} />
-}
-
-function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatState; modelProps: PiCatalogProps }) {
+/** The chat as the tab's main view, its controls in the top bar. */
+export function WorkbenchChat({ state, modelProps }: { state: WorkbenchChatState; modelProps: PiCatalogProps }) {
   const { chat, visited, insertion, onInserted, outgoing } = state
   const { opened, error } = chat
   const thread = visited ?? threadOf(chat)

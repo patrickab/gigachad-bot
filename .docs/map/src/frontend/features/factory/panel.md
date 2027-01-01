@@ -51,7 +51,7 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`UnloadedPlan.tsx`](panel/UnloadedPlan.tsx.md)                   | Loads an ended plan once a view opens it, and shows the loading state or the failure in its place |
 | [`WaveAnalytics.tsx`](panel/WaveAnalytics.tsx.md)                 | The factory's analytics page: where money and time went, for all waves or a single one |
 | [`agentWindow.ts`](panel/agentWindow.ts.md)                       | The context through which any view below the app shell opens a factory agent's page |
-| [`brainstormDocument.ts`](panel/brainstormDocument.ts.md)         | Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists |
+| [`brainstormDocument.ts`](panel/brainstormDocument.ts.md)         | Models the page of one brainstorm idea or plan: its headings and its merged question, decision and foreign-spec lists. |
 | [`brainstormOverview.ts`](panel/brainstormOverview.ts.md)         | The model of the factory overview: every idea and plan of a brainstorm as a card in one section |
 | [`cardRuns.ts`](panel/cardRuns.ts.md)                             | Runs the owner's actions on a factory card and keeps a failure's message with that card |
 | [`decideInbox.ts`](panel/decideInbox.ts.md)                       | Collects the open brainstorm questions and unapproved plans that wait on the owner into one ordered list |

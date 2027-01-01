@@ -1,12 +1,12 @@
-// The desktop workbench of a LaTeX file or project: Neovim, the rendered pane the owner draws and the chat.
+// The desktop workbench of a LaTeX file or project: the rendered pane the owner draws or Neovim, and the chat beside it.
 "use client"
 
 import type { ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
-import { baseName, dirName } from "@/lib/paths"
+import { dirName } from "@/lib/paths"
 import { useFileOpening } from "@/hooks/useFileOpening"
-import { cn, errorMessage } from "@/lib/utils"
+import { errorMessage } from "@/lib/utils"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import type { AskProps } from "@/components/content/passages/Passages"
 import { forkOf, ThreadAsk } from "@/features/pi/ThreadAsk"
@@ -14,26 +14,26 @@ import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { LOAD_MESSAGES } from "@/features/editor/FilePanel"
 import type { NeovimCommand } from "@/features/editor/neovimProtocol"
 import { fileLead, projectLead } from "@/lib/workbenchLead"
-import { EDITOR_PAGE, FRAMED_PAGE } from "@/components/ui/pages"
+import { EDITOR_PAGE } from "@/components/ui/pages"
 import { quoteSelection } from "./quote"
-import { useWorkbenchSnap } from "./snapWorkbenchView"
-import { revealed, withEditor, type DocumentPart } from "./arrangement"
-import { WorkbenchChat, useWorkbenchChat, type WorkbenchChatProps, type WorkbenchChatState } from "./WorkbenchChat"
+import { DocumentFrame, useDocumentChatPanel, useDocumentView } from "./DocumentFrame"
+import { useWorkbenchChat, type WorkbenchChatProps, type WorkbenchChatState } from "./WorkbenchChat"
 import { useSavesOnMove } from "@/features/editor/openDocuments"
 import { useWorkbenchEditor, type WorkbenchEditor } from "@/features/editor/useWorkbenchEditor"
 import type { WorkbenchNoticeChannel } from "./useWorkbenchNotice"
-import { EditorNote, WorkbenchFrame, WorkbenchNotice } from "./WorkbenchFrame"
-import { useFramedView, type PaneLayout } from "./WorkbenchSplit"
+import { EditorNote, WorkbenchNotice } from "./WorkbenchNotes"
+import type { PaneLayout } from "./WorkbenchSplit"
 
 /** The source of the editor's notices in the workbench's notice channel. */
 const EDITOR_NOTICE = "editor"
 
 /** Refusals show in the workbench's notice. */
 export interface WorkbenchEditorActions {
-  /** `line` is 1-based, `column` a 0-based UTF-8 byte offset. `focus` also brings Neovim's page back when the view hides it. */
+  /** `line` is 1-based, `column` a 0-based UTF-8 byte offset. `focus` also shows Neovim in place of the rendered pane. */
   reveal: (path: string, line: number, column?: number, options?: { focus?: boolean }) => void
   /** False while the session is not open, the notice then says `refusal`. */
   send: (command: NeovimCommand, refusal: string) => boolean
+  /** Show Neovim and type into it. */
   focus: () => void
 }
 
@@ -41,7 +41,8 @@ export interface WorkbenchPane {
   layout: PaneLayout
   /** Null while Neovim is not enabled. */
   editor: WorkbenchEditorActions | null
-  showPassage: WorkbenchEditor["showPassage"]
+  /** False while Neovim shows in its place. */
+  isShown: boolean
   saveUnsaved: WorkbenchEditor["saveUnsaved"]
   comments: WorkbenchComments
 }
@@ -68,14 +69,12 @@ export interface WorkbenchProps extends WorkbenchChatProps {
   project?: WorkbenchProject
   /** `path` should follow: Neovim shows another file (`:bnext`), or another one could not open. */
   onPathChange: (path: string) => void
-  /** `:q` in the document's window. In the tab it closes the editor only. */
-  onClose: () => void
   /** Without Neovim in view the pane ends the `open_file` measurement once it has drawn. */
   renderPane: (pane: WorkbenchPane) => ReactNode
   /** What the document says of itself, e.g. its build. */
   status?: ReactNode
-  /** Controls shown with the editor, given what they may do to Neovim. Only while Neovim is enabled. */
-  editorActions?: (editor: WorkbenchEditorActions) => ReactNode
+  /** What is rarely needed, unfolded on demand. `editor` is null while Neovim is off. */
+  tools: (editor: WorkbenchEditorActions | null) => ReactNode
   notices: WorkbenchNoticeChannel
   /** A `:w` stored `text` as the file at `path`. */
   onSaved?: (text: string, path: string) => void
@@ -86,20 +85,21 @@ export interface WorkbenchProps extends WorkbenchChatProps {
 }
 
 /**
- * One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat, placed by `places`.
+ * One file, or the files of one LaTeX project: the rendered pane or Neovim in the center, the chat on the right. It opens on the rendered pane with the chat.
  * The chat is linked to the project folder, else to the file.
  */
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, editorActions, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps) {
+export function Workbench({ path, project, onPathChange, renderPane, status, tools, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps) {
   const neovim = useNeovimSetting()
   useTabWorkingDirectory(project?.folder ?? dirName(path))
-  const snap = useWorkbenchSnap()
-  const chat = useWorkbenchChat(project?.folder ?? path, (cwd) => (project ? projectLead(project.folder, project.root, cwd) : fileLead(path, cwd)), {
-    ...chatProps,
-    originThread,
-  })
-  const { places } = chatProps
-  const [framedView, setFramedView] = useFramedView()
-  const show = (part: DocumentPart) => snap.isFramed ? setFramedView(part) : places.arrange((from) => revealed(part, from))
+  const documentKey = project?.folder ?? path
+  const [view, setView] = useDocumentView(documentKey)
+  const chatPanel = useDocumentChatPanel(documentKey)
+  const chat = useWorkbenchChat(
+    documentKey,
+    (cwd) => (project ? projectLead(project.folder, project.root, cwd) : fileLead(path, cwd)),
+    { ...chatProps, originThread },
+    chatPanel,
+  )
   const { notice, report } = notices
 
   const editor = useWorkbenchEditor({
@@ -107,10 +107,10 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
     enabled: neovim.enabled,
     onPathChange,
     onSaved,
-    onClose: snap.isFramed ? onClose : () => places.arrange((from) => withEditor(false, from)),
+    onClose: () => setView("render"),
     onSelection: (selection) => chat.quote(quoteSelection(selection, quoteLanguage)),
     onForwardSearch: onForwardSearch && ((target, line) => void onForwardSearch(target, line).then((moved) => {
-      if (moved) show("render")
+      if (moved) setView("render")
     })),
     onNotice: (text) => report(EDITOR_NOTICE, text),
   })
@@ -123,41 +123,43 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
   // Neovim and the pane each mark themselves once drawn
   useFileOpening(path, false, loadError !== null)
 
+  const focusEditor = () => {
+    // Out of view it takes no focus
+    flushSync(() => setView("editor"))
+    editor.terminal?.focus()
+  }
   const actions: WorkbenchEditorActions | null = neovim.enabled ? {
     reveal: (target, line, column, { focus = false } = {}) => {
       editor.reveal(target, line, column)
-      if (!focus) return
-      // A page the view brings back takes focus only once it is laid out
-      flushSync(() => show("editor"))
-      editor.terminal?.focus()
+      if (focus) focusEditor()
     },
     send: editor.send,
-    focus: () => editor.terminal?.focus(),
+    focus: focusEditor,
   } : null
 
   return (
-    <WorkbenchFrame
-      places={places}
-      framedView={framedView}
-      onFramedViewChange={setFramedView}
-      title={baseName(path)}
-      editor={neovim.enabled ? (layout) => loadError ? <EditorNote>{LOAD_MESSAGES[loadError]}</EditorNote>
+    <DocumentFrame
+      view={view}
+      onViewChange={(next) => next === "editor" ? focusEditor() : setView(next)}
+      renderName="PDF"
+      editor={neovim.enabled ? (loadError ? <EditorNote>{LOAD_MESSAGES[loadError]}</EditorNote>
         : content === null ? <EditorNote>Loading…</EditorNote>
-        : <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} className={cn(EDITOR_PAGE, layout.isFramed && FRAMED_PAGE)} /> : null}
+        : <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} className={EDITOR_PAGE} />) : null}
       renderPane={(layout) => renderPane({
         layout,
         editor: actions,
-        showPassage: editor.showPassage,
+        isShown: view === "render" || !neovim.enabled,
         saveUnsaved: editor.saveUnsaved,
-        comments: { recipient: `document:${project?.folder ?? path}`, submit: chat.submit, renderAsk: (ask) => <ThreadAsk {...ask} open={forkOf(chat.threadId)} /> },
+        comments: { recipient: `document:${documentKey}`, submit: chat.submit, renderAsk: (ask) => <ThreadAsk {...ask} open={forkOf(chat.threadId)} /> },
       })}
-      snap={snap}
-      renderChat={(place) => <WorkbenchChat state={chat} place={place} modelProps={chatProps.modelProps} />}
+      chat={chat}
+      chatPanel={chatPanel}
+      modelProps={chatProps.modelProps}
       status={(status || notice) && <>
         {status}
         {notice && <WorkbenchNotice>{notice}</WorkbenchNotice>}
       </>}
-      editorActions={actions ? editorActions?.(actions) : undefined}
+      tools={tools(actions)}
     />
   )
 }

@@ -27,20 +27,18 @@ Facts:
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](../features/editor/architecture/ArchitectureEdge.tsx.md)
 - [`src/frontend/features/editor/architecture/useSurfaceDrawing.ts`](../features/editor/architecture/useSurfaceDrawing.ts.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../features/factory/FactoryBoard.tsx.md)
-- [`src/frontend/features/workbench/JoinedHalves.tsx`](../features/workbench/JoinedHalves.tsx.md)
-- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](../features/workbench/WorkbenchSplit.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×8 | ×12 | Captures the pointer on `handle`, also over embedded pages, and reports its moves until release, cancel or lost… | `src/frontend/lib/pointer.ts:11-41` |
-| [`trackPointer`](#interface-trackPointer) | function | ×4 | ×4 | Follows the pointer until it lifts or is cancelled, then runs `end`. The returned function ends it early, as a cancel. | `src/frontend/lib/pointer.ts:44-60` |
+| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×7 | ×10 | Captures the pointer on `handle`, also over embedded pages, and reports its moves until release, cancel or lost… | `src/frontend/lib/pointer.ts:11-41` |
+| [`trackPointer`](#interface-trackPointer) | function | ×3 | ×3 | Follows the pointer until it lifts or is cancelled, then runs `end`. The returned function ends it early, as a cancel. | `src/frontend/lib/pointer.ts:44-60` |
 
 <a id="interface-capturePointerDrag"></a>
 
-**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:11-41` · function · ×8 files · ×12 uses
+**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:11-41` · function · ×7 files · ×10 uses
 
 ```ts
 export function capturePointerDrag(
@@ -57,7 +55,7 @@ Captures the pointer on `handle`, also over embedded pages, and reports its move
 
 <a id="interface-trackPointer"></a>
 
-**`trackPointer`** · `src/frontend/lib/pointer.ts:44-60` · function · ×4 files · ×4 uses
+**`trackPointer`** · `src/frontend/lib/pointer.ts:44-60` · function · ×3 files · ×3 uses
 
 ```ts
 export function trackPointer(move: ((event: PointerEvent) => void) | null, end: (cancelled: boolean) => void): () => void

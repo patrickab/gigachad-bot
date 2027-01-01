@@ -27,7 +27,7 @@ async function sendAfter(saved: string | null) {
   })
   const submit = vi.fn(async (_message: string) => true)
   const saveUnsaved = vi.fn(async () => {})
-  render(<LatexComments root={FILE} path={FILE} showPassage={() => {}} saveUnsaved={saveUnsaved} onNotice={() => {}} comments={{ recipient: "document:/p", submit, renderAsk: () => null }}>pdf</LatexComments>)
+  render(<LatexComments root={FILE} isShown saveUnsaved={saveUnsaved} onNotice={() => {}} comments={{ recipient: "document:/p", submit, renderAsk: () => null }}>pdf</LatexComments>)
   fireEvent.click(screen.getByRole("button", { name: "Send" }))
   await waitFor(() => expect(submit).toHaveBeenCalledOnce())
   expect(saveUnsaved.mock.invocationCallOrder[0]).toBeLessThan(api.loadFileViewerText.mock.invocationCallOrder.at(-1)!)
@@ -52,7 +52,7 @@ it.each([["names the source lines that hold the words", 2, { start: 2, end: 2 }]
   api.loadFileViewerText.mockResolvedValue(SOURCE)
   api.findSynctexSource.mockResolvedValue({ path: FILE, line, column: 0 })
   const quote = "They jump very far"
-  render(<LatexComments root={FILE} path={FILE} showPassage={() => {}} saveUnsaved={async () => {}} onNotice={() => {}} comments={{ recipient: "document:/p", submit: async () => true, renderAsk: () => null }}>pdf</LatexComments>)
+  render(<LatexComments root={FILE} isShown saveUnsaved={async () => {}} onNotice={() => {}} comments={{ recipient: "document:/p", submit: async () => true, renderAsk: () => null }}>pdf</LatexComments>)
   act(() => addComment("document:/p", { document: { key: "pdf", name: "the PDF", isReadable: false }, anchor: anchorAt(quote, 0, quote.length), text: quote, lines: null, page: 3, note: "Why?" }))
   await act(async () => { passages.onAdded!(commentsFor("document:/p")[0]!.id, document.createRange()) })
   expect(commentsFor("document:/p")[0]).toMatchObject({ lines, page: 3, document: { isReadable: lines !== null } })

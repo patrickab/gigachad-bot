@@ -59,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:67-245` |
-| [`WorkbenchEditor`](#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:36-57` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:65-242` |
+| [`WorkbenchEditor`](#interface-WorkbenchEditor) | interface | ×1 | ×1 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:36-55` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:67-245` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:65-242` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
@@ -79,7 +79,7 @@ Edit the file at `path` in Neovim. Files shown before stay open as hidden buffer
 
 <a id="interface-WorkbenchEditor"></a>
 
-**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:36-57` · interface · ×1 files · ×2 uses
+**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:36-55` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface WorkbenchEditor

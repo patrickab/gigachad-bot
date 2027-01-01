@@ -2,26 +2,28 @@
 
 Full page for one brainstorm idea or plan, with its texts, questions, specifications and work
 
-Cards in the overview stay short; this page holds the depth: texts, questions with their answers, decisions, points, feedback and the work done. A plan has an overview tab and one tab per specification, and an outline jumps to the sections of the open tab.
+Cards in the overview stay short; this page holds the depth: texts edited in place, questions with their answers, decisions, points, feedback and the work done. A plan's specifications stand as fold-out rows, one open at a time, and an outline jumps to the sections below them.
 
 Consumes:
-- The document model, which decides the sections of a tab, their order and headings, and which tab is valid
+- The document model, which decides the sections, their order and headings, which specification is unfolded and whether its texts are there
 - The record pieces of the brainstorm cards for every editable part
-- The open tab, held by the caller
-- The caller's actions with the loaded brainstorm in them: it tells which texts are still to come, and loads an ended plan
+- The unfolded specification (`tab`), held by the caller
+- The caller's actions with the loaded brainstorm in them, through which an ended plan is loaded
 
 Provides:
-- The document view with its header, outline, tabs and sections
+- The document view with its header, specifications, outline and sections
 - Edits and refusals reported against the document's card through the caller's actions
 - Showing an ended plan that is not loaded loads it
+- Where the caller passes a chat, selected text of the page or of an unfolded specification can be asked about or commented on, naming the record to the chat's agent
 
 Invariants:
 - A section shows only when the model lists a heading for it; content prepared for an unlisted section is never drawn
-- The tab panel is keyed by the shown tab: without it an editor left open by a refused save would save its text into the next specification
 - Points and feedback are read only
 
 Facts:
-- Switching tabs discards an editor still open in the tab panel, with its unsaved text
+- A folded specification's content is unmounted, so an editor open in it ends when it folds
+- A specification another plan builds on shows its texts here only when no card has its plan's name and its texts are loaded
+- The outline shows only with more than one heading and lists no specification's sections
 - The document prop shadows the browser's global document, so DOM access needs globalThis.document
 - A new section needs both a heading in the model and a content entry here
 

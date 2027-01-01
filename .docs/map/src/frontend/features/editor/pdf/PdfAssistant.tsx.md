@@ -70,18 +70,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | A PDF viewer with an assistant that answers from the PDF's text. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:88-150` |
+| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | A PDF viewer with an assistant that answers from the PDF's text. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:88-151` |
 
 <a id="interface-PdfAssistant"></a>
 
-**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:88-150` · function · ×0 files · ×0 uses
+**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:88-151` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderChat, children }: {
   path: string
   model: string
   chatOpen: boolean
-  onChatOpenChange: (open: boolean) => void
+  /** Answers whether an opened chat came into view. */
+  onChatOpenChange: (open: boolean) => Opening
   renderChat?: (panel: { width: number; onClose: () => void; outgoing: OutgoingText | null }) => ReactNode
   children: ReactNode
 })

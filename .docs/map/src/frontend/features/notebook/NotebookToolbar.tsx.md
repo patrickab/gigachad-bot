@@ -27,6 +27,7 @@ Facts:
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/PopoverSelector.tsx`](../../components/ui/PopoverSelector.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/components/ui/UnfoldingTools.tsx`](../../components/ui/UnfoldingTools.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/lib/domain/jupyter.ts`](../../lib/domain/jupyter.ts.md)
 
@@ -38,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookToolbar`](#interface-NotebookToolbar) | function | ×1 | ×1 | Renders into the nearest `center` slot: of a top bar, or of the line below a workbench's notebook. Without one it shows… | `src/frontend/features/notebook/NotebookToolbar.tsx:54-69` |
+| [`NotebookToolbar`](#interface-NotebookToolbar) | function | ×1 | ×1 | Renders into the nearest `center` slot: of a top bar or of a panel's header. Without one it shows nowhere. | `src/frontend/features/notebook/NotebookToolbar.tsx:56-74` |
 
 <a id="interface-NotebookToolbar"></a>
 
-**`NotebookToolbar`** · `src/frontend/features/notebook/NotebookToolbar.tsx:54-69` · function · ×1 files · ×1 uses
+**`NotebookToolbar`** · `src/frontend/features/notebook/NotebookToolbar.tsx:56-74` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NotebookToolbar({ notebookId, specs, kernelName, kernelFailed, onSelectKernel, onRestartKernel }: NotebookToolbarProps)
 ```
 
-Renders into the nearest `center` slot: of a top bar, or of the line below a workbench's notebook. Without one it shows nowhere.
+Renders into the nearest `center` slot: of a top bar or of a panel's header. Without one it shows nowhere.

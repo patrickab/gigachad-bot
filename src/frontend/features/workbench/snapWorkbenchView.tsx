@@ -1,4 +1,4 @@
-// The workbench's document as a view that floats and snaps, while its chat fills the tab.
+// The Markdown workbench's document as a view that floats and snaps, while its chat fills the tab.
 "use client"
 
 import { useId } from "react"
@@ -14,7 +14,6 @@ export const workbenchView = defineSnapView({
   noun: "document",
   icon: FileText,
   useTitle: useDocumentTitle,
-  hasControls: true,
   // Its tab keeps the path current
   showsFile: false,
   tabItem: ({ path, projectSlug }) => fileItem(path, projectSlug),

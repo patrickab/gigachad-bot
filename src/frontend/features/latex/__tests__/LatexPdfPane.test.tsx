@@ -1,6 +1,6 @@
 // The LaTeX PDF pane while a new build replaces the shown PDF: progress until it has drawn, or its load error.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { drawPage, fakePdf, loadPdf, stubPdfViewerBrowser } from "@/components/content/__tests__/fakeReactPdf"
 import { LatexPdfPane } from "../LatexPdfPane"
 
@@ -31,6 +31,21 @@ async function showRebuild() {
 }
 
 describe("LatexPdfPane", () => {
+  it("keeps the Escape that clears a marked gap from closing the document", () => {
+    const onClear = vi.fn()
+    const paneWith = (marked: number | null) => <LatexPdfPane url={null} documentKey="main.tex" building={false} emptyMessage="No PDF" pageBox={{ width: 600, top: 0, bottom: 0 }} slideGap={{ marked, onChoose: () => {}, onClear }} />
+    const { rerender } = render(paneWith(1))
+    const pressEscape = () => {
+      const press = createEvent.keyDown(screen.getByText("No PDF"), { key: "Escape" })
+      fireEvent(screen.getByText("No PDF"), press)
+      return press.defaultPrevented
+    }
+    expect(pressEscape()).toBe(true)
+    expect(onClear).toHaveBeenCalledOnce()
+    rerender(paneWith(null))
+    expect(pressEscape()).toBe(false)
+  })
+
   it("shows the progress until the new PDF has drawn, however long that takes", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     await showRebuild()

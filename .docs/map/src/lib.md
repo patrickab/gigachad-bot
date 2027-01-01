@@ -225,7 +225,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`NAME_PATTERN`](lib/threads/secret_allow_list.py.md#interface-NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:15` |
 | [`NEW_DOCUMENT_SUFFIXES`](lib/content/workbench.py.md#interface-NEW_DOCUMENT_SUFFIXES) | constant | ×1 | ×1 |  | `src/lib/content/workbench.py:22` |
 | [`NameTaken`](lib/storage/data_store.py.md#interface-NameTaken) | class | ×1 | ×1 | Something else already has the name or key an item was to get. | `src/lib/storage/data_store.py:25-26` |
-| [`NeovimSession`](lib/host_programs/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process editing temporary copies of documents, each identified by its app path. | `src/lib/host_programs/neovim_session.py:149-504` |
+| [`NeovimSession`](lib/host_programs/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process editing temporary copies of documents, each identified by its app path. | `src/lib/host_programs/neovim_session.py:149-496` |
 | [`NoHeldMerge`](lib/threads/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/threads/thread_workspaces.py:149-156` |
 | [`NoMergePending`](lib/threads/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/threads/thread_workspaces.py:142-146` |
 | [`NoReviewToAnswer`](lib/threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:45-46` |
@@ -1575,7 +1575,7 @@ class NameTaken(StorageError)
 
 Something else already has the name or key an item was to get.
 
-**`NeovimSession`** · `src/lib/host_programs/neovim_session.py:149-504` · class · ×1 files · ×6 uses
+**`NeovimSession`** · `src/lib/host_programs/neovim_session.py:149-496` · class · ×1 files · ×6 uses
 
 ```python
 class NeovimSession

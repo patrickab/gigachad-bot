@@ -52,7 +52,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`is_neovim_installed`](#interface-is_neovim_installed) | function | ×2 | ×2 | Whether `nvim` is on PATH and the user has a config for it. | `src/lib/host_programs/neovim_session.py:46-49` |
 | [`ClipboardError`](#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/host_programs/neovim_session.py:78-79` |
-| [`NeovimSession`](#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process editing temporary copies of documents, each identified by its app path. | `src/lib/host_programs/neovim_session.py:149-504` |
+| [`NeovimSession`](#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process editing temporary copies of documents, each identified by its app path. | `src/lib/host_programs/neovim_session.py:149-496` |
 | [`ForwardSearch`](#interface-ForwardSearch) | constant | ×0 | ×0 |  | `src/lib/host_programs/neovim_session.py:28` |
 | [`ReadClipboard`](#interface-ReadClipboard) | constant | ×0 | ×0 |  | `src/lib/host_programs/neovim_session.py:26` |
 | [`RunCell`](#interface-RunCell) | constant | ×0 | ×0 |  | `src/lib/host_programs/neovim_session.py:27` |
@@ -85,7 +85,7 @@ The clipboard could not be read, Neovim shows the message.
 
 <a id="interface-NeovimSession"></a>
 
-**`NeovimSession`** · `src/lib/host_programs/neovim_session.py:149-504` · class · ×1 files · ×6 uses
+**`NeovimSession`** · `src/lib/host_programs/neovim_session.py:149-496` · class · ×1 files · ×6 uses
 
 ```python
 class NeovimSession

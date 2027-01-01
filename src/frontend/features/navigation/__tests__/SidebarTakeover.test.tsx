@@ -28,7 +28,7 @@ function AppSidebar() {
 
 function View({ name, isInFront, onClose }: { name: string; isInFront: boolean; onClose?: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const claim = useSidebarTakeover(ref, isInFront, "companion", onClose)
+  const claim = useSidebarTakeover(ref, isInFront, onClose)
   const [count, setCount] = useState(0)
   const content = <button onClick={() => setCount(count + 1)}>{name} {count}</button>
   return <div ref={ref}>

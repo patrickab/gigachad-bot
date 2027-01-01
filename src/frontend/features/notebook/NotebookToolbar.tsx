@@ -1,10 +1,12 @@
 // The notebook's controls: run, interrupt, restart, add cell and the kernel picker.
 "use client"
 
+import { useState } from "react"
 import { notebookStore, useNotebookStore } from "@datalayer/jupyter-react"
-import { FastForward, Play, Plus, RotateCw, Square } from "lucide-react"
+import { Ellipsis, FastForward, Play, Plus, RotateCw, Square } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
+import { UnfoldingTools } from "@/components/ui/UnfoldingTools"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import type { KernelSpecInfo, KernelSpecs } from "@/lib/domain/jupyter"
@@ -36,7 +38,7 @@ function KernelPicker({ specs, name, status, failed, onSelect }: { specs: Kernel
     onSelect={(spec) => onSelect(spec.name)}
     emptyText="No kernels found"
     placement="below"
-    panelClassName="left-auto right-0 w-72 in-data-frame-footer:bottom-full in-data-frame-footer:left-0 in-data-frame-footer:right-auto in-data-frame-footer:top-auto in-data-frame-footer:mb-2 in-data-frame-footer:mt-0"
+    panelClassName="left-auto right-0 w-72"
   />
 }
 
@@ -50,18 +52,21 @@ interface NotebookToolbarProps {
   onRestartKernel: () => void
 }
 
-/** Renders into the nearest `center` slot: of a top bar, or of the line below a workbench's notebook. Without one it shows nowhere. */
+/** Renders into the nearest `center` slot: of a top bar or of a panel's header. Without one it shows nowhere. */
 export function NotebookToolbar({ notebookId, specs, kernelName, kernelFailed, onSelectKernel, onRestartKernel }: NotebookToolbarProps) {
   const status = useNotebookStore((state) => state.selectKernelStatus(notebookId))
   const idle = status === "idle"
+  const [areToolsOpen, setToolsOpen] = useState(false)
   return <InTopBar name="center">
-    <div className="pointer-events-auto flex min-w-0 items-center not-in-data-frame-footer:h-8.5 not-in-data-frame-footer:rounded-full not-in-data-frame-footer:bg-surface-elevated not-in-data-frame-footer:shadow-[var(--shadow-topbar),var(--inner-highlight)]">
+    <div className="pointer-events-auto flex min-w-0 items-center h-8.5 rounded-full bg-surface-elevated shadow-[var(--shadow-topbar),var(--inner-highlight)]">
       <div role="toolbar" aria-label="Notebook" className="flex min-w-0 items-center gap-0.5">
         <IconButton icon={Play} label="Run cell" disabled={!idle} onClick={() => notebookStore.getState().run(notebookId)} />
-        <IconButton icon={FastForward} label="Run all cells" disabled={!idle} onClick={() => notebookStore.getState().runAll(notebookId)} />
         <IconButton icon={Square} label="Interrupt kernel" disabled={status !== "busy"} onClick={() => notebookStore.getState().interrupt(notebookId)} />
-        <IconButton icon={RotateCw} label="Restart kernel" disabled={!status || status === "starting" || status === "restarting"} onClick={onRestartKernel} />
         <IconButton icon={Plus} label="Add cell below" onClick={() => notebookStore.getState().insertBelow(notebookId, "code")} />
+        <UnfoldingTools icon={Ellipsis} label="More tools" isOpen={areToolsOpen} onToggle={() => setToolsOpen(!areToolsOpen)}>
+          <IconButton icon={FastForward} label="Run all cells" disabled={!idle} onClick={() => notebookStore.getState().runAll(notebookId)} />
+          <IconButton icon={RotateCw} label="Restart kernel" disabled={!status || status === "starting" || status === "restarting"} onClick={onRestartKernel} />
+        </UnfoldingTools>
         <KernelPicker specs={specs} name={kernelName} status={status} failed={kernelFailed} onSelect={onSelectKernel} />
       </div>
     </div>

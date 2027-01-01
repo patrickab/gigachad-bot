@@ -18,10 +18,6 @@ interface Shown { isOpen: boolean; isCovering: boolean }
 
 export interface SidebarClaim extends Shown {
   host: HTMLElement
-  /** A chat is slim, content is wide, and a companion of the view (the diff's changed files) leaves the sidebar as wide as it was. */
-  holds: "companion" | "chat" | "content"
-  /** What content leaves free besides the center. */
-  reservedWidth: number
   show: (shown: Partial<Shown>) => void
 }
 
@@ -74,7 +70,7 @@ function useIsOnScreen(view: RefObject<HTMLElement | null>): boolean {
 }
 
 /** Claims the sidebar while `view` is on screen and `isInFront`; null where the app has none. With `onClose` (keep it stable) shutting the sidebar on the view's content closes the view. */
-export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFront: boolean, holds: SidebarClaim["holds"], onClose?: () => void, reservedWidth = 0): SidebarClaim | null {
+export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFront: boolean, onClose?: () => void): SidebarClaim | null {
   const isOnScreen = useIsOnScreen(view)
   const hasSidebar = useStore(mountedSidebars, (count) => count > 0)
   const [shown, setShown] = useState<Shown>({ isOpen: true, isCovering: true })
@@ -85,11 +81,11 @@ export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFron
     return element
   })
   const claim = useMemo(() => host && {
-    ...shown, host, holds, reservedWidth, show: (next: Partial<Shown>) => {
+    ...shown, host, show: (next: Partial<Shown>) => {
       if (onClose && next.isOpen === false && shown.isCovering) onClose()
       else setShown((current) => ({ ...current, ...next }))
     },
-  }, [host, holds, reservedWidth, shown, onClose])
+  }, [host, shown, onClose])
 
   const isClaiming = hasSidebar && isInFront && isOnScreen
   useLayoutEffect(() => {
@@ -133,7 +129,7 @@ export function SidebarTakeoverContent({ claim, title, detail, children }: {
   detail?: string
   children: ReactNode
 }) {
-  const isBarless = useStore(rightPanel, (panel) => panel?.isBarless === true) && claim.holds === "companion"
+  const isBarless = useStore(rightPanel, (panel) => panel?.isBarless === true)
   return createPortal(<>
     <div className={cn("flex shrink-0 items-center gap-1.5 py-2 pl-2 pr-2", isBarless && BARLESS_CLASS)}>
       <IconButton icon={ArrowLeft} label="Back to navigation" onClick={() => claim.show({ isCovering: false })} />

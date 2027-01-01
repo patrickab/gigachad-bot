@@ -81,6 +81,7 @@ Facts:
 - [`src/frontend/components/ui/Switch.tsx`](../components/ui/Switch.tsx.md)
 - [`src/frontend/components/ui/ToolbarButtons.tsx`](../components/ui/ToolbarButtons.tsx.md)
 - [`src/frontend/components/ui/TreeGuides.tsx`](../components/ui/TreeGuides.tsx.md)
+- [`src/frontend/components/ui/UnfoldingTools.tsx`](../components/ui/UnfoldingTools.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](../components/ui/snap-view/ModeKeys.tsx.md)
@@ -117,6 +118,7 @@ Facts:
 - [`src/frontend/features/editor/ConsoleEditor.tsx`](../features/editor/ConsoleEditor.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](../features/editor/FileViewer.tsx.md)
+- [`src/frontend/features/editor/InsertVisual.tsx`](../features/editor/InsertVisual.tsx.md)
 - [`src/frontend/features/editor/MarkdownEditor.tsx`](../features/editor/MarkdownEditor.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../features/editor/NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/OCRPanel.tsx`](../features/editor/OCRPanel.tsx.md)
@@ -136,7 +138,6 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../features/editor/canvas/attachments/CanvasAttachmentWindow.tsx.md)
 - [`src/frontend/features/editor/canvas/canvasFailures.tsx`](../features/editor/canvas/canvasFailures.tsx.md)
 - [`src/frontend/features/editor/canvas/diagram/DiagramControls.tsx`](../features/editor/canvas/diagram/DiagramControls.tsx.md)
-- [`src/frontend/features/editor/canvas/diagram/ShapeTools.tsx`](../features/editor/canvas/diagram/ShapeTools.tsx.md)
 - [`src/frontend/features/editor/canvas/diagram/useDiagram.ts`](../features/editor/canvas/diagram/useDiagram.ts.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](../features/editor/canvas/ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](../features/editor/canvas/selection/useCanvasSelection.ts.md)
@@ -307,14 +308,13 @@ Facts:
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/features/threads/useThreadSecrets.ts`](../features/threads/useThreadSecrets.ts.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../features/workbench/DocumentChat.tsx.md)
+- [`src/frontend/features/workbench/DocumentFrame.tsx`](../features/workbench/DocumentFrame.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../features/workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/InsertIntoDocument.tsx`](../features/workbench/InsertIntoDocument.tsx.md)
-- [`src/frontend/features/workbench/JoinedHalves.tsx`](../features/workbench/JoinedHalves.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
-- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
-- [`src/frontend/features/workbench/arrangement.ts`](../features/workbench/arrangement.ts.md)
+- [`src/frontend/features/workbench/WorkbenchNotes.tsx`](../features/workbench/WorkbenchNotes.tsx.md)
 - [`src/frontend/features/workbench/usePreparedWorkbench.ts`](../features/workbench/usePreparedWorkbench.ts.md)
 - [`src/frontend/features/zettelkasten/Note.tsx`](../features/zettelkasten/Note.tsx.md)
 - [`src/frontend/features/zettelkasten/NoteEditor.tsx`](../features/zettelkasten/NoteEditor.tsx.md)
@@ -342,14 +342,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×171 | ×472 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×171 | ×471 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×75 | ×101 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×49 | ×67 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×19 | ×19 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×12 | ×12 |  | `src/frontend/lib/utils.ts:30-34` |
 | [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×10 | ×11 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
-| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×10 | ×13 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
+| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×9 | ×12 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`formatCount`](#interface-formatCount) | function | ×8 | ×29 | `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. | `src/frontend/lib/utils.ts:60-66` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×6 | ×7 |  | `src/frontend/lib/utils.ts:46-48` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×5 | ×5 |  | `src/frontend/lib/utils.ts:88-95` |
@@ -361,7 +361,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×171 files · ×472 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×171 files · ×471 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -425,7 +425,7 @@ True for key events typed into an element that takes every key while focused (`d
 
 <a id="interface-prefersReducedMotion"></a>
 
-**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×10 files · ×13 uses
+**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×9 files · ×12 uses
 
 ```ts
 export function prefersReducedMotion(): boolean

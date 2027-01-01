@@ -15,8 +15,6 @@ export interface SnapViewKind {
   useTitle: (params: SnapParams) => string
   /** Its content, filling the box it lies in and mounted while the view moves between window, side panel and sidebar. Absent for a view its tab renders. */
   render?: (view: OpenView) => ReactNode
-  /** Its content puts controls into the frame's bar (`InSnapBar`). */
-  hasControls?: boolean
   /** The tab that shows it, default a `view` tab. */
   tabItem?: (params: SnapParams) => WorkspaceItem
   /** False when `path` is no file, so moved and deleted files never match it. */
