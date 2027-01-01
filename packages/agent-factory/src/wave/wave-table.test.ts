@@ -1,5 +1,5 @@
 /** A final wave's kept table (`wave-table.ts`, `wave-kept.ts`): its rows and role figures, and that it outlives the session files. */
-import { expect } from "bun:test";
+import { expect, spyOn } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HarnessId, ModelId } from "harness-bridge";
@@ -13,6 +13,7 @@ import { recordWaveKept } from "./wave-kept.ts";
 import { appendWaveEvent, readWave, waveReviewsDir } from "./wave-store.ts";
 import { runWave } from "./wave-runner.ts";
 import { waveTable } from "./wave-table.ts";
+import * as waveViews from "./wave-views.ts";
 import { caseDir, endedScout, seedAgentRecord, seedOrchestratorRecord, sessionCall, sessionPath, useWaveFixture, WAVE, waveRepo, writeJsonl } from "./wave-test-kit.ts";
 import { TASK_ENTRY } from "../task/core-test-kit.ts";
 
@@ -71,8 +72,21 @@ test(
       expect(await recordWaveKept(wave)).toBe(false);
       expect((await readWave(wave)).fold.kept).toBeUndefined();
 
-      await closeEngine();
-      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      // The engine comes back between the look and the table: the look's figures still miss the thread.
+      const lookWave = waveViews.lookWave;
+      const lookBeforeEngine = spyOn(waveViews, "lookWave").mockImplementation(async (...args) => {
+        const look = await lookWave(...args);
+        await closeEngine();
+        writeFileSync(agentConfigPath(), pi.agentsYaml());
+        return look;
+      });
+      try {
+        expect(await recordWaveKept(wave)).toBe(false);
+      } finally {
+        lookBeforeEngine.mockRestore();
+      }
+      expect((await readWave(wave)).fold.kept).toBeUndefined();
+
       await runWave(wave);
       const reviewer = (await readWave(wave)).fold.kept!.table.rows.find((row) => row.role === "reviewer")!;
       expect(reviewer.figures!.output.total).toBeGreaterThan(0);

@@ -2,12 +2,16 @@
 import { describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { SessionId } from "harness-bridge";
 import { json, line, Log, record as logRecord } from "memory-store";
+import { recordSessionThread } from "../agents/agent-runs.ts";
+import { closeEngine } from "../base/engine.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
+import { agentConfigPath } from "../base/settings.ts";
 import { proofKind, proofsDir } from "../central-worktree/central.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
-import { caseTests, git } from "../base/base-test-kit.ts";
+import { caseTests, fakePiEngine, git } from "../base/base-test-kit.ts";
 import { startPlanStore, caseDir, fakeRecord, makeRepo, runnerHolding, spec, TASK_ENTRY, taskEntry, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
@@ -23,6 +27,8 @@ import { declaration, writeStartedTask } from "../wave/wave-test-kit.ts";
 useCoreFixture();
 
 const test = caseTests();
+
+const ENGINE_TEST_TIMEOUT_MS = 60_000;
 
 /** A wave of the plan `store` written as `waves.start` declares it, without its branch or runner; its id. */
 async function declareWave(repo: string, tag: string, store: string, after: string[] = []): Promise<string> {
@@ -104,6 +110,32 @@ describe("the kept input of final waves", () => {
     expect(nodeOf(await read(), task.id).state).toBe("blocked");
     expect(existsSync(inputCachePath(final))).toBe(false);
   });
+
+  test("a final wave with a session that could not be read without a service is not kept", async () => {
+    const { final, task, read } = await brainstormWithFinalAndOpenWave();
+    // A thread the service does not know is read in full once a service answers: it holds no messages.
+    await recordSessionThread({ dir: task.sessionDir, id: task.sessionId }, "gone" as SessionId);
+    const pi = fakePiEngine(caseDir);
+    const isKeptAfterRead = async (agentsYaml: string) => {
+      writeFileSync(agentConfigPath(), agentsYaml);
+      await closeEngine();
+      rmSync(inputCacheDir(), { recursive: true, force: true });
+      await read();
+      return existsSync(inputCachePath(final));
+    };
+    const unreachableStateDir = join(caseDir, "not-a-state-dir");
+    writeFileSync(unreachableStateDir, "");
+    const noService = Bun.YAML.stringify({ engine: { stateDir: unreachableStateDir } });
+    try {
+      expect(await isKeptAfterRead(noService)).toBe(false);
+      expect(await isKeptAfterRead(pi.agentsYaml())).toBe(true);
+      // The session's summary is stored by now.
+      expect(await isKeptAfterRead(noService)).toBe(true);
+    } finally {
+      await closeEngine();
+      await pi.stop();
+    }
+  }, ENGINE_TEST_TIMEOUT_MS);
 
   test("a blocked task's node takes its cause from the task's stored reason", async () => {
     const { task, read } = await brainstormWithFinalAndOpenWave();

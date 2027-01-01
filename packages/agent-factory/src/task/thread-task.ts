@@ -88,7 +88,7 @@ import { messageData } from "../agents/messages.ts";
 import { loadThreadRole, rangedReadDecision } from "../agents/thread-agent.ts";
 import { readThreadRecord, threadContract, type ThreadRecord } from "../agents/tool-server.ts";
 import { rateLimitError, type PiEvent } from "../base/pi-events.ts";
-import { viewEngine } from "../base/engine.ts";
+import { connectEngine } from "../base/engine.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { moveSession, sessionFolder } from "../base/session-move.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
@@ -934,7 +934,7 @@ async function endLeftTurn(session: AgentSession): Promise<void> {
   const thread = await sessionThread(session);
   if (thread === null) return;
   const endTurn = async () => {
-    const engine = await viewEngine();
+    const engine = await connectEngine(() => {});
     if (engine !== null) await endLeftRun(engine, thread);
   };
   // Unreferenced: the limit must not keep a finished action's process alive.

@@ -10,7 +10,7 @@
  *   view (`taskSpan`), an agent's last fact from the looks' `lastFacts`, merged tasks' commit titles from one git call per repository,
  *   which runs beside the reads that do not need them
  * - What it takes from a final wave at rest (`WaveInput`) is computed once and kept in `<factory home>/cache/brainstorm-waves/<wave id>.json`
- *   under its `InputKey`. Only a cache: what can change without the wave's log (specifications' records, commits) stays out
+ *   under its `InputKey`, unless a session of the wave could not be read in full (`trackSummaryReads`). Only a cache: what can change without the wave's log (specifications' records, commits) stays out
  * - A wave's upstreams (`waveUpstreams`) are looked up only while it is not final, over the waves read here
  * - Whether a wave's gate proof runs is read (`proofGate`), never started; a final wave's is not asked
  */
@@ -28,7 +28,7 @@ import { planNamesByStore } from "../plan/plan-store.ts";
 import { servedSpecifications } from "./plan-answer.ts";
 import { planLook } from "../plan/plan-views.ts";
 import { isFinal, SNAPSHOT_VERSION } from "../task/state.ts";
-import { taskLastFacts, taskLook, taskSpan } from "../task/task-views.ts";
+import { taskLastFacts, taskLook, taskSpan, trackSummaryReads } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
 import { listTasks } from "../task/tasks.ts";
 import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
@@ -113,10 +113,10 @@ async function waveInput({ fold }: FoldedWave, openWaves: readonly FoldedWave[],
   // SAFETY: only this function writes the file, and an equal key names the shape it wrote.
   const kept = (await readFile(cachePath, "utf8").then(JSON.parse).catch(() => null)) as { key: InputKey; input: WaveInput } | null;
   if (kept !== null && Bun.deepEquals(kept.key, key)) return kept.input;
-  const look = await lookWave(fold.id, openWaves);
+  const { value: look, isComplete } = await trackSummaryReads(() => lookWave(fold.id, openWaves));
   const input = await waveInputOf(look, fold.isBuilt);
   // Only a cache: on a failure the next answer looks at the wave again.
-  if (isAtRest(look)) await writeAtomic(cachePath, JSON.stringify({ key, input })).catch(() => undefined);
+  if (isComplete && isAtRest(look)) await writeAtomic(cachePath, JSON.stringify({ key, input })).catch(() => undefined);
   return input;
 }
 
