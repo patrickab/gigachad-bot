@@ -6,7 +6,7 @@ Many views show the same values at once: the sidebar, pickers, tabs and open thr
 
 A view subscribes to a value, which is read over HTTP and cached in module memory by `resource.ts`. Signals from the live streams, or announcements that a file changed, mark a value as outdated; it is read again if someone still watches it, and a failed re-read keeps the old value. Deleting, renaming and moving a document go through `documentChanges.ts`, which sends the request, announces the affected files and reads the affected lists again. The lists of the agent factory, which runs coding agents in the background, cost the host a process per read: `factoryViews.ts` declares what each view reads of them, how long that read rests and which change notices outdate it, and after such a notice `factoryReads.ts` reads a list again only while a view of it is visible.
 
-For threads, `threadChanges.ts` hears over the thread socket, which it follows only with host access, which threads changed; this outdates the list of sessions and paces the re-reads of values such as the sessions' briefings (their newest reports). An open thread works differently: once the first view has opened it and the backend says its subscription stands, `liveThread.ts` reads the transcript, then applies the socket's events to it through `transcript.ts`, holds back events that arrive during a reload, and once the last view has closed keeps the state current for a while, for a few threads at most, before it drops it. A thread's code workspace has no change event, so `threadWorkspace.ts` polls the watched ones on one timer and reads those due together in one request.
+For threads, `threadChanges.ts` listens on the thread socket, which it follows only with host access, for which threads changed, and the list of sessions (`sessionRows.ts`) then reads those threads again. An open thread works differently: once the first view has opened it and the backend says its subscription stands, `liveThread.ts` reads the transcript, then applies the socket's events to it through `transcript.ts`, holds back events that arrive during a reload, and once the last view has closed keeps the state current for a while, for a few threads at most, before it drops it. The workspaces of watched threads (where a thread's code work happens) are polled by `threadWorkspace.ts` on one timer, which reads those due together in one request.
 
 ## Boundaries
 
@@ -22,7 +22,7 @@ For threads, `threadChanges.ts` hears over the thread socket, which it follows o
 - Change what a view reads of the agent factory, or how its reads are paced: `src/frontend/lib/client/state/factoryReads.ts`, `src/frontend/lib/client/state/factoryViews.ts`
 - Show a new kind of agent output or event in the transcript: `src/frontend/lib/client/state/threadTypes.ts`, `src/frontend/lib/client/state/transcript.ts`
 - Fix missing, doubled or late updates in an open thread: `src/frontend/lib/client/state/liveThread.ts`
-- Change how often values that no stream carries, such as a thread's workspace or briefing, are read again: `src/frontend/lib/client/state/threadChanges.ts`, `src/frontend/lib/client/state/threadWorkspace.ts`
+- Change how often a thread's workspace is polled, or when the list of sessions reads changed threads again: `src/frontend/lib/client/state/sessionRows.ts`, `src/frontend/lib/client/state/threadChanges.ts`, `src/frontend/lib/client/state/threadWorkspace.ts`
 
 ## Parent
 

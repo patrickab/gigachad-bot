@@ -1045,7 +1045,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── 2027-01-01-1135-optimization.md       ?
 │   │   └── factory/                              Dated written reports on the agent factory: an analysis report and an optimization report.
 │   │       ├── 2026-12-28-0805-analysis.md       Dated analysis of the agent factory's cost, run time and failures, with the faults found and their evidence.
-│   │       └── 2026-12-28-0805-optimization.md   Dated outcome of an agent factory round: the fixes built, the figure each should move and what stays open.
+│   │       ├── 2026-12-28-0805-optimization.md   Dated outcome of an agent factory round: the fixes built, the figure each should move and what stays open.
+│   │       ├── 2027-01-01-1400-analysis.md       ?
+│   │       └── 2027-01-01-1400-optimization.md   ?
 │   ├── review_records.py                         Declares the lasting tables of code reviews and their translations, and tells what became of each finding.
 │   ├── session_cleanup.py                        `python -m perf.session_cleanup [--delete]` removes old tool output from Pi's session files; without the flag it only…
 │   ├── session_links.py                          Tells what a session of the factory's agents belonged to: supervisor, wave, plan, workspace and the factory's commit.

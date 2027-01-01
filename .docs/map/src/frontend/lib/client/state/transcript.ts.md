@@ -9,23 +9,26 @@ Consumes:
 
 Provides:
 - The same items whether they were read whole, streamed or delivered twice, except the error notice of a failed turn, which its live event adds and no read brings back
+- Text growth: an `item.appended` event replaces a known assistant or reasoning item's text from its offset on
 - Tool calls merged with their results and nested calls, and items carrying their turn's checkpoint
 - Unchanged items, and an unchanged item list, keep their identity, so views can memoize on them
 
 Invariants:
 - An item is replaced by its id and never appended twice
 - A result or nested call stays hidden until the call it belongs to is known, so arrival order does not matter
-- Imported history leads the items; its ids are prefixed so that events never touch it
+- Imported history leads the items; the backend prefixes its ids so that events never touch it
 
 Facts:
-- An item not seen before is added where it arrives, so an event for an item missing from a loaded list adds it out of its historical place
+- An `item.appended` for an unknown item, a non-text item or beyond the known text is dropped: the next whole item brings it
+- An item not seen before is added where it arrives, so an event for an item missing from a loaded list adds it out of its historical place; one older than the first loaded item is skipped while older pages are not loaded
 - No event removes an item: turns dropped by a rewind go only when the items are loaded anew
 - A loaded state starts without an open dialog; only a dialog event sets one
-- The activity and a running call's output come only from live events; a reload keeps them from the previous state, but only while the thread runs
-- While a turn runs, the newest assistant or reasoning text is kept apart as streaming and joins the items when another item follows or the turn ends
+- The activity and a running call's output come only from live events; a reload keeps them from the previous state, and also the streaming text the read items lack, but only while the thread runs
+- While a turn runs, the newest assistant or reasoning text is kept apart as streaming and joins the items when another new item follows or the status leaves running
 - UI-only parts are taken out and placed again on every change, by their time
 - An ended background process's output is paired with its injected-context item by name and time; output without such an item is not shown
 - Engine notices become no transcript item; a failed turn adds an error notice unless the turn already shows one
+- The factory's branch sync message shows as injected context with a one-line summary, and `<agent-notice>` blocks are stripped from user text
 - Tools named with a `pi.custom/`, `pi.entry/` or `pi.widget/` prefix are extension output in older transcripts, not real calls
 - Unknown item and event types are dropped without a warning, so a newer engine does not break loading; `session.deleted` changes nothing here
 - A context fold's wire range `from`/`to` is renamed to `fromItemId`/`toItemId`, for its child folds too

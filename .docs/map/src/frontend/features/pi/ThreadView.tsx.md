@@ -8,12 +8,11 @@ Consumes:
 - The thread's live state and actions, and its slash commands, read only when asked for
 - The thread's held follow-ups, through which messages are sent, and its deferred compaction
 - The harness list, for the model, thinking and harness controls
-- The composer draft store
+- The composer draft store, written without subscribing to it
 
 Provides:
 - A docked layout for side panels and a tab layout that lifts the composer while the thread is empty
 - Model controls built from any harness's models, handed to the caller's header
-- The session overview over the conversation, which stays mounted beneath
 - A first message that failed stands in this thread's composer
 - The thread's live notices above the composer
 - The marks that end the performance records of opening a session, creating one and sending a message, while the view's tab is in front
@@ -28,13 +27,13 @@ Invariants:
 - A sent text opening with / or calling a `$` skill waits for the command list
 
 State:
-- The notice, returned message, sent lead, command list request and the wait for a sent message, in the component; the draft in the shared draft store
+- The notice, returned message, sent lead and the wait for a sent message, in the component; the draft in the shared draft store
 
 Facts:
 - A message sent into a running turn is no `send` record: it is neither started nor watched, and its failure leaves an earlier message's wait running
 - The record `new_session` ends right before the first message is submitted, so that message's request carries the trace of `send`
 - The wait for an answer is given up when the send fails or is held back, turns out to be an extension command or a side question, or its message is taken back
-- Until the thread is loaded the transcript is empty and the composer disabled
+- Until the thread is loaded the composer is disabled
 - A shown transcript asks for its older items in the background
 - A turn waiting for an answer counts as running
 - Escape on a text input dialog cancels it through an escape layer registered here

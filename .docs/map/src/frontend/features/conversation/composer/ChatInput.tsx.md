@@ -7,10 +7,15 @@ Consumes:
 - The owner's `onSend`, which answers which parts it leaves out and the outcome of the send
 
 Provides:
-- A send empties the composer except for the parts left out; a refused send puts the draft back
+- A send empties the composer except for the parts left out; a send refused later puts the draft back ahead of what was typed meanwhile
+- A handle through which the owner adds attachments and files, changes the text and focuses the box
 
 Facts:
-- File drop is taken in the capture phase, before the editor would read the files into the draft; paste is too, through the editor's `onPaste`
+- The draft's displayed `text` can lag typing by a frame: submitting and dictation read the whole draft through `readText`
+- While a picker is set, typed text is written at once, since the picker's next key acts on the rows that text leaves, and no completions are requested
+- The editor is handed every draft change through its `show`, beside its `value` prop
+- With `storeVideo`, file drop is taken in the capture phase, before the editor would read the files into the draft; paste goes through the editor's `onPaste`
+- While the backend is unreachable, sending is blocked and pasted or dropped images and videos are ignored
 
 ## Directory
 
