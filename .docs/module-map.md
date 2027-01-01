@@ -1964,7 +1964,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── SessionInbox.tsx              The sidebar's inbox: agent sessions that need attention or are recent, grouped, with log, rename and archive.
 │   │   │   │   ├── ShellOutput.tsx               Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output.
 │   │   │   │   ├── SubagentMessages.tsx          Shows messages from subagents and other sessions in the transcript as folded one-line cards.
-│   │   │   │   ├── ThreadAgents.tsx              The agents working for a thread, its subagents and its factory agents, as one list behind one count in the top bar.
+│   │   │   │   ├── ThreadAgents.tsx              The agents working for a thread, its subagents and its factory agents, as one list: behind a count in the top bar while…
 │   │   │   │   ├── ThreadAsk.tsx                 Answers a question about a selected passage beside it, through a hidden thread that leaves the chat alone.
 │   │   │   │   ├── ThreadPlot.tsx                Draws a plot an agent showed with `show_plot` in the transcript, under its title.
 │   │   │   │   ├── ThreadPreviewPanel.tsx        The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running.

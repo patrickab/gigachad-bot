@@ -199,7 +199,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={{ ...header, factory }} modelProps={modelProps} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}</span>}
-        composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} />}
+        composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} factory={factory} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
         onShell={onShell}

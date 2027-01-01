@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import type { FactoryAgentRow, FactoryWaveRow } from "@/lib/domain/factory"
 import type { Subagent } from "@/lib/domain/threads"
-import { AgentList, AgentsPopover, listedFactoryAgents, type ListedAgent } from "../ThreadAgents"
+import { AgentList, AgentsBehindCost, AgentsPopover, listedFactoryAgents, type ListedAgent } from "../ThreadAgents"
 
 const core = vi.hoisted(() => ({ rows: {} as Record<string, FactoryAgentRow[]>, subagents: [] as Subagent[], listeners: new Set<() => void>() }))
 const callFactory = vi.hoisted(() => vi.fn(async (_action: string, { origin }: { origin: string }) => {
@@ -129,15 +129,26 @@ describe("AgentsPopover", () => {
     expect(screen.getByRole("button", { name: "1 finished" })).toBeTruthy()
   })
 
-  it("counts the ended ones of every session id once none works", async () => {
-    render(popover([]))
-    expect(await screen.findByRole("button", { name: "2 agents ended" })).toBeTruthy()
+  it("shows nothing once none works", async () => {
+    core.subagents = [{ ...SUBAGENT, state: "completed" }]
+    const { container } = render(popover([]))
+    await settle()
+    expect(container.textContent).toBe("")
+    expect(callFactory).not.toHaveBeenCalled()
   })
 
-  it("tells of agents that only wait", async () => {
+  it("lists the ended and waiting ones of every session id behind the cost", async () => {
     core.rows[origins[0]] = [{ ...ROW, status: "waiting_answer" }]
-    render(popover([]))
-    expect(await screen.findByRole("button", { name: "1 agents waiting" })).toBeTruthy()
+    render(<AgentsBehindCost threadId="t" label="1.20$" factory={{ activeAgents: [], waves: WAVES, agentOrigins: origins }}>1.20$</AgentsBehindCost>)
+    fireEvent.click(screen.getByRole("button", { name: "1.20$, show agents" }))
+    expect(await screen.findByRole("img", { name: "Failed" })).toBeTruthy()
+    expect(screen.getByRole("img", { name: "Waiting" })).toBeTruthy()
+  })
+
+  it("leaves the cost plain for a thread without agents", () => {
+    render(<AgentsBehindCost threadId="t" label="1.20$">1.20$</AgentsBehindCost>)
+    expect(isShown("1.20$")).toBe(true)
+    expect(screen.queryByRole("button")).toBeNull()
   })
 
   it("says when the ended ones could not be read", async () => {

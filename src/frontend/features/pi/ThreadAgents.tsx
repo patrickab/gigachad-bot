@@ -1,4 +1,4 @@
-// The agents working for a thread, its subagents and its factory agents, as one list behind one count in the top bar.
+// The agents working for a thread, its subagents and its factory agents, as one list: behind a count in the top bar while some work, and behind the composer's cost.
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
@@ -60,8 +60,6 @@ const NO_FACTORY: FactoryAgents = { activeAgents: [], waves: [], agentOrigins: [
 /** What the list needs of a thread's factory work. */
 export type FactoryAgents = Pick<ThreadWork, "activeAgents" | "waves" | "agentOrigins">
 
-const isAtWork = ({ state }: ListedAgent) => state === "running"
-const isWaiting = ({ state }: ListedAgent) => state === "waiting"
 const isPast = ({ state }: ListedAgent) => state === "finished" || state === "cancelled"
 
 export function listedSubagents(threadId: string, subagents: readonly Subagent[]): ListedAgent[] {
@@ -107,65 +105,104 @@ function factoryAgentTitle({ type, wave, plan, description }: FactoryAgentRow, w
   return description
 }
 
-/** The last day's agents of up to three sessions: a thread's work is recorded under no more ids. None while not shown, as they age then. */
-function useRecentFactoryAgents([first, second, third]: readonly string[], active: readonly FactoryAgentRow[], isShown: boolean): { rows: readonly FactoryAgentRow[]; error: string | null } {
+interface RecentFactoryAgents {
+  rows: readonly FactoryAgentRow[]
+  error: string | null
+  isLoading: boolean
+}
+
+/** The last day's agents of up to three sessions: a thread's work is recorded under no more ids. */
+function useRecentFactoryAgents([first, second, third]: readonly string[], active: readonly FactoryAgentRow[]): RecentFactoryAgents {
   const activeIds = new Set(active.map((agent) => agent.id))
   // One it holds as active has ended since: read at once how
   const isUrgent = ({ agents }: FactoryWaveListParts) => agents?.rows.some((agent) => agent.active && !activeIds.has(agent.id)) ?? false
   const readOf = (origin: string | undefined) => origin === undefined ? null : FACTORY_VIEWS.sessionWork.agents(origin)
-  const firstRead = useFactoryRead(readOf(first), { isShown, isUrgent })
-  const secondRead = useFactoryRead(readOf(second), { isShown, isUrgent })
-  const thirdRead = useFactoryRead(readOf(third), { isShown, isUrgent })
+  const firstRead = useFactoryRead(readOf(first), { isUrgent })
+  const secondRead = useFactoryRead(readOf(second), { isUrgent })
+  const thirdRead = useFactoryRead(readOf(third), { isUrgent })
   const firstRows = firstRead.answer?.agents?.rows ?? NO_ROWS
   const secondRows = secondRead.answer?.agents?.rows ?? NO_ROWS
   const thirdRows = thirdRead.answer?.agents?.rows ?? NO_ROWS
   const rows = useMemo(() => [...new Map([...firstRows, ...secondRows, ...thirdRows].map((row) => [row.id, row])).values()], [firstRows, secondRows, thirdRows])
-  return { rows: isShown ? rows : NO_ROWS, error: firstRead.error ?? secondRead.error ?? thirdRead.error }
+  const isLoading = (origin: string | undefined, { answer, error }: typeof firstRead) => origin !== undefined && !answer && !error
+  return {
+    rows,
+    error: firstRead.error ?? secondRead.error ?? thirdRead.error,
+    isLoading: isLoading(first, firstRead) || isLoading(second, secondRead) || isLoading(third, thirdRead),
+  }
 }
 
-/** How many agents work, else how many wait, else how many there were; a press lists them. Nothing for a thread without agents. */
-export function AgentsPopover({ threadId, factory = NO_FACTORY }: { threadId: string; factory?: FactoryAgents }) {
+interface ThreadAgentsProps {
+  threadId: string
+  factory?: FactoryAgents
+}
+
+const PANEL_CLASS = "w-max max-w-[min(40rem,calc(100vw-1rem))] max-h-[min(70vh,40rem)] overflow-y-auto p-1.5"
+
+/** How many agents work; a press lists all of the thread's. Nothing while none works, unless the list is open. */
+export function AgentsPopover({ threadId, factory = NO_FACTORY }: ThreadAgentsProps) {
   const popover = usePillPopover()
   const subagents = useThreadSubagents(threadId)
-  const openAgentWindow = useAgentWindow()
-  const areSomeAtWork = factory.activeAgents.length > 0 || subagents.some(({ state }) => state === "running")
-  // While some work, the count needs no others
-  const recent = useRecentFactoryAgents(factory.agentOrigins, factory.activeAgents, popover.open || !areSomeAtWork)
-  const agents = [...listedSubagents(threadId, subagents), ...listedFactoryAgents(factory.activeAgents, recent.rows, factory.waves)]
-  if (agents.length === 0) return null
-
-  const count = agentCount(agents)
-  const openFactoryAgent = openAgentWindow && ((id: string) => {
-    popover.close()
-    openAgentWindow(id)
-  })
+  const atWork = factory.activeAgents.length + subagents.filter(({ state }) => state === "running").length
+  if (atWork === 0 && !popover.open) return null
   return (
     <PillPopover
       popover={popover}
-      triggerLabel={`${count.value} agents ${count.label}`}
+      triggerLabel={`${atWork} agents working`}
       triggerContent={<span className="flex items-center gap-1">
-        {count.mark}
-        {count.value}
+        {atWork > 0 ? <LoaderCircle size={11} aria-hidden="true" className="animate-spin text-working" /> : <SessionDot state="done" />}
+        {atWork}
       </span>}
       triggerClassName="h-6 pl-3 pr-1.5 text-xs tabular-nums text-ink-muted"
       label="Agents"
       placement="below"
       align="center"
       portal="trigger"
-      panelClassName="w-max max-w-[min(40rem,calc(100vw-1rem))] max-h-[min(70vh,40rem)] overflow-y-auto p-1.5"
+      panelClassName={PANEL_CLASS}
     >
-      <AgentList agents={agents} onOpenFactoryAgent={openFactoryAgent} />
-      {recent.error && <p className="px-2 py-1 font-mono text-xs text-ink-muted">Ended factory agents could not be read: {recent.error}</p>}
+      <AgentsPanel threadId={threadId} factory={factory} onLeave={popover.close} />
     </PillPopover>
   )
 }
 
-function agentCount(agents: readonly ListedAgent[]): { value: number; label: string; mark: ReactNode } {
-  const atWork = agents.filter(isAtWork).length
-  if (atWork > 0) return { value: atWork, label: "working", mark: <LoaderCircle size={11} aria-hidden="true" className="animate-spin text-working" /> }
-  const waiting = agents.filter(isWaiting).length
-  if (waiting > 0) return { value: waiting, label: "waiting", mark: <SessionDot state="pending" /> }
-  return { value: agents.length, label: "ended", mark: <SessionDot state="done" /> }
+/** The composer's cost (`children`, read out as `label`): a press lists the thread's agents, if it has any. */
+export function AgentsBehindCost({ threadId, factory = NO_FACTORY, label, children }: ThreadAgentsProps & { label: string; children: ReactNode }) {
+  const popover = usePillPopover()
+  const subagents = useThreadSubagents(threadId)
+  const hasAgents = subagents.length > 0 || factory.activeAgents.length > 0 || factory.agentOrigins.length > 0
+  if (!hasAgents) return children
+  return (
+    <PillPopover
+      popover={popover}
+      triggerLabel={`${label}, show agents`}
+      triggerContent={children}
+      triggerClassName="-mx-2 h-8 px-2"
+      label="Agents"
+      align="end"
+      portal="trigger"
+      panelClassName={PANEL_CLASS}
+    >
+      <AgentsPanel threadId={threadId} factory={factory} onLeave={popover.close} />
+    </PillPopover>
+  )
+}
+
+/** Reads the ended factory agents, so it is mounted only while it shows. */
+function AgentsPanel({ threadId, factory, onLeave }: { threadId: string; factory: FactoryAgents; onLeave: () => void }) {
+  const subagents = useThreadSubagents(threadId)
+  const openAgentWindow = useAgentWindow()
+  const recent = useRecentFactoryAgents(factory.agentOrigins, factory.activeAgents)
+  const agents = [...listedSubagents(threadId, subagents), ...listedFactoryAgents(factory.activeAgents, recent.rows, factory.waves)]
+  const openFactoryAgent = openAgentWindow && ((id: string) => {
+    onLeave()
+    openAgentWindow(id)
+  })
+  const emptyNote = recent.isLoading ? "Loading…" : "No agents in the last 24 hours"
+  return <>
+    <AgentList agents={agents} onOpenFactoryAgent={openFactoryAgent} />
+    {agents.length === 0 && !recent.error && <p className="px-2 py-1 font-mono text-xs text-ink-muted">{emptyNote}</p>}
+    {recent.error && <p className="px-2 py-1 font-mono text-xs text-ink-muted">Ended factory agents could not be read: {recent.error}</p>}
+  </>
 }
 
 /** Newest first per kind; the finished ones in one fold, which is open once nothing else is listed. */
