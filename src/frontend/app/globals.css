@@ -729,20 +729,3 @@ code {
 .js-plotly-plot rect[style*="rgb(244, 250, 255)"] {
   fill: var(--chart-grid) !important;
 }
-
-/* While a message is typed (lib/typingFocus.ts) the top bar's and the sidebars' content steps back.
-   - Opacity alone, so nothing moves. Cards and pills keep their fill, or the conversation under them would show through
-   - Never what needs the user: an alert, a dot of a question, a failure or a decision, the inbox's "Needs you"
-   - Never a panel that holds the composer, nor the control that is invisible until hovered
-   - The transition stands here only: it eases out, and everything is back at once */
-:root[data-typing] :is(
-  header[data-fit] > div > :not([data-fit-ignore]) > :not(.contents),
-  header[data-fit] > div > :not([data-fit-ignore]) > .contents > *,
-  [data-find-area]:not(:has([data-composer])) > div > :not([aria-label="Inbox"]),
-  [data-find-area] > div > [aria-label="Inbox"] > *
-):not([role="alert"], [data-needs-user], :has([role="alert"], [data-needs-user])) {
-  opacity: 0.45;
-  @media (prefers-reduced-motion: no-preference) {
-    transition: opacity 900ms ease-out;
-  }
-}

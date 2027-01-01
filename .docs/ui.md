@@ -49,7 +49,6 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
   - Closing the last thing over a chat leads back to the default view: the left sidebar at its default width (after a diff as wide as before), open or shut as before, the right one collapsed with its tabs kept.
 - **Bar and composer row of a session** show only what is read or changed daily, and exceptions such as `Read-only`. Cost and cached share stand in the composer row, as do the workspace's branch icon, the preview's eye and the factory icon, each only where the session has one.
 - **Settings menu**: daily and taste choices first, what is set once behind `More settings`, and below the line the places it opens.
-- **Typing quiets the app**: after about 3 s of typing a message, the content of top bar and sidebars fades (`lib/typingFocus.ts`, `data-typing` in `app/globals.css`). A moved pointer, Escape or the focus on a control brings it back at once. What needs the user must not fade: give it `role="alert"` or `data-needs-user`, which `SessionDot` and `StatusDot` set themselves.
 - **Rarely needed tools** of a bar fold behind one button that unfolds their icons sideways (`components/ui/UnfoldingTools.tsx`).
 - **Accessible**: icon-only buttons have an `aria-label`. Keyboard focus is always visible.
 

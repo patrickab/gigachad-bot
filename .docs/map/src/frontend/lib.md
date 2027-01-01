@@ -66,7 +66,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`store.ts`](lib/store.ts.md)                     | Minimal shared store: one value outside React that tells its subscribers when it is replaced |
 | [`themeTransition.ts`](lib/themeTransition.ts.md) | Plays the animated colour change when the theme switches, one switch at a time for the whole page |
 | [`toolCalls.ts`](lib/toolCalls.ts.md)             | Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps |
-| [`typingFocus.ts`](lib/typingFocus.ts.md)         | Quiets the app while the user types a message: `data-typing` on the page's root, which app/globals.css turns into a… |
 | [`utils.ts`](lib/utils.ts.md)                     | Small helpers used across the interface: class names, keyboard checks, error texts, short readouts and base64 data |
 | [`wheelGestures.ts`](lib/wheelGestures.ts.md)     | The wheel of every surface that pans and zooms: a mouse wheel zooms, a trackpad pans. Free of React and of path… |
 | [`workbenchLead.ts`](lib/workbenchLead.ts.md)     | Writes the opening lines that tell a document chat's agent which file it is about, and when to add them |
@@ -1268,7 +1267,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`installConnectorAt`](lib/client/api/library.ts.md#interface-installConnectorAt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/library.ts | `src/frontend/lib/client/index.ts:9` |
 | [`installStoreItem`](lib/client/api/library.ts.md#interface-installStoreItem) | function | ×1 | ×1 | Install the item, or update it to its present version; as slow as `fetchStoreItem`. | `src/frontend/lib/client/api/library.ts:26-28` |
 | [`installStoreItem`](lib/client/api/library.ts.md#interface-installStoreItem) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/library.ts | `src/frontend/lib/client/index.ts:9` |
-| [`installTypingFocus`](lib/typingFocus.ts.md#interface-installTypingFocus) | function | ×1 | ×1 | Starts to watch the page for typing and returns what ends it. | `src/frontend/lib/typingFocus.ts:15-47` |
 | [`isBackendReachable`](lib/client/api/system.ts.md#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend and its database answer requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:72-81` |
 | [`isBackendReachable`](lib/client/api/system.ts.md#interface-isBackendReachable) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:9` |
 | [`isBrowserTool`](lib/domain/threads.ts.md#interface-isBrowserTool) | constant | ×1 | ×4 |  | `src/frontend/lib/domain/threads.ts:146` |
@@ -8756,14 +8754,6 @@ Install the item, or update it to its present version; as slow as `fetchStoreIte
 **`installStoreItem`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/library.ts`](lib/client/api/library.ts.md#interface-installStoreItem)
-
-**`installTypingFocus`** · `src/frontend/lib/typingFocus.ts:15-47` · function · ×1 files · ×1 uses
-
-```ts
-export function installTypingFocus(): () => void
-```
-
-Starts to watch the page for typing and returns what ends it.
 
 **`isBackendReachable`** · `src/frontend/lib/client/api/system.ts:72-81` · function · ×1 files · ×1 uses
 

@@ -26,7 +26,7 @@ export function SessionDot({ state, label, share = 0, className }: {
   className?: string
 }) {
   const spoken = label ? { role: "img", "aria-label": label, title: label } : { "aria-hidden": true }
-  return <span {...spoken} data-state={state} data-needs-user={state === "needsYou" || undefined} className={cn("inline-flex h-3 w-3 shrink-0 items-center justify-center", className)}>
+  return <span {...spoken} data-state={state} className={cn("inline-flex h-3 w-3 shrink-0 items-center justify-center", className)}>
     {(state === "needsYou" || state === "done") && <StateSign state={state} />}
     {(state === "working" || state === "merging") && <StatusDot tone={PULSING_TONES[state]} share={share} className="h-1/2 w-1/2" />}
     {state === "pending" && <PendingRing />}

@@ -2356,7 +2356,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── startupTheme.ts               Shows the user's stored theme before the first paint, through a small script placed inline in the page.
 │   │   │   ├── themeTransition.ts                Plays the animated colour change when the theme switches, one switch at a time for the whole page
 │   │   │   ├── toolCalls.ts                      Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps
-│   │   │   ├── typingFocus.ts                    Quiets the app while the user types a message: `data-typing` on the page's root, which app/globals.css turns into a…
 │   │   │   ├── utils.ts                          Small helpers used across the interface: class names, keyboard checks, error texts, short readouts and base64 data
 │   │   │   ├── wheelGestures.ts                  The wheel of every surface that pans and zooms: a mouse wheel zooms, a trackpad pans. Free of React and of path…
 │   │   │   └── workbenchLead.ts                  Writes the opening lines that tell a document chat's agent which file it is about, and when to add them

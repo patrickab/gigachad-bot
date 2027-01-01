@@ -171,7 +171,7 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×108 | ×352 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×39 | ×78 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
-| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 |  | `src/frontend/components/ui/StatusDot.tsx:40-74` |
+| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 |  | `src/frontend/components/ui/StatusDot.tsx:37-71` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×17 | ×38 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×13 | ×15 |  | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`LIBRARY_CLASS`](ui/Library.tsx.md#interface-LIBRARY_CLASS) | constant | ×11 | ×13 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
@@ -432,7 +432,7 @@ export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
 
 The performance record of a tab counts its content as missing while it holds `data-loading-placeholder`
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:40-74` · function · ×23 files · ×29 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:37-71` · function · ×23 files · ×29 uses
 
 ```tsx
 export function StatusDot({ tone, share = 0, label, icon: Icon, className }: {

@@ -61,12 +61,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×25 | ×31 |  | `src/frontend/components/ui/StatusDot.tsx:40-74` |
+| [`StatusDot`](#interface-StatusDot) | function | ×25 | ×31 |  | `src/frontend/components/ui/StatusDot.tsx:37-71` |
 | [`StatusTone`](#interface-StatusTone) | type | ×11 | ×15 | `attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge. | `src/frontend/components/ui/StatusDot.tsx:6` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:40-74` · function · ×25 files · ×31 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:37-71` · function · ×25 files · ×31 uses
 
 ```tsx
 export function StatusDot({ tone, share = 0, label, icon: Icon, className }: {
