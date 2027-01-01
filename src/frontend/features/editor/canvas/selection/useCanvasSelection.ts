@@ -4,13 +4,19 @@
 import { useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react"
 import { canvasEntityId, drawingOf, withDrawing, withoutDrawn, type CanvasDocument, type CanvasDrawing } from "@/lib/domain/canvasDocument"
 import type { Point } from "@/lib/domain/edgeRouting"
-import { polyBounds, resizeBox, scaleDrawn, scalePoly, shapesInLasso, strokesInLasso, type Poly, type SelBox } from "@/features/editor/canvas/selection/canvasSelection"
+import { polyBounds, resizeBox, scaleDrawn, scalePoly, scaleShapes, shapesInLasso, strokesInLasso, type Poly, type SelBox } from "@/features/editor/canvas/selection/canvasSelection"
 import { dropTargetAt, registerDropTarget, remapAcrossCanvases, type DrawingDrop } from "@/features/editor/canvas/attachments/canvasTransfer"
 import { inkPoint } from "@/lib/drawing"
 import { isEditableTarget } from "@/lib/utils"
 import type { DragPress, DragSession } from "./useCanvasDrag"
 
 const COPY_OFFSET_PX = 24 // screen px between a copy and its original
+
+/** The selection as a drag shows it. */
+interface DragPreview extends Pick<CanvasDrawing, "strokes" | "shapes"> {
+  /** How far to draw the strokes from their points: a move keeps the strokes themselves, whose outlines are costly to compute. */
+  strokeOffset: Point
+}
 
 interface CanvasSelectionOptions {
   liveRef: { readonly current: { doc: CanvasDocument } }
@@ -27,7 +33,7 @@ interface CanvasSelectionOptions {
 export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag, isOwnTarget }: CanvasSelectionOptions) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [lasso, setLasso] = useState<Poly | null>(null)
-  const [preview, setPreview] = useState<Pick<CanvasDrawing, "strokes" | "shapes"> | null>(null)
+  const [preview, setPreview] = useState<DragPreview | null>(null)
 
   const clear = useCallback(() => {
     setSelectedIds((prev) => (prev.size === 0 ? prev : new Set()))
@@ -69,7 +75,10 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
         const next = handle === "move" ? { ...origBox, x: origBox.x + dx, y: origBox.y + dy } : resizeBox(origBox, dx, dy)
         box = next
         // Writing the document here would re-serialize the whole canvas on every pointermove
-        setPreview(scaleDrawn(liveRef.current.doc, originals, origBox, next))
+        const cur = liveRef.current.doc
+        setPreview(handle === "move"
+          ? { strokes: originals.strokes, shapes: scaleShapes(cur.shapes, originals.shapes, origBox, next), strokeOffset: { x: dx, y: dy } }
+          : { ...scaleDrawn(cur, originals, origBox, next), strokeOffset: { x: 0, y: 0 } })
         setLasso(scalePoly(origLasso, origBox, next))
       },
       end: (release) => {

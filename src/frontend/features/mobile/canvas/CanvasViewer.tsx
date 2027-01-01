@@ -2,7 +2,7 @@
 "use client"
 
 import Link from "next/link"
-import { memo, useLayoutEffect, useRef, useState } from "react"
+import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { FileText, FileType, Network, Shapes, type LucideIcon } from "lucide-react"
 import { fileViewerRawUrl } from "@/lib/client"
 import { FALLBACK_ASPECT, type AttachmentKind, type CanvasAttachment, type CanvasDocument, type CanvasFrame, type CanvasText } from "@/lib/domain/canvasDocument"
@@ -33,6 +33,10 @@ const KIND_ICON: Record<AttachmentKind, LucideIcon> = {
   canvas: Shapes,
 }
 
+const SETTLE_MS = 150
+// Added to the element's own transform, so it changes nothing by itself
+const NO_MOVEMENT: Keyframe[] = [{ transform: "translate(0px, 0px)" }, { transform: "translate(0px, 0px)" }]
+
 /** Where tapping an attachment tile leads, null for an inline nested canvas, which has no file. */
 function attachmentHref(attachment: CanvasAttachment, canvasKey: string): string | null {
   if (!attachment.path) return null
@@ -40,10 +44,42 @@ function attachmentHref(attachment: CanvasAttachment, canvasKey: string): string
   return fileKind ? fileHref(fileKind, attachment.path, canvasHref(canvasKey)) : canvasHref(attachment.path)
 }
 
+/**
+ * Answers a function to call with every movement of `layerRef`: the browser then moves the layer as a finished picture, and
+ * draws it sharp again once it rests.
+ * - Chromium composites the whole page anew for each new transform, also under `will-change`, unless an animation of the
+ *   transform is active; a paused one is enough
+ * - Only while moving, as a layer of its own takes much memory
+ */
+function useMovedAsPicture(layerRef: RefObject<HTMLElement | null>) {
+  const animationRef = useRef<Animation | null>(null)
+  const settleTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(settleTimer.current), [])
+
+  const settle = () => {
+    animationRef.current?.cancel()
+    animationRef.current = null
+  }
+  return () => {
+    if (!animationRef.current && layerRef.current) {
+      animationRef.current = layerRef.current.animate(NO_MOVEMENT, { duration: 1, composite: "add" })
+      animationRef.current.pause()
+    }
+    window.clearTimeout(settleTimer.current)
+    settleTimer.current = window.setTimeout(settle, SETTLE_MS)
+  }
+}
+
 export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument }) {
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const layerRef = useRef<HTMLDivElement>(null)
   const [camera, setCamera] = useState<OffsetCamera | null>(null)
-  const gesture = useTouchCamera(surfaceRef, { camera, setCamera, clampScale })
+  const showMovement = useMovedAsPicture(layerRef)
+  const moveCamera = (next: OffsetCamera) => {
+    showMovement()
+    setCamera(next)
+  }
+  const gesture = useTouchCamera(surfaceRef, { camera, setCamera: moveCamera, clampScale })
 
   useLayoutEffect(() => {
     if (camera || !surfaceRef.current) return
@@ -55,6 +91,7 @@ export function CanvasViewer({ canvasKey, document }: { canvasKey: string; docum
     <div ref={surfaceRef} className="relative h-full w-full touch-none select-none overflow-hidden" {...gesture}>
       {camera && (
         <div
+          ref={layerRef}
           className="absolute left-0 top-0 origin-top-left"
           style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})` }}
         >

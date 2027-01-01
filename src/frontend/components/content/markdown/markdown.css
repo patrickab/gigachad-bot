@@ -121,9 +121,11 @@
   line-height: 1.7;
 }
 
-/* With the `padding` prop the last block adds no space of its own below */
-[data-markdown-root][style*="--markdown-padding"] > div > :last-child,
-[data-markdown-root][style*="--markdown-padding"] > div > :last-child > li:last-child {
+/* With the `padding` prop the last block adds no space of its own below.
+   Never select on the `style` attribute here: with a subject as broad as `:last-child`, every inline style
+   write on an ancestor restyles its whole subtree, e.g. on each pointer move of a canvas pan. */
+[data-markdown-padded] > div > :last-child,
+[data-markdown-padded] > div > :last-child > li:last-child {
   margin-bottom: 0;
 }
 

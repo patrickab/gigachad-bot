@@ -1,9 +1,6 @@
 // Own module: a static import would pull react-pdf and pdf.js into every importer's bundle.
 "use client"
 
-import dynamic from "next/dynamic"
+import { lazyView } from "@/hooks/lazyView"
 
-export const LazyAnnotatedPdfViewer = dynamic(
-  () => import("./AnnotatedPdfViewer").then((m) => ({ default: m.AnnotatedPdfViewer })),
-  { ssr: false },
-)
+export const LazyAnnotatedPdfViewer = lazyView(() => import("./AnnotatedPdfViewer").then((m) => m.AnnotatedPdfViewer))

@@ -1,7 +1,7 @@
 // Geometry of the lasso selection: which strokes and shapes a lasso picks, and how they and the lasso scale with it.
 import { MIN_SHAPE_HEIGHT, MIN_SHAPE_WIDTH, type CanvasDrawing, type CanvasShape } from "@/lib/domain/canvasDocument"
 import { outlinePoints } from "@/lib/diagramDrawing"
-import { inkPoint, pointInPolygon, pointsBounds, type StrokeData } from "@/lib/drawing"
+import { boundsOverlap, inkPoint, pointInPolygon, pointsBounds, strokeBounds, type Bounds, type StrokeData } from "@/lib/drawing"
 
 export interface SelBox { x: number; y: number; w: number; h: number }
 export type Poly = [number, number][]
@@ -70,30 +70,49 @@ function coveredShare(points: number[][], lasso: Poly): number {
   return coveredLength / totalLength
 }
 
-const isMostlyInside = (points: number[][], lasso: Poly) => coveredShare(points, lasso) > LASSO_COVERAGE
+/** A test for whether a line, which takes the space `lineBounds`, lies mostly inside `lasso`. */
+function mostlyInsideTest(lasso: Poly): (points: number[][], lineBounds: Bounds | null) => boolean {
+  const lassoBounds = pointsBounds(lasso)
+  return (points, lineBounds) => {
+    // A line beyond the lasso's bounds has no length inside it, which spares the costly measuring
+    const isNearLasso = lineBounds !== null && lassoBounds !== null && boundsOverlap(lineBounds, lassoBounds)
+    return isNearLasso && coveredShare(points, lasso) > LASSO_COVERAGE
+  }
+}
 
 /** Ids of the strokes that lie mostly inside `lasso`. */
 export function strokesInLasso(strokes: StrokeData[], lasso: Poly): Set<string> {
-  return new Set(strokes.filter(({ points }) => isMostlyInside(points, lasso)).map(({ id }) => id))
+  const isMostlyInside = mostlyInsideTest(lasso)
+  return new Set(strokes.filter((stroke) => isMostlyInside(stroke.points, strokeBounds(stroke))).map(({ id }) => id))
 }
 
 /** Ids of the shapes whose outline lies mostly inside `lasso`. */
 export function shapesInLasso(shapes: CanvasShape[], lasso: Poly): Set<string> {
-  return new Set(shapes.filter((shape) => isMostlyInside(outlinePoints(shape), lasso)).map(({ id }) => id))
+  const isMostlyInside = mostlyInsideTest(lasso)
+  const isShapeMostlyInside = (shape: CanvasShape) => {
+    const outline = outlinePoints(shape)
+    return isMostlyInside(outline, pointsBounds(outline))
+  }
+  return new Set(shapes.filter(isShapeMostlyInside).map(({ id }) => id))
+}
+
+/** The shapes with those among `originals` placed as their original, scaled from one box to the other. */
+export function scaleShapes(shapes: CanvasShape[], originals: CanvasShape[], from: SelBox, to: SelBox): CanvasShape[] {
+  const originalShapes = new Map(originals.map((shape) => [shape.id, shape]))
+  return shapes.map((shape) => {
+    const original = originalShapes.get(shape.id)
+    return original ? { ...shape, ...scaledBox(original, from, to) } : shape
+  })
 }
 
 /** The strokes and shapes with those that `originals` holds placed as their original, scaled from one box to the other. */
 export function scaleDrawn({ strokes, shapes }: Pick<CanvasDrawing, "strokes" | "shapes">, originals: CanvasDrawing, from: SelBox, to: SelBox): Pick<CanvasDrawing, "strokes" | "shapes"> {
   const originalStrokes = new Map(originals.strokes.map((stroke) => [stroke.id, stroke]))
-  const originalShapes = new Map(originals.shapes.map((shape) => [shape.id, shape]))
   return {
     strokes: strokes.map((stroke) => {
       const original = originalStrokes.get(stroke.id)
       return original ? scaleStroke(stroke, original.points, from, to) : stroke
     }),
-    shapes: shapes.map((shape) => {
-      const original = originalShapes.get(shape.id)
-      return original ? { ...shape, ...scaledBox(original, from, to) } : shape
-    }),
+    shapes: scaleShapes(shapes, originals.shapes, from, to),
   }
 }

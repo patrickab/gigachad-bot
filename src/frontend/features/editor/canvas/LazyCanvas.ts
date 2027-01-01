@@ -2,27 +2,15 @@
 "use client"
 
 import { createContext } from "react"
-import dynamic from "next/dynamic"
+import { lazyView } from "@/hooks/lazyView"
 
 /** Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the canvas bundle. */
 export const CanvasCaptureContext = createContext<((png: File) => void) | null>(null)
 
-export const LazyCompanionCanvas = dynamic(
-  () => import("./CompanionCanvas").then((m) => ({ default: m.CompanionCanvas })),
-  { ssr: false },
-)
+export const LazyCompanionCanvas = lazyView(() => import("./CompanionCanvas").then((m) => m.CompanionCanvas))
 
-export const LazyCanvasDocumentEditor = dynamic(
-  () => import("./CanvasDocumentEditor").then((m) => ({ default: m.CanvasDocumentEditor })),
-  { ssr: false },
-)
+export const LazyCanvasDocumentEditor = lazyView(() => import("./CanvasDocumentEditor").then((m) => m.CanvasDocumentEditor))
 
-export const LazyFileCanvasEditor = dynamic(
-  () => import("./FileCanvasEditor").then((m) => ({ default: m.FileCanvasEditor })),
-  { ssr: false },
-)
+export const LazyFileCanvasEditor = lazyView(() => import("./FileCanvasEditor").then((m) => m.FileCanvasEditor))
 
-export const LazySharedCanvas = dynamic(
-  () => import("./SharedCanvas").then((m) => ({ default: m.SharedCanvas })),
-  { ssr: false },
-)
+export const LazySharedCanvas = lazyView(() => import("./SharedCanvas").then((m) => m.SharedCanvas))
