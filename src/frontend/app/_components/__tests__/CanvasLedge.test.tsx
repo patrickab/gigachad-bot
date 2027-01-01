@@ -20,7 +20,7 @@ const canvas = (path = "note/ideas.canvas"): WorkspaceItem => ({ kind: "canvas",
 const session = (threadId: string): WorkspaceItem => ({ kind: "pi", path: "/repo", projectSlug: null, pi: { threadId } as WorkspaceItem["pi"] })
 
 const view = { icon: () => null, useTitle: () => "", render: () => null }
-const tool = defineSnapView({ ...view, kind: "test-tool", noun: "tool", sidebarTool: { windowSize: { width: 300, height: 300 } } } as never)
+const tool = defineSnapView({ ...view, kind: "test-tool", noun: "tool", sidebarTool: {} } as never)
 const other = defineSnapView({ ...view, kind: "test-document", noun: "document" } as never)
 
 function Content() {

@@ -48,5 +48,5 @@ export const findingsView = defineSnapView({
   useTitle: () => "Findings",
   render: ({ id, repo = null }) => <Overview id={id} repo={repo} />,
   showsFile: false,
-  sidebarTool: { order: 5, scope: "project", altKey: "i", windowSize: { width: 960, height: 720 } },
+  sidebarTool: { order: 5, scope: "project", altKey: "i" },
 })

@@ -45,6 +45,7 @@ Invariants:
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](../features/memory/useMemoryLibrary.ts.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../features/navigation/SidebarContext.tsx.md)
+- [`src/frontend/features/navigation/SidebarToggleButton.tsx`](../features/navigation/SidebarToggleButton.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryPage.tsx`](../features/pi/factory/FactoryPage.tsx.md)
@@ -64,11 +65,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useStore`](#interface-useStore) | function | ×38 | ×64 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
+| [`useStore`](#interface-useStore) | function | ×39 | ×64 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 
 <a id="interface-useStore"></a>
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×38 files · ×64 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×39 files · ×64 uses
 
 ```ts
 export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S

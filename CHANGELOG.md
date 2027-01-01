@@ -2,6 +2,23 @@
 
 # 2027-01-01
 
+## feat(navigation): start the sidebar's content at the top, without a head
+
+*Interactive session*
+
+- The icon row at the top of the left sidebar is gone: every view starts at the top
+- The button at the left of the top bar opens and closes the sidebar. With memory or another view open there, it first brings your projects back
+- Memory and zettelkasten are in the settings menu, `Alt+M` and `Alt+Z` still work
+- Findings show only Local and Global above the list, without a search field
+- Views can no longer be pulled out of the sidebar into a floating window
+
+<details><summary>What changed</summary>
+
+- `SidebarHead`, the tool scope "app" and the window code of sidebar tools are removed, tools of the scope "settings" are listed in the settings menu
+- A test browser's settings file that had landed by mistake is deleted
+
+</details>
+
 ## feat(workbench): put the document in the center with its chat beside it
 
 *Interactive session*

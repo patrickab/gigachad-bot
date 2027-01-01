@@ -39,7 +39,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ViewSwitch`](#interface-ViewSwitch) | function | ×12 | ×17 |  | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
-| [`ROW_SWITCH_CLASSES`](#interface-ROW_SWITCH_CLASSES) | constant | ×6 | ×6 | The look of a switch in a sidebar's row: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:5-9` |
+| [`ROW_SWITCH_CLASSES`](#interface-ROW_SWITCH_CLASSES) | constant | ×5 | ×5 | The look of a switch in a sidebar's row: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:5-9` |
 
 <a id="interface-ViewSwitch"></a>
 
@@ -60,7 +60,7 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 
 <a id="interface-ROW_SWITCH_CLASSES"></a>
 
-**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:5-9` · constant · ×6 files · ×6 uses
+**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:5-9` · constant · ×5 files · ×5 uses
 
 ```tsx
 export const ROW_SWITCH_CLASSES

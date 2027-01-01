@@ -53,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FindingsOverview`](#interface-FindingsOverview) | function | ×0 | ×0 |  | `src/frontend/features/pi/findings/FindingsOverview.tsx:40-51` |
+| [`FindingsOverview`](#interface-FindingsOverview) | function | ×0 | ×0 |  | `src/frontend/features/pi/findings/FindingsOverview.tsx:41-52` |
 
 <a id="interface-FindingsOverview"></a>
 
-**`FindingsOverview`** · `src/frontend/features/pi/findings/FindingsOverview.tsx:40-51` · function · ×0 files · ×0 uses
+**`FindingsOverview`** · `src/frontend/features/pi/findings/FindingsOverview.tsx:41-52` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FindingsOverview({ repo = null, ...props }: OverviewProps)

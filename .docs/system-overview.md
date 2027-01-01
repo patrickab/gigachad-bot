@@ -94,7 +94,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 
 A prompt that runs without you, once or again and again: a nightly test run, a weekly dependency check, a reminder to a thread.
 
-- **Create**: click the clock icon in the sidebar, or tell a coding thread "run the tests every weekday at 8". Agents schedule only when you ask, and see all your tasks.
+- **Create**: open Scheduled tasks in the sidebar's settings menu, or tell a coding thread "run the tests every weekday at 8". Agents schedule only when you ask, and see all your tasks.
 - **When**: once, at an interval, daily, on weekdays, weekly, biweekly (from the next chosen weekday on), monthly or as a cron expression. Runs of a task are at least 5 minutes apart.
 - **Where**: a new thread in a folder for each run, which gets its own workspace in a repository the factory knows, or one existing thread, which remembers the earlier runs.
 - **Manage**: the window shows the next run and the last ones. Pause, edit, delete or run a task now, and open a run's thread from it.
@@ -179,7 +179,7 @@ Your collection of notes for reading up on topics later. Agents write them from 
 ## Memory
 
 - Coding threads get a topic tree of facts about you in their prompt and read or save facts with tools. Chats and the other roles have no memory.
-- Browse and correct it with the brain icon at the top of the sidebar.
+- Browse and correct it with Memory in the sidebar's settings menu (Alt+M).
 - Memory belongs to the machine's owner: logins without host access have none.
 
 ## Limits worth knowing

@@ -6,14 +6,13 @@ import { memo, useCallback, useMemo } from "react"
 import { flushSync } from "react-dom"
 import { snapViewKind } from "@/components/ui/snap-view/defineSnapView"
 import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
-import { enterMode, isSidebarTool } from "@/components/ui/snap-view/sidebarTools"
+import { isSidebarTool } from "@/components/ui/snap-view/sidebarTools"
 import { sidebarTakeover, SidebarTakeoverSlot } from "@/components/ui/SidebarTakeover"
 import { Sidebar } from "@/features/navigation/Sidebar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { SettingsMenu } from "@/features/settings/SettingsMenu"
 import { followPickedSession } from "@/features/pi/factory/snapFactoryView"
 import { SessionInbox } from "@/features/pi/SessionInbox"
-import { scheduleView } from "@/features/schedules/snapScheduleView"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"
 import { WORKBENCH_KINDS } from "@/lib/domain/workbench"
@@ -24,7 +23,6 @@ import { useResource } from "@/hooks/useResource"
 import { promptsResource } from "@/lib/client"
 
 const NO_PROMPTS: Record<string, string> = {}
-const openSchedules = () => enterMode(scheduleView)
 
 interface AppSidebarProps {
   onOpenProject: (slug: string) => void
@@ -48,7 +46,7 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   const workbenches = useMemo(() => WORKBENCH_KINDS.filter((kind) => hostAccess && (kind === "markdown" || neovimEnabled)), [hostAccess, neovimEnabled])
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS
   const renderSettings = useCallback(() => (
-    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenSchedules={openSchedules} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} onOpenVaultAccess={onOpenVaultAccess} searchEnabled={searchEnabled} />
+    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} onOpenVaultAccess={onOpenVaultAccess} searchEnabled={searchEnabled} />
   ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenStore, onOpenMachines, onOpenVaultAccess, searchEnabled])
   // Another chat's reveal marks no question of this one
   const activeQaIndex = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null

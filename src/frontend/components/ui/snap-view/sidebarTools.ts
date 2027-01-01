@@ -11,10 +11,8 @@ import { sidebarTakeover, uncoverSidebar } from "../SidebarTakeover"
 import { rightPanel, uncoverCenter } from "../center"
 import { frontTab, stepOutOfTab, useIsContentShown } from "./content"
 import { snapViewKind, type SnapViewKind } from "./defineSnapView"
-import { closeModeViews, closeView, dockView, navigateView, openView, openViews, placeView, showOwnBeside, SIDEBAR_DOCK, type OpenView, type SnapRect } from "./openViews"
+import { closeModeViews, closeView, dockView, navigateView, openView, openViews, showOwnBeside, SIDEBAR_DOCK, type OpenView } from "./openViews"
 
-const EDGE_GAP_PX = 32
-const TOP_PX = 80
 const STORAGE_KEY = sessionKey("gigachad:modes")
 /** The tab of a mode opened before there is a tab. */
 const NO_TAB = ""
@@ -63,7 +61,7 @@ function dockedTool(): OpenView | undefined {
   return openViews.get().find((view) => view.dockedIn === SIDEBAR_DOCK && isSidebarTool(view))
 }
 
-/** The mode of tab `tabId` while its tool lies in the sidebar: one taken out as a window is no mode any more. */
+/** The mode of tab `tabId` while its tool lies in the sidebar. */
 function shownMode(tabId: string): Mode | null {
   const mode = modes.get()[tabId]
   return mode && dockedTool()?.kind === mode.kind ? mode : null
@@ -109,20 +107,11 @@ export function lastToolPath({ kind }: SnapViewKind): string {
   return lastPaths.get(kind) ?? ""
 }
 
-/** Where the tool's window lies before the user placed it, undefined for a kind that is no tool. */
-export function firstToolRect({ sidebarTool }: SnapViewKind): SnapRect | undefined {
-  if (!sidebarTool) return undefined
-  const width = Math.min(sidebarTool.windowSize.width, window.innerWidth - 2 * EDGE_GAP_PX)
-  const height = Math.min(sidebarTool.windowSize.height, window.innerHeight - TOP_PX - EDGE_GAP_PX)
-  return { x: window.innerWidth - width - EDGE_GAP_PX, y: TOP_PX, width, height }
-}
-
 /** Close the tool and what was opened from it beside the tab in front. */
 function closeTool(view: OpenView) {
   lastPaths.set(view.kind, view.path)
   closeModeViews(view.kind, shownTabId())
-  // A floating tool closes beside the mode of another one
-  if (modes.get()[shownTabId()]?.kind === view.kind) setMode(shownTabId(), null)
+  setMode(shownTabId(), null)
   closeView(view.id)
 }
 
@@ -167,7 +156,7 @@ export function enterMode(tool: SnapViewKind, { path = lastToolPath(tool), repo 
   const wasTakenOver = before?.wasTakenOver ?? Boolean(claim?.isOpen && claim.isCovering)
   const open = openViews.get().find((view) => view.kind === tool.kind)
   if (open) navigateView(open.id, { path, repo })
-  dockInSidebar(open?.id ?? openView(tool.kind, { path, repo, projectSlug: null }, firstToolRect(tool)))
+  dockInSidebar(open?.id ?? openView(tool.kind, { path, repo, projectSlug: null }))
   lastRepo = repo ?? lastRepo
   setMode(tabId, { kind: tool.kind, path, repo, wasSidebarCollapsed, wasTakenOver })
   setCollapsed(false)
@@ -240,16 +229,12 @@ export function returnToDefaultView() {
   rightPanel.get()?.collapse()
 }
 
-/** Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes, or with `isOfRepo` shows another `repo` first. Without a `repo` it opens only when it has something for the session in front. */
+/** Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. Without a `repo` it opens only when it has something for the session in front. */
 export function toggleMode(tool: SnapViewKind, { repo = null, isOfRepo = false }: { repo?: string | null; isOfRepo?: boolean } = {}) {
-  const open = openViews.get().find((view) => view.kind === tool.kind)
-  const isRepoShown = !isOfRepo || (open?.repo ?? null) === repo
-  if (open && open.dockedIn !== SIDEBAR_DOCK && isRepoShown) return closeTool(open)
-  if (open?.dockedIn === null) {
-    navigateView(open.id, { repo })
-    return placeView(open.id)
-  }
-  if (open && isRepoShown && isSidebarShown()) leaveMode()
+  const docked = dockedTool()
+  const isShown = docked?.kind === tool.kind && isSidebarShown()
+  const isRepoShown = !isOfRepo || (docked?.repo ?? null) === repo
+  if (isShown && isRepoShown) leaveMode()
   else if (repo !== null || tool.sidebarTool?.isOfferedToSession?.() !== false) enterMode(tool, { repo })
 }
 
@@ -258,12 +243,10 @@ function isSidebarShown(): boolean {
   return claim ? claim.isOpen && !claim.isCovering : !isCollapsed()
 }
 
-/** Show the tool at `path`: in its window when it has one, else as the mode of the tab in front, for the project `repoIfClosed` when it was not open. */
+/** Show the tool at `path` as the mode of the tab in front, for the project `repoIfClosed` when it was not open. */
 export function openSidebarTool(tool: SnapViewKind, path: string, repoIfClosed: string | null = null) {
   const open = openViews.get().find((view) => view.kind === tool.kind)
-  if (open?.dockedIn !== null || !open) return enterMode(tool, { path, repo: open ? open.repo : repoIfClosed })
-  navigateView(open.id, { path })
-  placeView(open.id)
+  enterMode(tool, { path, repo: open ? open.repo : repoIfClosed })
 }
 
 let followedTab: string | null = null
@@ -290,9 +273,8 @@ function followFrontTab() {
   const kind = entering && snapViewKind(entering.kind)
   if (!kind) return setCollapsed(wasSidebarCollapsed)
   const open = openViews.get().find((view) => view.kind === kind.kind)
-  if (open?.dockedIn === null) return setMode(entered, null)
   if (open) navigateView(open.id, { path: entering.path, repo: entering.repo })
-  dockView(open?.id ?? openView(kind.kind, { path: entering.path, repo: entering.repo, projectSlug: null }, firstToolRect(kind)), SIDEBAR_DOCK, { isCovering: true })
+  dockView(open?.id ?? openView(kind.kind, { path: entering.path, repo: entering.repo, projectSlug: null }), SIDEBAR_DOCK, { isCovering: true })
   setMode(entered, { ...entering, wasSidebarCollapsed })
   setCollapsed(false)
 }

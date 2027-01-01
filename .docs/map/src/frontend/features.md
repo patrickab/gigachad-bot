@@ -104,7 +104,6 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to scroll to a pair; a new `seq` asks again. With a `hit` it scrolls to the match and… | `src/frontend/features/chat/ChatContainer.tsx:39-44` |
 | [`SESSIONS_HREF`](features/mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:6` |
 | [`saveOpenDocument`](features/editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×3 | ×4 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
-| [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×3 | ×3 |  | `src/frontend/features/navigation/SidebarContext.tsx:135-137` |
 | [`AgentWindowContext`](features/factory/panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/agentWindow.ts:12` |
 | [`CANVASES_HREF`](features/mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:7` |
 | [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×2 | ×2 | The `ordinal`-th match of `query` in a pair's question or answer, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:29-33` |
@@ -118,6 +117,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`openAgent`](features/factory/snapAgentView.tsx.md#interface-openAgent) | function | ×2 | ×2 | Shows the agent `handle` beside the tab in front. | `src/frontend/features/factory/snapAgentView.tsx:27-29` |
 | [`piDraftKey`](features/pi/composerInput.ts.md#interface-piDraftKey) | function | ×2 | ×3 | The composer's draft key of session `sessionKey`. | `src/frontend/features/pi/composerInput.ts:15-17` |
 | [`useShownSurface`](features/mobile/ui.tsx.md#interface-useShownSurface) | function | ×2 | ×2 | Records what a screen shows, `count` being what it lists; `isReady` once that content is painted. | `src/frontend/features/mobile/ui.tsx:26-29` |
+| [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×2 | ×2 |  | `src/frontend/features/navigation/SidebarContext.tsx:135-137` |
 | [`AmbientBackdrop`](features/ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | A fixed layer under the whole app, showing wherever the shell paints no surface of its own. | `src/frontend/features/ambient/AmbientBackdrop.tsx:42-50` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:28-36` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/ArchitectureFileView.tsx | `src/frontend/features/mobile/files/index.ts:2` |
@@ -190,11 +190,12 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`ServerAddressPrompt`](features/settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Renders before any backend is known: must not call one | `src/frontend/features/settings/ServerAddress.tsx:55-68` |
 | [`SessionInbox`](features/pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×1 | ×1 | Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its… | `src/frontend/features/pi/SessionInbox.tsx:54-126` |
 | [`SessionsScreen`](features/mobile/sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:125-192` |
-| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:66-259` |
+| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:67-257` |
 | [`ShareButton`](features/sharing/ShareButton.tsx.md#interface-ShareButton) | function | ×1 | ×1 |  | `src/frontend/features/sharing/ShareButton.tsx:20-26` |
 | [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | The floating login shells of all tabs, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
-| [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). | `src/frontend/features/navigation/Sidebar.tsx:33-63` |
+| [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, up to its top edge when it brings a bar or ledge of its own… | `src/frontend/features/navigation/Sidebar.tsx:31-59` |
 | [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:85-133` |
+| [`SidebarToggleButton`](features/navigation/SidebarToggleButton.tsx.md#interface-SidebarToggleButton) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarToggleButton.tsx:11-19` |
 | [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:186-497` |
 | [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:44-58` |
 | [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:103-188` |
@@ -227,7 +228,6 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`parsePresentQuery`](features/latex/present/presentParams.ts.md#interface-parsePresentQuery) | function | ×1 | ×1 | Null when the query is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
 | [`pluginView`](features/plugins/snapPluginView.tsx.md#interface-pluginView) | constant | ×1 | ×1 | `path` is the plugin's name. | `src/frontend/features/plugins/snapPluginView.tsx:9-17` |
 | [`projectOfMovedFile`](features/navigation/tabs.ts.md#interface-projectOfMovedFile) | function | ×1 | ×1 | The project that stores the file `path`, null for a loose note, `currentSlug` for a file on disk. | `src/frontend/features/navigation/tabs.ts:46-49` |
-| [`scheduleView`](features/schedules/snapScheduleView.tsx.md#interface-scheduleView) | constant | ×1 | ×1 |  | `src/frontend/features/schedules/snapScheduleView.tsx:32-40` |
 | [`startPiNotifications`](features/pi/notifications.ts.md#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:61-96` |
 | [`storeOldScratch`](features/editor/canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses… | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
 | [`tabDraftKey`](features/conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×1 | ×1 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
@@ -289,12 +289,6 @@ export async function saveOpenDocument(path: string): Promise<boolean>
 ```
 
 Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is.
-
-**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:135-137` · function · ×3 files · ×3 uses
-
-```tsx
-export function useSidebar()
-```
 
 **`AgentWindowContext`** · `src/frontend/features/factory/panel/agentWindow.ts:12` · constant · ×2 files · ×4 uses
 
@@ -383,6 +377,12 @@ export function useShownSurface(surface: Surface, { count, isReady }: { count?: 
 ```
 
 Records what a screen shows, `count` being what it lists; `isReady` once that content is painted.
+
+**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:135-137` · function · ×2 files · ×2 uses
+
+```tsx
+export function useSidebar()
+```
 
 **`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:42-50` · function · ×1 files · ×1 uses
 
@@ -926,7 +926,7 @@ Unarchived sessions only, newest first in each group; nothing without one. A pre
 export function SessionsScreen()
 ```
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:66-259` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:67-257` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -934,7 +934,6 @@ export function SettingsMenu({
   config,
   onConfigChange,
   onEditPrompts,
-  onOpenSchedules,
   onOpenStore,
   onOpenMachines,
   onOpenVaultAccess,
@@ -961,13 +960,13 @@ The floating login shells of all tabs, for logins with host access.
 - `exit` or closing the tab ends the shell
 - `openAgentTerminal` replaces it with the thread's running processes
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:33-63` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:31-59` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyProps & { cover?: ReactNode; coverHasHead?: boolean })
 ```
 
-`cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`).
+`cover` fills the panel in the content's place, up to its top edge when it brings a bar or ledge of its own (`coverHasHead`).
 
 **`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:85-133` · function · ×1 files · ×2 uses
 
@@ -976,6 +975,12 @@ export function SidebarProvider({ children }: { children: ReactNode })
 ```
 
 While a view has taken the sidebar over, collapsing concerns that view and is not remembered.
+
+**`SidebarToggleButton`** · `src/frontend/features/navigation/SidebarToggleButton.tsx:11-19` · function · ×1 files · ×1 uses
+
+```tsx
+export function SidebarToggleButton()
+```
 
 **`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:186-497` · function · ×1 files · ×2 uses
 
@@ -1204,12 +1209,6 @@ export function projectOfMovedFile(path: string, currentSlug: string | null): st
 ```
 
 The project that stores the file `path`, null for a loose note, `currentSlug` for a file on disk.
-
-**`scheduleView`** · `src/frontend/features/schedules/snapScheduleView.tsx:32-40` · constant · ×1 files · ×1 uses
-
-```tsx
-export const scheduleView
-```
 
 **`startPiNotifications`** · `src/frontend/features/pi/notifications.ts:61-96` · function · ×1 files · ×1 uses
 

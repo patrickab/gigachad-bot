@@ -22,9 +22,8 @@ vi.mock("@/features/factory/panel/FactorySidebar", async () => {
 
 import { frontTab, showContent, showStage } from "@/components/ui/snap-view/content"
 import { SnapContentLayer, SnapSlot } from "@/components/ui/snap-view/SnapContent"
-import { viewTabItem } from "@/components/ui/snap-view/defineSnapView"
-import { closeView, dockView, floatView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
-import { dockInSidebar, leaveMode, modeRepo, openSidebarTool, toggleMode } from "@/components/ui/snap-view/sidebarTools"
+import { closeView, dockView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
+import { leaveMode, modeRepo, openSidebarTool, toggleMode } from "@/components/ui/snap-view/sidebarTools"
 import { frontThread } from "../../frontThread"
 import { itemPath, parseItemPath } from "../factoryPaths"
 import { factoryItemView, factoryView, followPickedSession, pressSessionInFront } from "../snapFactoryView"
@@ -60,40 +59,12 @@ it("opens a specification again after the page switched to another, and keeps a 
   expect((screen.getByLabelText("Answer") as HTMLInputElement).value).toBe("")
 })
 
-it("shows the overview's trees without figures in the sidebar, and with them once taken out as a window", async () => {
+it("shows the overview's trees without figures in the sidebar", async () => {
   frontThread.set({ tabId: "tab-a", threadId: null, repo: "/git/a" } as NonNullable<ReturnType<typeof frontThread.get>>)
   toggleMode(factoryView, { repo: "/git/a" })
   const [{ id }] = openViews.get()
   render(<><SnapSlot id={id} /><SnapContentLayer /></>)
   expect(await screen.findByText("slim trees")).toBeTruthy()
-  act(() => floatView(id))
-  expect(screen.getByText("trees with figures")).toBeTruthy()
-})
-
-it("keeps the plans of its project once taken out as a window or a tab, whichever session is in front", async () => {
-  const showUnstartedChat = (tabId: string, repo: string) => {
-    frontThread.set({ tabId, threadId: null, repo, isFactorySession: false } as NonNullable<ReturnType<typeof frontThread.get>>)
-    frontTab.set(tabId)
-  }
-  showUnstartedChat("tab-a", "/git/a")
-  toggleMode(factoryView, { repo: "/git/a", isOfRepo: true })
-  const [{ id }] = openViews.get()
-  render(<><SnapSlot id={id} /><SnapContentLayer /></>)
-  act(() => floatView(id))
-  act(() => showUnstartedChat("tab-b", "/git/b"))
-  act(() => showUnstartedChat("tab-a", "/git/a"))
-  expect(await screen.findByText("trees with figures")).toBeTruthy()
-  const factory = openViews.get().find((view) => view.kind === factoryView.kind)!
-  expect(viewTabItem(factoryView, factory)?.viewRepo).toBe("/git/a")
-})
-
-it("shows another project's plans in its window when that project's button is pressed, and closes with its own", () => {
-  toggleMode(factoryView, { repo: "/git/a", isOfRepo: true })
-  floatView(openViews.get()[0].id)
-  toggleMode(factoryView, { repo: "/git/b", isOfRepo: true })
-  expect(openViews.get().map(({ repo, dockedIn }) => [repo, dockedIn])).toEqual([["/git/b", null]])
-  toggleMode(factoryView, { repo: "/git/b", isOfRepo: true })
-  expect(openViews.get()).toEqual([])
 })
 
 describe("a project's factory moved out of the sidebar of its tab", () => {
@@ -106,26 +77,6 @@ describe("a project's factory moved out of the sidebar of its tab", () => {
   beforeEach(() => {
     showSessionWithoutFactory("moved-a")
     toggleMode(factoryView, { repo: "/git/a", isOfRepo: true })
-  })
-
-  it("stays open beside any session once moved back into the sidebar of another tab", () => {
-    const [{ id }] = openViews.get().filter(({ kind }) => kind === factoryView.kind)
-    floatView(id)
-    showSessionWithoutFactory("moved-b")
-    dockInSidebar(id)
-    expect(modeRepo(factoryView.kind)).toBe("/git/a")
-    showSessionWithoutFactory("moved-c")
-    expect(factories()).toEqual([[SIDEBAR_DOCK, "/git/a"]])
-  })
-
-  it("comes back to its tab with the project it was switched to as a window", () => {
-    const [{ id }] = openViews.get().filter(({ kind }) => kind === factoryView.kind)
-    floatView(id)
-    toggleMode(factoryView, { repo: "/git/b", isOfRepo: true })
-    dockInSidebar(id)
-    showSessionWithoutFactory("moved-b")
-    showSessionWithoutFactory("moved-a")
-    expect(factories()).toEqual([[SIDEBAR_DOCK, "/git/b"]])
   })
 
   it("comes to the sidebar in front for another project's button when it lies in a side panel", () => {

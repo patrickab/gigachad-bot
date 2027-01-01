@@ -53,8 +53,8 @@ Facts:
 | [`LibraryNote`](#interface-LibraryNote) | function | ×10 | ×40 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
 | [`LibraryPageHead`](#interface-LibraryPageHead) | function | ×7 | ×8 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
 | [`LibraryScroll`](#interface-LibraryScroll) | function | ×7 | ×18 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
-| [`LibrarySearch`](#interface-LibrarySearch) | function | ×5 | ×5 |  | `src/frontend/components/ui/Library.tsx:23-31` |
 | [`LIBRARY_ICON_CLASS`](#interface-LIBRARY_ICON_CLASS) | constant | ×4 | ×9 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
+| [`LibrarySearch`](#interface-LibrarySearch) | function | ×4 | ×4 |  | `src/frontend/components/ui/Library.tsx:23-31` |
 | [`LibrarySection`](#interface-LibrarySection) | function | ×4 | ×10 | Cards under a name that folds them away. | `src/frontend/components/ui/Library.tsx:44-60` |
 | [`LibraryCard`](#interface-LibraryCard) | function | ×3 | ×4 | An entry that opens something as a whole: title, summary and a quiet last line. | `src/frontend/components/ui/Library.tsx:73-113` |
 | [`LIBRARY_CARD_CLASS`](#interface-LIBRARY_CARD_CLASS) | constant | ×2 | ×2 | The surface of a card, for content that is no `LibraryCard`. | `src/frontend/components/ui/Library.tsx:14` |
@@ -100,14 +100,6 @@ export function LibraryScroll({ children }: { children: ReactNode })
 
 The scrolling part below the search or a page's head.
 
-<a id="interface-LibrarySearch"></a>
-
-**`LibrarySearch`** · `src/frontend/components/ui/Library.tsx:23-31` · function · ×5 files · ×5 uses
-
-```tsx
-export function LibrarySearch({ label, query, onQuery, actions }: { label: string; query: string; onQuery: (query: string) => void; actions?: ReactNode })
-```
-
 <a id="interface-LIBRARY_ICON_CLASS"></a>
 
 **`LIBRARY_ICON_CLASS`** · `src/frontend/components/ui/Library.tsx:16` · constant · ×4 files · ×9 uses
@@ -117,6 +109,14 @@ export const LIBRARY_ICON_CLASS
 ```
 
 Icon buttons on a card or a section's row.
+
+<a id="interface-LibrarySearch"></a>
+
+**`LibrarySearch`** · `src/frontend/components/ui/Library.tsx:23-31` · function · ×4 files · ×4 uses
+
+```tsx
+export function LibrarySearch({ label, query, onQuery, actions }: { label: string; query: string; onQuery: (query: string) => void; actions?: ReactNode })
+```
 
 <a id="interface-LibrarySection"></a>
 

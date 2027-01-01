@@ -29,10 +29,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 .
 ├── .agents/                                      The repository's own addition to the setup of every agent thread that works in it: the project rules.
 │   └── place.md                                  Sets what every agent thread in this repository gets, whatever its role: AGENTS.md and two analysis skills.
-├── .factory-scratch/                             ?
-│   └── profile-yXdhou/                           ?
-│       └── Default/                              ?
-│           └── Preferences                       ?
 ├── .factory/                                     What this repository adds to the agent factory, which has agents code changes in the background and merges them.
 │   ├── .gitignore                                Keeps the factory folder's output directory `out/` out of git.
 │   └── agents/                                   This repository's own instructions for the agent factory's coding and reviewing agents.
@@ -1899,6 +1895,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── Sidebar.tsx                   The app sidebar's always mounted frame: the panel, what covers the navigation and the file mount dialog.
 │   │   │   │   ├── SidebarBody.tsx               The open sidebar's content: session inbox, one tree of projects, chats, files and code folders, usage and settings.
 │   │   │   │   ├── SidebarContext.tsx            Shares whether the sidebar is open and how wide it is, with one width per kind of thing it shows.
+│   │   │   │   ├── SidebarToggleButton.tsx       The top bar's button for the left sidebar. An open tool, e.g. memory, hides the navigation: the button then closes the…
 │   │   │   │   ├── TabManager.tsx                Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item.
 │   │   │   │   ├── TabPicker.tsx                 The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs.
 │   │   │   │   ├── UsageDashboard.tsx            Dashboard of token use and cost over time, by provider, model, day and project.
@@ -2766,7 +2763,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 
 - [`.agents/`](map/.agents.md)
 - [`.factory/`](map/.factory.md)
-- [`.factory-scratch/`](map/.factory-scratch.md)
 - [`.gitattributes`](map/.gitattributes.md)
 - [`.githooks/`](map/.githooks.md)
 - [`.github/`](map/.github.md)

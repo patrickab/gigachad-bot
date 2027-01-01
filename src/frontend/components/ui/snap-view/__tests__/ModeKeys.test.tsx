@@ -11,7 +11,7 @@ import { toggleMode } from "../sidebarTools"
 
 const view = (kind: string, isTool = false) => defineSnapView({
   kind, noun: kind, icon: Blocks, useTitle: () => kind, showsFile: false,
-  ...(isTool && { sidebarTool: { order: 1, scope: "app" as const, windowSize: { width: 700, height: 500 } } }),
+  ...(isTool && { sidebarTool: { order: 1, scope: "settings" as const } }),
 })
 const mode = view("mode", true)
 const page = view("page")
@@ -52,7 +52,7 @@ it("closes the pages over a mode's companion before the mode itself", () => {
   const companion = view("companion")
   const accompanied = defineSnapView({
     ...view("accompanied"),
-    sidebarTool: { order: 2, scope: "app", windowSize: { width: 700, height: 500 }, companion: () => companion },
+    sidebarTool: { order: 2, scope: "settings", companion: () => companion },
   })
   act(() => { toggleMode(accompanied); showContent(page, { path: "plan" }) })
   const openKinds = () => openViews.get().map(({ kind }) => kind).sort()

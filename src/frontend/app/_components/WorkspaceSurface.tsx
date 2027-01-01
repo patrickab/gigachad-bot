@@ -38,7 +38,7 @@ import { CenterCard } from "@/components/ui/CenterCard"
 import { isSidebarBeside } from "@/components/ui/center"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/components/ui/top-bar/TopBar"
 import { ITEM_KINDS } from "@/features/navigation/itemKinds"
-import { useSidebar } from "@/features/navigation/SidebarContext"
+import { SidebarToggleButton } from "@/features/navigation/SidebarToggleButton"
 import { InTopBar, TopBarSlot, useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
 import { fileItem, shownItem, tabSurface, useMarkTabActivity, useReadTabActive, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { CanvasLedge, useLeaveItem } from "./CanvasLedge"
@@ -92,11 +92,6 @@ interface Surface {
 
 /** The performance records a changed item of the tab in front starts (TabManager). */
 const ITEM_OPENINGS: readonly InteractionName[] = ["open_session", "return_session", "open_file"]
-
-function SidebarOpenButton() {
-  const { collapsed, toggleCollapsed } = useSidebar()
-  return collapsed && <PanelToggleButton side="left" open={false} onClick={toggleCollapsed} openLabel="Open sidebar" closeLabel="Close sidebar" />
-}
 
 /** The rarely needed tools of the document in the center, folded until asked for. */
 function DocumentTools() {
@@ -496,7 +491,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
 
   return <TopBarFitContext.Provider value={barFit}><AgentWindowContext.Provider value={openAgent}>
     <TopBar
-      left={<><TopBarTransparent><div className="flex items-center gap-3"><SidebarOpenButton /></div></TopBarTransparent>{surface.left}</>}
+      left={<><TopBarTransparent><div className="flex items-center gap-3"><SidebarToggleButton /></div></TopBarTransparent>{surface.left}</>}
       center={surface.center}
       right={surface.right}
       adaptive={conversation}

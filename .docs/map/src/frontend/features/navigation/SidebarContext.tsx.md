@@ -37,9 +37,9 @@ Facts:
 - [`src/frontend/app/_components/AppChrome.tsx`](../../app/_components/AppChrome.tsx.md)
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/AppSidebar.tsx`](../../app/_components/AppSidebar.tsx.md)
-- [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](ProviderUsage.tsx.md)
 - [`src/frontend/features/navigation/Sidebar.tsx`](Sidebar.tsx.md)
+- [`src/frontend/features/navigation/SidebarToggleButton.tsx`](SidebarToggleButton.tsx.md)
 
 ## Interfaces
 

@@ -6,7 +6,7 @@ Your personal collection of notes, written by agents from your conversations. Wh
 
 1. In a coding thread, write: "write a note about Raft leader election to my zk"
 2. Keep working. The note is written in the background from everything the thread knows
-3. Open it from the card that appears in the thread, or with the books icon at the top of the sidebar, which lists your notes. A note opens at the right beside the chat, where the pencil edits it. When an agent changes a note, a link to it stands below the change
+3. Open it from the card that appears in the thread, or with Zettelkasten in the sidebar's settings menu (Alt+Z), which lists your notes. A note opens at the right beside the chat, where the pencil edits it. When an agent changes a note, a link to it stands below the change
 
 "zk" is short for zettelkasten. Agents write notes only when told to.
 

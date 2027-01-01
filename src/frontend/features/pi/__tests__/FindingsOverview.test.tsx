@@ -65,7 +65,7 @@ it("shows critical before high before medium, counts them in tiles, and opens on
   expect(onOpen).toHaveBeenCalledWith("/git/shop", lost)
 })
 
-it("filters by level, category, quick wins and search", async () => {
+it("filters by level, category and quick wins", async () => {
   client.readFindingsPanel.mockResolvedValue(panelOf({
     important: shownSection(head("1", "Lost save", { impact: "critical", category: "data", explanation: EXPLANATION }), head("2", "Lock leaks")),
   }))
@@ -78,8 +78,6 @@ it("filters by level, category, quick wins and search", async () => {
     fireEvent.click(screen.getByRole("button", { name }))
     expect(both()).toEqual([true, true])
   }
-  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "lock bug" } })
-  expect(both()).toEqual([false, true])
 })
 
 it.each([["category", "data"], ["level", "1 Critical"]])("shows the other findings once the last one of the chosen %s is gone", async (_kind, name) => {

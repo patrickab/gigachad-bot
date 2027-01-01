@@ -41,12 +41,13 @@ Facts:
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](../../features/editor/diff/DiffSurface.tsx.md)
 - [`src/frontend/features/navigation/Sidebar.tsx`](../../features/navigation/Sidebar.tsx.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../../features/navigation/SidebarContext.tsx.md)
+- [`src/frontend/features/navigation/SidebarToggleButton.tsx`](../../features/navigation/SidebarToggleButton.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sidebarTakeover`](#interface-sidebarTakeover) | constant | ×3 | ×7 |  | `src/frontend/components/ui/SidebarTakeover.tsx:24` |
+| [`sidebarTakeover`](#interface-sidebarTakeover) | constant | ×4 | ×8 |  | `src/frontend/components/ui/SidebarTakeover.tsx:24` |
 | [`SidebarTakeoverContent`](#interface-SidebarTakeoverContent) | function | ×1 | ×2 | `children` filling the claimed sidebar under a bar with `title`, which leads back to the app's navigation. | `src/frontend/components/ui/SidebarTakeover.tsx:125-145` |
 | [`SidebarTakeoverSlot`](#interface-SidebarTakeoverSlot) | function | ×1 | ×1 |  | `src/frontend/components/ui/SidebarTakeover.tsx:115-122` |
 | [`uncoverSidebar`](#interface-uncoverSidebar) | function | ×1 | ×2 | Opens a claimed sidebar on what lies under the claimed content. | `src/frontend/components/ui/SidebarTakeover.tsx:44-46` |
@@ -56,7 +57,7 @@ Facts:
 
 <a id="interface-sidebarTakeover"></a>
 
-**`sidebarTakeover`** · `src/frontend/components/ui/SidebarTakeover.tsx:24` · constant · ×3 files · ×7 uses
+**`sidebarTakeover`** · `src/frontend/components/ui/SidebarTakeover.tsx:24` · constant · ×4 files · ×8 uses
 
 ```tsx
 export const sidebarTakeover

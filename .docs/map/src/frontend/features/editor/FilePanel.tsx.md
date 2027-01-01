@@ -17,7 +17,7 @@ Provides:
 - Pinned tabs that stay mounted while another shows, and whether a given one shows
 - Leaving or closing a pinned tab that is in front puts back what it covered, another tab or a shut panel
 - A centered pinned tab takes the main surface's place while it shows, until the user pulls it off
-- Launchers: a pinned panel's tab that stays in the header whether or not the panel is open
+- Launchers: a tab that stays in the panel's tab row whether or not its pinned panel is there
 - The user-facing messages for files that cannot be loaded
 - The start of the `open_file` performance record for a newly opened file, cancelled when the file is closed or the panel is shut by its toggle
 - One fixed order of the tab row by each tab's place; a new pinned tab needs a place in it
@@ -36,6 +36,7 @@ Facts:
 - Opening a file that cannot join the shown file's Neovim session first saves the open document; if that fails, the shown file stays
 - Shutting the panel by its toggle while it holds a file cancels any running `open_file`, also one started for a file outside the panel
 - A centered tab closed for good while it shuts the panel is unmounted only once the panel is shut, so the panel does not slide away emptied
+- A centered tab covering the main surface takes the center card's width, not the shared width; the side panel must report its arrival to that width hook, which until then adds the center's expected growth from the easing left sidebar
 - The file view is loaded with the first opened file to keep Neovim, notebooks and viewers out of the start page's bundle
 - A new object per opened line, so reopening the shown file at the same line moves the cursor again
 
