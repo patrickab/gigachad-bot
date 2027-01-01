@@ -35,13 +35,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`INBOX_GROUPS`](#interface-INBOX_GROUPS) | constant | ×1 | ×2 |  | `src/frontend/features/pi/inboxGroups.ts:10` |
-| [`InboxArrangement`](#interface-InboxArrangement) | type | ×1 | ×3 | The sessions of each group, by key and in order. | `src/frontend/features/pi/inboxGroups.ts:38` |
+| [`InboxArrangement`](#interface-InboxArrangement) | type | ×1 | ×3 | The sessions of each group, by key and in order. | `src/frontend/features/pi/inboxGroups.ts:32` |
 | [`InboxGroup`](#interface-InboxGroup) | type | ×1 | ×3 |  | `src/frontend/features/pi/inboxGroups.ts:11` |
-| [`arrangeInbox`](#interface-arrangeInbox) | function | ×1 | ×2 | Sorts `rows` into the groups, keeping their order within each. | `src/frontend/features/pi/inboxGroups.ts:45-58` |
+| [`arrangeInbox`](#interface-arrangeInbox) | function | ×1 | ×2 | Sorts `rows` into the groups, keeping their order within each. | `src/frontend/features/pi/inboxGroups.ts:39-52` |
 | [`inboxGroup`](#interface-inboxGroup) | function | ×1 | ×2 | - Reviews, merges, waves and subagents run without the user, so they count as running | `src/frontend/features/pi/inboxGroups.ts:17-23` |
-| [`isInboxDue`](#interface-isInboxDue) | function | ×1 | ×2 |  | `src/frontend/features/pi/inboxGroups.ts:31-35` |
-| [`needOf`](#interface-needOf) | function | ×1 | ×1 |  | `src/frontend/features/pi/inboxGroups.ts:25-29` |
-| [`useInboxSessions`](#interface-useInboxSessions) | function | ×1 | ×1 | Every session with its status, merges and factory work included. | `src/frontend/features/pi/inboxGroups.ts:61-66` |
+| [`isInboxDue`](#interface-isInboxDue) | function | ×1 | ×2 |  | `src/frontend/features/pi/inboxGroups.ts:25-29` |
+| [`useInboxSessions`](#interface-useInboxSessions) | function | ×1 | ×1 | Every session with its status, merges and factory work included. | `src/frontend/features/pi/inboxGroups.ts:55-60` |
 | [`RECENT_MS`](#interface-RECENT_MS) | constant | ×0 | ×0 | How long after its last activity, or after the user last read it, a session stays in the inbox without another reason… | `src/frontend/features/pi/inboxGroups.ts:8` |
 
 <a id="interface-INBOX_GROUPS"></a>
@@ -54,7 +53,7 @@ export const INBOX_GROUPS
 
 <a id="interface-InboxArrangement"></a>
 
-**`InboxArrangement`** · `src/frontend/features/pi/inboxGroups.ts:38` · type · ×1 files · ×3 uses
+**`InboxArrangement`** · `src/frontend/features/pi/inboxGroups.ts:32` · type · ×1 files · ×3 uses
 
 ```ts
 export type InboxArrangement
@@ -72,7 +71,7 @@ export type InboxGroup
 
 <a id="interface-arrangeInbox"></a>
 
-**`arrangeInbox`** · `src/frontend/features/pi/inboxGroups.ts:45-58` · function · ×1 files · ×2 uses
+**`arrangeInbox`** · `src/frontend/features/pi/inboxGroups.ts:39-52` · function · ×1 files · ×2 uses
 
 ```ts
 export function arrangeInbox(rows: readonly SessionRow[], groupOf: (row: SessionRow) => InboxGroup, held: InboxArrangement | null = null): InboxArrangement
@@ -95,23 +94,15 @@ export function inboxGroup(status: SessionStatus, pinned: boolean): InboxGroup
 
 <a id="interface-isInboxDue"></a>
 
-**`isInboxDue`** · `src/frontend/features/pi/inboxGroups.ts:31-35` · function · ×1 files · ×2 uses
+**`isInboxDue`** · `src/frontend/features/pi/inboxGroups.ts:25-29` · function · ×1 files · ×2 uses
 
 ```ts
 export function isInboxDue(row: SessionRow, status: SessionStatus, isUnmerged: boolean, now: number): boolean
 ```
 
-<a id="interface-needOf"></a>
-
-**`needOf`** · `src/frontend/features/pi/inboxGroups.ts:25-29` · function · ×1 files · ×1 uses
-
-```ts
-export function needOf(status: SessionStatus): string | null
-```
-
 <a id="interface-useInboxSessions"></a>
 
-**`useInboxSessions`** · `src/frontend/features/pi/inboxGroups.ts:61-66` · function · ×1 files · ×1 uses
+**`useInboxSessions`** · `src/frontend/features/pi/inboxGroups.ts:55-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function useInboxSessions()

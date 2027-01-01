@@ -6,7 +6,8 @@ Routes and thread modules call it to create, read, move, message and follow thre
 
 Consumes:
 - genai-host's `/engine/call`, `/engine/resolve`, `/engine/agents`, `/engine/skills` and `/engine/images` routes
-- The `/engine/events` WebSocket for live thread events
+- The engine's `transcriptPage`, which cuts a page and shortens long tool outputs
+- The `/engine/events` WebSocket for live thread events, long tool outputs shortened by genai-host
 - genai-host's `/tools/subagents` routes to list busy threads and cancel a thread's subagents
 
 Provides:
@@ -14,7 +15,7 @@ Provides:
 - A send at most once per caller's message key, and the turn such a key started; `EngineOutdated` while the running engine knows no keys
 - Injection of text that is no user message; with a key the call can be repeated and the thread gets one text per key
 - Engine errors as exceptions; `EngineUnreached` means the request had no effect and may be repeated
-- Transcript pages and live events for the browser, with long tool outputs shortened; unread Pi extension output is emptied in pages
+- A transcript page as the JSON bytes the browser gets, and the whole transcript as parsed items
 - The early start of a thread's agent process
 
 State:
@@ -22,6 +23,8 @@ State:
 
 Facts:
 - Nothing here checks that a thread or image belongs to the user: callers do
+- A transcript page is handed on unparsed, checked only by how its bytes start, as reading and writing a long one again would take longer than the engine's answer
+- A null page from the engine means it holds no item `before` and raises `ItemNotFound`
 - The whole transcript is parsed in a worker thread with an `object_hook` that does nothing: without a call back into Python the parser holds the interpreter lock, and so the event loop, to its end
 - The values inside transcript items are not validated, as that would copy a long transcript whole
 - A keyed injection into a running turn returns only after the turn's current step

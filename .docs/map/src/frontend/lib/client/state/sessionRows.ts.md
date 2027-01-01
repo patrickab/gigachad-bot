@@ -57,7 +57,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SessionRow`](#interface-SessionRow) | interface | ×14 | ×60 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:25-33` |
-| [`SessionStatus`](#interface-SessionStatus) | interface | ×7 | ×18 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:50-67` |
+| [`SessionStatus`](#interface-SessionStatus) | interface | ×7 | ×17 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:50-67` |
 | [`archiveSessionRow`](#interface-archiveSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:287-293` |
 | [`markThreadRead`](#interface-markThreadRead) | function | ×3 | ×3 | Record that the user reads `threadId` now, e.g. while it is in view; shown at once and on all their devices. | `src/frontend/lib/client/state/sessionRows.ts:240-252` |
 | [`pinSessionRow`](#interface-pinSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:257-272` |
@@ -93,7 +93,7 @@ One row of a session list: a thread.
 
 <a id="interface-SessionStatus"></a>
 
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:50-67` · interface · ×7 files · ×18 uses
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:50-67` · interface · ×7 files · ×17 uses
 
 ```ts
 export interface SessionStatus

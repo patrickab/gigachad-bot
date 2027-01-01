@@ -21,15 +21,13 @@ import { shortPath } from "@/lib/paths"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { pressSessionInFront } from "./factory/snapFactoryView"
-import { arrangeInbox, INBOX_GROUPS, inboxGroup, isInboxDue, needOf, useInboxSessions, type InboxGroup } from "./inboxGroups"
+import { arrangeInbox, INBOX_GROUPS, inboxGroup, isInboxDue, useInboxSessions, type InboxGroup } from "./inboxGroups"
 import { useHeldArrangement } from "./useHeldArrangement"
 import { PiStatusDot } from "./usePiSidebar"
 
 const parseShutGroups = (raw: unknown): InboxGroup[] => Array.isArray(raw) ? INBOX_GROUPS.filter((group) => raw.includes(group)) : []
 
 const ORDER_READ_MS = 5_000
-/** Keeps the height of a row held among those that need the user after its need passed. */
-const NO_NEED = "\u00a0"
 
 /** The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. */
 export async function inboxOrder(): Promise<SessionRow[]> {
@@ -114,7 +112,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
           </button>
         </h2>
         <Collapse open={isOpen}><ul>
-          {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} need={group === "Needs you" ? needOf(statusOf(row)) ?? NO_NEED : null} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
+          {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
             project={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
             onOpen={() => piThreadOf(tab) === row.key ? pressSessionInFront(piSessionFolder(row, repositories)) : onOpenItem?.(threadItem(row.thread, null), row.thread.isSupervisor ?? false)} isRenaming={renaming?.key === row.key}
             onStartRename={() => setRenaming({ key: row.key, group })} onRename={(title) => rename(row, title)}
@@ -128,7 +126,6 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
 interface InboxRowProps {
   row: SessionRow
   status: SessionStatus
-  need: string | null
   workspace: ThreadWorkspace | null
   isUnmerged: boolean
   project: string
@@ -142,7 +139,7 @@ interface InboxRowProps {
   onArchive: () => void
 }
 
-function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
+function InboxRow({ row, status, workspace, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
   useWatchedThreadWorkspace(row.key)
   const progress = workspace?.state === "landing" ? workspace.gate_progress ?? null : null
   const mark = <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} progress={progress} />
@@ -153,7 +150,7 @@ function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFr
     </li>
   }
   return <li>
-    <ListRow title={row.title} isUnread={status.unread} mark={mark} isShown={isFront} onOpen={onOpen} note={need} end={compactElapsed(Date.parse(row.updatedAt), now)}
+    <ListRow title={row.title} isUnread={status.unread} mark={mark} isShown={isFront} onOpen={onOpen} end={compactElapsed(Date.parse(row.updatedAt), now)}
       meta={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{progress && timeLeftMs(progress, now) !== null ? <TimeLeft progress={progress} /> : project}</>}
       actions={[{ icon: Pencil, label: `Rename ${row.title}`, onClick: onStartRename }, { icon: Archive, label: `Archive ${row.title}`, onClick: onArchive }]} />
   </li>

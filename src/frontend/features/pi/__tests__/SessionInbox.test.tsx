@@ -231,7 +231,7 @@ it("counts an idle session whose subagents still work as running, one that waits
   expect((await inboxOrder()).map((row) => row.key)).toEqual(cards())
 })
 
-it("says why a session needs the user, a failed merge nobody works on included", async () => {
+it("lists a failed merge nobody works on among those that need the user", async () => {
   const failed = (followUp: ThreadWorkspace["follow_up"] = null) => ({ ...workspace("open", followUp), last_land: { ok: false, commit: null, reason: "gates", detail: null } })
   api.threads = [thread("stuck", MINUTE), thread("stuck long", 600 * MINUTE), { ...thread("asking", 2 * MINUTE), status: "waiting" }, thread("repairing", 3 * MINUTE)]
   api.workspaces = { stuck: failed(), repairing: failed({ kind: "fix", attempt: 1, max_attempts: 2, waits_for: [] }) }
@@ -240,9 +240,7 @@ it("says why a session needs the user, a failed merge nobody works on included",
   act(() => threadWorkspaceResource("stuck long").set({ workspace: failed(), preview: null }))
   await waitFor(() => expect(cards()).toEqual(["stuck", "asking", "stuck long", "repairing"]))
   const needs = within(screen.getByRole("region", { name: "Needs you" }))
-  expect(needs.getAllByText("Merge failed: The gates failed")).toHaveLength(2)
-  expect(needs.getByText("Waits for your answer")).toBeInTheDocument()
-  expect(within(screen.getByRole("region", { name: "Recent" })).queryByText(/Merge failed/)).toBeNull()
+  expect(needs.getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Merge failed", "Waits for your answer", "Merge failed"])
 })
 
 it("does not ask for the user when there was nothing to merge", async () => {
@@ -250,7 +248,6 @@ it("does not ask for the user when there was nothing to merge", async () => {
   api.workspaces = { empty: { ...workspace("open"), last_land: { ok: false, commit: null, reason: "empty", detail: null } } }
   await renderInbox(["empty"])
   expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull()
-  expect(screen.queryByText(/Merge failed/)).toBeNull()
 })
 
 it("shows a merge's share around its dot and its time left in place of the project", async () => {

@@ -65,12 +65,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionInbox`](#interface-SessionInbox) | function | ×2 | ×2 | Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its… | `src/frontend/features/pi/SessionInbox.tsx:51-126` |
-| [`inboxOrder`](#interface-inboxOrder) | function | ×1 | ×1 | The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. | `src/frontend/features/pi/SessionInbox.tsx:35-48` |
+| [`SessionInbox`](#interface-SessionInbox) | function | ×2 | ×2 | Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its… | `src/frontend/features/pi/SessionInbox.tsx:49-124` |
+| [`inboxOrder`](#interface-inboxOrder) | function | ×1 | ×1 | The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. | `src/frontend/features/pi/SessionInbox.tsx:33-46` |
 
 <a id="interface-SessionInbox"></a>
 
-**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:51-126` · function · ×2 files · ×2 uses
+**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:49-124` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem, isSupervisor: boolean) => void })
@@ -80,7 +80,7 @@ Unarchived sessions only, newest first in each group; nothing without one. A pre
 
 <a id="interface-inboxOrder"></a>
 
-**`inboxOrder`** · `src/frontend/features/pi/SessionInbox.tsx:35-48` · function · ×1 files · ×1 uses
+**`inboxOrder`** · `src/frontend/features/pi/SessionInbox.tsx:33-46` · function · ×1 files · ×1 uses
 
 ```tsx
 export async function inboxOrder(): Promise<SessionRow[]>
