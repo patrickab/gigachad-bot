@@ -37,6 +37,7 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
+- [`src/frontend/app/_components/CanvasLedge.tsx`](../../app/_components/CanvasLedge.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](RootFileView.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../pi/ThreadWidgets.tsx.md)
@@ -46,15 +47,15 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`canvasView`](#interface-canvasView) | constant | ×2 | ×5 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
-| [`fileView`](#interface-fileView) | constant | ×2 | ×2 | A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown. | `src/frontend/features/editor/snapViews.tsx:76-82` |
-| [`diagramView`](#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:50-57` |
-| [`documentView`](#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
+| [`canvasView`](#interface-canvasView) | constant | ×2 | ×4 |  | `src/frontend/features/editor/snapViews.tsx:31-39` |
+| [`fileView`](#interface-fileView) | constant | ×2 | ×2 | A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown. | `src/frontend/features/editor/snapViews.tsx:77-83` |
+| [`diagramView`](#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:51-58` |
+| [`documentView`](#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:63-74` |
 | [`useDocumentTitle`](#interface-useDocumentTitle) | function | ×1 | ×1 | Name of a document as the sidebar shows it. | `src/frontend/features/editor/snapViews.tsx:22-25` |
 
 <a id="interface-canvasView"></a>
 
-**`canvasView`** · `src/frontend/features/editor/snapViews.tsx:31-38` · constant · ×2 files · ×5 uses
+**`canvasView`** · `src/frontend/features/editor/snapViews.tsx:31-39` · constant · ×2 files · ×4 uses
 
 ```tsx
 export const canvasView
@@ -62,7 +63,7 @@ export const canvasView
 
 <a id="interface-fileView"></a>
 
-**`fileView`** · `src/frontend/features/editor/snapViews.tsx:76-82` · constant · ×2 files · ×2 uses
+**`fileView`** · `src/frontend/features/editor/snapViews.tsx:77-83` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const fileView
@@ -72,7 +73,7 @@ A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown
 
 <a id="interface-diagramView"></a>
 
-**`diagramView`** · `src/frontend/features/editor/snapViews.tsx:50-57` · constant · ×1 files · ×1 uses
+**`diagramView`** · `src/frontend/features/editor/snapViews.tsx:51-58` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const diagramView
@@ -80,7 +81,7 @@ export const diagramView
 
 <a id="interface-documentView"></a>
 
-**`documentView`** · `src/frontend/features/editor/snapViews.tsx:62-73` · constant · ×1 files · ×1 uses
+**`documentView`** · `src/frontend/features/editor/snapViews.tsx:63-74` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const documentView

@@ -8,7 +8,7 @@ import { isEditableTarget } from "@/lib/utils"
 import { PICKER_PANEL_RADIUS_PX } from "@/components/ui/CommandPicker"
 import { returnClosedView } from "@/components/ui/snap-view/openViews"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
-import { piThreadOf, ChromeTabContext, ShowTabContext, TabActivityContext, TabPeekContext, TabProvider, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { piThreadOf, ChromeTabContext, CloseTabContext, ShowTabContext, TabActivityContext, TabPeekContext, TabProvider, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useStore } from "@/hooks/useStore"
@@ -314,7 +314,10 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
       if (holder) {
         // The tab's own item, not `item`: it knows its chat session and editor session
         const held = holder.workspaceItem
-        bringToFront(held && holder.itemHidden ? { ...holder, itemHidden: false, projectSlug: held.projectSlug } : holder)
+        const shown = held && holder.itemHidden ? { ...holder, itemHidden: false, projectSlug: held.projectSlug } : holder
+        // A canvas goes into the sidebar beside what it was called from last
+        const isCanvasCalled = item.kind === "canvas" && holder.openedFrom && holder.id !== current.activeId
+        bringToFront(isCanvasCalled ? { ...shown, openedFrom: current.activeId } : shown)
         returnClosedView(holder.id)
         return
       }
@@ -328,12 +331,15 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
         returnClosedView(texProject.id)
         return
       }
-      if (busyTabs.split(" ").includes(current.activeId)) {
+      // A canvas replaces only another one: its ledge leads back to what it was opened over
+      const isCanvasOverOther = item.kind === "canvas" && currentFront.workspaceItem !== null && currentFront.workspaceItem.kind !== "canvas"
+      const isDocumentOverAgent = item.kind === "workbench" && piThreadOf(currentFront) !== null
+      const isTabBusy = busyTabs.split(" ").includes(current.activeId)
+      if (isTabBusy && item.kind !== "canvas") {
         openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug })
         return
       }
-      // A document never replaces an agent's chat
-      if (item.kind === "workbench" && piThreadOf(currentFront)) {
+      if (isTabBusy || isCanvasOverOther || isDocumentOverAgent) {
         openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug, openedFrom: current.activeId })
         return
       }
@@ -481,11 +487,11 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
 
   return (
     <TabStripContext.Provider value={strip}>
-      <ShowTabContext.Provider value={switchToTab}><TabActivityContext.Provider value={markActivity}>
+      <ShowTabContext.Provider value={switchToTab}><CloseTabContext.Provider value={closeTab}><TabActivityContext.Provider value={markActivity}>
         <TabPeekContext.Provider value={peekedTabId}>
           {chrome ? <ActiveTabScope tab={front} updateTab={updateTab} replaceItem={replaceItem}>{chrome(stack)}</ActiveTabScope> : stack}
         </TabPeekContext.Provider>
-      </TabActivityContext.Provider></ShowTabContext.Provider>
+      </TabActivityContext.Provider></CloseTabContext.Provider></ShowTabContext.Provider>
     </TabStripContext.Provider>
   )
 }

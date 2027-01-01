@@ -60,6 +60,13 @@ async function popFree(pointerId: number, from: { x: number; y: number }, rect: 
   }
 }
 
+/** Call it when a drag ends: the release also clicks the handle. */
+export function swallowNextClick() {
+  const swallow = (click: MouseEvent) => { click.stopPropagation(); click.preventDefault() }
+  window.addEventListener("click", swallow, { capture: true, once: true })
+  setTimeout(() => window.removeEventListener("click", swallow, { capture: true }))
+}
+
 function springBack(card: HTMLElement | null) {
   if (!card?.style.translate) return
   const pulled = card.style.translate
@@ -110,10 +117,7 @@ export function useDetachDrag({ subject, id }: { subject: string; id?: string },
         stopDrag.current = null
         springBack(card)
         if (furthest < CLICK_PX) return
-        // The release also clicks the handle
-        const swallow = (click: MouseEvent) => { click.stopPropagation(); click.preventDefault() }
-        window.addEventListener("click", swallow, { capture: true, once: true })
-        setTimeout(() => window.removeEventListener("click", swallow, { capture: true }))
+        swallowNextClick()
       },
     })
     stopDrag.current = () => { stop(); springBack(card) }

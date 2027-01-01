@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CanvasDocument, CanvasShape } from "@/lib/domain/canvasDocument"
 import { connectionEnds, connectionLine, shapeAt } from "@/lib/domain/diagramGeometry"
 import { scaleDrawn } from "@/features/editor/canvas/selection/canvasSelection"
-import { inkLayer, renderCanvas, setUpPointerInput } from "./canvasHarness"
+import { inkLayer, pickTool, renderCanvas, setUpPointerInput } from "./canvasHarness"
 
 vi.mock("@/lib/client/streams/syncStream", () => ({ subscribeSync: () => () => {} }))
 
@@ -14,11 +14,6 @@ const shape = (id: string, x: number, y: number): CanvasShape => ({ id, kind: "b
 const at = (x: number, y: number) => ({ clientX: x * 0.5, clientY: y * 0.5, button: 0, buttons: 1, pointerId: 1, pointerType: "mouse" })
 
 setUpPointerInput()
-
-function pickShapeTool(label: string) {
-  fireEvent.click(screen.getByLabelText("Shapes"))
-  fireEvent.click(screen.getByLabelText(label))
-}
 
 /** Whether an SVG element takes presses, by its own or the nearest inherited `pointer-events`. */
 function isPressable(element: Element): boolean {
@@ -64,11 +59,11 @@ describe("canvas diagram", () => {
     vi.useFakeTimers()
     try {
       const { container } = renderCanvas()
-      pickShapeTool("Box")
+      pickTool("Box")
       fireEvent.pointerDown(screen.getByTestId("diagram-placement"), { ...at(100, 100), button: 1, buttons: 4 })
       act(() => { vi.advanceTimersByTime(1000) })
       expect(screen.queryByTestId("diagram-placement")).toBeNull()
-      expect(screen.getByLabelText("Select on canvas").getAttribute("aria-pressed")).not.toBe("true")
+      expect(screen.queryByLabelText("Put away Lasso")).toBeNull()
       const layer = inkLayer(container)
       const before = layer.innerHTML
       fireEvent.pointerMove(layer, { ...at(300, 300), buttons: 0 })
@@ -92,7 +87,7 @@ describe("canvas diagram", () => {
 
   it("draws a box as large as the drag and writes into it", () => {
     const { doc } = renderCanvas()
-    pickShapeTool("Box")
+    pickTool("Box")
     drag(screen.getByTestId("diagram-placement"), [100, 100], [300, 200])
     fireEvent.change(screen.getByLabelText("Shape text"), { target: { value: "Start" } })
     expect(doc().shapes).toMatchObject([{ kind: "box", x: 100, y: 100, width: 200, height: 100, text: "Start" }])
@@ -131,14 +126,14 @@ describe("canvas diagram", () => {
     expect(container.querySelectorAll("[data-canvas-editor]")).toHaveLength(2)
   })
 
-  it.each(["Pen", "Eraser", "Select on canvas"])("lets no part of a shape or connection take a press from the tool: %s", (tool) => {
+  it.each(["Pen", "Eraser", "Lasso"])("lets no part of a shape or connection take a press from the tool: %s", (tool) => {
     const { container } = renderCanvas({
       shapes: [shape("a", 0, 0), shape("b", 400, 0)],
       connections: [{ id: "c", from: "a", to: "b", color: "blue" }],
     })
     const takesPress = () => [...container.querySelectorAll("[data-shape] path, [data-connection] path")].filter(isPressable)
     expect(takesPress()).toHaveLength(3)
-    fireEvent.click(screen.getByLabelText(tool))
+    pickTool(tool)
     expect(takesPress()).toEqual([])
   })
 
@@ -163,7 +158,9 @@ describe("canvas diagram", () => {
   it("moves the view from the overview only by a drag that began there", () => {
     const canvasWidth = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1000)
     renderCanvas({ shapes: [shape("a", 0, 0)] })
-    const overview = screen.getByLabelText("Overview")
+    expect(screen.queryByLabelText("Map of the canvas")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }))
+    const overview = screen.getByLabelText("Map of the canvas")
     const before = overview.innerHTML
     fireEvent.pointerMove(overview, at(40, 40))
     expect(overview.innerHTML).toBe(before)
@@ -202,7 +199,7 @@ describe("canvas diagram", () => {
 
     function lassoUpperRow() {
       const canvas = renderCanvas(connected)
-      fireEvent.click(screen.getByLabelText("Select on canvas"))
+      pickTool("Lasso")
       const layer = inkLayer(canvas.container)
       fireEvent.pointerDown(layer, at(-20, -20))
       for (const [x, y] of [[520, -20], [520, 200], [-20, 200]] as const) fireEvent.pointerMove(layer, at(x, y))
@@ -255,7 +252,7 @@ describe("canvas diagram", () => {
         connections: [{ id: "c", from: "a", to: "b", color: "blue" }],
         strokes: [{ id: "ink", points: [[440, 100, 0.5], [460, 100, 0.5]], color: "#000000", width: 2 }],
       })
-      fireEvent.click(screen.getByLabelText("Eraser"))
+      pickTool("Eraser")
       fireEvent.pointerDown(inkLayer(container), at(x, y - 1))
       fireEvent.pointerMove(inkLayer(container), at(x, y))
       return [...doc().shapes, ...doc().connections, ...doc().strokes].map(({ id }) => id)

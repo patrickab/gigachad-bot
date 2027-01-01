@@ -59,7 +59,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`StrokeData`](#interface-StrokeData) | interface | ×12 | ×37 |  | `src/frontend/lib/drawing.ts:4-14` |
 | [`pointsBounds`](#interface-pointsBounds) | function | ×7 | ×8 |  | `src/frontend/lib/drawing.ts:113-122` |
-| [`inkColor`](#interface-inkColor) | function | ×6 | ×9 | Display colour of stored ink: the pen's presets follow the theme, so that they stay readable on a dark canvas. | `src/frontend/lib/drawing.ts:37-39` |
+| [`inkColor`](#interface-inkColor) | function | ×6 | ×8 | Display colour of stored ink: the pen's presets follow the theme, so that they stay readable on a dark canvas. | `src/frontend/lib/drawing.ts:37-39` |
 | [`strokePath`](#interface-strokePath) | function | ×6 | ×8 |  | `src/frontend/lib/drawing.ts:90-97` |
 | [`Bounds`](#interface-Bounds) | interface | ×5 | ×11 |  | `src/frontend/lib/drawing.ts:111` |
 | [`inkPoint`](#interface-inkPoint) | function | ×4 | ×4 | A stroke point as stored: x/y rounded to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:107-109` |
@@ -90,7 +90,7 @@ export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
 
 <a id="interface-inkColor"></a>
 
-**`inkColor`** · `src/frontend/lib/drawing.ts:37-39` · function · ×6 files · ×9 uses
+**`inkColor`** · `src/frontend/lib/drawing.ts:37-39` · function · ×6 files · ×8 uses
 
 ```ts
 export function inkColor(color: string): string

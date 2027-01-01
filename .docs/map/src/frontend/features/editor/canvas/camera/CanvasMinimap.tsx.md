@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/canvas/camera/CanvasMinimap.tsx`
 
-The overview in the canvas's corner: all content, with the visible part framed. A press or drag on it moves there.
+The overview behind a button in the canvas's corner: all content, with the visible part framed. A press or drag on it…
 
 ## Directory
 
@@ -9,6 +9,7 @@ The overview in the canvas's corner: all content, with the visible part framed. 
 ## Imports
 
 - [`src/frontend/components/diagram/DiagramShapes.tsx`](../../../../components/diagram/DiagramShapes.tsx.md)
+- [`src/frontend/components/ui/ToolbarButtons.tsx`](../../../../components/ui/ToolbarButtons.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](liveCamera.ts.md)
 - [`src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`](../ink/CanvasStrokeLayer.tsx.md)
 - [`src/frontend/hooks/useStore.ts`](../../../../hooks/useStore.ts.md)
@@ -25,11 +26,11 @@ The overview in the canvas's corner: all content, with the visible part framed. 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasMinimap`](#interface-CanvasMinimap) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/camera/CanvasMinimap.tsx:26-28` |
+| [`CanvasMinimap`](#interface-CanvasMinimap) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/camera/CanvasMinimap.tsx:27-39` |
 
 <a id="interface-CanvasMinimap"></a>
 
-**`CanvasMinimap`** · `src/frontend/features/editor/canvas/camera/CanvasMinimap.tsx:26-28` · function · ×1 files · ×1 uses
+**`CanvasMinimap`** · `src/frontend/features/editor/canvas/camera/CanvasMinimap.tsx:27-39` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasMinimap(props: CanvasMinimapProps)

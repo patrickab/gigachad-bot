@@ -15,7 +15,7 @@ import "@/components/content/markdown/MarkdownRenderer"
 import { frameFontSize, MissingFile, useLoadFailure } from "@/components/content/MissingFile"
 import { canvasHref, fileHref, type MobileFileKind } from "../routes"
 import { ConnectionDrawing, ShapeDrawing, useConnectionLines, useDiagramTextMeasure } from "@/components/diagram/DiagramShapes"
-import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
+import { CANVAS_LOOK } from "@/lib/domain/diagramGeometry"
 import { attachmentHeight, contentBounds } from "@/lib/domain/canvasBounds"
 import { clampScale, fitCamera } from "./canvasGeometry"
 import { useTouchCamera } from "./useTouchCamera"
@@ -78,16 +78,15 @@ const CanvasContent = memo(function CanvasContent({ canvasKey, document }: { can
 })
 
 function DiagramView({ document: { shapes, connections } }: { document: CanvasDocument }) {
-  const [look] = useDeviceSetting(DEVICE_SETTINGS.drawingLook)
-  const measure = useDiagramTextMeasure(look)
+  const measure = useDiagramTextMeasure(CANVAS_LOOK)
   const lines = useConnectionLines(shapes, connections)
   return (
     <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width={1} height={1}>
       {connections.map((connection) => {
         const line = lines.get(connection.id)
-        return line && <ConnectionDrawing key={connection.id} connection={connection} line={line} look={look} measure={measure} />
+        return line && <ConnectionDrawing key={connection.id} connection={connection} line={line} look={CANVAS_LOOK} measure={measure} />
       })}
-      {shapes.map((shape) => <ShapeDrawing key={shape.id} shape={shape} look={look} measure={measure} />)}
+      {shapes.map((shape) => <ShapeDrawing key={shape.id} shape={shape} look={CANVAS_LOOK} measure={measure} />)}
     </svg>
   )
 }

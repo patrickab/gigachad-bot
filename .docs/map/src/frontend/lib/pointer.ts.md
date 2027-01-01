@@ -21,6 +21,7 @@ Facts:
 
 - [`src/frontend/components/ui/SidePanel.tsx`](../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/columnResize.tsx`](../components/ui/columnResize.tsx.md)
+- [`src/frontend/components/ui/snap-view/Ledge.tsx`](../components/ui/snap-view/Ledge.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapWindows.tsx`](../components/ui/snap-view/SnapWindows.tsx.md)
 - [`src/frontend/components/ui/snap-view/detachDrag.ts`](../components/ui/snap-view/detachDrag.ts.md)
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](../features/editor/architecture/ArchitectureEdge.tsx.md)
@@ -34,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×7 | ×11 | Captures the pointer on `handle`, also over embedded pages, and reports its moves until release, cancel or lost… | `src/frontend/lib/pointer.ts:11-41` |
+| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×8 | ×12 | Captures the pointer on `handle`, also over embedded pages, and reports its moves until release, cancel or lost… | `src/frontend/lib/pointer.ts:11-41` |
 | [`trackPointer`](#interface-trackPointer) | function | ×4 | ×4 | Follows the pointer until it lifts or is cancelled, then runs `end`. The returned function ends it early, as a cancel. | `src/frontend/lib/pointer.ts:44-60` |
 
 <a id="interface-capturePointerDrag"></a>
 
-**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:11-41` · function · ×7 files · ×11 uses
+**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:11-41` · function · ×8 files · ×12 uses
 
 ```ts
 export function capturePointerDrag(

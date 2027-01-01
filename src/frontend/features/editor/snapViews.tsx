@@ -32,6 +32,7 @@ export const canvasView = defineSnapView({
   kind: "canvas",
   noun: "canvas",
   icon: PenLine,
+  hasLedge: true,
   useTitle: useCanvasTitle,
   render: ({ path, projectSlug }) => <div className="relative min-h-0 flex-1 bg-paper"><LazyCompanionCanvas path={path} projectSlug={projectSlug} /></div>,
   tabItem: ({ path, projectSlug }) => ({ kind: "canvas", path, projectSlug }),

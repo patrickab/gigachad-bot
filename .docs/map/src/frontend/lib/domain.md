@@ -160,7 +160,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:247` |
 | [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×8 | ×69 |  | `src/frontend/lib/domain/threads.ts:19` |
 | [`isArchitecturePath`](domain/architecturePaths.ts.md#interface-isArchitecturePath) | constant | ×8 | ×11 |  | `src/frontend/lib/domain/architecturePaths.ts:4` |
-| [`ConnectionLine`](domain/diagramGeometry.ts.md#interface-ConnectionLine) | interface | ×7 | ×8 | A drawn connection: its SVG path, where its label sits and where its arrow head points. | `src/frontend/lib/domain/diagramGeometry.ts:13-21` |
+| [`ConnectionLine`](domain/diagramGeometry.ts.md#interface-ConnectionLine) | interface | ×7 | ×8 | A drawn connection: its SVG path, where its label sits and where its arrow head points. | `src/frontend/lib/domain/diagramGeometry.ts:16-24` |
 | [`ContextBreakdown`](domain/threads.ts.md#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go; `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:53` |
 | [`EdgeStyle`](domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
 | [`FileTreeNode`](domain/files.ts.md#interface-FileTreeNode) | type | ×7 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
@@ -174,7 +174,6 @@ The factory is released separately, so its answers to the supported actions pass
 | [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×7 | ×10 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
 | [`CanvasConnection`](domain/canvasDocument.ts.md#interface-CanvasConnection) | interface | ×6 | ×10 | An arrow that stays attached to the shapes `from` and `to`. | `src/frontend/lib/domain/canvasDocument.ts:98-105` |
 | [`ChatRequest`](domain/types.ts.md#interface-ChatRequest) | type | ×6 | ×13 | The request of `POST /api/chat`. The server ignores tools it does not offer; no `tools` means a tool-free completion. | `src/frontend/lib/domain/types.ts:133-135` |
-| [`DiagramLook`](domain/diagramGeometry.ts.md#interface-DiagramLook) | type | ×6 | ×23 | How diagrams are drawn: with hand-traced outlines and handwriting, or exact. | `src/frontend/lib/domain/diagramGeometry.ts:7` |
 | [`DiffStart`](domain/files.ts.md#interface-DiffStart) | type | ×6 | ×7 | What a branch's diff starts from: its target branch, or the commit its task or workspace started on. | `src/frontend/lib/domain/files.ts:10` |
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:7` |
 | [`fileContentOf`](domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:52-59` |
@@ -182,6 +181,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ArchitectureOperation`](domain/architecture.ts.md#interface-ArchitectureOperation) | type | ×5 | ×7 |  | `src/frontend/lib/domain/architecture.ts:21` |
 | [`ArchitectureWorkspace`](domain/architecture.ts.md#interface-ArchitectureWorkspace) | type | ×5 | ×13 | `created`: per operation, the element id or new file path it created. | `src/frontend/lib/domain/architecture.ts:16-19` |
 | [`BrainstormSpecification`](domain/brainstorm.ts.md#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:48` |
+| [`CANVAS_LOOK`](domain/diagramGeometry.ts.md#interface-CANVAS_LOOK) | constant | ×5 | ×9 | Canvases are always hand-drawn, graphs let the user choose. | `src/frontend/lib/domain/diagramGeometry.ts:10` |
+| [`DiagramLook`](domain/diagramGeometry.ts.md#interface-DiagramLook) | type | ×5 | ×19 | How diagrams are drawn: with hand-traced outlines and handwriting, or exact. | `src/frontend/lib/domain/diagramGeometry.ts:7` |
 | [`ModelProvider`](domain/types.ts.md#interface-ModelProvider) | type | ×5 | ×16 |  | `src/frontend/lib/domain/types.ts:144` |
 | [`NestedToolCall`](domain/threads.ts.md#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:149-157` |
 | [`OffsetCamera`](domain/viewport.ts.md#interface-OffsetCamera) | interface | ×5 | ×7 | Shows world point `p` at screen point `p * scale + (x, y)`. | `src/frontend/lib/domain/viewport.ts:61` |
@@ -267,15 +268,15 @@ The factory is released separately, so its answers to the supported actions pass
 | [`WorkspacePreview`](domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×6 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:260` |
 | [`codemodeScriptOf`](domain/threads.ts.md#interface-codemodeScriptOf) | function | ×3 | ×3 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:499-502` |
 | [`compactStateLabel`](domain/factory.ts.md#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:92-94` |
-| [`connectionEnds`](domain/diagramGeometry.ts.md#interface-connectionEnds) | function | ×3 | ×3 | Where every connection meets its shapes. Several on one side share it evenly, in the order of the shapes they lead to. | `src/frontend/lib/domain/diagramGeometry.ts:63-93` |
-| [`connectionLine`](domain/diagramGeometry.ts.md#interface-connectionLine) | function | ×3 | ×3 | A line in right angles, straight between ends that lie on one axis. | `src/frontend/lib/domain/diagramGeometry.ts:96-113` |
+| [`connectionEnds`](domain/diagramGeometry.ts.md#interface-connectionEnds) | function | ×3 | ×3 | Where every connection meets its shapes. Several on one side share it evenly, in the order of the shapes they lead to. | `src/frontend/lib/domain/diagramGeometry.ts:66-96` |
+| [`connectionLine`](domain/diagramGeometry.ts.md#interface-connectionLine) | function | ×3 | ×3 | A line in right angles, straight between ends that lie on one axis. | `src/frontend/lib/domain/diagramGeometry.ts:99-116` |
 | [`contentBounds`](domain/canvasBounds.ts.md#interface-contentBounds) | function | ×3 | ×3 | Null for an empty canvas. `ink` takes bounds of its strokes that are already known. | `src/frontend/lib/domain/canvasBounds.ts:22-32` |
 | [`formatAge`](domain/factory.ts.md#interface-formatAge) | function | ×3 | ×3 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
 | [`isFolderNode`](domain/files.ts.md#interface-isFolderNode) | constant | ×3 | ×8 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×7 |  | `src/frontend/lib/domain/files.ts:15` |
 | [`pairMessages`](domain/pairs.ts.md#interface-pairMessages) | function | ×3 | ×4 | A missing assistant reply is padded with an empty one. | `src/frontend/lib/domain/pairs.ts:15-22` |
 | [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:529-533` |
-| [`shapeAt`](domain/diagramGeometry.ts.md#interface-shapeAt) | function | ×3 | ×4 | The topmost shape under a point, `margin` around it included; a see-through one yields to a smaller shape it surrounds. | `src/frontend/lib/domain/diagramGeometry.ts:119-128` |
+| [`shapeAt`](domain/diagramGeometry.ts.md#interface-shapeAt) | function | ×3 | ×4 | The topmost shape under a point, `margin` around it included; a see-through one yields to a smaller shape it surrounds. | `src/frontend/lib/domain/diagramGeometry.ts:122-131` |
 | [`withoutDrawn`](domain/canvasDocument.ts.md#interface-withoutDrawn) | function | ×3 | ×4 | Removes the drawn entities in `ids`; a shape takes its connections with it. | `src/frontend/lib/domain/canvasDocument.ts:214-221` |
 | [`A4_ASPECT`](domain/canvasDocument.ts.md#interface-A4_ASPECT) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
@@ -359,7 +360,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`injectedContextLabel`](domain/threads.ts.md#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows. | `src/frontend/lib/domain/threads.ts:490-493` |
 | [`isModelSetByPlace`](domain/threads.ts.md#interface-isModelSetByPlace) | function | ×2 | ×2 | Whether the model is set by a place the user's most recently used model does not override: project, agent or thread. | `src/frontend/lib/domain/threads.ts:104-106` |
 | [`isRejecting`](domain/severities.ts.md#interface-isRejecting) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/severities.ts:10` |
-| [`isSeeThrough`](domain/diagramGeometry.ts.md#interface-isSeeThrough) | constant | ×2 | ×2 | Whether what lies under the shape shows through it and can be pressed there. | `src/frontend/lib/domain/diagramGeometry.ts:116` |
+| [`isSeeThrough`](domain/diagramGeometry.ts.md#interface-isSeeThrough) | constant | ×2 | ×2 | Whether what lies under the shape shows through it and can be pressed there. | `src/frontend/lib/domain/diagramGeometry.ts:119` |
 | [`nestedCallDepths`](domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:512-516` |
 | [`nestedCallState`](domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:506-509` |
 | [`newestWidgets`](domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:430-433` |
@@ -507,7 +508,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`scheduleOf`](domain/schedules.ts.md#interface-scheduleOf) | function | ×1 | ×1 | The schedule a draft stands for, null while a field it needs is empty. | `src/frontend/lib/domain/schedules.ts:76-89` |
 | [`serializeCanvasDoc`](domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:303-305` |
 | [`severityCountLabel`](domain/severities.ts.md#interface-severityCountLabel) | constant | ×1 | ×1 | How many findings of a severity, e.g. "2 critical". | `src/frontend/lib/domain/severities.ts:21` |
-| [`sidePoint`](domain/diagramGeometry.ts.md#interface-sidePoint) | function | ×1 | ×1 | The point on `side` of `box`, `share` of the way along it. | `src/frontend/lib/domain/diagramGeometry.ts:43-50` |
+| [`sidePoint`](domain/diagramGeometry.ts.md#interface-sidePoint) | function | ×1 | ×1 | The point on `side` of `box`, `share` of the way along it. | `src/frontend/lib/domain/diagramGeometry.ts:46-53` |
 | [`steppedRoute`](domain/edgeRouting.ts.md#interface-steppedRoute) | function | ×1 | ×1 | A right-angled route from the right side of `source` to the left side of `target` that steps past the cards in between. | `src/frontend/lib/domain/edgeRouting.ts:188-204` |
 | [`stretchedRoute`](domain/edgeRouting.ts.md#interface-stretchedRoute) | function | ×1 | ×1 | A right-angled route after its cards moved: still attached and right-angled, but ignoring cards in the way. | `src/frontend/lib/domain/edgeRouting.ts:119-142` |
 | [`withDrawing`](domain/canvasDocument.ts.md#interface-withDrawing) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:204-211` |
@@ -706,7 +707,7 @@ export type ThreadId
 export const isArchitecturePath
 ```
 
-**`ConnectionLine`** · `src/frontend/lib/domain/diagramGeometry.ts:13-21` · interface · ×7 files · ×8 uses
+**`ConnectionLine`** · `src/frontend/lib/domain/diagramGeometry.ts:16-24` · interface · ×7 files · ×8 uses
 
 ```ts
 export interface ConnectionLine
@@ -812,14 +813,6 @@ export type ChatRequest
 
 The request of `POST /api/chat`. The server ignores tools it does not offer; no `tools` means a tool-free completion.
 
-**`DiagramLook`** · `src/frontend/lib/domain/diagramGeometry.ts:7` · type · ×6 files · ×23 uses
-
-```ts
-export type DiagramLook
-```
-
-How diagrams are drawn: with hand-traced outlines and handwriting, or exact.
-
 **`DiffStart`** · `src/frontend/lib/domain/files.ts:10` · type · ×6 files · ×7 uses
 
 ```ts
@@ -869,6 +862,22 @@ export type ArchitectureWorkspace
 ```ts
 export type BrainstormSpecification
 ```
+
+**`CANVAS_LOOK`** · `src/frontend/lib/domain/diagramGeometry.ts:10` · constant · ×5 files · ×9 uses
+
+```ts
+export const CANVAS_LOOK: DiagramLook
+```
+
+Canvases are always hand-drawn, graphs let the user choose.
+
+**`DiagramLook`** · `src/frontend/lib/domain/diagramGeometry.ts:7` · type · ×5 files · ×19 uses
+
+```ts
+export type DiagramLook
+```
+
+How diagrams are drawn: with hand-traced outlines and handwriting, or exact.
 
 **`ModelProvider`** · `src/frontend/lib/domain/types.ts:144` · type · ×5 files · ×16 uses
 
@@ -1478,7 +1487,7 @@ export function compactStateLabel(state: string): string
 
 A task state's words in lower case for compact views; text that names no task state stays as it is.
 
-**`connectionEnds`** · `src/frontend/lib/domain/diagramGeometry.ts:63-93` · function · ×3 files · ×3 uses
+**`connectionEnds`** · `src/frontend/lib/domain/diagramGeometry.ts:66-96` · function · ×3 files · ×3 uses
 
 ```ts
 export function connectionEnds(shapes: readonly CanvasShape[], connections: readonly CanvasConnection[]): Map<string, ConnectionEnds>
@@ -1486,7 +1495,7 @@ export function connectionEnds(shapes: readonly CanvasShape[], connections: read
 
 Where every connection meets its shapes. Several on one side share it evenly, in the order of the shapes they lead to.
 
-**`connectionLine`** · `src/frontend/lib/domain/diagramGeometry.ts:96-113` · function · ×3 files · ×3 uses
+**`connectionLine`** · `src/frontend/lib/domain/diagramGeometry.ts:99-116` · function · ×3 files · ×3 uses
 
 ```ts
 export function connectionLine({ start, end }: ConnectionEnds): ConnectionLine
@@ -1540,7 +1549,7 @@ export function piCustomText(content: unknown): string
 
 The text of a Pi custom message's `content`: a string, or the text blocks of a block list.
 
-**`shapeAt`** · `src/frontend/lib/domain/diagramGeometry.ts:119-128` · function · ×3 files · ×4 uses
+**`shapeAt`** · `src/frontend/lib/domain/diagramGeometry.ts:122-131` · function · ×3 files · ×4 uses
 
 ```ts
 export function shapeAt(shapes: readonly CanvasShape[], { x, y }: Point, margin = 0): CanvasShape | undefined
@@ -2116,7 +2125,7 @@ Whether the model is set by a place the user's most recently used model does not
 export const isRejecting
 ```
 
-**`isSeeThrough`** · `src/frontend/lib/domain/diagramGeometry.ts:116` · constant · ×2 files · ×2 uses
+**`isSeeThrough`** · `src/frontend/lib/domain/diagramGeometry.ts:119` · constant · ×2 files · ×2 uses
 
 ```ts
 export const isSeeThrough
@@ -3179,7 +3188,7 @@ export const severityCountLabel
 
 How many findings of a severity, e.g. "2 critical".
 
-**`sidePoint`** · `src/frontend/lib/domain/diagramGeometry.ts:43-50` · function · ×1 files · ×1 uses
+**`sidePoint`** · `src/frontend/lib/domain/diagramGeometry.ts:46-53` · function · ×1 files · ×1 uses
 
 ```ts
 export function sidePoint(box: Rect, side: Side, share: number, gap: number): Point

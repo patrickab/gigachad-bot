@@ -126,12 +126,23 @@ function closeTool(view: OpenView) {
   closeView(view.id)
 }
 
-/** Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool and floats again for another view. */
+/** Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool, and for another view it floats again, or closes when it never floats. */
 export function dockInSidebar(id: string) {
-  const shown = openViews.get().find((view) => view.dockedIn === SIDEBAR_DOCK && view.id !== id)
+  const viewInPlace = () => openViews.get().find((view) => view.dockedIn === SIDEBAR_DOCK && view.id !== id)
+  const shown = viewInPlace()
   if (shown && isSidebarTool(shown)) closeTool(shown)
   const isCovering = openViews.get().some((view) => view.id === id && isSidebarTool(view))
+  // What the tool covered is back by now
+  const displaced = viewInPlace()
+  if (!isCovering && displaced && snapViewKind(displaced.kind)?.hasLedge) closeView(displaced.id)
   dockView(id, SIDEBAR_DOCK, { isCovering })
+}
+
+/** `dockInSidebar`, with the sidebar open and nothing over it. */
+export function showInSidebar(id: string) {
+  dockInSidebar(id)
+  setCollapsed(false)
+  uncoverSidebar()
 }
 
 interface Entering {

@@ -136,7 +136,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../features/editor/canvas/attachments/CanvasAttachmentWindow.tsx.md)
 - [`src/frontend/features/editor/canvas/canvasFailures.tsx`](../features/editor/canvas/canvasFailures.tsx.md)
 - [`src/frontend/features/editor/canvas/diagram/DiagramControls.tsx`](../features/editor/canvas/diagram/DiagramControls.tsx.md)
-- [`src/frontend/features/editor/canvas/diagram/DiagramTools.tsx`](../features/editor/canvas/diagram/DiagramTools.tsx.md)
+- [`src/frontend/features/editor/canvas/diagram/ShapeTools.tsx`](../features/editor/canvas/diagram/ShapeTools.tsx.md)
 - [`src/frontend/features/editor/canvas/diagram/useDiagram.ts`](../features/editor/canvas/diagram/useDiagram.ts.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](../features/editor/canvas/ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](../features/editor/canvas/selection/useCanvasSelection.ts.md)
@@ -342,7 +342,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×171 | ×470 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×171 | ×471 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×75 | ×101 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×49 | ×67 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×19 | ×19 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
@@ -361,7 +361,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×171 files · ×470 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×171 files · ×471 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

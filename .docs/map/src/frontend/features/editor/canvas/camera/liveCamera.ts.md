@@ -21,7 +21,6 @@ Provides:
 
 ## Imported by
 
-- [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../CanvasToolbar.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx`](CanvasDotGrid.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/CanvasMinimap.tsx`](CanvasMinimap.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](useCanvasCamera.ts.md)
@@ -30,12 +29,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveCamera`](#interface-LiveCamera) | type | ×3 | ×4 |  | `src/frontend/features/editor/canvas/camera/liveCamera.ts:7` |
+| [`LiveCamera`](#interface-LiveCamera) | type | ×2 | ×2 |  | `src/frontend/features/editor/canvas/camera/liveCamera.ts:7` |
 | [`CameraFrame`](#interface-CameraFrame) | interface | ×1 | ×1 |  | `src/frontend/features/editor/canvas/camera/liveCamera.ts:5` |
 
 <a id="interface-LiveCamera"></a>
 
-**`LiveCamera`** · `src/frontend/features/editor/canvas/camera/liveCamera.ts:7` · type · ×3 files · ×4 uses
+**`LiveCamera`** · `src/frontend/features/editor/canvas/camera/liveCamera.ts:7` · type · ×2 files · ×2 uses
 
 ```ts
 export type LiveCamera

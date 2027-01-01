@@ -13,9 +13,8 @@ import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/fea
 import { newThreadSessionKey, piDraftKey } from "@/features/pi/composerInput"
 import { frontTab } from "@/components/ui/snap-view/content"
 import { openSnapView, snapViewKind, viewTabItem } from "@/components/ui/snap-view/defineSnapView"
-import { uncoverSidebar } from "@/components/ui/SidebarTakeover"
-import { closeView, closeViewsOfTab, dockView, findView, floatViewsOfTab, isCoveredInSidebar, openView, openViews, relocateViewProject, returnView, SIDEBAR_DOCK, watchOpenViews, type OpenView } from "@/components/ui/snap-view/openViews"
-import { dockInSidebar } from "@/components/ui/snap-view/sidebarTools"
+import { closeView, closeViewsOfTab, dockView, findView, floatViewsOfTab, isCoveredInSidebar, openViews, relocateViewProject, returnView, SIDEBAR_DOCK, watchOpenViews, type OpenView } from "@/components/ui/snap-view/openViews"
+import { showInSidebar } from "@/components/ui/snap-view/sidebarTools"
 import { OpenItemProvider, SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
 import { SnapWindows } from "@/components/ui/snap-view/SnapWindows"
 import { canvasView } from "@/features/editor/snapViews"
@@ -35,7 +34,6 @@ import { saveOpenDocument } from "@/features/editor/openDocuments"
 import { storeOldScratch } from "@/features/editor/canvas/oldScratch"
 import { useStore } from "@/hooks/useStore"
 import { isDiskPath } from "@/lib/paths"
-import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { ShellTerminals } from "@/features/editor/ShellTerminal"
 import { useSettings } from "@/contexts/SettingsContext"
 import { ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
@@ -139,14 +137,8 @@ export function AppShell() {
 
   // Joined: a selector returns no new object
   const busyTabs = useStore(openViews, (views) => views.flatMap(({ owner }) => owner ?? []).join(" "))
-  const [, setSidebarCollapsed] = useDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)
-  const showInSidebar = useCallback(({ id }: Pick<OpenView, "id">) => {
-    dockInSidebar(id)
-    setSidebarCollapsed(false)
-    uncoverSidebar()
-  }, [setSidebarCollapsed])
 
-  /** Show a stored canvas where it is open already, else in the left sidebar in place of the canvas there. */
+  /** Show a stored canvas where it is open already, else large in a tab. */
   const showCanvas = useCallback((item: WorkspaceItem) => {
     const manager = tabManagerRef.current
     if (!manager) return
@@ -157,17 +149,13 @@ export function AppShell() {
     }
     const view = findView(canvasView.kind, item)
     const dockedIn = view?.dockedIn
-    if (view && (dockedIn === SIDEBAR_DOCK || isCoveredInSidebar(view))) showInSidebar(view)
+    if (view && (dockedIn === SIDEBAR_DOCK || isCoveredInSidebar(view))) showInSidebar(view.id)
     else if (view && dockedIn && tabs.some((tab) => tab.id === dockedIn)) {
       manager.switchToTab(dockedIn)
       dockView(view.id, dockedIn)
     } else if (view) openSnapView(canvasView, view)
-    else {
-      const canvasBefore = openViews.get().find((open) => open.kind === canvasView.kind && (open.dockedIn === SIDEBAR_DOCK || isCoveredInSidebar(open)))
-      if (canvasBefore) closeView(canvasBefore.id)
-      showInSidebar({ id: openView(canvasView.kind, { path: item.path, projectSlug: item.projectSlug }) })
-    }
-  }, [showInSidebar])
+    else manager.showItem(item)
+  }, [])
 
   // A document snapped in beside an agent's chat belongs to it: the chat gets its comments and lists it in its history
   const attachToChat = useCallback(({ owner }: OpenView) => {
@@ -274,36 +262,36 @@ export function AppShell() {
       <AmbientBackdrop />
       <BranchProvider onFileClick={handleOpenChat} onHistoriesMoved={handleHistoriesMoved}>
         <SidebarProvider>
-          <TabManager
-            saveMarkdown={saveOpenDocument}
-            ref={tabManagerRef}
-            onTabsChange={handleTabsChange}
-            onCloseTab={closeViewsOfTab}
-            busyTabs={busyTabs}
-            onActiveTabChange={handleActiveTabChange}
-            onTabsRestored={openRequestedAtStartup}
-            defaultConfig={settings.tabDefaults}
-            chrome={(stack) => (
-              <AppChrome
-                onOpenChat={handleOpenChat}
-                onOpenProject={handleOpenProject}
-                onProjectRenamed={handleProjectRenamed}
-                onNewChat={handleNewChat}
-                onOpenItem={handleOpenItem}
-                reveal={reveal}
-              >
-                {stack}
-              </AppChrome>
-            )}
-          >
-            <OpenItemProvider value={handleOpenItem}>
+          <OpenItemProvider value={handleOpenItem}>
+            <TabManager
+              saveMarkdown={saveOpenDocument}
+              ref={tabManagerRef}
+              onTabsChange={handleTabsChange}
+              onCloseTab={closeViewsOfTab}
+              busyTabs={busyTabs}
+              onActiveTabChange={handleActiveTabChange}
+              onTabsRestored={openRequestedAtStartup}
+              defaultConfig={settings.tabDefaults}
+              chrome={(stack) => (
+                <AppChrome
+                  onOpenChat={handleOpenChat}
+                  onOpenProject={handleOpenProject}
+                  onProjectRenamed={handleProjectRenamed}
+                  onNewChat={handleNewChat}
+                  onOpenItem={handleOpenItem}
+                  reveal={reveal}
+                >
+                  {stack}
+                </AppChrome>
+              )}
+            >
               <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} onOpenInWorkbench={openInWorkbench} reveal={reveal} newChatNotice={newChatNotice} />
-            </OpenItemProvider>
-          </TabManager>
+            </TabManager>
+          </OpenItemProvider>
           {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
           <ProviderUsagePoll />
           <AgentWindowContext.Provider value={openAgent}><SnapContentLayer onOpenItem={handleOpenItem} /></AgentWindowContext.Provider>
-          <SnapWindows activeTabId={activeTabId} onOpenAsTab={(view) => void openViewAsTab(view)} onDockInSidebar={showInSidebar} onDocked={attachToChat} />
+          <SnapWindows activeTabId={activeTabId} onOpenAsTab={(view) => void openViewAsTab(view)} onDockInSidebar={({ id }) => showInSidebar(id)} onDocked={attachToChat} />
           <ShellTerminals activeTabId={activeTabId} tabIds={tabIds} />
         </SidebarProvider>
       </BranchProvider>

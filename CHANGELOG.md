@@ -2,6 +2,25 @@
 
 # 2027-01-01
 
+## feat(ui): open canvases large, with a grip and a short toolbar
+
+*Interactive session*
+
+- **Canvases open large** in the centre. Over a session or a document they get their own tab, so nothing is replaced
+- **Grip on the top edge:** drag it or tap it to move the canvas into the left sidebar and back. There it has no bar of its own any more
+- **Short toolbar:** add, pen size, colour palette, shapes, screenshot, undo and redo. Pen, highlighter, eraser and lasso are in the three-dot menu
+- **Always hand-drawn,** also in exports and on the phone. The zoom percentage and the eraser hint are gone
+- **Overview map** waits behind a small button in the bottom right corner
+
+<details><summary>What changed</summary>
+
+- Canvases no longer float as windows or dock in the right side panel
+- The PDF viewer shows the same palette icon for its colours
+- Views docked beside a canvas stay open as windows when it moves
+- Views in the sidebar can open items in tabs, which did nothing there before
+
+</details>
+
 ## feat(ui): one diff view, also for sessions without a worktree
 
 *Interactive session*

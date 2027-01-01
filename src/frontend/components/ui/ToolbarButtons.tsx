@@ -1,7 +1,7 @@
 // Parts of an icon toolbar: separator, tool button, undo and redo.
 "use client"
 
-import type { ButtonHTMLAttributes, ReactNode } from "react"
+import type { ButtonHTMLAttributes } from "react"
 import { Redo2, Undo2, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -23,17 +23,16 @@ export function ToolButton({ icon: Icon, label, active = false, toggle = false, 
   )
 }
 
-export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }: {
+export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo }: {
   onUndo: () => void
   onRedo: () => void
   canUndo: boolean
   canRedo: boolean
-  separator?: ReactNode
 }) {
   const historyButton = (label: string, Icon: LucideIcon, onClick: () => void, enabled: boolean) => (
     <button aria-label={label} onClick={onClick} disabled={!enabled} className="rounded-full p-1.5 text-ink-subtle hover:text-ink hover:bg-hover disabled:opacity-30 transition-colors">
       <Icon className="h-4 w-4" />
     </button>
   )
-  return <>{historyButton("Undo", Undo2, onUndo, canUndo)}{separator}{historyButton("Redo", Redo2, onRedo, canRedo)}</>
+  return <>{historyButton("Undo", Undo2, onUndo, canUndo)}{historyButton("Redo", Redo2, onRedo, canRedo)}</>
 }

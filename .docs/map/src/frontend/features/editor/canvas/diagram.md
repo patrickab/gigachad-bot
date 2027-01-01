@@ -12,7 +12,7 @@
 | ------------------------------------------------------- | --- |
 | [`DiagramControls.tsx`](diagram/DiagramControls.tsx.md) | What floats over the canvas's diagram: the bar of the selected shape or connection, and the field that edits its text. |
 | [`DiagramLayer.tsx`](diagram/DiagramLayer.tsx.md)       | The canvas's shapes and connections, pressed to select, move, resize and connect them. |
-| [`DiagramTools.tsx`](diagram/DiagramTools.tsx.md)       | The toolbar's shapes, unfolded on demand, and the switch between hand-drawn and clean diagrams. |
+| [`ShapeTools.tsx`](diagram/ShapeTools.tsx.md)           | The toolbar's shapes, unfolded on demand. |
 | [`useDiagram.ts`](diagram/useDiagram.ts.md)             | Editing of a canvas's diagram: placing, selecting, moving, resizing, connecting and labelling its shapes. |
 
 ## Imports from
@@ -33,22 +33,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiagramTool`](diagram/useDiagram.ts.md#interface-DiagramTool) | type | ×2 | ×3 | What the next press on the canvas places. | `src/frontend/features/editor/canvas/diagram/useDiagram.ts:12` |
 | [`DiagramControls`](diagram/DiagramControls.tsx.md#interface-DiagramControls) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/DiagramControls.tsx:39-98` |
 | [`DiagramLayer`](diagram/DiagramLayer.tsx.md#interface-DiagramLayer) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/DiagramLayer.tsx:32-82` |
-| [`DiagramLookSwitch`](diagram/DiagramTools.tsx.md#interface-DiagramLookSwitch) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/DiagramTools.tsx:46-58` |
-| [`DiagramTools`](diagram/DiagramTools.tsx.md#interface-DiagramTools) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/DiagramTools.tsx:21-42` |
+| [`DiagramTool`](diagram/useDiagram.ts.md#interface-DiagramTool) | type | ×1 | ×1 | What the next press on the canvas places. | `src/frontend/features/editor/canvas/diagram/useDiagram.ts:12` |
+| [`ShapeTools`](diagram/ShapeTools.tsx.md#interface-ShapeTools) | function | ×1 | ×1 | Folding the shapes in puts the chosen one away. | `src/frontend/features/editor/canvas/diagram/ShapeTools.tsx:20-42` |
 | [`newConnection`](diagram/useDiagram.ts.md#interface-newConnection) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/useDiagram.ts:38-40` |
 | [`newShape`](diagram/useDiagram.ts.md#interface-newShape) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/useDiagram.ts:29-31` |
 | [`useDiagram`](diagram/useDiagram.ts.md#interface-useDiagram) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/diagram/useDiagram.ts:69-270` |
-
-**`DiagramTool`** · `src/frontend/features/editor/canvas/diagram/useDiagram.ts:12` · type · ×2 files · ×3 uses
-
-```ts
-export type DiagramTool
-```
-
-What the next press on the canvas places.
 
 **`DiagramControls`** · `src/frontend/features/editor/canvas/diagram/DiagramControls.tsx:39-98` · function · ×1 files · ×1 uses
 
@@ -62,17 +53,21 @@ export function DiagramControls({ shapes, connections, lines, look, measure, sca
 export function DiagramLayer({ shapes, connections, lines, look, measure, scale, diagram, isInteractive, spaceDown }: DiagramLayerProps)
 ```
 
-**`DiagramLookSwitch`** · `src/frontend/features/editor/canvas/diagram/DiagramTools.tsx:46-58` · function · ×1 files · ×1 uses
+**`DiagramTool`** · `src/frontend/features/editor/canvas/diagram/useDiagram.ts:12` · type · ×1 files · ×1 uses
 
-```tsx
-export function DiagramLookSwitch({ look, onChange }: { look: DiagramLook; onChange: (look: DiagramLook) => void })
+```ts
+export type DiagramTool
 ```
 
-**`DiagramTools`** · `src/frontend/features/editor/canvas/diagram/DiagramTools.tsx:21-42` · function · ×1 files · ×1 uses
+What the next press on the canvas places.
+
+**`ShapeTools`** · `src/frontend/features/editor/canvas/diagram/ShapeTools.tsx:20-42` · function · ×1 files · ×1 uses
 
 ```tsx
-export function DiagramTools({ tool, onPick }: { tool: DiagramTool | null; onPick: (tool: DiagramTool | null) => void })
+export function ShapeTools({ tool, onPick }: { tool: string | null; onPick: (tool: DiagramTool | null) => void })
 ```
+
+Folding the shapes in puts the chosen one away.
 
 **`newConnection`** · `src/frontend/features/editor/canvas/diagram/useDiagram.ts:38-40` · function · ×1 files · ×1 uses
 

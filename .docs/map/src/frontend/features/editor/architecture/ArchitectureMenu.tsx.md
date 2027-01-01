@@ -33,14 +33,15 @@ Facts:
 - [`src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx`](ArchitectureViewPicker.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureWindow.tsx`](ArchitectureWindow.tsx.md)
 - [`src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx`](RemoveReferenceDialog.tsx.md)
+- [`src/frontend/features/editor/canvas/CanvasToolMenu.tsx`](../canvas/CanvasToolMenu.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ArchitectureButton`](#interface-ArchitectureButton) | function | ×4 | ×10 | A button with a visible label; `iconOnly` keeps the label for assistive tech alone. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:61-76` |
-| [`ArchitectureMenu`](#interface-ArchitectureMenu) | function | ×2 | ×4 | A trigger button and the popover menu under it, closed by an outside press or Escape. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:34-46` |
-| [`ArchitectureMenuItem`](#interface-ArchitectureMenuItem) | function | ×2 | ×8 | One row of an `ArchitectureMenu`. Given `checked`, it is one choice of several. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:49-58` |
+| [`ArchitectureMenu`](#interface-ArchitectureMenu) | function | ×3 | ×6 | A trigger button and the popover menu under it, closed by an outside press or Escape. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:34-46` |
+| [`ArchitectureMenuItem`](#interface-ArchitectureMenuItem) | function | ×3 | ×12 | One row of an `ArchitectureMenu`. Given `checked`, it is one choice of several. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:49-58` |
 
 <a id="interface-ArchitectureButton"></a>
 
@@ -60,7 +61,7 @@ A button with a visible label; `iconOnly` keeps the label for assistive tech alo
 
 <a id="interface-ArchitectureMenu"></a>
 
-**`ArchitectureMenu`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:34-46` · function · ×2 files · ×4 uses
+**`ArchitectureMenu`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:34-46` · function · ×3 files · ×6 uses
 
 ```tsx
 export function ArchitectureMenu({ label, trigger, align, children }: {
@@ -76,7 +77,7 @@ A trigger button and the popover menu under it, closed by an outside press or Es
 
 <a id="interface-ArchitectureMenuItem"></a>
 
-**`ArchitectureMenuItem`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:49-58` · function · ×2 files · ×8 uses
+**`ArchitectureMenuItem`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:49-58` · function · ×3 files · ×12 uses
 
 ```tsx
 export function ArchitectureMenuItem({ checked, className, children, ...props }: ButtonProps & { checked?: boolean })

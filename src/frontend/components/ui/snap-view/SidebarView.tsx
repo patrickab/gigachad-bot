@@ -4,14 +4,16 @@
 import { PanelLeft, PictureInPicture2 } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
+import { KeyScopeHandle } from "@/contexts/KeyScope"
 import { useStore } from "@/hooks/useStore"
 import { CoverCenterButton } from "../CoverCenterButton"
-import { sidebarToolKinds, snapViewKind } from "./defineSnapView"
+import { sidebarToolKinds, snapViewKind, viewTabItem } from "./defineSnapView"
 import { useDetachDrag } from "./detachDrag"
-import { floatView, openViews, SIDEBAR_DOCK, type OpenView } from "./openViews"
+import { Ledge } from "./Ledge"
+import { closeView, floatView, openViews, SIDEBAR_DOCK, type OpenView } from "./openViews"
 import { isSidebarTool, leaveMode, returnToDefaultView, toggleMode } from "./sidebarTools"
 import { BarButton, SnapBar } from "./SnapBar"
-import { SnapSlot } from "./SnapContent"
+import { SnapSlot, useOpenItem } from "./SnapContent"
 
 /** Marks the list of the open mode, which the arrow keys walk. */
 export const NAVIGATOR_ATTRIBUTE = "data-mode-navigator"
@@ -46,11 +48,26 @@ export function SidebarHead({ hasTools, onCollapse }: { hasTools: boolean; onCol
   )
 }
 
-/** `view` filling the left sidebar, one that is no tool under a bar of its own with a button for `onCollapse`. */
+/** `view` filling the left sidebar: one with a ledge has just that, any other that is no tool a bar with a button for `onCollapse`. */
 export function SidebarView({ view, onCollapse }: { view: OpenView; onCollapse: () => void }) {
   const drag = useDetachDrag({ subject: view.id, id: view.id }, (rect) => floatView(view.id, rect))
+  const openItem = useOpenItem()
   const kind = snapViewKind(view.kind)
   if (!kind) return null
+  const showLarge = () => {
+    const item = viewTabItem(kind, view)
+    if (!item) return
+    closeView(view.id)
+    openItem(item)
+  }
+  if (kind.hasLedge) return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <KeyScopeHandle name={view.id} className="pointer-events-none absolute inset-x-0 top-0 z-50">
+        <Ledge place="sidebar" noun={kind.noun} onMove={showLarge} />
+      </KeyScopeHandle>
+      <SnapSlot id={view.id} />
+    </div>
+  )
   return (
     <div className="flex min-h-0 flex-1 flex-col outline-none" tabIndex={-1} {...(kind.sidebarTool && { [NAVIGATOR_ATTRIBUTE]: "" })}>
       {!kind.sidebarTool && (

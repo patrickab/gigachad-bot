@@ -9,6 +9,10 @@ import { createStore } from "@/lib/store"
 export const centerNeeds = createStore(480)
 /** Narrowest document or canvas in the left sidebar. */
 export const MIN_CONTENT_PX = 320
+/** Width of content in the left sidebar: `share` of both, within what fits beside the center. */
+export function sidebarContentWidth(sharedWidth: number, share: number, widest: number): number {
+  return Math.min(widest, Math.max(MIN_CONTENT_PX, Math.round(sharedWidth * share)))
+}
 /** Narrowest right panel beside the center. */
 export const MIN_PANEL_PX = 390
 

@@ -42,6 +42,7 @@ import { ITEM_KINDS } from "@/features/navigation/itemKinds"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { InTopBar, TopBarSlot, useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
 import { fileItem, shownItem, tabSurface, useMarkTabActivity, useReadTabActive, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { CanvasLedge, useLeaveItem } from "./CanvasLedge"
 import { FloatViewButton, FloatWorkbenchButton } from "./FloatViewButton"
 import { useEventListener } from "@/hooks/useEventListener"
 import { cn, isEditableTarget } from "@/lib/utils"
@@ -56,7 +57,7 @@ import { returnToDefaultView } from "@/components/ui/snap-view/sidebarTools"
 import { TabView } from "@/components/ui/snap-view/TabView"
 import { useStore } from "@/hooks/useStore"
 import { workbenchView } from "@/features/workbench/snapWorkbenchView"
-import { canvasView, diagramView, documentView } from "@/features/editor/snapViews"
+import { diagramView, documentView } from "@/features/editor/snapViews"
 import { pluginView } from "@/features/plugins/snapPluginView"
 import { architectureSlug } from "@/lib/domain/architecturePaths"
 import type { EdgeStyle } from "@/lib/domain/edgeRouting"
@@ -219,6 +220,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       if (openViews.get().some((view) => view.id === ownViewId)) returnView(ownViewId)
     } else if (ownView && (ownView.path !== workbenchPath || ownView.projectSlug !== workbenchSlug)) navigateView(ownViewId, { path: workbenchPath, projectSlug: workbenchSlug })
   }, [ownView, ownViewId, workbenchPath, workbenchSlug])
+  const leaveItem = useLeaveItem()
   const canvasPath = shown?.kind === "canvas" ? shown.path : null
   const canvasChatPath = hostAccess ? canvasPath : null
   // Share links cannot point to a mounted file
@@ -328,7 +330,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
           shareableCanvasKey && <>
             {/* Keyed: a link created for one canvas must not stay shown for the next */}
             <ShareButton key={shareableCanvasKey} target={{ kind: "document", key: shareableCanvasKey }} className="size-8.5 rounded-full text-ink-muted [&>svg]:size-4" />
-            <FloatViewButton kind={canvasView} path={shareableCanvasKey} />
           </>,
           canvasChatPath
             ? <>{!canvasChatOpen && openChat(() => setCanvasChatOpen(true))}{filePanelToggle}</>
@@ -341,7 +342,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
             key={shown.path}
             path={shown.path}
             slug={shown.projectSlug ?? ""}
-            onClose={dropItem}
+            onClose={leaveItem}
           />
           {canvasChatPath && canvasChatOpen && (
             <LazyFileChat
@@ -511,5 +512,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     >
       {surface.body}
     </div>
+    {shareableCanvasKey && <CanvasLedge path={shareableCanvasKey} projectSlug={shown?.projectSlug ?? null} />}
   </AgentWindowContext.Provider></TopBarFitContext.Provider>
 }

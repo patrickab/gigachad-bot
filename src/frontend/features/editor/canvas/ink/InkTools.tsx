@@ -2,7 +2,7 @@
 "use client"
 
 import { useCallback, useMemo, useRef, useState } from "react"
-import { Eraser, Highlighter, PenLine } from "lucide-react"
+import { Eraser, Highlighter, Palette, PenLine } from "lucide-react"
 import { SEPARATOR, ToolButton, toolButton } from "@/components/ui/ToolbarButtons"
 import { HIGHLIGHT_COLORS, PRESET_COLORS, strokeWidth, type InkTool, type StrokeSize } from "@/features/editor/canvas/ink/canvasInk"
 import { DEFAULT_PEN_COLOR, inkColor } from "@/lib/drawing"
@@ -47,13 +47,7 @@ function ColorPicker({ color, onChange, presets = PRESET_COLORS }: {
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        aria-label="Color"
-        onClick={() => setOpen((o) => !o)}
-        className={toolButton(open)}
-      >
-        <span className="block h-2.5 w-2.5 rounded-full border border-divider" style={{ backgroundColor: inkColor(color) }} />
-      </button>
+      <ToolButton icon={Palette} label="Color" active={open} aria-expanded={open} onClick={() => setOpen((o) => !o)} />
       {open && (
         <div className="absolute top-full left-0 mt-1 z-10 rounded-lg border border-divider bg-surface shadow-[var(--shadow-lg)] p-2 min-w-[100px]">
           <div className="grid grid-cols-4 gap-1 mb-1.5">{presets.map((c) => swatch(c.value))}</div>
@@ -85,6 +79,7 @@ const NEXT_SIZE: Record<StrokeSize, StrokeSize> = { thin: "medium", medium: "thi
 /** `color` and `width` are what a new stroke gets. */
 export interface InkSettings {
   tool: InkTool | null
+  setTool: (tool: InkTool) => void
   toggleTool: (tool: InkTool) => void
   clearTool: () => void
   size: StrokeSize
@@ -107,11 +102,25 @@ export function useInkSettings(): InkSettings {
   const clearTool = useCallback(() => setTool(null), [])
   const cycleSize = useCallback(() => setSize((current) => NEXT_SIZE[current]), [])
   return useMemo(() => ({
-    tool, toggleTool, clearTool, size, cycleSize, penColor, highlighting,
+    tool, setTool, toggleTool, clearTool, size, cycleSize, penColor, highlighting,
     color: highlighting ? highlightColor : penColor,
     width: strokeWidth(size, highlighting),
     setColor: highlighting ? setHighlightColor : setPenColor,
   }), [tool, toggleTool, clearTool, size, cycleSize, penColor, highlightColor, highlighting])
+}
+
+/** Width and colour of the next stroke. */
+export function StrokeControls({ ink }: { ink: InkSettings }) {
+  return (
+    <>
+      <button aria-label="Change stroke width" onClick={ink.cycleSize} className={toolButton(false)}>
+        <svg width="10" height="10" viewBox="0 0 10 10" className="shrink-0">
+          <circle cx="5" cy="5" r={ink.size === "thin" ? 1.5 : ink.size === "medium" ? 2.5 : 4} fill="currentColor" />
+        </svg>
+      </button>
+      <ColorPicker color={ink.color} onChange={ink.setColor} presets={ink.highlighting ? HIGHLIGHT_COLORS : undefined} />
+    </>
+  )
 }
 
 export function InkTools({ ink }: { ink: InkSettings }) {
@@ -121,12 +130,7 @@ export function InkTools({ ink }: { ink: InkSettings }) {
       <ToolButton icon={Highlighter} label="Highlighter" toggle active={ink.highlighting} onClick={() => ink.toggleTool("highlighter")} />
       <ToolButton icon={Eraser} label="Eraser" toggle active={ink.tool === "eraser"} onClick={() => ink.toggleTool("eraser")} />
       {SEPARATOR}
-      <button aria-label="Change stroke width" onClick={ink.cycleSize} className={toolButton(false)}>
-        <svg width="10" height="10" viewBox="0 0 10 10" className="shrink-0">
-          <circle cx="5" cy="5" r={ink.size === "thin" ? 1.5 : ink.size === "medium" ? 2.5 : 4} fill="currentColor" />
-        </svg>
-      </button>
-      <ColorPicker color={ink.color} onChange={ink.setColor} presets={ink.highlighting ? HIGHLIGHT_COLORS : undefined} />
+      <StrokeControls ink={ink} />
     </>
   )
 }

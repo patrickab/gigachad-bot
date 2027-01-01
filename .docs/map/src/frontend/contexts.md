@@ -86,7 +86,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | --- | --- | --- | --- | --- | --- |
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×26 | ×27 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:198-200` |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×25 | ×52 |  | `src/frontend/contexts/TabContext.tsx:13-47` |
-| [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×18 | ×22 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:191-195` |
+| [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×19 | ×23 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:191-195` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×17 | ×16 | Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:61-63` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×14 | ×14 |  | `src/frontend/contexts/UndoDeleteContext.tsx:103-105` |
 | [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×11 | ×11 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:38-41` |
@@ -104,14 +104,16 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`TabConfig`](contexts/SettingsContext.tsx.md#interface-TabConfig) | interface | ×4 | ×6 |  | `src/frontend/contexts/SettingsContext.tsx:10-19` |
 | [`newPiItem`](contexts/TabContext.tsx.md#interface-newPiItem) | function | ×4 | ×4 |  | `src/frontend/contexts/TabContext.tsx:66-69` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×4 | ×4 | Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`. | `src/frontend/contexts/ProjectContext.tsx:56-59` |
-| [`useMarkTabActivity`](contexts/TabContext.tsx.md#interface-useMarkTabActivity) | function | ×4 | ×4 | Marks the enclosing tab as worked in, for the tab picker's order. | `src/frontend/contexts/TabContext.tsx:228-232` |
-| [`useTabShown`](contexts/TabContext.tsx.md#interface-useTabShown) | function | ×4 | ×4 | Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab. | `src/frontend/contexts/TabContext.tsx:238-242` |
+| [`useMarkTabActivity`](contexts/TabContext.tsx.md#interface-useMarkTabActivity) | function | ×4 | ×4 | Marks the enclosing tab as worked in, for the tab picker's order. | `src/frontend/contexts/TabContext.tsx:231-235` |
+| [`useTabShown`](contexts/TabContext.tsx.md#interface-useTabShown) | function | ×4 | ×4 | Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab. | `src/frontend/contexts/TabContext.tsx:241-245` |
 | [`TabContextValue`](contexts/TabContext.tsx.md#interface-TabContextValue) | interface | ×3 | ×3 |  | `src/frontend/contexts/TabContext.tsx:137-141` |
 | [`itemOf`](contexts/TabContext.tsx.md#interface-itemOf) | function | ×3 | ×6 |  | `src/frontend/contexts/TabContext.tsx:106-109` |
 | [`keyScopeOf`](contexts/KeyScope.tsx.md#interface-keyScopeOf) | function | ×3 | ×3 | The box a key or press on `target` belongs to, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:29-35` |
 | [`showingItem`](contexts/TabContext.tsx.md#interface-showingItem) | function | ×3 | ×13 |  | `src/frontend/contexts/TabContext.tsx:116-118` |
+| [`CloseTabContext`](contexts/TabContext.tsx.md#interface-CloseTabContext) | constant | ×2 | ×3 | Close a tab. Stable, unlike the tab strip's value: reading it renders nothing when the tabs change. | `src/frontend/contexts/TabContext.tsx:225` |
 | [`DEFAULT_TAB_CONFIG`](contexts/SettingsContext.tsx.md#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | The blank model is filled with the user's last used one: never name a model here | `src/frontend/contexts/SettingsContext.tsx:22-30` |
 | [`HostScaleContext`](contexts/HostScaleContext.ts.md#interface-HostScaleContext) | constant | ×2 | ×3 |  | `src/frontend/contexts/HostScaleContext.ts:4` |
+| [`KeyScopeHandle`](contexts/KeyScope.tsx.md#interface-KeyScopeHandle) | function | ×2 | ×4 | A part of the box `name` that lies elsewhere on the page, such as the bar of a window. | `src/frontend/contexts/KeyScope.tsx:44-53` |
 | [`ShowTabContext`](contexts/TabContext.tsx.md#interface-ShowTabContext) | constant | ×2 | ×3 | Brings tab `id` to the front. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:222` |
 | [`UndoDeleteProvider`](contexts/UndoDeleteContext.tsx.md#interface-UndoDeleteProvider) | function | ×2 | ×4 |  | `src/frontend/contexts/UndoDeleteContext.tsx:31-101` |
 | [`chatProjectOf`](contexts/TabContext.tsx.md#interface-chatProjectOf) | function | ×2 | ×3 | The project of the tab's chat: a saved chat's is the one its file is in. | `src/frontend/contexts/TabContext.tsx:121-123` |
@@ -126,16 +128,15 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`ContentShownContext`](contexts/TabContext.tsx.md#interface-ContentShownContext) | constant | ×1 | ×2 | Whether a view's content, which lies outside every tab, can be seen; true for everything else. | `src/frontend/contexts/TabContext.tsx:203` |
 | [`DISMISSAL_WORDING`](contexts/UndoDeleteContext.tsx.md#interface-DISMISSAL_WORDING) | constant | ×1 | ×1 |  | `src/frontend/contexts/UndoDeleteContext.tsx:14` |
 | [`KeyScope`](contexts/KeyScope.tsx.md#interface-KeyScope) | function | ×1 | ×4 |  | `src/frontend/contexts/KeyScope.tsx:55-81` |
-| [`KeyScopeHandle`](contexts/KeyScope.tsx.md#interface-KeyScopeHandle) | function | ×1 | ×2 | A part of the box `name` that lies elsewhere on the page, such as the bar of a window. | `src/frontend/contexts/KeyScope.tsx:44-53` |
 | [`NeovimSetting`](contexts/SettingsContext.tsx.md#interface-NeovimSetting) | interface | ×1 | ×1 |  | `src/frontend/contexts/SettingsContext.tsx:32-37` |
 | [`ProjectProvider`](contexts/ProjectContext.tsx.md#interface-ProjectProvider) | function | ×1 | ×2 |  | `src/frontend/contexts/ProjectContext.tsx:61-73` |
 | [`ReadsAfterFirstPaint`](contexts/FirstPaintContext.tsx.md#interface-ReadsAfterFirstPaint) | function | ×1 | ×2 | Holds reads of `children` back until their first paint: those of `usePolling`, `useLoadWhile`, `useResourceOnMount` and… | `src/frontend/contexts/FirstPaintContext.tsx:17-29` |
 | [`SettingsProvider`](contexts/SettingsContext.tsx.md#interface-SettingsProvider) | function | ×1 | ×2 |  | `src/frontend/contexts/SettingsContext.tsx:71-93` |
 | [`StartupReadProvider`](contexts/StartupReadContext.tsx.md#interface-StartupReadProvider) | function | ×1 | ×2 |  | `src/frontend/contexts/StartupReadContext.tsx:16-45` |
 | [`TabActions`](contexts/TabContext.tsx.md#interface-TabActions) | interface | ×1 | ×1 | Actions bound to one tab; each is stable for the tab's lifetime. | `src/frontend/contexts/TabContext.tsx:126-135` |
-| [`TabActivityContext`](contexts/TabContext.tsx.md#interface-TabActivityContext) | constant | ×1 | ×2 | Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:225` |
+| [`TabActivityContext`](contexts/TabContext.tsx.md#interface-TabActivityContext) | constant | ×1 | ×2 | Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:228` |
 | [`TabContext`](contexts/TabContext.tsx.md#interface-TabContext) | constant | ×1 | ×2 |  | `src/frontend/contexts/TabContext.tsx:143` |
-| [`TabPeekContext`](contexts/TabContext.tsx.md#interface-TabPeekContext) | constant | ×1 | ×2 | Id of the tab the tab picker previews, null while it previews none. | `src/frontend/contexts/TabContext.tsx:235` |
+| [`TabPeekContext`](contexts/TabContext.tsx.md#interface-TabPeekContext) | constant | ×1 | ×2 | Id of the tab the tab picker previews, null while it previews none. | `src/frontend/contexts/TabContext.tsx:238` |
 | [`TabProvider`](contexts/TabContext.tsx.md#interface-TabProvider) | function | ×1 | ×2 | Puts `children` into `tab`. `actions` must be stable. | `src/frontend/contexts/TabContext.tsx:159-166` |
 | [`tabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-tabWorkingDirectory) | function | ×1 | ×1 |  | `src/frontend/contexts/tabWorkingDirectory.ts:15-17` |
 | [`useStartupRead`](contexts/StartupReadContext.tsx.md#interface-useStartupRead) | function | ×1 | ×2 | Runs a startup read, once more by itself after a first failure, and answers why it failed. A new `load` starts it… | `src/frontend/contexts/StartupReadContext.tsx:51-116` |
@@ -156,7 +157,7 @@ Whether the enclosing tab is frontmost; true outside a tab.
 export interface WorkspaceItem
 ```
 
-**`useTab`** · `src/frontend/contexts/TabContext.tsx:191-195` · function · ×18 files · ×22 uses
+**`useTab`** · `src/frontend/contexts/TabContext.tsx:191-195` · function · ×19 files · ×23 uses
 
 ```tsx
 export function useTab(): TabContextValue
@@ -288,7 +289,7 @@ export function useDisplayName(): (slug: string | null | undefined, path: string
 
 Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`.
 
-**`useMarkTabActivity`** · `src/frontend/contexts/TabContext.tsx:228-232` · function · ×4 files · ×4 uses
+**`useMarkTabActivity`** · `src/frontend/contexts/TabContext.tsx:231-235` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useMarkTabActivity(): () => void
@@ -296,7 +297,7 @@ export function useMarkTabActivity(): () => void
 
 Marks the enclosing tab as worked in, for the tab picker's order.
 
-**`useTabShown`** · `src/frontend/contexts/TabContext.tsx:238-242` · function · ×4 files · ×4 uses
+**`useTabShown`** · `src/frontend/contexts/TabContext.tsx:241-245` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useTabShown(): boolean
@@ -330,6 +331,14 @@ The box a key or press on `target` belongs to, null for the app itself.
 export function showingItem(item: WorkspaceItem): Pick<Tab, "workspaceItem" | "projectSlug" | "itemHidden">
 ```
 
+**`CloseTabContext`** · `src/frontend/contexts/TabContext.tsx:225` · constant · ×2 files · ×3 uses
+
+```tsx
+export const CloseTabContext
+```
+
+Close a tab. Stable, unlike the tab strip's value: reading it renders nothing when the tabs change.
+
 **`DEFAULT_TAB_CONFIG`** · `src/frontend/contexts/SettingsContext.tsx:22-30` · constant · ×2 files · ×3 uses
 
 ```tsx
@@ -343,6 +352,14 @@ The blank model is filled with the user's last used one: never name a model here
 ```ts
 export const HostScaleContext
 ```
+
+**`KeyScopeHandle`** · `src/frontend/contexts/KeyScope.tsx:44-53` · function · ×2 files · ×4 uses
+
+```tsx
+export function KeyScopeHandle({ name, ...props }: ComponentProps<"div"> & { name: string })
+```
+
+A part of the box `name` that lies elsewhere on the page, such as the bar of a window.
 
 **`ShowTabContext`** · `src/frontend/contexts/TabContext.tsx:222` · constant · ×2 files · ×3 uses
 
@@ -446,14 +463,6 @@ export const DISMISSAL_WORDING: RemovalWording
 export function KeyScope({ name = "", hasOwnKeys = true, onPointerDownCapture, onFocusCapture, ...props }: ComponentProps<"div"> & { name?: string; hasOwnKeys?: boolean })
 ```
 
-**`KeyScopeHandle`** · `src/frontend/contexts/KeyScope.tsx:44-53` · function · ×1 files · ×2 uses
-
-```tsx
-export function KeyScopeHandle({ name, ...props }: ComponentProps<"div"> & { name: string })
-```
-
-A part of the box `name` that lies elsewhere on the page, such as the bar of a window.
-
 **`NeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:32-37` · interface · ×1 files · ×1 uses
 
 ```tsx
@@ -496,7 +505,7 @@ export interface TabActions
 
 Actions bound to one tab; each is stable for the tab's lifetime.
 
-**`TabActivityContext`** · `src/frontend/contexts/TabContext.tsx:225` · constant · ×1 files · ×2 uses
+**`TabActivityContext`** · `src/frontend/contexts/TabContext.tsx:228` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TabActivityContext
@@ -510,7 +519,7 @@ Records that the user worked in tab `id` now: what orders the tab picker. Null o
 export const TabContext
 ```
 
-**`TabPeekContext`** · `src/frontend/contexts/TabContext.tsx:235` · constant · ×1 files · ×2 uses
+**`TabPeekContext`** · `src/frontend/contexts/TabContext.tsx:238` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TabPeekContext

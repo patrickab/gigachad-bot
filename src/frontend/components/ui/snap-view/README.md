@@ -22,6 +22,7 @@ openSnapView(plotView, { path, projectSlug })
 - The content lies outside every tab: `useTabId()` is null there, and `useTab()` throws
 - `path` identifies the view within its kind and project. Set `showsFile: false` when it is no file
 - `hasControls` gives the bar a place for the content's own buttons (`InSnapBar`)
+- `hasLedge` is for content that is either large in a tab or in the left sidebar, like the canvas: its `Ledge` (drag sideways or tap) takes it to the other place. Nothing floats it: it closes in the sidebar when another view that is no tool docks there
 - A surface that shows the same content offers `FloatViewButton` (`app/_components`) or a `PinnedPanel` with `detach`
 
 ## A tool of the sidebar
@@ -79,6 +80,7 @@ The workbench's document holds unsaved text and, for LaTeX, a Neovim session, wh
 | `SnapContent.tsx` | The one place that renders content, and the slots it moves between |
 | `SnapWindows.tsx`, `SnapBar.tsx` | Floating windows, landing shapes, the flight into place |
 | `magnet.ts`, `detachDrag.ts` | Snap areas, stretch, resistance, dragging out: the window opens under the pointer and goes on with the same drag |
+| `Ledge.tsx` | The grip on the top edge of a view with `hasLedge` |
 | `sidebarTools.ts` | The sidebar's tools: opening, closing, taking each other's place |
 | `content.ts` | Opening an overview's entry beside the tab in front, and which one is on screen |
 | `TabView.tsx` | A view as the center of a tab |
@@ -86,6 +88,6 @@ The workbench's document holds unsaved text and, for LaTeX, a Neovim session, wh
 
 ## The frame's look
 
-- The frame is one rounded card (`frame.ts`): a bar, a straight line, the content. In the sidebar and the side panel the panel is the card
+- The frame is one rounded card (`frame.ts`): a bar, a straight line, the content. In the sidebar and the side panel the panel is the card. A view with a ledge has no bar
 - Content brings no card or margin of its own: `TextDocumentEditor` takes `isFramed`, a PDF lies in a `pdf-flush` element
 - The card has the color of a document page. Content that needs the app's background sets it itself, like the canvas

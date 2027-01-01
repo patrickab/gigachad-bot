@@ -1273,6 +1273,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── AppEntry.tsx                  Decides at startup whether to show the app or, in a desktop app without a server, the server-address prompt.
 │   │   │   │   ├── AppShell.tsx                  The app's shell: holds the tabs, routes requests to open something to the right one, and runs the app-wide watchers.
 │   │   │   │   ├── AppSidebar.tsx                Connects the app's one sidebar to the tab in front, kept apart from the chat so streaming never re-renders it.
+│   │   │   │   ├── CanvasLedge.tsx               The ledge of a canvas that fills the center: it takes the canvas into the left sidebar, and what it was opened over…
 │   │   │   │   ├── FloatViewButton.tsx           Buttons that move what a tab shows into a floating window, by clicking or dragging them out.
 │   │   │   │   ├── TabContent.tsx                The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog.
 │   │   │   │   ├── WorkspaceSurface.tsx          Picks what a tab shows (chat, agent, document, workbench, factory, view, plugin) and the top bar to match.
@@ -1462,6 +1463,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       │   └── useInlineRename.ts        Tracks which tree row is being renamed in place, one at a time.
 │   │   │       ├── pages.ts                      Style classes of the pages that editors, previews and notebooks lie on.
 │   │   │       ├── snap-view/                    Lets views float as windows or dock in the sidebar, side panel or a tab, keeping their content as they move.
+│   │   │       │   ├── Ledge.tsx                 The grip on the top edge of a view that lives in two places, large in the center or in the left sidebar: dragged…
 │   │   │       │   ├── ModeKeys.tsx              Handles the modes' keyboard: Alt and a letter toggles one, arrows walk its list, Escape steps out.
 │   │   │       │   ├── README.md                 Guide to views that float, dock or fill a tab: how to add one, make it a sidebar mode and open its entries.
 │   │   │       │   ├── SidebarView.tsx           The left sidebar's head with tool buttons, and the view docked in the sidebar in place of the navigation.
@@ -1615,6 +1617,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── CanvasEditor.tsx          The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar.
 │   │   │   │   │   ├── CanvasResizeHandle.tsx    The corner grip that resizes text notes and attachment windows on the canvas.
 │   │   │   │   │   ├── CanvasTextNote.tsx        A text note on the canvas: rendered Markdown that turns into its source text while edited.
+│   │   │   │   │   ├── CanvasToolMenu.tsx        The tools a pen with its buttons does not need, behind one menu, and the button that puts the chosen one away.
 │   │   │   │   │   ├── CanvasToolbar.tsx         The desktop canvas toolbar: add menu, ink tools, lasso and screenshot selection, undo, redo and zoom.
 │   │   │   │   │   ├── CompanionCanvas.tsx       Shows a stored drawing canvas in a window or side panel beside the tab's main content.
 │   │   │   │   │   ├── FileCanvasEditor.tsx      Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file.
@@ -1631,7 +1634,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   │   └── useCanvasScreenshot.ts  Captures a dragged rectangle of the canvas as a PNG, for the clipboard and the canvas's chat.
 │   │   │   │   │   ├── camera/                   Pan and zoom of the drawing canvas, with the dotted background grid that moves along.
 │   │   │   │   │   │   ├── CanvasDotGrid.tsx     The dotted background grid that moves and scales with the canvas.
-│   │   │   │   │   │   ├── CanvasMinimap.tsx     The overview in the canvas's corner: all content, with the visible part framed. A press or drag on it moves there.
+│   │   │   │   │   │   ├── CanvasMinimap.tsx     The overview behind a button in the canvas's corner: all content, with the visible part framed. A press or drag on it…
 │   │   │   │   │   │   ├── liveCamera.ts         Types the drawing canvas's camera as shown in the current frame, held outside React state.
 │   │   │   │   │   │   └── useCanvasCamera.ts    Pan and zoom of one desktop canvas by wheel, pointer drag and touch, and conversion from screen to canvas points.
 │   │   │   │   │   ├── canvas.css                Styles the drawing canvas's paper surface and the title bars of the windows on it.
@@ -1639,7 +1642,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── diagram/                  ?
 │   │   │   │   │   │   ├── DiagramControls.tsx   What floats over the canvas's diagram: the bar of the selected shape or connection, and the field that edits its text.
 │   │   │   │   │   │   ├── DiagramLayer.tsx      The canvas's shapes and connections, pressed to select, move, resize and connect them.
-│   │   │   │   │   │   ├── DiagramTools.tsx      The toolbar's shapes, unfolded on demand, and the switch between hand-drawn and clean diagrams.
+│   │   │   │   │   │   ├── ShapeTools.tsx        The toolbar's shapes, unfolded on demand.
 │   │   │   │   │   │   └── useDiagram.ts         Editing of a canvas's diagram: placing, selecting, moving, resizing, connecting and labelling its shapes.
 │   │   │   │   │   ├── exportCanvasPdf.ts        Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI.
 │   │   │   │   │   ├── ink/                      Handwriting on the canvas: pen settings and controls, pointer input turned into strokes, and drawing the finished ones.

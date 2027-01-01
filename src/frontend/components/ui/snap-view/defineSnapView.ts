@@ -23,6 +23,8 @@ export interface SnapViewKind {
   showsFile?: boolean
   /** On the stage it has no bar, Escape closes it. A touch device keeps the bar. */
   isBarless?: boolean
+  /** It lives large in a tab or in the left sidebar, and a `Ledge` takes it from one to the other: no button floats it. */
+  hasLedge?: boolean
   /** Makes the view a mode: it opens in the left sidebar and closes together with what was opened from it. */
   sidebarTool?: SidebarTool
 }

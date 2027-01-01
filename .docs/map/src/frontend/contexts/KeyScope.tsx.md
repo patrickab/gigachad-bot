@@ -32,6 +32,7 @@ Facts:
 
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](../components/ui/snap-view/ModeKeys.tsx.md)
+- [`src/frontend/components/ui/snap-view/SidebarView.tsx`](../components/ui/snap-view/SidebarView.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapBar.tsx`](../components/ui/snap-view/SnapBar.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../components/ui/snap-view/SnapContent.tsx.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
@@ -53,9 +54,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`useIsOwnKeyTarget`](#interface-useIsOwnKeyTarget) | function | ×11 | ×11 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:38-41` |
 | [`keyScopeOf`](#interface-keyScopeOf) | function | ×3 | ×3 | The box a key or press on `target` belongs to, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:29-35` |
+| [`KeyScopeHandle`](#interface-KeyScopeHandle) | function | ×2 | ×4 | A part of the box `name` that lies elsewhere on the page, such as the bar of a window. | `src/frontend/contexts/KeyScope.tsx:44-53` |
 | [`useKeyScope`](#interface-useKeyScope) | constant | ×2 | ×2 | The box around a component, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:10` |
 | [`KeyScope`](#interface-KeyScope) | function | ×1 | ×4 |  | `src/frontend/contexts/KeyScope.tsx:55-81` |
-| [`KeyScopeHandle`](#interface-KeyScopeHandle) | function | ×1 | ×2 | A part of the box `name` that lies elsewhere on the page, such as the bar of a window. | `src/frontend/contexts/KeyScope.tsx:44-53` |
 
 <a id="interface-useIsOwnKeyTarget"></a>
 
@@ -77,6 +78,16 @@ export function keyScopeOf(target: EventTarget | null): Element | null
 
 The box a key or press on `target` belongs to, null for the app itself.
 
+<a id="interface-KeyScopeHandle"></a>
+
+**`KeyScopeHandle`** · `src/frontend/contexts/KeyScope.tsx:44-53` · function · ×2 files · ×4 uses
+
+```tsx
+export function KeyScopeHandle({ name, ...props }: ComponentProps<"div"> & { name: string })
+```
+
+A part of the box `name` that lies elsewhere on the page, such as the bar of a window.
+
 <a id="interface-useKeyScope"></a>
 
 **`useKeyScope`** · `src/frontend/contexts/KeyScope.tsx:10` · constant · ×2 files · ×2 uses
@@ -94,13 +105,3 @@ The box around a component, null for the app itself.
 ```tsx
 export function KeyScope({ name = "", hasOwnKeys = true, onPointerDownCapture, onFocusCapture, ...props }: ComponentProps<"div"> & { name?: string; hasOwnKeys?: boolean })
 ```
-
-<a id="interface-KeyScopeHandle"></a>
-
-**`KeyScopeHandle`** · `src/frontend/contexts/KeyScope.tsx:44-53` · function · ×1 files · ×2 uses
-
-```tsx
-export function KeyScopeHandle({ name, ...props }: ComponentProps<"div"> & { name: string })
-```
-
-A part of the box `name` that lies elsewhere on the page, such as the bar of a window.

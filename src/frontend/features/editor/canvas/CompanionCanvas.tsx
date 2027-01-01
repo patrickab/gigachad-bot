@@ -9,10 +9,11 @@ import { CollaborativeCanvasEditor } from "./CanvasEditor"
 
 // A narrower canvas is shown as a smaller picture of one this wide
 const FULL_SIZE_WIDTH_PX = 900
-// Keeps the tools large enough to hit
+// Keeps the drawing legible
 const MIN_COMPANION_SCALE = 0.5
 
-const TOOLS_TOP_PX = 8
+// Leaves the top edge to the ledge, or its grip takes the presses on the tools
+const TOOLS_TOP_PX = 18
 
 export function companionScale(width: number): number {
   return Math.min(1, Math.max(MIN_COMPANION_SCALE, width / FULL_SIZE_WIDTH_PX))
@@ -32,16 +33,16 @@ function useCompanionScale() {
   return { ref, scale }
 }
 
-/** Its host puts it in a `KeyScope`. Its tools float over the drawing and shrink with it. */
+/** Its host puts it in a `KeyScope`. Its tools float over the drawing. */
 export const CompanionCanvas = memo(function CompanionCanvas({ path, projectSlug }: { path: string; projectSlug: string | null }) {
   const { ref, scale } = useCompanionScale()
   return (
     // The tab's top bar belongs to the surface underneath
     <TopBarSlotProvider>
       <div ref={ref} className="group/companion relative h-full">
-        {/* Only the tools are zoomed by CSS: the drawing takes the scale as its host's zoom, so the pen stays exact.
+        {/* The drawing takes the scale as its host's zoom and not by CSS, so the pen stays exact.
             The tools hide while an attachment fills the canvas, whose title bar would lie under them. */}
-        <div data-canvas-bar style={{ zoom: scale, top: TOOLS_TOP_PX / scale }} className="pointer-events-none absolute inset-x-2 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2 group-has-[[data-canvas-full]]/companion:hidden">
+        <div data-canvas-bar style={{ top: TOOLS_TOP_PX }} className="pointer-events-none absolute inset-x-2 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2 group-has-[[data-canvas-full]]/companion:hidden">
           <div className="col-start-2"><TopBarSlot name="drawing">{(slot) => <TopBarPill ref={slot} />}</TopBarSlot></div>
           <div className="flex justify-end"><TopBarSlot name="view">{(slot) => <TopBarPill ref={slot} />}</TopBarSlot></div>
         </div>
