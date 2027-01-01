@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inReadOnlyView, isReadOnlyViewTestable, putCommandOnPath, REAL_SYSTEMD_PATH, until } from "./base-test-kit.ts";
 import { BROWSER_SLICE } from "machine-settings/browser-scope";
-import { AGENTS_SLICE, STANDING_SLICE } from "./control-group.ts";
+import { AGENTS_SLICE, isUserManagerReachable, STANDING_SLICE, userRuntimeDirectory } from "./control-group.ts";
 import { lockFile, startRunner } from "./lock.ts";
 import { browserScope, holdBrowserCpuQuota, holdFactoryCpuWeight, signalRunner, spawnDetached } from "./spawn.ts";
 
@@ -23,6 +23,7 @@ afterEach(() => {
 });
 
 const isViewTestable = await isReadOnlyViewTestable();
+const isScopeTestable = Bun.which("systemd-run", { PATH: REAL_SYSTEMD_PATH }) !== null && (await isUserManagerReachable());
 const SPAWN_MODULE = join(import.meta.dirname, "spawn.ts");
 const VIEW_MODULE = join(import.meta.dirname, "read-only-view.ts");
 
@@ -179,7 +180,22 @@ describe("spawnDetached", () => {
 
   test("with systemd-run a runner is a low-weight user scope in the agents slice", async () => {
     const { ran } = await spawnWith('printf "%s " "$@" > "$(dirname "$0")/ran"');
-    expect(ran).toStartWith(`--user --scope --quiet --collect --slice=${AGENTS_SLICE} --property=CPUWeight=20 -- sh -c `);
+    expect(ran).toStartWith(`--user --scope --quiet --collect --expand-environment=no --slice=${AGENTS_SLICE} --property=CPUWeight=20 -- sh -c `);
+  });
+
+  test.skipIf(!isScopeTestable)("a runner in a real scope gets its arguments as they were written", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "factory-spawn-"));
+    dirs.push(dir);
+    process.env.PATH = REAL_SYSTEMD_PATH;
+    const received = join(dir, "received");
+    const cgroup = join(dir, "cgroup");
+    const argument = "${HOME} ${NOT_SET} $$ $HOME %h 'single' \"double\"\nsecond line";
+    const command = ["/bin/sh", "-c", 'printf %s "$1" > "$2"; cat /proc/self/cgroup > "$3"', "runner", argument, received, cgroup];
+    const pid = await spawnDetached(command, { ...process.env, XDG_RUNTIME_DIR: userRuntimeDirectory() }, join(dir, "log"), dir);
+    await until(() => !existsSync(`/proc/${pid}`));
+    // Not the plain fallback, which would pass the argument through anyway.
+    expect(readFileSync(cgroup, "utf8")).toContain(`/${AGENTS_SLICE}/`);
+    expect(readFileSync(received, "utf8")).toBe(argument);
   });
 
   // systemd nests a slice by the dashes of its name.

@@ -8,10 +8,11 @@ Questions about the agent factory that only later records can answer. The form o
 |---|---|---|
 | `week before` | merged waves begun in the 7 days before 2026-12-27T01:39Z, when `factory-lean` first ran | 1,774 in 242 waves |
 | `baseline` | merged waves begun from 2026-12-27T01:39Z to 2026-12-28T07:00Z | 400 in 43 waves |
-| `after` | the first 40 merged waves whose every factory release holds the plan, once `LANDED` is set | open |
+| `after` | the first 40 merged waves whose every factory release holds the plan | open |
 
-- `LANDED` is the commit in `stage: landed <commit> on master` of `factory plans.report '{"plan":"gigachad-bot/factory-round-2026-12-28"}'`. While the stage is `open`, no entry is answerable
-- The landing alone starts no wave on the plan's version: only a promoted release does (SKILL.md, "`master` is not what runs"). So the block asks git whether each of a wave's `releases` has `LANDED` as an ancestor. Run it in a checkout whose git holds these commits
+- `LANDED` holds two commits, as master's history was rewritten after the plan landed: releases from before hold its landing as `c21f66e1b5` ("Merge plan factory-round-2026-12-28"), later ones only as `a50efdb803` ("fix(factory): waves no longer block for good or wait needlessly for cores"), and many hold both
+- The landing alone starts no wave on the plan's version: only a promoted release does (SKILL.md, "`master` is not what runs"). So the block asks git whether each of a wave's `releases` has one of the two as an ancestor
+- Run it in a checkout whose git holds both commits and the releases, else it stops with an error: `c21f66e1b5` is no ancestor of master and stays only through older refs
 - The block stops with an error below 40 such waves: too few records, the entries stay open
 - The intercom for factory agents (`05bb200df2`) landed on 2026-12-28 about two hours before the plan (`c21f66e1b5`), so every wave of `after` holds both: a change in orchestrator cost or turns may come from either
 - Another baseline than the one written here means the records were computed again with another definition: compare with what the block prints then, and name both
@@ -21,28 +22,31 @@ from frames import *
 import json, subprocess
 from pathlib import Path
 
-LANDED = None  # the plan's landing commit, as a string
+LANDED = ("c21f66e1b5", "a50efdb803")  # the plan's landing in the old and in the rewritten history
 FROM, TO = datetime(2026, 12, 27, 1, 39, tzinfo=UTC), datetime(2026, 12, 28, 7, 0, tzinfo=UTC)
 FACTORY = Path.home() / ".pi/agent/factory"
 SESSIONS = Path.home() / ".pi/agent/sessions"
 
+def is_ancestor(commit: str, release: str) -> bool:
+    code = subprocess.run(["git", "merge-base", "--is-ancestor", commit, release]).returncode
+    if code > 1:
+        raise ValueError(f"git does not know {commit} or {release}")
+    return code == 0
+
 def holds_plan(releases: list[str]) -> bool:
-    checks = [subprocess.run(["git", "merge-base", "--is-ancestor", LANDED, release]).returncode for release in releases]
-    if any(code > 1 for code in checks):
-        raise ValueError(f"git does not know {LANDED} or one of {releases}")
-    return bool(checks) and not any(checks)
+    held = [any([is_ancestor(commit, release) for commit in LANDED]) for release in releases]
+    return bool(held) and all(held)
 
 merged_waves = waves.filter(pl.col("stage") == "merged")
 sides = {
     "week before": merged_waves.filter(pl.col("beganAt").is_between(FROM - timedelta(days=7), FROM, closed="left")),
     "baseline": merged_waves.filter(pl.col("beganAt").is_between(FROM, TO)),
 }
-if LANDED is not None:
-    later = merged_waves.filter(pl.col("beganAt") > TO).sort("mergedAt")
-    is_on_plan = [holds_plan(releases or []) for releases in later["releases"].to_list()]
-    sides["after"] = later.filter(pl.Series(is_on_plan, dtype=pl.Boolean)).head(40)
-    if sides["after"].height < 40:
-        raise ValueError(f"Too few waves on the plan's version: {sides['after'].height} of 40")
+later = merged_waves.filter(pl.col("beganAt") > TO).sort("mergedAt")
+is_on_plan = [holds_plan(releases or []) for releases in later["releases"].to_list()]
+sides["after"] = later.filter(pl.Series(is_on_plan, dtype=pl.Boolean)).head(40)
+if sides["after"].height < 40:
+    raise ValueError(f"Too few waves on the plan's version: {sides['after'].height} of 40")
 for name, side in sides.items():
     print(name, side.height, "waves", side["mergedTasks"].sum(), "merged tasks", side["beganAt"].min(), side["mergedAt"].max())
 
@@ -232,3 +236,97 @@ for name, side in sides.items():
 - Baseline: unknown: no translation is recorded yet on 2026-12-28
 - Answerable from: 80 judged translations of one model from finished weeks, not before 2027-02-01
 - Result:
+
+**Round of 2027-01-01.** The next two entries ask whether the plan `gigachad-bot/factory-round-2027-01-01` ended two faults. Both take only what ran on a release that holds the plan:
+
+- Set `ROUND_LANDED` to the commit in `stage: landed <commit> on master` of `factory plans.report '{"plan":"gigachad-bot/factory-round-2027-01-01"}'`. While the stage is `open`, neither is answerable. After a rewrite of master's history add the commit's new form
+- A task or session is of such a release when every launch fact of it under `~/.pi/agent/factory/run-facts/` names a `release` with that commit as an ancestor. A task's facts are those whose `agent` ends in its id. A session's transcript id leads through a `thread.json` of the factory to the `session` of its facts; without one, as for removed work, it is left out
+- Run this in a checkout, then the entry's block behind it. Without the release filter (`select` is always true) the blocks count the baselines
+
+```python
+import json, subprocess
+from functools import cache
+from pathlib import Path
+
+ROUND_LANDED = ()  # the plan's landing commits, as strings
+FACTORY, SESSIONS = Path.home() / ".pi/agent/factory", Path.home() / ".pi/agent/sessions"
+assert ROUND_LANDED, "Set ROUND_LANDED"
+
+@cache
+def is_ancestor(commit: str, release: str) -> bool:
+    code = subprocess.run(["git", "merge-base", "--is-ancestor", commit, release]).returncode
+    if code > 1:
+        raise ValueError(f"git does not know {commit} or {release}")
+    return code == 0
+
+def is_on_plan(releases: set) -> bool:
+    held = [release is not None and any([is_ancestor(commit, release) for commit in ROUND_LANDED]) for release in releases]
+    return bool(held) and all(held)
+
+of_task, of_session, thread_of = {}, {}, {}
+for path in (FACTORY / "run-facts").glob("**/*.jsonl"):
+    for line in path.read_text().splitlines():
+        fact = json.loads(line)
+        if fact.get("fact") == "launch":
+            of_task.setdefault(fact["agent"].split(":", 1)[-1], set()).add(fact.get("release"))
+            of_session.setdefault(fact["session"], set()).add(fact.get("release"))
+# Explicit depths: a recursive search walks into the worktrees of the session folders.
+for layout in ("waves/*/*", "scouts/*/*/session", "workspace-reviews/*/*", "workspace-lands/*/*", "architects/*/*", "sessions/*"):
+    for path in FACTORY.glob(f"{layout}/thread.json"):
+        for session, threads in json.loads(path.read_text()).items():
+            thread_of |= dict.fromkeys(threads, session)
+```
+
+## Do task texts reach their agents unchanged?
+
+- State: open
+- Count: the block below, after the block above: task logs (`~/.pi/agent/factory/tasks/<id>.log`) that hold systemd's warning `evaluates to an empty string`, of all task logs
+- Baseline: 203 of 4,224 logs, on 2027-01-01; 5 of them of tasks of 2026-12-30 and 9 of 2027-01-01. Expected: 0. Runners were started by `systemd-run` with variable expansion on (`src/base/spawn.ts` of the factory)
+- Answerable from: 30 tasks of the plan's releases whose texts hold `${`, the ones that can show it: 190 of all 231 such tasks had the warning on 2027-01-01
+- Result:
+
+```python
+select = lambda task: is_on_plan(of_task.get(task, set()))
+logs = [log for log in (FACTORY / "tasks").glob("*.log") if select(log.stem)]
+warned = sum("evaluates to an empty string" in log.read_text(errors="replace") for log in logs)
+texts = [[path for path in (log.with_suffix(".start"), log.with_suffix(".inbox")) if path.exists()] for log in logs]
+exposed = sum(any("${" in path.read_text(errors="replace") for path in paths) for paths in texts)
+print(warned, "of", len(logs), "logs warn;", exposed, "tasks hold ${")
+```
+
+## Do sessions still hold their first message more than once after a rate limit?
+
+- State: open
+- Count: the block below, after the block above: sessions in `~/.pi/agent/sessions` whose first user message comes again behind an assistant entry with an `errorMessage` of 429; tokens are the characters of the message as JSON / 4, per repeat
+- Baseline: 13 of 1,532 sessions, 1.15M repeated tokens, up to 316k (session dddbb8da-9547-46f4-b606-b12b2810939d), 2026-12-28 to 2027-01-01. Expected: 0. A read-only role's rerun sent its brief again (`src/agents/role-child.ts` of the factory)
+- The block gives 16 sessions and 1.11M there, the same 316k: 10 hold a whole brief again (1.10M), 5 orchestrators their 202-character pointer to the brief and `21e9a106` a 1k list of news. How the 13 were counted is not recorded, and no rule found gives them
+- Answerable from: 50 sessions of the plan's releases that went on after a 429, the ones that can show it: 175 of the baseline period's sessions did
+- Result:
+
+```python
+select = lambda session: is_on_plan(of_session.get(thread_of.get(session, session), set()))
+total = went_on = 0
+repeated = []
+for path in SESSIONS.glob("*/*.jsonl"):
+    session = path.stem.split("_", 1)[-1]
+    if not select(session):
+        continue
+    first, is_limited, has_gone_on, repeats = None, False, False, 0
+    for line in path.read_text(errors="replace").splitlines():
+        message = json.loads(line).get("message")
+        if not message:
+            continue
+        has_gone_on |= is_limited
+        if message["role"] == "assistant":
+            is_limited = "429" in message.get("errorMessage", "")
+        elif message["role"] == "user":
+            content = message["content"]
+            text = content if isinstance(content, str) else "".join(part.get("text", "") for part in content)
+            repeats += is_limited and text == first
+            first = text if first is None else first
+    total += 1
+    went_on += has_gone_on
+    if repeats:
+        repeated.append((len(json.dumps(first)) * repeats / 4, session))
+print(len(repeated), "of", total, "sessions,", went_on, "went on after a 429,", sum(tokens for tokens, _ in repeated), "tokens", max(repeated, default=None))
+```

@@ -80,7 +80,7 @@ import { TURN_LEFT_WITHOUT_END } from "harness-bridge/pi";
 import { RATE_LIMIT_WAIT_REASON, type AgentLaunch, type State, type TaskRole } from "../answers.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
-import { rateLimitWait, waitForQuota, timeText } from "../agents/rate-limit-wait.ts";
+import { RATE_LIMIT_RERUN_MESSAGE, rateLimitWait, waitForQuota, timeText } from "../agents/rate-limit-wait.ts";
 import { attachAsCreated, endLeftRun, startThread, takeBackPending, writeThreadRecord } from "../agents/thread-launch.ts";
 import { agentSessionEntries, bareToolName, SERVER_TOOL_PREFIX, ThreadFollower, transcriptItems } from "../agents/thread-transcript.ts";
 import { isMessageTool, MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
@@ -159,7 +159,6 @@ const FACTORY_COMMAND = "/factory ";
 export const MESSAGES_COMMAND = "/factory messages";
 const MESSAGE_TOOL = `${SERVER_TOOL_PREFIX}${MESSAGE_TOOL_NAME}`;
 const RUN_DONE: RunEndDecision = { action: "done" };
-const RATE_LIMIT_RERUN_MESSAGE = "Your last run ended on the provider's rate limit. Continue where you left off.";
 const SLOT_GIVEN_UP_NOTICE = "Your worktree's folder was given up meanwhile: your changes are committed on your branch, files git ignores and `.factory-scratch` may be gone, and an app you claimed is released.";
 /** A shorter wait keeps the pi-slot: leasing and preparing a folder again is not worth it. */
 const MIN_WAIT_WITHOUT_SLOT_MS = 10 * 60_000;
