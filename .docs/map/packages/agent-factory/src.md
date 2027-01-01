@@ -103,11 +103,11 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | [`WaveFile`](src/wave/wave-record.ts.md#interface-WaveFile) | interface | ×1 | ×7 |  | `packages/agent-factory/src/wave/wave-record.ts:288-290` |
 | [`WaveReview`](src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:494-512` |
 | [`WaveTaskEntry`](src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:35` |
-| [`agentEngine`](src/base/engine.ts.md#interface-agentEngine) | function | ×1 | ×1 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:39-49` |
+| [`agentEngine`](src/base/engine.ts.md#interface-agentEngine) | function | ×1 | ×1 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:42-52` |
 | [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:998-1014` |
 | [`appendPlanEvent`](src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`appendWaveEvents`](src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:277-292` |
-| [`closeEngine`](src/base/engine.ts.md#interface-closeEngine) | function | ×1 | ×1 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:74-79` |
+| [`closeEngine`](src/base/engine.ts.md#interface-closeEngine) | function | ×1 | ×1 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:94-101` |
 | [`cost`](src/agents/metrics.ts.md#interface-cost) | function | ×1 | ×1 | The runs' known costs summed; null when none is known. A run of unknown usage is never summed as 0: `unknownRuns` names… | `packages/agent-factory/src/agents/metrics.ts:78-80` |
 | [`create`](src/base/store.ts.md#interface-create) | function | ×1 | ×1 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
 | [`createWave`](src/wave/wave-store.ts.md#interface-createWave) | function | ×1 | ×1 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:249-260` |
@@ -320,7 +320,7 @@ of the wave's `roles.coder`, resolved against the wave's stored settings when th
 given when it is declared and taken by its launch. `review`: the wave's reviewer judges this task before it merges;
 absent: only the wave's final review sees its change.
 
-**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:39-49` · function · ×1 files · ×1 uses
+**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:42-52` · function · ×1 files · ×1 uses
 
 ```ts
 export async function agentEngine(log: (line: string) => void): Promise<Engine>
@@ -357,7 +357,7 @@ appends to the same wave nor reads it with `readWave`, which may take the lock i
 `readEvents` answers the wave's events under that lock. Returns the events as written, null when the function returned
 null.
 
-**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:74-79` · function · ×1 files · ×1 uses
+**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:94-101` · function · ×1 files · ×1 uses
 
 ```ts
 export async function closeEngine(): Promise<void>

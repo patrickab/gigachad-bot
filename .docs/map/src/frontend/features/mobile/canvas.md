@@ -52,7 +52,7 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasList`](canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:26-39` |
-| [`CanvasViewer`](canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` |
+| [`CanvasViewer`](canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:73-103` |
 | [`canvasName`](canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:21-24` |
 | [`isCanvasPath`](canvas/CanvasList.tsx.md#interface-isCanvasPath) | function | ×1 | ×2 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:17-19` |
 | [`useCanvasDocument`](canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | The document is null until loaded; mount once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:21-62` |
@@ -64,7 +64,7 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 export function CanvasList()
 ```
 
-**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` · function · ×1 files · ×1 uses
+**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:73-103` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument })

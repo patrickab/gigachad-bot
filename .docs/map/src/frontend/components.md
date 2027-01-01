@@ -162,7 +162,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`HtmlFrame`](components/content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:53-87` |
 | [`ICON_BUTTON_CLASS`](components/ui/controlClasses.ts.md#interface-ICON_BUTTON_CLASS) | constant | ×4 | ×5 |  | `src/frontend/components/ui/controlClasses.ts:12` |
 | [`LIBRARY_ICON_CLASS`](components/ui/Library.tsx.md#interface-LIBRARY_ICON_CLASS) | constant | ×4 | ×9 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
-| [`LazyPdfViewer`](components/content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | function | ×4 | ×4 |  | `src/frontend/components/content/LazyPdfViewer.tsx:24-29` |
+| [`LazyPdfViewer`](components/content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | Import both only from here: one static import puts react-pdf and pdf.js back into the importer's bundle | `src/frontend/components/content/LazyPdfViewer.tsx:10` |
 | [`LibrarySection`](components/ui/Library.tsx.md#interface-LibrarySection) | function | ×4 | ×10 | Cards under a name that folds them away. | `src/frontend/components/ui/Library.tsx:44-60` |
 | [`PdfDocument`](components/content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:4` |
 | [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×4 | ×4 | A row of rounded pill buttons choosing one of `options`; an option with `close` gets a close button after its pill.… | `src/frontend/components/ui/PillTabs.tsx:38-97` |
@@ -339,7 +339,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`FileTreeCreateChoice`](components/ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:25-35` |
 | [`FindBar`](components/ui/FindBar.tsx.md#interface-FindBar) | function | ×1 | ×1 | Mount once per page. Enter and Shift+Enter step through the hits, a press elsewhere or Ctrl/Cmd+arrow changes the area,… | `src/frontend/components/ui/FindBar.tsx:55-411` |
 | [`InSnapBar`](components/ui/snap-view/SnapContent.tsx.md#interface-InSnapBar) | function | ×1 | ×2 | Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. | `src/frontend/components/ui/snap-view/SnapContent.tsx:141-144` |
-| [`LazyPdfPages`](components/content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:31-34` |
+| [`LazyPdfPages`](components/content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:28-31` |
 | [`Ledge`](components/ui/snap-view/Ledge.tsx.md#interface-Ledge) | function | ×1 | ×1 | Its host is positioned and as wide as the view. | `src/frontend/components/ui/snap-view/Ledge.tsx:26-71` |
 | [`ListRowProps`](components/ui/ListRow.tsx.md#interface-ListRowProps) | interface | ×1 | ×1 |  | `src/frontend/components/ui/ListRow.tsx:19-38` |
 | [`MAX_ZOOM`](components/diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:18` |
@@ -410,7 +410,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`offerReplacedText`](components/ui/ReplacedTexts.tsx.md#interface-offerReplacedText) | function | ×1 | ×2 | Show what of `mine` the text `theirs` replaced in the file at `path`. False when that is no text, e.g. for removed… | `src/frontend/components/ui/ReplacedTexts.tsx:42-47` |
 | [`openView`](components/ui/snap-view/openViews.ts.md#interface-openView) | function | ×1 | ×1 | Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. An open one takes over the… | `src/frontend/components/ui/snap-view/openViews.ts:131-141` |
 | [`pdfSpotsOf`](components/content/pdf/pdfPassages.ts.md#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, none when it lies outside the pages. | `src/frontend/components/content/pdf/pdfPassages.ts:52-60` |
-| [`preloadPdfViewer`](components/content/LazyPdfViewer.tsx.md#interface-preloadPdfViewer) | function | ×1 | ×1 | Loads the viewer's code and fills the HTTP cache with pdf.js's worker. What fails here is loaded again by the viewer. | `src/frontend/components/content/LazyPdfViewer.tsx:17-22` |
+| [`preloadPdfViewer`](components/content/LazyPdfViewer.tsx.md#interface-preloadPdfViewer) | function | ×1 | ×1 | Loads the viewer's code and fills the HTTP cache with pdf.js's worker. What fails here is loaded again by the viewer. | `src/frontend/components/content/LazyPdfViewer.tsx:22-26` |
 | [`readPageAspects`](components/content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:35-37` |
 | [`reconcile`](components/diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | The `next` items with the selection, measurements and drags of the `current` ones; an item being dragged stays as it is. | `src/frontend/components/diagram/nestedNodes.ts:75-86` |
 | [`relocateComments`](components/content/passages/commentStore.ts.md#interface-relocateComments) | function | ×1 | ×2 | Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path. | `src/frontend/components/content/passages/commentStore.ts:105-117` |
@@ -938,11 +938,13 @@ export const LIBRARY_ICON_CLASS
 
 Icon buttons on a card or a section's row.
 
-**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:24-29` · function · ×4 files · ×4 uses
+**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:10` · constant · ×4 files · ×4 uses
 
 ```tsx
-export function LazyPdfViewer(props: ComponentProps<typeof PdfViewer>)
+export const LazyPdfViewer
 ```
+
+Import both only from here: one static import puts react-pdf and pdf.js back into the importer's bundle
 
 **`LibrarySection`** · `src/frontend/components/ui/Library.tsx:44-60` · function · ×4 files · ×10 uses
 
@@ -2388,7 +2390,7 @@ export function InSnapBar({ id, children }: { id: string; children: ReactNode })
 
 Renders `children` into the bar of the frame view `id` lies in, nothing while it has none.
 
-**`LazyPdfPages`** · `src/frontend/components/content/LazyPdfViewer.tsx:31-34` · constant · ×1 files · ×1 uses
+**`LazyPdfPages`** · `src/frontend/components/content/LazyPdfViewer.tsx:28-31` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const LazyPdfPages
@@ -2982,7 +2984,7 @@ export function pdfSpotsOf(range: Range): PdfSpot[]
 
 The first and the last word of `range`, none when it lies outside the pages.
 
-**`preloadPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:17-22` · function · ×1 files · ×1 uses
+**`preloadPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:22-26` · function · ×1 files · ×1 uses
 
 ```tsx
 export function preloadPdfViewer(): void

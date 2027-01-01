@@ -8,8 +8,9 @@
  *   processes have its private `PI_CODING_AGENT_DIR`, links only `factory` to the user's
  * - Connected once per process and reused; unreachable answers null. Null is not kept: a later call tries again, so a
  *   process outlives an engine that was down
- * - Views use `viewEngine`, which answers null for a while after a failed connect: a hanging start costs seconds, and
- *   some views read session after session
+ * - Views use `viewEngine`, which without the `engine` key answers null at once while no service serves, and with it
+ *   answers null for a while after a failed connect: a hanging start costs seconds, and some views read session after
+ *   session
  * - Agents use `agentEngine`, which fails when the engine cannot be reached
  * - `harness-bridge/pi` is loaded on the first connect: most commands of the CLI read without an engine
  * - A connection keeps its process running: an entry that runs once (`cli.ts`, `agent-call.ts`, a sync runner) ends it
@@ -28,12 +29,14 @@ import { errorText, FactoryError } from "./util.ts";
  * How long a connect without the `engine` key waits for a service another process is just starting.
  * `FACTORY_ENGINE_WAIT_MS` (tests only) sets it: most tests have no service, and each connect would wait in full.
  */
-const RUNNING_SERVICE_WAIT_MS = Number(process.env.FACTORY_ENGINE_WAIT_MS) || 5_000;
+const runningServiceWaitMs = (): number => Number(process.env.FACTORY_ENGINE_WAIT_MS) || 5_000;
 /** How long views take a failed connect as the answer. */
 const VIEW_RETRY_AFTER_MS = 30_000;
 
 let connection: Promise<Engine | null> | undefined;
 let connectFailedAt = -Infinity;
+/** The connect for views under way, which `closeEngine` has to wait for. */
+let viewConnect: Promise<Engine | null> | undefined;
 
 /** The engine an agent runs on. */
 export async function agentEngine(log: (line: string) => void): Promise<Engine> {
@@ -51,7 +54,7 @@ export async function agentEngine(log: (line: string) => void): Promise<Engine> 
 /** The engine of this process; null when it cannot be reached. */
 export function connectEngine(log: (line: string) => void): Promise<Engine | null> {
   if (connection !== undefined) return connection;
-  const options = agentConfig().engine ?? { runningServiceOnly: { waitMs: RUNNING_SERVICE_WAIT_MS } };
+  const options = agentConfig().engine ?? { runningServiceOnly: { waitMs: runningServiceWaitMs() } };
   connection = connect({ agentDir: dirname(factoryHome()), ...options }, log).then((engine) => {
     if (engine === null) {
       connection = undefined;
@@ -64,14 +67,33 @@ export function connectEngine(log: (line: string) => void): Promise<Engine | nul
   return connection;
 }
 
-/** The engine for a view, which neither logs nor waits on a start that failed moments ago. */
-export function viewEngine(): Promise<Engine | null> {
-  const hasJustFailed = Date.now() - connectFailedAt < VIEW_RETRY_AFTER_MS;
-  return hasJustFailed ? Promise.resolve(null) : connectEngine(() => {});
+/** The engine for a view, which neither logs, waits for a service nor retries a configured one that just failed. */
+export async function viewEngine(): Promise<Engine | null> {
+  if (connection !== undefined) return connection;
+  viewConnect ??= connectForView().finally(() => (viewConnect = undefined));
+  return viewConnect;
+}
+
+async function connectForView(): Promise<Engine | null> {
+  if (agentConfig().engine === undefined) {
+    if (!(await isServiceRunning())) return null;
+  } else if (Date.now() - connectFailedAt < VIEW_RETRY_AFTER_MS) {
+    return null;
+  }
+  return connectEngine(() => {});
+}
+
+/** Tries once, on a connection of its own: one that does not wait must never become the process's. */
+async function isServiceRunning(): Promise<boolean> {
+  const probe = await connect({ agentDir: dirname(factoryHome()), runningServiceOnly: { waitMs: 0 } }, () => {});
+  await probe?.close();
+  return probe !== null;
 }
 
 /** Ends this process's connection, if it made one; the engine service and its threads stay. */
 export async function closeEngine(): Promise<void> {
+  // A view still asking connects afterwards; its failure is the view's to report.
+  await viewConnect?.catch(() => null);
   const engine = await connection;
   connection = undefined;
   connectFailedAt = -Infinity;

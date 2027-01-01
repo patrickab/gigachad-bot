@@ -140,6 +140,13 @@ def backend_parser(description: str | None, *, runs: int) -> argparse.ArgumentPa
 
 def measured_backend(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> Backend:
     """The backend *arguments* name, with recording started for it."""
+    backend = chosen_backend(parser, arguments)
+    start_recording("bench", backend.instance, backend.checkout)
+    return backend
+
+
+def chosen_backend(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> Backend:
+    """The backend *arguments* name; the caller decides under which commit its results are recorded."""
     if arguments.backend and not arguments.instance:
         parser.error("--backend needs --instance, which the results are stored under")
     instance: Instance = arguments.instance or "dev"
@@ -149,7 +156,6 @@ def measured_backend(parser: argparse.ArgumentParser, arguments: argparse.Namesp
     checkout = arguments.checkout or _checkout_of_listener(httpx.URL(url).port)
     if checkout is None:
         parser.error(f"found no process of yours listening at {url}: start it, or pass --checkout")
-    start_recording("bench", instance, checkout)
     print(f"Measuring {instance} at {url}, running from {checkout}", flush=True)
     return Backend(url, instance, checkout)
 

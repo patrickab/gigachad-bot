@@ -1,7 +1,7 @@
 // The infinite pan/zoom canvas of ink, diagrams, frames, attachments and text notes, plain or synced live with the server.
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, type ComponentProps, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react"
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
 import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { useMenuPopover } from "@/components/ui/MenuPopover"
@@ -39,7 +39,7 @@ import { useDiagram } from "@/features/editor/canvas/diagram/useDiagram"
 import { useConnectionLines, useDiagramTextMeasure } from "@/components/diagram/DiagramShapes"
 import { CANVAS_LOOK } from "@/lib/domain/diagramGeometry"
 import { CanvasStrokeLayer } from "@/features/editor/canvas/ink/CanvasStrokeLayer"
-import { contentBounds } from "@/lib/domain/canvasBounds"
+import { contentBounds, inkAndNotesInView } from "@/lib/domain/canvasBounds"
 import { CanvasMinimap } from "@/features/editor/canvas/camera/CanvasMinimap"
 import { CanvasFailureLine, useCanvasFailures } from "./canvasFailures"
 import { CanvasTextNote } from "./CanvasTextNote"
@@ -62,6 +62,8 @@ export interface CanvasEditorProps {
   hostScale?: number
   /** A share link's visitor has no login: nothing on his canvas may open the owner's change feed. */
   isGuest?: boolean
+  /** Told whether one of this canvas's own windows fills it. */
+  onWindowFillChange?: (isFilled: boolean) => void
 }
 
 const INK_LAYER_STYLE = {
@@ -81,7 +83,7 @@ function isPasteTargetOfCanvas(target: EventTarget | null, root: HTMLElement | n
   return !(target instanceof Element) || (root?.contains(target) ?? false) || !target.closest("[data-canvas-editor]")
 }
 
-export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps) {
+export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false, onWindowFillChange }: CanvasEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   // Set beside the tab's surface: then only keys pressed in that box are this canvas's
@@ -96,6 +98,12 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
 
   const { scale, offset, liveCamera, inkLayerRef, windowLayerRef, scaleRef, offsetRef, screenToCanvas, pointAtCenter, centreOn, fit, isPanning, startPan, movePan, endPan } = useCanvasCamera(containerRef, { viewport: doc.viewport, hostScale, depth })
   const canvasSize = useElementSize(containerRef)
+  // The first picture holds only what is in view, so that it shows soon. The rest follows at once and stays
+  const [isAllDrawn, setIsAllDrawn] = useState(false)
+  useEffect(() => startTransition(() => setIsAllDrawn(true)), [])
+  // Empty until the canvas is measured
+  const view = { minX: -offset.x / scale, minY: -offset.y / scale, maxX: (canvasSize.width - offset.x) / scale, maxY: (canvasSize.height - offset.y) / scale }
+  const drawn = isAllDrawn ? doc : inkAndNotesInView(doc, view)
   const { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotUnlessOpen, snapshotOnce, endGesture, undo: undoHistory, redo: redoHistory, canUndo, canRedo } = useCanvasHistory(doc, onChange)
   const { beginDrag, startDrag } = useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture })
   const selection = useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag, isOwnTarget: isOwnKeyTarget })
@@ -103,6 +111,9 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const { failure, beginAction, dismiss: dismissFailure } = useCanvasFailures()
   const insert = useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, isTabActive, isPasteTarget, beginAction })
   const attachments = useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest, beginAction })
+  // From the document too: another client may remove the window that is fullscreen
+  const isFilledByWindow = doc.attachments.some(({ id }) => id === attachments.fullscreenId)
+  useEffect(() => { onWindowFillChange?.(isFilledByWindow) }, [isFilledByWindow, onWindowFillChange])
   const shownName = useDisplayName()
   const captureScreenshot = useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beginAction })
 
@@ -146,7 +157,13 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
     }
   }
 
-  const { spaceDown, pointerIsPen, containerHandlers } = useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan, movePan, endPan })
+  const strokesRef = useRef<SVGGElement>(null)
+  const startPanOverStrokes = (event: ReactPointerEvent) => {
+    startPan(event)
+    // The strokes keep their resting cursor, so the svg takes the pointer from them to show the panning one
+    if (strokesRef.current?.contains(event.target as Node)) inkLayerRef.current?.setPointerCapture(event.pointerId)
+  }
+  const { spaceDown, pointerIsPen, containerHandlers } = useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan: startPanOverStrokes, movePan, endPan })
 
   const onBandFinished = (finished: Band, end: [number, number]) => {
     if (finished.tool === "select") {
@@ -158,6 +175,12 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
     screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
     ink, connectionLines, rubberBand, spaceDown, clearSelection, onBandFinished,
   })
+
+  // All that lies inside an element inherits its cursor and is restyled when it changes. During a gesture the browser shows
+  // only the cursor of the element that captured the pointer, so strokes, windows and notes keep the resting one.
+  const restingCursor = pointerIsPen ? "cursor-none" : tool !== "draw" || inkTool ? "cursor-crosshair" : "cursor-grab"
+  const panningCursor = pointerIsPen ? "cursor-none" : "cursor-grabbing"
+  const drawingLayerCursor = isDrawing ? "cursor-none" : isPanning ? panningCursor : restingCursor
 
   useUndoRedoKeys(undo, redo, isTabActive, isOwnKeyTarget)
 
@@ -228,7 +251,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
       <div
         ref={containerRef}
         tabIndex={0}
-        className={cn("flex-1 min-h-0 overflow-hidden relative outline-none", isDrawing || pointerIsPen ? "cursor-none" : isPanning ? "cursor-grabbing" : tool !== "draw" || inkTool ? "cursor-crosshair" : "cursor-grab")}
+        className="flex-1 min-h-0 overflow-hidden relative outline-none"
         style={{ touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", fontFamily: "var(--font-handwriting), cursive" }}
         onKeyDown={onKeyDown}
         {...containerHandlers}
@@ -239,7 +262,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
 
         {/* The box stays in place while the camera moves the svg, so a press lands on it everywhere.
             The svg must clip: unclipped strokes under gesture listeners make frames take seconds. */}
-        <div className="absolute inset-0" style={{ touchAction: "none" }} {...svgHandlers}>
+        <div className={cn("absolute inset-0", drawingLayerCursor)} style={{ touchAction: "none" }} {...svgHandlers}>
           <svg ref={inkLayerRef} className="absolute overflow-hidden" style={INK_LAYER_STYLE}>
             <g transform={`translate(${INK_MARGIN + offset.x},${INK_MARGIN + offset.y}) scale(${scale})`}>
               {doc.frames.map((f) => (
@@ -267,7 +290,9 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
                   spaceDown={spaceDown}
                 />
               </g>
-              <CanvasStrokeLayer strokes={doc.strokes} hidden={selection.preview && selection.selectedIds} />
+              <g ref={strokesRef} className={restingCursor}>
+                <CanvasStrokeLayer strokes={drawn.strokes} hidden={selection.preview && selection.selectedIds} />
+              </g>
               <path ref={livePathRef} fill={inkColor(inkStrokeColor)} className={highlighting ? "ink-highlight" : undefined} />
 
               {selection.lasso && selection.bounds && (
@@ -275,6 +300,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
                   lasso={selection.lasso}
                   bounds={selection.bounds}
                   strokes={selection.preview?.strokes ?? doc.strokes}
+                  strokeOffset={selection.preview?.strokeOffset ?? { x: 0, y: 0 }}
                   shapes={shapes}
                   selectedIds={selection.selectedIds}
                   isDragged={selection.preview !== null}
@@ -287,7 +313,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
           </svg>
         </div>
 
-        <div ref={windowLayerRef} className="pointer-events-none absolute inset-0 origin-top-left">
+        <div ref={windowLayerRef} className={cn("pointer-events-none absolute inset-0 origin-top-left", restingCursor)}>
           {selection.bounds && (
             <CanvasSelectionActions bounds={selection.bounds} scale={scale} offset={offset} onCopy={selection.copySelected} onDelete={selection.deleteSelected} />
           )}
@@ -331,7 +357,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
 
           {band?.tool === "screenshot" && <CanvasScreenshotBox from={band.points[0]!} to={band.points[band.points.length - 1]!} scale={scale} offset={offset} />}
 
-          {doc.texts.map((t) => (
+          {drawn.texts.map((t) => (
             <CanvasTextNote
               key={t.id}
               note={t}

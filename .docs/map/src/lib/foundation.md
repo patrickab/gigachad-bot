@@ -56,6 +56,7 @@ The backend and its libraries share these modules, so that rules such as how git
 
 - [`factory/`](../../factory.md)
 - [`perf/`](../../perf.md)
+- [`perf/bench/`](../../perf/bench.md)
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
 - [`src/lib/assistant/`](assistant.md)
@@ -92,6 +93,7 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`MachineSettingsUnavailable`](foundation/machine_settings.py.md#interface-MachineSettingsUnavailable) | class | ×4 | ×4 | The settings could not be read, e.g. without `bun` on PATH. Nothing is known about the machine file. | `src/lib/foundation/machine_settings.py:17-18` |
 | [`TextMergeError`](foundation/text_merge.py.md#interface-TextMergeError) | class | ×4 | ×5 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
 | [`address`](foundation/addresses.py.md#interface-address) | function | ×4 | ×4 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:33-35` |
+| [`forwardable_headers`](foundation/upstream.py.md#interface-forwardable_headers) | function | ×4 | ×4 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:92-94` |
 | [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×4 | ×4 | `main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir. | `src/lib/foundation/git.py:139-164` |
 | [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:58-60` |
@@ -100,7 +102,6 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`dump_json`](foundation/json_io.py.md#interface-dump_json) | function | ×3 | ×7 | *data* as compact UTF-8, ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:18-24` |
 | [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:68-76` |
 | [`file_lock`](foundation/file_lock.py.md#interface-file_lock) | function | ×3 | ×3 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:25-28` |
-| [`forwardable_headers`](foundation/upstream.py.md#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`load_json`](foundation/json_io.py.md#interface-load_json) | function | ×3 | ×7 | Parse *content*, ValueError when it is malformed. | `src/lib/foundation/json_io.py:9-15` |
 | [`process_stat`](foundation/process_owner.py.md#interface-process_stat) | function | ×3 | ×7 | The `ProcessStat` of *pid*, None when there is no such process. | `src/lib/foundation/process_owner.py:56-67` |
 | [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
@@ -328,6 +329,14 @@ def address(section: str, entry: str) -> Address
 
 The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`.
 
+**`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×4 files · ×4 uses
+
+```python
+def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[str] = frozenset()) -> list[tuple[str, str]]
+```
+
+*headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
+
 **`owned_environment`** · `src/lib/foundation/process_owner.py:92-94` · function · ×4 files · ×4 uses
 
 ```python
@@ -393,14 +402,6 @@ def file_lock(name: str) -> Iterator[None]
 ```
 
 Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop.
-
-**`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×3 files · ×3 uses
-
-```python
-def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[str] = frozenset()) -> list[tuple[str, str]]
-```
-
-*headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
 
 **`load_json`** · `src/lib/foundation/json_io.py:9-15` · function · ×3 files · ×7 uses
 

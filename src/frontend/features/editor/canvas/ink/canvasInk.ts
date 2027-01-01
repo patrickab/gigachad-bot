@@ -2,7 +2,7 @@
 import { canvasEntityId, type CanvasShape } from "@/lib/domain/canvasDocument"
 import type { ConnectionLine } from "@/lib/domain/diagramGeometry"
 import { outlinePoints } from "@/lib/diagramDrawing"
-import { inkPoint, penPressure, pointsBounds, type Bounds, type StrokeData } from "@/lib/drawing"
+import { inkPoint, penPressure, strokeBounds, type StrokeData } from "@/lib/drawing"
 
 export const PRESET_COLORS = [
   { name: "Black", value: "#000000" },
@@ -78,18 +78,6 @@ export function pointerInkRole(e: { pointerType: string; button: number; buttons
 
 export function newStroke(points: number[][], { color, width, highlight }: { color: string; width: number; highlight: boolean }): StrokeData {
   return { id: canvasEntityId(), points, color, width, ...(highlight && { highlight: true }) }
-}
-
-// Committed strokes are immutable, and the eraser tests each of them on every pointermove
-const strokeBoundsCache = new WeakMap<StrokeData, Bounds | null>()
-
-function strokeBounds(s: StrokeData): Bounds | null {
-  let b = strokeBoundsCache.get(s)
-  if (b === undefined) {
-    b = pointsBounds(s.points)
-    strokeBoundsCache.set(s, b)
-  }
-  return b
 }
 
 // Straightened strokes have only 2 points, so the eraser hit-tests segments, not points

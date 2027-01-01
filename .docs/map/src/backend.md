@@ -68,3 +68,46 @@ The frontend reaches stored data, host files, agents and the agent factory throu
 - [`src/lib/previews/`](lib/previews.md)
 - [`src/lib/storage/`](lib/storage.md)
 - [`src/lib/threads/`](lib/threads.md)
+
+## Imported by
+
+- [`perf/bench/`](../perf/bench.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`METHODS`](backend/reverse_proxy.py.md#interface-METHODS) | constant | ×1 | ×1 |  | `src/backend/reverse_proxy.py:18` |
+| [`UiFiles`](backend/ui.py.md#interface-UiFiles) | class | ×1 | ×1 | The current build. Pages still open on a former build get its files while that build is kept. | `src/backend/ui.py:24-78` |
+| [`relay_websocket`](backend/reverse_proxy.py.md#interface-relay_websocket) | function | ×1 | ×1 | Accept *websocket* and relay both ways until either side closes, then close both. | `src/backend/reverse_proxy.py:54-65` |
+| [`streaming_response`](backend/reverse_proxy.py.md#interface-streaming_response) | function | ×1 | ×1 | Relay the open *upstream* answer unbuffered, without the headers whose lowercase name *drop* refuses. | `src/backend/reverse_proxy.py:68-77` |
+
+**`METHODS`** · `src/backend/reverse_proxy.py:18` · constant · ×1 files · ×1 uses
+
+```python
+METHODS
+```
+
+**`UiFiles`** · `src/backend/ui.py:24-78` · class · ×1 files · ×1 uses
+
+```python
+class UiFiles(StaticFiles)
+```
+
+The current build. Pages still open on a former build get its files while that build is kept.
+
+**`relay_websocket`** · `src/backend/reverse_proxy.py:54-65` · function · ×1 files · ×1 uses
+
+```python
+async def relay_websocket(websocket: WebSocket, upstream: ClientConnection) -> None
+```
+
+Accept *websocket* and relay both ways until either side closes, then close both.
+
+**`streaming_response`** · `src/backend/reverse_proxy.py:68-77` · function · ×1 files · ×1 uses
+
+```python
+def streaming_response(upstream: httpx.Response, drop: Callable[[str], bool] | None = None) -> StreamingResponse
+```
+
+Relay the open *upstream* answer unbuffered, without the headers whose lowercase name *drop* refuses.

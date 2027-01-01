@@ -56,6 +56,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 
 - [`factory/`](../factory.md)
 - [`perf/`](../perf.md)
+- [`perf/bench/`](../perf/bench.md)
 - [`src/backend/`](backend.md)
 - [`src/backend/routes/`](backend/routes.md)
 - [`templates/latex/`](../templates/latex.md)
@@ -99,6 +100,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`TextMergeError`](lib/foundation/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
 | [`ThreadSecrets`](lib/threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×3 | ×5 | The secret requests of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_secrets.py:89-255` |
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×11 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
+| [`forwardable_headers`](lib/foundation/upstream.py.md#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`record`](../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:153-156` |
 | [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:101-102` |
@@ -143,7 +145,6 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`database_url`](lib/storage/db_schema.py.md#interface-database_url) | function | ×2 | ×2 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:48-55` |
 | [`document_folder`](lib/content/workbench.py.md#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
 | [`factory_call`](lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×2 | ×3 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
-| [`forwardable_headers`](lib/foundation/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×2 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`git_text`](lib/foundation/git.py.md#interface-git_text) | function | ×2 | ×4 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`is_neovim_installed`](lib/host_programs/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | Whether `nvim` is on PATH and the user has a config for it. | `src/lib/host_programs/neovim_session.py:46-49` |
 | [`is_project_document`](lib/content/references.py.md#interface-is_project_document) | function | ×2 | ×2 |  | `src/lib/content/references.py:136-138` |
@@ -653,6 +654,14 @@ class WorkspaceEnded(Exception)
 
 No turn or `!` command can start in the thread now; the message says why.
 
+**`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×3 files · ×3 uses
+
+```python
+def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[str] = frozenset()) -> list[tuple[str, str]]
+```
+
+*headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
+
 **`record`** · `src/lib/foundation/perf.py:24` · re-export · ×3 files · ×5 uses
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-record)
@@ -960,14 +969,6 @@ async def factory_call(action: str, params: dict[str, Any], origin: str | None =
 ```
 
 The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
-
-**`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×2 files · ×2 uses
-
-```python
-def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[str] = frozenset()) -> list[tuple[str, str]]
-```
-
-*headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
 
 **`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×2 files · ×4 uses
 

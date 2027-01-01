@@ -6,6 +6,8 @@ Screens on desktop and phone need the same behaviour in many places: dropping an
 
 Many hooks stand alone, and others build on them: repeating reads on `usePolling.ts`, and the pan and zoom of a surface (`useCameraGestures.ts`) on the wheel and two-finger hooks. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and the changes this device announces, and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook shows the new text unless there are unsaved edits, and runs the saves and reads of one file one at a time, so an older save does not land after a newer one; after a failed first read it saves nothing, unless the file is missing and the caller lets it start blank. The build hook starts a build, or queues one follow-up while a build runs. State shared beyond one component includes the page-wide stack of Escape layers, the polling timers that several readers of one load share, and values kept in browser storage.
 
+Beside the hooks, `lazyView.tsx` loads a view's code when it is first rendered and shows it as soon as the code is there; it is used instead of `next/dynamic` where React's late reveal of suspended content would delay a view.
+
 ## Boundaries
 
 - Inside the frontend, imports reach only `contexts/` and `lib/`; `components/`, `features/` and `app/` use these hooks and are not imported by them
@@ -28,6 +30,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
+| [`lazyView.tsx`](hooks/lazyView.tsx.md)                     | A view whose code is loaded when it is first rendered, and which shows as soon as that code is there. |
 | [`useAsyncAction.ts`](hooks/useAsyncAction.ts.md)           | React hook that runs an async action and tracks whether it is pending and why it last failed |
 | [`useBusyCount.ts`](hooks/useBusyCount.ts.md)               | React hook that reports busy while at least one of several overlapping async tasks is running |
 | [`useCameraGestures.ts`](hooks/useCameraGestures.ts.md)     | Turns wheel, trackpad, touch and drag input into pan and zoom of a zoomable surface, with smooth motion. |
@@ -176,6 +179,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 |  | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 | [`RUNNING_FALLBACK_MS`](hooks/useFactoryNotices.ts.md#interface-RUNNING_FALLBACK_MS) | constant | ×4 | ×4 | The slow repeat of views of running work: a killed runner writes nothing, so no notice tells that its work stopped. | `src/frontend/hooks/useFactoryNotices.ts:10` |
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×4 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:17` |
+| [`lazyView`](hooks/lazyView.tsx.md#interface-lazyView) | function | ×4 | ×7 | The view that `load` fetches, rendering nothing until it arrives and on the server. | `src/frontend/hooks/lazyView.tsx:15-47` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×4 | ×4 | Hits of `query` (used as given), asked once typing pauses `SEARCH_DELAY_MS`; a blank query asks nothing. `hits` is null… | `src/frontend/hooks/useDebouncedSearch.ts:13-27` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×4 | ×4 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:7-14` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×4 | ×5 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
@@ -470,6 +474,18 @@ The slow repeat of views of running work: a killed runner writes nothing, so no 
 ```ts
 export const TEXT_CODEC: DocumentCodec<string>
 ```
+
+**`lazyView`** · `src/frontend/hooks/lazyView.tsx:15-47` · function · ×4 files · ×7 uses
+
+```tsx
+export function lazyView<Props extends object>(load: () => Promise<ComponentType<Props>>)
+```
+
+The view that `load` fetches, rendering nothing until it arrives and on the server.
+
+- Instead of `next/dynamic`, which suspends: React reveals suspended content 300 ms late even when its code is there
+- `preload` loads the code ahead; what fails there is loaded again by the view
+- A view that fails to load throws into the error boundary around it
 
 **`useDebouncedSearch`** · `src/frontend/hooks/useDebouncedSearch.ts:13-27` · function · ×4 files · ×4 uses
 

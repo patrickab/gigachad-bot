@@ -59,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasAttachmentWindow`](#interface-CanvasAttachmentWindow) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:52-153` |
+| [`CanvasAttachmentWindow`](#interface-CanvasAttachmentWindow) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:52-152` |
 
 <a id="interface-CanvasAttachmentWindow"></a>
 
-**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:52-153` · function · ×1 files · ×1 uses
+**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:52-152` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasAttachmentWindow({

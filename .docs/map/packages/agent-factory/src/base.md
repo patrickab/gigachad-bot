@@ -143,7 +143,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`runJob`](base/job.ts.md#interface-runJob) | function | ×8 | ×8 | The runner process's main: `run` writes the kind's end, then the lock is given up and the process exits. | `packages/agent-factory/src/base/job.ts:125-135` |
 | [`startJob`](base/job.ts.md#interface-startJob) | function | ×8 | ×9 | Starts job `id`'s runner under its lock: `declare` runs while this process holds it, `discard` undoes it when the… | `packages/agent-factory/src/base/job.ts:70-96` |
 | [`CardRow`](base/card.ts.md#interface-CardRow) | type | ×7 | ×21 |  | `packages/agent-factory/src/base/card.ts:14` |
-| [`closeEngine`](base/engine.ts.md#interface-closeEngine) | function | ×7 | ×8 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:74-79` |
+| [`closeEngine`](base/engine.ts.md#interface-closeEngine) | function | ×7 | ×8 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:94-101` |
 | [`loadSettings`](base/config.ts.md#interface-loadSettings) | function | ×7 | ×7 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/config.ts:412-414` |
 | [`lockFile`](base/lock.ts.md#interface-lockFile) | re-export | ×7 | ×7 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`readJob`](base/job.ts.md#interface-readJob) | function | ×7 | ×9 |  | `packages/agent-factory/src/base/job.ts:98-103` |
@@ -153,6 +153,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`PiEvent`](base/pi-events.ts.md#interface-PiEvent) | type | ×6 | ×22 | One object of an agent's event stream. | `packages/agent-factory/src/base/pi-events.ts:9` |
 | [`byId`](base/util.ts.md#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:221-230` |
 | [`checkedOutBranch`](base/git.ts.md#interface-checkedOutBranch) | function | ×6 | ×6 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:54-59` |
+| [`connectEngine`](base/engine.ts.md#interface-connectEngine) | function | ×6 | ×6 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:55-68` |
 | [`duration`](base/util.ts.md#interface-duration) | function | ×6 | ×37 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:152-155` |
 | [`fileStamp`](base/util.ts.md#interface-fileStamp) | function | ×6 | ×11 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:19-22` |
 | [`isCommitPresent`](base/git.ts.md#interface-isCommitPresent) | function | ×6 | ×9 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:323-325` |
@@ -165,9 +166,8 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`GateFact`](base/run-facts.ts.md#interface-GateFact) | type | ×5 | ×18 |  | `packages/agent-factory/src/base/run-facts.ts:61-73` |
 | [`RuntimeSpan`](base/run-facts.ts.md#interface-RuntimeSpan) | type | ×5 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:55-59` |
 | [`TaskDiff`](base/git.ts.md#interface-TaskDiff) | interface | ×5 | ×12 |  | `packages/agent-factory/src/base/git.ts:438-445` |
-| [`agentEngine`](base/engine.ts.md#interface-agentEngine) | function | ×5 | ×7 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:39-49` |
+| [`agentEngine`](base/engine.ts.md#interface-agentEngine) | function | ×5 | ×7 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:42-52` |
 | [`appendToolFailure`](base/run-facts.ts.md#interface-appendToolFailure) | function | ×5 | ×5 |  | `packages/agent-factory/src/base/run-facts.ts:188-192` |
-| [`connectEngine`](base/engine.ts.md#interface-connectEngine) | function | ×5 | ×5 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:52-65` |
 | [`git`](base/base-test-kit.ts.md#interface-git) | function | ×5 | ×34 |  | `packages/agent-factory/src/base/base-test-kit.ts:95-97` |
 | [`kiloTokens`](base/util.ts.md#interface-kiloTokens) | function | ×5 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:181-183` |
 | [`mergeTrees`](base/git.ts.md#interface-mergeTrees) | function | ×5 | ×10 | `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting… | `packages/agent-factory/src/base/git.ts:135-142` |
@@ -289,7 +289,6 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`taskCoderTier`](base/settings.ts.md#interface-taskCoderTier) | function | ×2 | ×2 | DECISION GATE: Coder tier of a `tasks.start` task: factory, the supervisor's tier when its role's TASK_TIERS has it,… | `packages/agent-factory/src/base/settings.ts:272-277` |
 | [`threadRecordIn`](base/thread-record.ts.md#interface-threadRecordIn) | constant | ×2 | ×2 |  | `packages/agent-factory/src/base/thread-record.ts:11` |
 | [`toCents`](base/util.ts.md#interface-toCents) | function | ×2 | ×5 | A cost in dollars as whole cents, the unit of `FactoryCard.cost`; undefined while unknown. | `packages/agent-factory/src/base/util.ts:138-140` |
-| [`viewEngine`](base/engine.ts.md#interface-viewEngine) | function | ×2 | ×2 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:68-71` |
 | [`withoutPaths`](base/util.ts.md#interface-withoutPaths) | function | ×2 | ×2 | Every absolute path in free text as `&lt;path>` (one rule for the agent view and a wave's stage details). | `packages/agent-factory/src/base/util.ts:244-246` |
 | [`worktreeChangedPaths`](base/git.ts.md#interface-worktreeChangedPaths) | function | ×2 | ×2 | The paths that differ between `base` and the working tree of `root` (`snapshotTree`: untracked files included). | `packages/agent-factory/src/base/git.ts:478-480` |
 | [`AGENTS_SLICE`](base/control-group.ts.md#interface-AGENTS_SLICE) | constant | ×1 | ×1 | Holds every runner `spawn.ts` starts, with the agents in them. | `packages/agent-factory/src/base/control-group.ts:17` |
@@ -382,6 +381,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`toolFailureLog`](base/run-facts.ts.md#interface-toolFailureLog) | function | ×1 | ×1 | The tool failures of the plan store `store`, or with null of the factory home. | `packages/agent-factory/src/base/run-facts.ts:184-186` |
 | [`usageBetween`](base/control-group.ts.md#interface-usageBetween) | function | ×1 | ×1 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:104-112` |
 | [`utcDay`](base/run-facts.ts.md#interface-utcDay) | constant | ×1 | ×1 |  | `packages/agent-factory/src/base/run-facts.ts:167` |
+| [`viewEngine`](base/engine.ts.md#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs, waits for a service nor retries a configured one that just failed. | `packages/agent-factory/src/base/engine.ts:71-75` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:52-64` |
 
 **`FactoryError`** · `packages/agent-factory/src/base/util.ts:42-51` · class · ×112 files · ×387 uses
@@ -685,7 +685,7 @@ Starts job `id`'s runner under its lock: `declare` runs while this process holds
 export type CardRow
 ```
 
-**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:74-79` · function · ×7 files · ×8 uses
+**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:94-101` · function · ×7 files · ×8 uses
 
 ```ts
 export async function closeEngine(): Promise<void>
@@ -753,6 +753,14 @@ export async function checkedOutBranch(exec: Exec, cwd: string | undefined): Pro
 ```
 
 The short name of the branch checked out in `cwd`: a linked worktree answers its own.
+
+**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:55-68` · function · ×6 files · ×6 uses
+
+```ts
+export function connectEngine(log: (line: string) => void): Promise<Engine | null>
+```
+
+The engine of this process; null when it cannot be reached.
 
 **`duration`** · `packages/agent-factory/src/base/util.ts:152-155` · function · ×6 files · ×37 uses
 
@@ -844,7 +852,7 @@ export type RuntimeSpan
 export interface TaskDiff
 ```
 
-**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:39-49` · function · ×5 files · ×7 uses
+**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:42-52` · function · ×5 files · ×7 uses
 
 ```ts
 export async function agentEngine(log: (line: string) => void): Promise<Engine>
@@ -857,14 +865,6 @@ The engine an agent runs on.
 ```ts
 export async function appendToolFailure(store: string | null, failure: { tool: string; action: string; error: string; agent: string }, by: string): Promise<void>
 ```
-
-**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:52-65` · function · ×5 files · ×5 uses
-
-```ts
-export function connectEngine(log: (line: string) => void): Promise<Engine | null>
-```
-
-The engine of this process; null when it cannot be reached.
 
 **`git`** · `packages/agent-factory/src/base/base-test-kit.ts:95-97` · function · ×5 files · ×34 uses
 
@@ -1814,14 +1814,6 @@ export function toCents(dollars: number | null | undefined): number | undefined
 
 A cost in dollars as whole cents, the unit of `FactoryCard.cost`; undefined while unknown.
 
-**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:68-71` · function · ×2 files · ×2 uses
-
-```ts
-export function viewEngine(): Promise<Engine | null>
-```
-
-The engine for a view, which neither logs nor waits on a start that failed moments ago.
-
 **`withoutPaths`** · `packages/agent-factory/src/base/util.ts:244-246` · function · ×2 files · ×2 uses
 
 ```ts
@@ -2534,6 +2526,14 @@ What one group used between two readings of it.
 ```ts
 export const utcDay
 ```
+
+**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:71-75` · function · ×1 files · ×1 uses
+
+```ts
+export async function viewEngine(): Promise<Engine | null>
+```
+
+The engine for a view, which neither logs, waits for a service nor retries a configured one that just failed.
 
 **`writeStore`** · `packages/agent-factory/src/base/store-test-kit.ts:52-64` · function · ×1 files · ×1 uses
 

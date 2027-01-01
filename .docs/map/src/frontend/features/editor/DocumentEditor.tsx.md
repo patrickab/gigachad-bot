@@ -33,7 +33,6 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/LazyDocumentEditor.ts`](LazyDocumentEditor.ts.md)
-- [`src/frontend/features/editor/snapViews.tsx`](snapViews.tsx.md)
 
 ## Interfaces
 

@@ -35,17 +35,18 @@ Facts:
 
 ## Imported by
 
+- [`perf/bench/canvas.py`](../../perf/bench/canvas.py.md)
 - [`src/backend/server.py`](server.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UiFiles`](#interface-UiFiles) | class | ×1 | ×1 | The current build. Pages still open on a former build get its files while that build is kept. | `src/backend/ui.py:24-78` |
+| [`UiFiles`](#interface-UiFiles) | class | ×2 | ×2 | The current build. Pages still open on a former build get its files while that build is kept. | `src/backend/ui.py:24-78` |
 
 <a id="interface-UiFiles"></a>
 
-**`UiFiles`** · `src/backend/ui.py:24-78` · class · ×1 files · ×1 uses
+**`UiFiles`** · `src/backend/ui.py:24-78` · class · ×2 files · ×2 uses
 
 ```python
 class UiFiles(StaticFiles)

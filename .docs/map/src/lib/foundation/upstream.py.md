@@ -36,6 +36,7 @@ Facts:
 
 ## Imported by
 
+- [`perf/bench/canvas.py`](../../../perf/bench/canvas.py.md)
 - [`src/backend/jupyter_service.py`](../../backend/jupyter_service.py.md)
 - [`src/backend/preview_gate.py`](../../backend/preview_gate.py.md)
 - [`src/backend/reverse_proxy.py`](../../backend/reverse_proxy.py.md)
@@ -87,10 +88,10 @@ Facts:
 | [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×18 | ×26 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
 | [`ContractModel`](#interface-ContractModel) | class | ×14 | ×154 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`validate_answer`](#interface-validate_answer) | function | ×5 | ×6 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:99-109` |
+| [`forwardable_headers`](#interface-forwardable_headers) | function | ×4 | ×4 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`tls_context`](#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:58-60` |
 | [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
 | [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:68-76` |
-| [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`unreachable`](#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:86-91` |
 | [`AnswerModel`](#interface-AnswerModel) | class | ×2 | ×36 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:39-48` |
 | [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×8 |  | `src/lib/foundation/upstream.py:18` |
@@ -149,6 +150,16 @@ def validate_answer[Result](result: type[Result], content: bytes, *, label: str,
 
 *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit.
 
+<a id="interface-forwardable_headers"></a>
+
+**`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×4 files · ×4 uses
+
+```python
+def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[str] = frozenset()) -> list[tuple[str, str]]
+```
+
+*headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
+
 <a id="interface-tls_context"></a>
 
 **`tls_context`** · `src/lib/foundation/upstream.py:58-60` · function · ×4 files · ×5 uses
@@ -178,16 +189,6 @@ def error_message(response: httpx.Response) -> str
 ```
 
 The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status.
-
-<a id="interface-forwardable_headers"></a>
-
-**`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×3 files · ×3 uses
-
-```python
-def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[str] = frozenset()) -> list[tuple[str, str]]
-```
-
-*headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
 
 <a id="interface-unreachable"></a>
 

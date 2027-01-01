@@ -1007,10 +1007,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── move.ts                           Moves a branch or a checkout's HEAD under the repository's merge lock, without a turn in any queue.
 │       │   └── queue.ts                          Runs one merge: waits its turn for the target branch, then prepares, checks, seals and lands it.
 │       └── tsconfig.json                         TypeScript type-check settings of the merge-queue package.
-├── perf/                                         Records the app's timings, machine state and factory history, and reports and benchmarks where time goes.
+├── perf/                                         Records the app's timings, machine state, factory history and tool calls, and reports and benchmarks where time goes.
 │   ├── README.md                                 Explains the performance records and factory records: what is kept, where it lies, how to read, report and measure.
 │   ├── bench/                                    Commands that measure one user-visible wait or size each on demand, to compare commits and instances.
 │   │   ├── bundle_size.py                        Benchmark of how many script bytes each page of the built web frontend loads at first.
+│   │   ├── canvas.py                             Measures how long the drawing canvas keeps a user waiting: opening, drawing, editing and moving it, on desktop and…
 │   │   ├── common.py                             Shared base of the benchmarks: finds the backend to measure, times requests and records and prints results.
 │   │   ├── factory_views.py                      Measures the first read of what the factory's Plans view and its task board load for a repository.
 │   │   ├── open_session.py                       Benchmarks how long opening a long agent session takes and how many bytes it moves.
@@ -1033,6 +1034,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── 2026-12-27-1332-analysis.md           First performance report: the baseline figures of the app's key waits on dev that later rounds compare with.
 │   │   ├── 2026-12-27-1523-analysis.md           Dated analysis of the app's performance: key waits of the dev instance and the causes found for slow ones.
 │   │   ├── 2026-12-27-1523-optimization.md       Dated outcome of a performance round: waits before and after, what was changed, rejected or left to the user.
+│   │   ├── 2027-01-01-0251-canvas.md             ?
 │   │   └── factory/                              Dated written reports on the agent factory: an analysis report and an optimization report.
 │   │       ├── 2026-12-28-0805-analysis.md       Dated analysis of the agent factory's cost, run time and failures, with the faults found and their evidence.
 │   │       └── 2026-12-28-0805-optimization.md   Dated outcome of an agent factory round: the fixes built, the figure each should move and what stays open.
@@ -1612,9 +1614,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── useNodeClipboard.ts       Keyboard copy, paste and duplicate for the selected cards of the architecture diagram.
 │   │   │   │   │   ├── useRemoveFromViewOffer.ts  Removes elements from a saved architecture view, then offers to delete them from the model as well.
 │   │   │   │   │   └── useSurfaceDrawing.ts      Pen drawing and lasso selection on the architecture diagram: a closed loop becomes a box or a selection.
-│   │   │   │   ├── canvas/                       The infinite drawing canvas: handwriting, text notes, pages, images and live document windows, edited together live.
+│   │   │   │   ├── canvas/                       The infinite drawing canvas: ink, diagrams, text notes, images and live document windows, edited together live.
 │   │   │   │   │   ├── CanvasDocumentEditor.tsx  Full-screen editor for a canvas stored in the database, synced live with other clients.
-│   │   │   │   │   ├── CanvasEditor.tsx          The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar.
+│   │   │   │   │   ├── CanvasEditor.tsx          The infinite pan and zoom canvas itself: assembles ink, diagrams, frames, attachment windows, text notes and toolbar.
 │   │   │   │   │   ├── CanvasResizeHandle.tsx    The corner grip that resizes text notes and attachment windows on the canvas.
 │   │   │   │   │   ├── CanvasTextNote.tsx        A text note on the canvas: rendered Markdown that turns into its source text while edited.
 │   │   │   │   │   ├── CanvasToolMenu.tsx        The tools a pen with its buttons does not need, behind one menu, and the button that puts the chosen one away.
@@ -1652,11 +1654,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   │   ├── recognizeShape.ts     Tells which shape a hand-drawn outline stands for.
 │   │   │   │   │   │   └── useInkSurface.ts      Handles pointer input on the drawing layer: pen strokes, erasing, and dragging a lasso or capture box.
 │   │   │   │   │   ├── oldScratch.ts             Moves the unsaved scratch canvas that older builds kept in the browser into a stored canvas.
-│   │   │   │   │   ├── selection/                Selecting, moving and resizing things on the canvas: lasso for ink, drags for frames, windows and text notes.
-│   │   │   │   │   │   ├── CanvasSelectionOverlay.tsx  Draws the canvas's selection visuals: lasso outline, copy and delete buttons, and the capture rectangle.
-│   │   │   │   │   │   ├── canvasSelection.ts    Geometry of the ink selection: which strokes a lasso catches and how they move and scale.
+│   │   │   │   │   ├── selection/                Selecting, moving and resizing things on the canvas: lasso for ink and shapes, drags for frames, windows and notes.
+│   │   │   │   │   │   ├── CanvasSelectionOverlay.tsx  Draws the canvas's selection visuals: outlines, lasso, copy and delete buttons, and the capture rectangle.
+│   │   │   │   │   │   ├── canvasSelection.ts    Geometry of the lasso selection: which strokes and diagram shapes a lasso catches and how they move and scale.
 │   │   │   │   │   │   ├── useCanvasDrag.ts      Moves and resizes frames, windows and text notes on the canvas by dragging, one undo step per drag.
-│   │   │   │   │   │   ├── useCanvasSelection.ts  Selects ink strokes with a lasso and moves, scales, copies, deletes or hands them to another canvas.
+│   │   │   │   │   │   ├── useCanvasSelection.ts  Selects strokes and shapes with a lasso and moves, scales, copies, deletes or hands them to another canvas.
 │   │   │   │   │   │   └── useRubberBand.ts      Switches the canvas between drawing, lasso selection and screenshot, and tracks the shape being dragged.
 │   │   │   │   │   ├── useCanvasHistory.ts       Undo and redo for one canvas, built so that undoing spares the edits other people make during or after the step.
 │   │   │   │   │   ├── useCanvasPointer.ts       Decides what a press on the canvas background does: pan, clear the selection or trigger the pen button's tools.
@@ -2110,6 +2112,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── snapZettelkastenView.tsx      Places the zettelkasten in the app: an overview in the left sidebar, each note as content beside the tab.
 │   │   │       └── useZettelkasten.ts            Loads the zettelkasten's notes, folders and search hits, keeps them fresh and performs the user's changes.
 │   │   ├── hooks/                                Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen
+│   │   │   ├── lazyView.tsx                      A view whose code is loaded when it is first rendered, and which shows as soon as that code is there.
 │   │   │   ├── useAsyncAction.ts                 React hook that runs an async action and tracks whether it is pending and why it last failed
 │   │   │   ├── useBusyCount.ts                   React hook that reports busy while at least one of several overlapping async tasks is running
 │   │   │   ├── useCameraGestures.ts              Turns wheel, trackpad, touch and drag input into pan and zoom of a zoomable surface, with smooth motion.

@@ -86,7 +86,7 @@ import { SharedCanvas } from "@/features/editor/canvas/SharedCanvas"
 import { FileCanvasEditor } from "@/features/editor/canvas/FileCanvasEditor"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc } from "@/lib/domain/canvasDocument"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
-import { Harness, pasteImage, pickTool, renderCanvas, setUpPointerInput } from "./canvasHarness"
+import { Harness, inkLayer, pasteImage, pickTool, renderCanvas, setUpPointerInput } from "./canvasHarness"
 
 /** A canvas with a text field beside it that takes image pastes itself, as the chat composer does. */
 function ComposerHarness({ seen }: { seen: CanvasDocument[] }) {
@@ -729,6 +729,22 @@ describe("followed files", () => {
 describe("panning", () => {
   // Without pointer events the canvas never sees that a mouse pans
   setUpPointerInput()
+
+  it("takes the pointer from a stroke to show the panning cursor, without changing the cursor of strokes and windows", () => {
+    const stroke = { id: "ink", points: [[0, 0], [100, 100]], color: "#000000", width: 5 }
+    const { container } = renderCanvas({ strokes: [stroke] })
+    const layer = inkLayer(container)
+    const path = layer.querySelector("path[d]")!
+    const strokes = path.closest("g[class]:not(.ink-highlight)")!
+    const windows = container.querySelector(".origin-top-left.pointer-events-none")!
+
+    fireEvent.pointerDown(path, { button: 0, pointerType: "mouse", pointerId: 1 })
+
+    expect(layer.hasPointerCapture(1)).toBe(true)
+    expect(layer.parentElement!.classList).toContain("cursor-grabbing")
+    expect(strokes.classList).toContain("cursor-grab")
+    expect(windows.classList).toContain("cursor-grab")
+  })
 
   it("moves attachment windows and notes without re-rendering their bodies", () => {
     const doc: CanvasDocument = {

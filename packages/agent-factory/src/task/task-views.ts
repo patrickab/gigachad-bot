@@ -14,6 +14,7 @@
  * - The timeline of a thread's session merges its task log with its threads' messages. A later read can bring an entry
  *   older than one already read, so the cursor counts both sources apart (`THREAD_CURSOR_UNIT`)
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { TASK_ACTIONS, type GraphSpan, type ReviewData, type RoundData, type State, type StateData, type TaskActionName, type TaskAgents, type TaskView, type TimelineEntry, type TimelineKind, type Usage, type WaveStage } from "../answers.ts";
 import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -174,6 +175,19 @@ function rememberSummary(cachePath: string, summary: StampedSummary): void {
   summaries.set(cachePath, summary);
 }
 
+/** Set while `trackSummaryReads` reads, for `cachedSummary` to tell it of a session read in part. */
+const summaryReads = new AsyncLocalStorage<{ isComplete: boolean }>();
+
+/**
+ * What `read` answers. `isComplete`: false when a session it summarized lacks its threads' messages, the engine being
+ * unreachable and no summary of it stored.
+ */
+export async function trackSummaryReads<T>(read: () => Promise<T>): Promise<{ value: T; isComplete: boolean }> {
+  const reads = { isComplete: true };
+  const value = await summaryReads.run(reads, read);
+  return { value, isComplete: reads.isComplete };
+}
+
 /** The summary of the session (none: empty), from `cachedSummary`. */
 export async function sessionSummary(session: AgentSession): Promise<SessionSummary> {
   return cachedSummary(session, ".json", summarize);
@@ -234,7 +248,11 @@ export async function cachedSummary<Summary extends SessionSummary>(session: Age
   }
   const { entries, isComplete } = await readSessionEntries(session);
   const summary = summarizeEntries(entries);
-  if (!isComplete) return summary;
+  if (!isComplete) {
+    const tracked = summaryReads.getStore();
+    if (tracked !== undefined) tracked.isComplete = false;
+    return summary;
+  }
   const stored = { ...summary, ...stamp };
   rememberSummary(cachePath, stored);
   const isWorthStoring = isThreadSession ? stamp.markedAtMs !== null : wasReadAtRest(stamp);

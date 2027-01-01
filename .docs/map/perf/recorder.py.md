@@ -36,6 +36,7 @@ Facts:
 ## Imported by
 
 - [`perf/bench/bundle_size.py`](bench/bundle_size.py.md)
+- [`perf/bench/canvas.py`](bench/canvas.py.md)
 - [`perf/bench/common.py`](bench/common.py.md)
 - [`perf/bench/page.py`](bench/page.py.md)
 - [`perf/compact.py`](compact.py.md)
@@ -48,15 +49,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`record`](#interface-record) | function | ×7 | ×8 | Record one event that ended *at*, by default now. | `perf/recorder.py:275-306` |
 | [`data_dir`](#interface-data_dir) | function | ×6 | ×11 | The folder all instances of this machine record into. | `perf/recorder.py:235-239` |
-| [`record`](#interface-record) | function | ×6 | ×7 | Record one event that ended *at*, by default now. | `perf/recorder.py:275-306` |
-| [`start_recording`](#interface-start_recording) | function | ×4 | ×3 | Record from now on, as *instance* or else the one the environment names; without either recording stays off. | `perf/recorder.py:242-258` |
+| [`start_recording`](#interface-start_recording) | function | ×5 | ×4 | Record from now on, as *instance* or else the one the environment names; without either recording stays off. | `perf/recorder.py:242-258` |
 | [`Instance`](#interface-Instance) | constant | ×3 | ×8 |  | `perf/recorder.py:26` |
 | [`is_recording`](#interface-is_recording) | function | ×3 | ×2 |  | `perf/recorder.py:271-272` |
+| [`stop_recording`](#interface-stop_recording) | function | ×3 | ×2 | Write what is buffered and stop. | `perf/recorder.py:261-268` |
 | [`Action`](#interface-Action) | class | ×2 | ×1 | One user action, such as a request: its trace and the time it waited for models. | `perf/recorder.py:86-106` |
 | [`Outcome`](#interface-Outcome) | constant | ×2 | ×2 |  | `perf/recorder.py:27` |
 | [`action`](#interface-action) | function | ×2 | ×1 | Make *trace* the current one for the block, a new one when it is None or invalid. | `perf/recorder.py:343-352` |
-| [`stop_recording`](#interface-stop_recording) | function | ×2 | ×1 | Write what is buffered and stop. | `perf/recorder.py:261-268` |
 | [`tally`](#interface-tally) | function | ×2 | ×1 | Count a frequent event: one record per minute, area and name holds the sums. | `perf/recorder.py:309-313` |
 | [`COMMIT_LENGTH`](#interface-COMMIT_LENGTH) | constant | ×1 | ×1 |  | `perf/recorder.py:36` |
 | [`DIRECTORY_VARIABLE`](#interface-DIRECTORY_VARIABLE) | constant | ×1 | ×4 |  | `perf/recorder.py:32` |
@@ -75,19 +76,9 @@ Facts:
 | [`TRACE_PATTERN`](#interface-TRACE_PATTERN) | constant | ×0 | ×0 |  | `perf/recorder.py:38` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `perf/recorder.py:40` |
 
-<a id="interface-data_dir"></a>
-
-**`data_dir`** · `perf/recorder.py:235-239` · function · ×6 files · ×11 uses
-
-```python
-def data_dir() -> Path
-```
-
-The folder all instances of this machine record into.
-
 <a id="interface-record"></a>
 
-**`record`** · `perf/recorder.py:275-306` · function · ×6 files · ×7 uses
+**`record`** · `perf/recorder.py:275-306` · function · ×7 files · ×8 uses
 
 ```python
 def record(
@@ -115,9 +106,19 @@ trace : str | None
 is_agent : bool
     An agent's browser caused the event: its instance is `agent` in place of `dev` or `production`.
 
+<a id="interface-data_dir"></a>
+
+**`data_dir`** · `perf/recorder.py:235-239` · function · ×6 files · ×11 uses
+
+```python
+def data_dir() -> Path
+```
+
+The folder all instances of this machine record into.
+
 <a id="interface-start_recording"></a>
 
-**`start_recording`** · `perf/recorder.py:242-258` · function · ×4 files · ×3 uses
+**`start_recording`** · `perf/recorder.py:242-258` · function · ×5 files · ×4 uses
 
 ```python
 def start_recording(process: str, instance: Instance | None = None, checkout: Path | None = None) -> None
@@ -143,6 +144,16 @@ Instance
 ```python
 def is_recording() -> bool
 ```
+
+<a id="interface-stop_recording"></a>
+
+**`stop_recording`** · `perf/recorder.py:261-268` · function · ×3 files · ×2 uses
+
+```python
+def stop_recording() -> None
+```
+
+Write what is buffered and stop.
 
 <a id="interface-Action"></a>
 
@@ -171,16 +182,6 @@ def action(trace: str | None) -> Iterator[Action]
 ```
 
 Make *trace* the current one for the block, a new one when it is None or invalid.
-
-<a id="interface-stop_recording"></a>
-
-**`stop_recording`** · `perf/recorder.py:261-268` · function · ×2 files · ×1 uses
-
-```python
-def stop_recording() -> None
-```
-
-Write what is buffered and stop.
 
 <a id="interface-tally"></a>
 

@@ -1,17 +1,24 @@
 # `src/frontend/features/editor/canvas/selection/canvasSelection.ts`
 
-Geometry of the ink selection: which strokes a lasso catches and how they move and scale.
+Geometry of the lasso selection: which strokes and diagram shapes a lasso catches and how they move and scale.
+
+Consumes:
+- Point, bounds and polygon helpers of the drawing code
+- The outline points and minimum size of diagram shapes
 
 Provides:
-- Picks strokes with more than 60 percent of their points inside the lasso, so one slightly poking out is not missed
-- Maps strokes and the lasso outline from one box into another, used for moving as well as resizing
+- Picks strokes, and shapes by their outline, with more than 60 percent of the drawn length inside the lasso, so one slightly poking out is not missed
+- Maps strokes, shapes and the lasso outline from one box into another, used for moving as well as resizing
 
 Invariants:
 - Scaling never changes a stroke's width: squeezing a drawing must not thin the pen
 - A resized box stays at least 24 canvas units per side, so it can neither collapse nor flip
+- Scaling does not shrink a shape below its minimum size; one already below it keeps its size when only moved
 
 Facts:
-- Coverage counts recorded points, so a straightened line with two points needs both ends inside
+- Coverage is measured along the line's length by sampling, not by counting recorded points; a line without length counts by its first point
+- A line whose bounds miss the lasso's bounds is rejected without the costly measuring
+- Selected strokes and shapes are placed from their originals at the start of the drag, not from the previous step
 
 ## Directory
 
@@ -37,10 +44,11 @@ Facts:
 | [`SelBox`](#interface-SelBox) | interface | ×2 | ×3 |  | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:6` |
 | [`polyBounds`](#interface-polyBounds) | function | ×1 | ×2 |  | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:13-16` |
 | [`resizeBox`](#interface-resizeBox) | function | ×1 | ×1 | The minimum keeps the box from collapsing, which would scale by infinity, or flipping | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:19-21` |
-| [`scaleDrawn`](#interface-scaleDrawn) | function | ×1 | ×2 | The strokes and shapes with those that `originals` holds placed as their original, scaled from one box to the other. | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:86-99` |
+| [`scaleDrawn`](#interface-scaleDrawn) | function | ×1 | ×2 | The strokes and shapes with those that `originals` holds placed as their original, scaled from one box to the other. | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:109-118` |
 | [`scalePoly`](#interface-scalePoly) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:31-33` |
-| [`shapesInLasso`](#interface-shapesInLasso) | function | ×1 | ×1 | Ids of the shapes whose outline lies mostly inside `lasso`. | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:81-83` |
-| [`strokesInLasso`](#interface-strokesInLasso) | function | ×1 | ×1 | Ids of the strokes that lie mostly inside `lasso`. | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:76-78` |
+| [`scaleShapes`](#interface-scaleShapes) | function | ×1 | ×1 | The shapes with those among `originals` placed as their original, scaled from one box to the other. | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:100-106` |
+| [`shapesInLasso`](#interface-shapesInLasso) | function | ×1 | ×1 | Ids of the shapes whose outline lies mostly inside `lasso`. | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:90-97` |
+| [`strokesInLasso`](#interface-strokesInLasso) | function | ×1 | ×1 | Ids of the strokes that lie mostly inside `lasso`. | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:84-87` |
 
 <a id="interface-Poly"></a>
 
@@ -78,7 +86,7 @@ The minimum keeps the box from collapsing, which would scale by infinity, or fli
 
 <a id="interface-scaleDrawn"></a>
 
-**`scaleDrawn`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:86-99` · function · ×1 files · ×2 uses
+**`scaleDrawn`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:109-118` · function · ×1 files · ×2 uses
 
 ```ts
 export function scaleDrawn({ strokes, shapes }: Pick<CanvasDrawing, "strokes" | "shapes">, originals: CanvasDrawing, from: SelBox, to: SelBox): Pick<CanvasDrawing, "strokes" | "shapes">
@@ -94,9 +102,19 @@ The strokes and shapes with those that `originals` holds placed as their origina
 export function scalePoly(poly: Poly, from: SelBox, to: SelBox): Poly
 ```
 
+<a id="interface-scaleShapes"></a>
+
+**`scaleShapes`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:100-106` · function · ×1 files · ×1 uses
+
+```ts
+export function scaleShapes(shapes: CanvasShape[], originals: CanvasShape[], from: SelBox, to: SelBox): CanvasShape[]
+```
+
+The shapes with those among `originals` placed as their original, scaled from one box to the other.
+
 <a id="interface-shapesInLasso"></a>
 
-**`shapesInLasso`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:81-83` · function · ×1 files · ×1 uses
+**`shapesInLasso`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:90-97` · function · ×1 files · ×1 uses
 
 ```ts
 export function shapesInLasso(shapes: CanvasShape[], lasso: Poly): Set<string>
@@ -106,7 +124,7 @@ Ids of the shapes whose outline lies mostly inside `lasso`.
 
 <a id="interface-strokesInLasso"></a>
 
-**`strokesInLasso`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:76-78` · function · ×1 files · ×1 uses
+**`strokesInLasso`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:84-87` · function · ×1 files · ×1 uses
 
 ```ts
 export function strokesInLasso(strokes: StrokeData[], lasso: Poly): Set<string>

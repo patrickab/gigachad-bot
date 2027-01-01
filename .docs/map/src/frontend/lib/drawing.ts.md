@@ -9,19 +9,19 @@ Consumes:
 
 Provides:
 - Outline paths for pen and highlighter strokes, cached for committed ones
+- The bounds of a committed stroke's points, cached, without the pen's width
 - Stroke points rounded for storage
-- The display colour of stored ink, bounding boxes and the lasso's point-in-shape test
+- The display colour of stored ink, the highlighter's opacity and the lasso's point-in-shape test
 
 Invariants:
-- Committed strokes must never be mutated: their outline is cached per stroke object and would go stale
+- Committed strokes must never be mutated: their outline and bounds are cached per stroke object and would go stale
 
 Facts:
-- Stored black means the default pen and is shown in the theme's text colour, so real black ink cannot be told apart from it
+- The pen's preset colours (black, red, green, blue) are stored as for white paper and shown in theme colours, so a stroke of exactly such a value cannot keep it on a dark canvas
 - Points are rounded (x and y to 0.01 units, pressure to 0.001)
 - Highlighters keep a constant width whatever the pressure
 - Pointers reporting no pressure count as half pressure
 - Very short strokes give an empty outline
-- The highlighter's opacity is not defined here: `app/globals.css`, `lib/canvasExport.ts` and `features/editor/pdf/annotatedPdfExport.ts` each write it out and must agree
 
 ## Directory
 
@@ -57,15 +57,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StrokeData`](#interface-StrokeData) | interface | ×12 | ×37 |  | `src/frontend/lib/drawing.ts:4-14` |
-| [`pointsBounds`](#interface-pointsBounds) | function | ×7 | ×8 |  | `src/frontend/lib/drawing.ts:113-122` |
+| [`StrokeData`](#interface-StrokeData) | interface | ×12 | ×38 |  | `src/frontend/lib/drawing.ts:4-14` |
 | [`inkColor`](#interface-inkColor) | function | ×6 | ×8 | Display colour of stored ink: the pen's presets follow the theme, so that they stay readable on a dark canvas. | `src/frontend/lib/drawing.ts:37-39` |
+| [`pointsBounds`](#interface-pointsBounds) | function | ×6 | ×9 |  | `src/frontend/lib/drawing.ts:113-122` |
 | [`strokePath`](#interface-strokePath) | function | ×6 | ×8 |  | `src/frontend/lib/drawing.ts:90-97` |
 | [`Bounds`](#interface-Bounds) | interface | ×5 | ×11 |  | `src/frontend/lib/drawing.ts:111` |
 | [`inkPoint`](#interface-inkPoint) | function | ×4 | ×4 | A stroke point as stored: x/y rounded to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:107-109` |
 | [`splitHighlights`](#interface-splitHighlights) | function | ×4 | ×4 |  | `src/frontend/lib/drawing.ts:43-45` |
 | [`DEFAULT_PEN_COLOR`](#interface-DEFAULT_PEN_COLOR) | constant | ×3 | ×3 |  | `src/frontend/lib/drawing.ts:26` |
 | [`HIGHLIGHT_OPACITY`](#interface-HIGHLIGHT_OPACITY) | constant | ×3 | ×3 |  | `src/frontend/lib/drawing.ts:41` |
+| [`strokeBounds`](#interface-strokeBounds) | function | ×3 | ×4 | The space of a stroke's points, without its width; null for one without points. | `src/frontend/lib/drawing.ts:133-140` |
+| [`boundsOverlap`](#interface-boundsOverlap) | function | ×2 | ×3 | Whether two spaces share any point, touching edges included. | `src/frontend/lib/drawing.ts:125-127` |
 | [`inkOutlinePath`](#interface-inkOutlinePath) | function | ×2 | ×2 |  | `src/frontend/lib/drawing.ts:83-85` |
 | [`penPressure`](#interface-penPressure) | function | ×2 | ×2 | Pen pressure of a pointer event, with a mid value for mice and pens that report none. | `src/frontend/lib/drawing.ts:100-102` |
 | [`pointInPolygon`](#interface-pointInPolygon) | function | ×2 | ×3 |  | `src/frontend/lib/drawing.ts:16-24` |
@@ -74,18 +76,10 @@ Facts:
 
 <a id="interface-StrokeData"></a>
 
-**`StrokeData`** · `src/frontend/lib/drawing.ts:4-14` · interface · ×12 files · ×37 uses
+**`StrokeData`** · `src/frontend/lib/drawing.ts:4-14` · interface · ×12 files · ×38 uses
 
 ```ts
 export interface StrokeData
-```
-
-<a id="interface-pointsBounds"></a>
-
-**`pointsBounds`** · `src/frontend/lib/drawing.ts:113-122` · function · ×7 files · ×8 uses
-
-```ts
-export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
 ```
 
 <a id="interface-inkColor"></a>
@@ -97,6 +91,14 @@ export function inkColor(color: string): string
 ```
 
 Display colour of stored ink: the pen's presets follow the theme, so that they stay readable on a dark canvas.
+
+<a id="interface-pointsBounds"></a>
+
+**`pointsBounds`** · `src/frontend/lib/drawing.ts:113-122` · function · ×6 files · ×9 uses
+
+```ts
+export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
+```
 
 <a id="interface-strokePath"></a>
 
@@ -147,6 +149,26 @@ export const DEFAULT_PEN_COLOR
 ```ts
 export const HIGHLIGHT_OPACITY
 ```
+
+<a id="interface-strokeBounds"></a>
+
+**`strokeBounds`** · `src/frontend/lib/drawing.ts:133-140` · function · ×3 files · ×4 uses
+
+```ts
+export function strokeBounds(stroke: StrokeData): Bounds | null
+```
+
+The space of a stroke's points, without its width; null for one without points.
+
+<a id="interface-boundsOverlap"></a>
+
+**`boundsOverlap`** · `src/frontend/lib/drawing.ts:125-127` · function · ×2 files · ×3 uses
+
+```ts
+export function boundsOverlap(first: Bounds, second: Bounds): boolean
+```
+
+Whether two spaces share any point, touching edges included.
 
 <a id="interface-inkOutlinePath"></a>
 

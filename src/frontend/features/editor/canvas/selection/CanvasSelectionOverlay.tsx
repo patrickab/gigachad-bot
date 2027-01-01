@@ -13,6 +13,8 @@ interface CanvasSelectionOutlineProps {
   lasso: Poly
   bounds: SelBox
   strokes: StrokeData[]
+  /** How far a move has taken the strokes from their points. */
+  strokeOffset: Point
   shapes: CanvasShape[]
   selectedIds: Set<string>
   /** A drag is going on: the selected strokes are drawn here while the ink layer hides them. */
@@ -22,23 +24,25 @@ interface CanvasSelectionOutlineProps {
 }
 
 /** The outlines of the selected strokes and shapes and their lasso, which is dragged to move them; its bottom-right handle scales them. */
-export function CanvasSelectionOutline({ lasso, bounds: b, strokes, shapes, selectedIds, isDragged, scale, onDragStart }: CanvasSelectionOutlineProps) {
+export function CanvasSelectionOutline({ lasso, bounds: b, strokes, strokeOffset, shapes, selectedIds, isDragged, scale, onDragStart }: CanvasSelectionOutlineProps) {
   const screenPx = 1 / scale
   const grabSize = 13 * screenPx
   const dotSize = 5 * screenPx
   const outline = { fill: "none", stroke: "var(--ink)", strokeWidth: 1.5 * screenPx, strokeDasharray: `${3 * screenPx} ${3 * screenPx}` }
   return (
     <>
-      {strokes.filter((s) => selectedIds.has(s.id)).map((s) => {
-        const d = strokePath(s)
-        if (!d) return null
-        return (
-          <g key={`sel-${s.id}`}>
-            {isDragged && <path d={d} fill={inkColor(s.color)} className={s.highlight ? "ink-highlight" : undefined} />}
-            <path d={d} {...outline} />
-          </g>
-        )
-      })}
+      <g transform={`translate(${strokeOffset.x},${strokeOffset.y})`}>
+        {strokes.filter((s) => selectedIds.has(s.id)).map((s) => {
+          const d = strokePath(s)
+          if (!d) return null
+          return (
+            <g key={`sel-${s.id}`}>
+              {isDragged && <path d={d} fill={inkColor(s.color)} className={s.highlight ? "ink-highlight" : undefined} />}
+              <path d={d} {...outline} />
+            </g>
+          )
+        })}
+      </g>
       {shapes.filter((shape) => selectedIds.has(shape.id)).map((shape) => <path key={`sel-${shape.id}`} d={shapeOutline(shape)} {...outline} />)}
       <path
         d={`M ${lasso.map(([x, y]) => `${x},${y}`).join(" L ")} Z`}
