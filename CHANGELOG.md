@@ -2,6 +2,14 @@
 
 # 2027-01-01
 
+## docs(perf): report the waits before and after the 31 December round
+
+*Interactive session*
+
+- Two reports show what the performance round of 31 December changed: every wait before and after, per change with its added lines
+- They also name what got no faster, and that typing in long sessions is still slow
+- The cost of keeping sessions open is measured, with a recommendation for you to decide on
+
 ## perf(canvas): open, pan and draw faster on large canvases
 
 *Brainstorm plan canvas-speed*

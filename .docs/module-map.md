@@ -1034,6 +1034,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── 2026-12-27-1332-analysis.md           First performance report: the baseline figures of the app's key waits on dev that later rounds compare with.
 │   │   ├── 2026-12-27-1523-analysis.md           Dated analysis of the app's performance: key waits of the dev instance and the causes found for slow ones.
 │   │   ├── 2026-12-27-1523-optimization.md       Dated outcome of a performance round: waits before and after, what was changed, rejected or left to the user.
+│   │   ├── 2026-12-31-1712-analysis.md           ?
+│   │   ├── 2026-12-31-1712-optimization.md       ?
 │   │   ├── 2027-01-01-0251-canvas.md             ?
 │   │   └── factory/                              Dated written reports on the agent factory: an analysis report and an optimization report.
 │   │       ├── 2026-12-28-0805-analysis.md       Dated analysis of the agent factory's cost, run time and failures, with the faults found and their evidence.
