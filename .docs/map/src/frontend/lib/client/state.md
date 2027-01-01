@@ -80,7 +80,7 @@ For threads, `threadChanges.ts` hears over the thread socket, which it follows o
 | [`factoryRead`](state/factoryReads.ts.md#interface-factoryRead) | function | ×6 | ×7 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:178-185` |
 | [`onFileMove`](state/fileEvents.ts.md#interface-onFileMove) | function | ×6 | ×7 | Call `listener` for every file moved on any device. Returns the unsubscribe. | `src/frontend/lib/client/state/fileEvents.ts:23-32` |
 | [`projectsResource`](state/resources.ts.md#interface-projectsResource) | constant | ×6 | ×9 |  | `src/frontend/lib/client/state/resources.ts:122` |
-| [`threadWorkspaceResource`](state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×6 | ×13 | The workspace and preview of each thread, by its id. A thread without a value is read by itself, held ones share a… | `src/frontend/lib/client/state/threadWorkspace.ts:9-14` |
+| [`threadWorkspaceResource`](state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×6 | ×14 | The workspace and preview of each thread, by its id. A thread without a value is read by itself, held ones share a… | `src/frontend/lib/client/state/threadWorkspace.ts:9-14` |
 | [`announceFileChange`](state/fileEvents.ts.md#interface-announceFileChange) | function | ×4 | ×5 | Tell every `onFileChange` listener that the file at `path` changed on disk or by this device, whose own change events… | `src/frontend/lib/client/state/fileEvents.ts:35-37` |
 | [`modelsResource`](state/resources.ts.md#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:71` |
 | [`notesResource`](state/resources.ts.md#interface-notesResource) | constant | ×4 | ×5 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:125` |
@@ -247,7 +247,7 @@ Call `listener` for every file moved on any device. Returns the unsubscribe.
 export const projectsResource
 ```
 
-**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:9-14` · constant · ×6 files · ×13 uses
+**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:9-14` · constant · ×6 files · ×14 uses
 
 ```ts
 export const threadWorkspaceResource: ResourceFamily<ThreadWorkspaceState>

@@ -57,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAsyncAction`](#interface-useAsyncAction) | function | ×32 | ×39 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
+| [`useAsyncAction`](#interface-useAsyncAction) | function | ×32 | ×40 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 
 <a id="interface-useAsyncAction"></a>
 
-**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:8-32` · function · ×32 files · ×39 uses
+**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:8-32` · function · ×32 files · ×40 uses
 
 ```ts
 export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>, fallback: string | ((...args: A) => string)): {

@@ -31,6 +31,8 @@ function ThreadPreviewTab({ threadId, control, onPicked }: { threadId: string; c
   const actions: PreviewActions = {
     start: control.start,
     isStarting: control.isStarting,
+    replaceData: control.replaceData,
+    isReplacingData: control.isReplacingData,
     error: control.error,
     close: control.stop,
     revealKey: control.openCount > 0 ? String(control.openCount) : null,

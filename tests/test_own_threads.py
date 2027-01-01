@@ -113,8 +113,8 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
         return WorkspacePreview(state="stopped", url=None, agent_url="http://127.0.0.1:8150", error=None, app=False)
 
     def fake_preview_change(name: str) -> None:
-        def change(*_args: Any) -> WorkspacePreview:
-            calls.append(f"preview.{name}")
+        def change(*_args: Any, fresh_data: bool = False) -> WorkspacePreview:
+            calls.append(f"preview.{name} fresh" if fresh_data else f"preview.{name}")
             return WorkspacePreview(state="starting", url=None, agent_url="http://127.0.0.1:8150", error=None, app=False)
 
         monkeypatch.setattr(workspace_preview, name, change)
@@ -223,6 +223,13 @@ def test_selecting_the_preview_of_an_own_thread_starts_it(client, own_threads_fi
     response = client.post(f"/api/threads/{OWN}/workspace/preview/select")
 
     assert response.json()["preview"]["state"] == "starting"
+
+
+def test_the_select_route_hands_fresh_data_on_for_an_own_thread_only(client, effects, own_threads_file):
+    for thread_id in (OWN, FOREIGN):
+        client.post(f"/api/threads/{thread_id}/workspace/preview/select?fresh_data=true")
+
+    assert [effect for effect in effects if effect.startswith("preview.")] == ["preview.select fresh"]
 
 
 @pytest.mark.parametrize(

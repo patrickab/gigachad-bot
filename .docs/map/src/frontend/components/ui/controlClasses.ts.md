@@ -31,7 +31,7 @@ Provides:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PRIMARY_BUTTON_CLASS`](#interface-PRIMARY_BUTTON_CLASS) | constant | ×10 | ×12 |  | `src/frontend/components/ui/controlClasses.ts:8` |
-| [`QUIET_BUTTON_CLASS`](#interface-QUIET_BUTTON_CLASS) | constant | ×7 | ×12 |  | `src/frontend/components/ui/controlClasses.ts:10` |
+| [`QUIET_BUTTON_CLASS`](#interface-QUIET_BUTTON_CLASS) | constant | ×8 | ×13 |  | `src/frontend/components/ui/controlClasses.ts:10` |
 | [`ICON_BUTTON_CLASS`](#interface-ICON_BUTTON_CLASS) | constant | ×4 | ×5 |  | `src/frontend/components/ui/controlClasses.ts:12` |
 | [`FIELD_CLASS`](#interface-FIELD_CLASS) | constant | ×3 | ×7 |  | `src/frontend/components/ui/controlClasses.ts:3` |
 | [`SMALL_FIELD_CLASS`](#interface-SMALL_FIELD_CLASS) | constant | ×3 | ×5 | For a field within a menu or popover. | `src/frontend/components/ui/controlClasses.ts:6` |
@@ -47,7 +47,7 @@ export const PRIMARY_BUTTON_CLASS
 
 <a id="interface-QUIET_BUTTON_CLASS"></a>
 
-**`QUIET_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:10` · constant · ×7 files · ×12 uses
+**`QUIET_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:10` · constant · ×8 files · ×13 uses
 
 ```ts
 export const QUIET_BUTTON_CLASS

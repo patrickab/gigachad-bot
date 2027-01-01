@@ -28,25 +28,28 @@ Facts:
 
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../../features/conversation/TurnQuestion.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](../../features/factory/panel/BrainstormRecords.tsx.md)
+- [`src/frontend/features/pi/PreviewBody.tsx`](../../features/pi/PreviewBody.tsx.md)
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](../../features/pi/useUnmergedConfirmation.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConfirmDialog`](#interface-ConfirmDialog) | function | ×3 | ×4 |  | `src/frontend/components/ui/Dialog.tsx:12-44` |
+| [`ConfirmDialog`](#interface-ConfirmDialog) | function | ×4 | ×5 |  | `src/frontend/components/ui/Dialog.tsx:12-46` |
 
 <a id="interface-ConfirmDialog"></a>
 
-**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:12-44` · function · ×3 files · ×4 uses
+**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:12-46` · function · ×4 files · ×5 uses
 
 ```tsx
-export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {
+export function ConfirmDialog({ open, icon, title, body, confirmLabel, topLayer, onConfirm, onCancel }: {
   open: boolean
   icon: LucideIcon
   title: string
   body: string
   confirmLabel: string
+  /** Lies above every z-index, for a question asked from a view that covers the app. */
+  topLayer?: boolean
   onConfirm: () => void
   onCancel: () => void
 })

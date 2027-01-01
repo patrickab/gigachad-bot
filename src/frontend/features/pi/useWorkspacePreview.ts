@@ -1,4 +1,5 @@
-// The preview of a thread's workspace: reading it, keeping it running while the user looks at it, starting and stopping it.
+// The preview of a thread's workspace: reading it, keeping it running while the user looks at it, starting and stopping it,
+// and replacing its data.
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -19,8 +20,13 @@ export interface PageCopy {
 export interface PreviewStart {
   /** Select the preview again, which starts it unless it runs. */
   start: () => void
+  /** Also true while the data is being replaced. */
   isStarting: boolean
-  /** The last failed start, "" when none. */
+  /** Restart the preview on a fresh copy of the development data; what was entered in it is lost. */
+  replaceData: () => void
+  /** The request to replace the data is under way, so the page still there is about to go. */
+  isReplacingData: boolean
+  /** The last failed start, replacement or stop, "" when none. */
   error: string
   /** The state the page opened last starts with, null for its address alone. */
   pageCopy: PageCopy | null
@@ -99,6 +105,9 @@ export function usePreviewControl(threadId: string): PreviewControl {
   const selectPreview = useCallback(async () => {
     threadWorkspaceResource(threadId).set(await selectThreadPreview(threadId))
   }, [threadId])
+  const selectFreshPreview = useCallback(async () => {
+    threadWorkspaceResource(threadId).set(await selectThreadPreview(threadId, true))
+  }, [threadId])
   const stopPreview = useCallback(async () => {
     try {
       threadWorkspaceResource(threadId).set(await stopThreadPreview(threadId))
@@ -107,15 +116,27 @@ export function usePreviewControl(threadId: string): PreviewControl {
       throw error
     }
   }, [threadId])
-  const { run: runSelection, pending: isStarting, error: startError, setError: setStartError } = useAsyncAction(selectPreview, "Could not start the preview")
-  const { run: runStop, error: stopError } = useAsyncAction(stopPreview, "Could not stop the preview")
+  const { run: runSelection, pending: isSelecting, error: startError, setError: setStartError } = useAsyncAction(selectPreview, "Could not start the preview")
+  const { run: runReplacement, pending: isReplacingData, error: replaceError, setError: setReplaceError } = useAsyncAction(selectFreshPreview, "Could not replace the preview's data")
+  const { run: runStop, error: stopError, setError: setStopError } = useAsyncAction(stopPreview, "Could not stop the preview")
+  const isStarting = isSelecting || isReplacingData
+  const clearErrors = useCallback(() => {
+    setStartError("")
+    setReplaceError("")
+    setStopError("")
+  }, [setStartError, setReplaceError, setStopError])
   // A preview that stopped by itself opens at its start page again; a page whose start is under way stays
   if (pageUrl !== null && !isStarting && state?.preview?.state === "stopped") setPageUrl(null)
   const start = useCallback(() => {
+    clearErrors()
     setIsClosed(false)
     setOpenCount((count) => count + 1)
     void runSelection()
-  }, [runSelection])
+  }, [runSelection, clearErrors])
+  const replaceData = useCallback(() => {
+    clearErrors()
+    void runReplacement()
+  }, [runReplacement, clearErrors])
   const openPage = useCallback((url: string, session?: Record<string, string>) => {
     setPageUrl(url)
     setPageCopy(session ? { session, isTaken: false } : null)
@@ -123,18 +144,18 @@ export function usePreviewControl(threadId: string): PreviewControl {
     start()
   }, [start])
   const stop = useCallback(() => {
-    setStartError("")
+    clearErrors()
     // Not at the answer, which could come after the user opened the preview again
     setIsClosed(true)
     setPageUrl(null)
     void runStop()
-  }, [runStop, setStartError])
-  const error = startError || stopError
+  }, [runStop, clearErrors])
+  const error = startError || replaceError || stopError
   // A copy belongs to its page: the start page opens without it
   const shownCopy = pageUrl === null ? null : pageCopy
   return useMemo(
-    () => ({ start, stop, isStarting, error, openCount, isClosed, openPage, pageUrl, pageCopy: shownCopy, pageRound }),
-    [start, stop, isStarting, error, openCount, isClosed, openPage, pageUrl, shownCopy, pageRound],
+    () => ({ start, stop, isStarting, replaceData, isReplacingData, error, openCount, isClosed, openPage, pageUrl, pageCopy: shownCopy, pageRound }),
+    [start, stop, isStarting, replaceData, isReplacingData, error, openCount, isClosed, openPage, pageUrl, shownCopy, pageRound],
   )
 }
 

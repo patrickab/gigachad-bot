@@ -20,7 +20,7 @@ const PREVIEW_URL = "http://preview.test/app"
 const OPEN_WORKSPACE = openWorkspace()
 
 function preview(overrides: Partial<WorkspacePreview> = {}): WorkspacePreview {
-  return { state: "ready", url: PREVIEW_URL, agent_url: "http://127.0.0.1:8150", error: null, app: false, ...overrides }
+  return { state: "ready", url: PREVIEW_URL, agent_url: "http://127.0.0.1:8150", error: null, app: false, copies_data: false, ...overrides }
 }
 
 // The shared workspace resource caches per thread across tests, so each test reads a thread of its own
@@ -371,6 +371,62 @@ describe("useThreadPreview", () => {
     renderThreadTab()
     await screen.findByTitle("Workspace preview")
     expect(screen.getByLabelText("Preview error")).toHaveTextContent("Segmentation fault")
+  })
+
+  it.each([
+    ["ready", { state: "ready" }],
+    ["failed", { state: "failed", url: null, error: "exit 1" }],
+  ] as const)("offers no fresh data for a %s preview that copies none", async (_state, shown) => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview(shown) })
+    renderThreadTab()
+    await screen.findByText(shown.state === "ready" ? PREVIEW_URL : "The preview failed")
+    expect(screen.queryByRole("button", { name: /fresh/ })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ["ready", { state: "ready" }],
+    ["failed", { state: "failed", url: null, error: "exit 1" }],
+  ] as const)("replaces the data of a %s preview only once confirmed, and reads as starting meanwhile", async (_state, shown) => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ ...shown, copies_data: true }) })
+    const { promise: selection, resolve: answerSelection } = Promise.withResolvers<ThreadWorkspaceState>()
+    api.selectThreadPreview.mockReturnValue(selection)
+    renderThreadTab()
+    const replace = await screen.findByRole("button", { name: /fresh/ })
+
+    fireEvent.click(replace)
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(api.selectThreadPreview).not.toHaveBeenCalled()
+
+    fireEvent.click(replace)
+    fireEvent.click(screen.getByRole("button", { name: "Replace data" }))
+    expect(api.selectThreadPreview).toHaveBeenCalledExactlyOnceWith(threadId, true)
+    expect(screen.getByText("Starting the preview")).toBeInTheDocument()
+    expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
+
+    await act(async () => answerSelection({ workspace: OPEN_WORKSPACE, preview: preview({ copies_data: true }) }))
+    expect(screen.getByTitle("Workspace preview")).toBeInTheDocument()
+  })
+
+  it("says why the data of a running preview could not be replaced", async () => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ copies_data: true }) })
+    api.selectThreadPreview.mockRejectedValue(new Error("No free preview port"))
+    renderThreadTab()
+    fireEvent.click(await screen.findByRole("button", { name: /fresh/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Replace data" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("No free preview port")
+  })
+
+  it.each([
+    ["ready", { state: "ready" }],
+    ["failed", { state: "failed", url: null }],
+  ] as const)("shows the notice about replaced data in a %s preview apart from its error", async (_state, shown) => {
+    const notice = "The data was replaced because its schema changed"
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ ...shown, error: "Segmentation fault", data_notice: notice }) })
+    renderThreadTab()
+    expect(await screen.findByText(notice)).toBeInTheDocument()
+    expect(screen.getByLabelText("Preview error")).toHaveTextContent(/^Segmentation fault$/)
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("ends pointing at an element with an Escape pressed in the app", async () => {

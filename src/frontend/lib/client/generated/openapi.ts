@@ -4238,7 +4238,9 @@ export interface paths {
         put?: never;
         /**
          * Post Select Preview
-         * @description Start the preview; a session whose workspace was released first gets a worktree on its branch again.
+         * @description Start the preview, on a new copy of the development data with `fresh_data`.
+         *
+         *     A session whose workspace was released first gets a worktree on its branch again.
          */
         post: operations["post_select_preview_api_threads__thread_id__workspace_preview_select_post"];
         delete?: never;
@@ -7674,14 +7676,25 @@ export interface components {
         PreviewOpenBody: {
             /** Url */
             url: string;
+            /**
+             * Freshdata
+             * @default false
+             */
+            freshData: boolean;
         };
         /**
          * PreviewOpened
-         * @description Why the preview at the address does not answer; null when it does or no preview has the address.
+         * @description How opening the address went.
+         *
+         *     - `error`: why the preview does not answer, or with `fresh_data` why no new copy was made; null otherwise, also
+         *       when no preview has the address
+         *     - `notice`: the data notice of a preview that answers at the address
          */
         PreviewOpened: {
             /** Error */
             error: string | null;
+            /** Notice */
+            notice: string | null;
         };
         /** ProjectData */
         ProjectData: {
@@ -9719,6 +9732,13 @@ export interface components {
             error: string | null;
             /** App */
             app: boolean;
+            /**
+             * Copies Data
+             * @default false
+             */
+            copies_data: boolean;
+            /** Data Notice */
+            data_notice?: string | null;
         };
         /** WorkspaceResponse */
         WorkspaceResponse: {
@@ -18619,7 +18639,9 @@ export interface operations {
     };
     post_select_preview_api_threads__thread_id__workspace_preview_select_post: {
         parameters: {
-            query?: never;
+            query?: {
+                fresh_data?: boolean;
+            };
             header?: {
                 "Tailscale-User-Login"?: string | null;
                 "Tailscale-App-Capabilities"?: string | null;

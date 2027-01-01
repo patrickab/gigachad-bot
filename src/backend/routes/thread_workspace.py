@@ -7,6 +7,7 @@ from what it holds. In a preview of the app, a thread the preview did not create
 
 import asyncio
 from collections.abc import Callable
+from functools import partial
 import hashlib
 import logging
 from pathlib import Path
@@ -176,28 +177,33 @@ async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace)
 
 
 @router.post("/{thread_id}/workspace/preview/select")
-async def post_select_preview(thread_id: ThreadOpenToPreviews, pool: Pool) -> ThreadWorkspaceState:
-    """Start the preview; a session whose workspace was released first gets a worktree on its branch again."""
+async def post_select_preview(
+    thread_id: ThreadOpenToPreviews, pool: Pool, fresh_data: bool = False,
+) -> ThreadWorkspaceState:
+    """Start the preview, on a new copy of the development data with `fresh_data`.
+
+    A session whose workspace was released first gets a worktree on its branch again.
+    """
     workspace = await factory_result(thread_workspaces.reconciled_workspace_of(pool, thread_id))
     is_foreign = await asyncio.to_thread(is_foreign_thread, thread_id)
     if workspace is not None and workspace.state == "released" and not is_foreign:
         with http_errors((WorkspaceEnded, 409, None)):
-            return await factory_result(_select_in_fresh_worktree(pool, thread_id))
-    return await _after_preview_change(pool, thread_id, _select)
+            return await factory_result(_select_in_fresh_worktree(pool, thread_id, fresh_data))
+    return await _after_preview_change(pool, thread_id, partial(_select, fresh_data=fresh_data))
 
 
-def _select(workspace: ThreadWorkspace) -> WorkspacePreview | None:
+def _select(workspace: ThreadWorkspace, fresh_data: bool) -> WorkspacePreview | None:
     if workspace.path is None:
         return None
-    return workspace_preview.select(workspace.id, Path(workspace.repo), Path(workspace.path))
+    return workspace_preview.select(workspace.id, Path(workspace.repo), Path(workspace.path), fresh_data=fresh_data)
 
 
-async def _select_in_fresh_worktree(pool: ConnectionPool, thread_id: str) -> ThreadWorkspaceState:
+async def _select_in_fresh_worktree(pool: ConnectionPool, thread_id: str, fresh_data: bool) -> ThreadWorkspaceState:
     # Within the turn's place: its folder lock keeps the worktree from being parked before the preview runs in it
     async with spare_threads.place_for_turn(pool, thread_id, "work") as place:
         if place is None or place.workspace.is_ended:
             raise SessionBusy("The session has no worktree while its turn runs. Open the preview once that has ended.")
-        return await _after_preview_change(pool, thread_id, _select)
+        return await _after_preview_change(pool, thread_id, partial(_select, fresh_data=fresh_data))
 
 
 @router.post("/{thread_id}/workspace/preview/keep")

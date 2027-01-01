@@ -17,7 +17,7 @@ from psycopg.types.json import Jsonb
 import pytest
 
 from backend.identity import get_request_identity
-from backend.routes import thread_workspace, threads
+from backend.routes import thread_workspace, threads, tool_server
 from lib.factory_client import factory_changes, factory_cli, factory_workspaces
 from lib.factory_client.factory_cli import FactoryCallError
 from lib.factory_client.factory_workspaces import WorkspaceReview
@@ -39,6 +39,7 @@ from lib.threads.thread_ui_parts import ThreadUiParts
 from lib.threads.workspace_reviews import FixReport, NoReviewToAnswer
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.factory_workspaces import workspace_answer
+from tests.support.genai_host import AUTHORIZED, genai_host_token_fixture  # noqa: F401
 from tests.support.git import git
 from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
 from tests.support.threads import (
@@ -256,13 +257,16 @@ class FakePreview:
     def __init__(self) -> None:
         self.forgotten: list[str] = []
         self.prepare_failure: Exception | None = None
+        self.copies_data = False
 
     def prepare(self, workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview:
         if self.prepare_failure is not None:
             raise self.prepare_failure
-        return WorkspacePreview(state="starting", url=None, agent_url=AGENT_URL, error=None, app=False)
+        return WorkspacePreview(
+            state="starting", url=None, agent_url=AGENT_URL, error=None, app=False, copies_data=self.copies_data,
+        )
 
-    def select(self, workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview:
+    def select(self, workspace_id: str, repo: Path, worktree: Path, fresh_data: bool = False) -> WorkspacePreview:
         return self.prepare(workspace_id, repo, worktree)
 
     def status(self, workspace_id: str) -> WorkspacePreview | None:
@@ -342,6 +346,35 @@ def test_a_worktree_start_runs_the_thread_in_the_workspace_folder_with_its_conte
     assert not Path(context_file).is_relative_to(worktree)
     assert factory.calls[0] == ("workspaces.open", {"repo": str(repo), "title": "work", "owner": str(user)})
     assert client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["id"] == WORKSPACE_ID
+
+
+@pytest.mark.parametrize(
+    ("has_workspace", "fresh_data", "opened"),
+    [
+        (True, True, {"error": None, "notice": "data replaced"}),
+        (False, True, {"error": workspace_preview.NOT_THE_PREVIEW, "notice": None}),
+        (False, False, {"error": None, "notice": None}),
+    ],
+)
+def test_the_browser_tools_open_passes_on_fresh_data_and_answers_the_data_notice(
+    client, folders, pool, monkeypatch, genai_host_token, has_workspace, fresh_data, opened,
+):
+    thread_id = _start(client, folders) if has_workspace else "plain"
+    asked_fresh_data: list[bool] = []
+    ready = WorkspacePreview(
+        state="ready", url=None, agent_url=AGENT_URL, error=None, app=False, data_notice="data replaced",
+    )
+    monkeypatch.setattr(workspace_preview, "open_for_agent", lambda *arguments: asked_fresh_data.append(arguments[-1]))
+    monkeypatch.setattr(workspace_preview, "status", lambda _workspace_id: ready)
+    monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: pool)
+
+    response = route_client(tool_server.router).post(
+        f"/api/internal/tools/threads/{thread_id}/workspace/preview/open",
+        json={"url": AGENT_URL, "fresh_data": fresh_data}, headers=AUTHORIZED,
+    )
+
+    assert response.json() == opened
+    assert asked_fresh_data == ([fresh_data] if has_workspace else [])
 
 
 def _changes(client, versions: dict[str, str | None]) -> dict[str, Any]:
@@ -1799,6 +1832,17 @@ def test_a_side_question_of_a_released_workspace_goes_on_in_one_of_its_own(clien
     assert client.get(f"/api/threads/{side_question_id}/workspace").json()["workspace"]["id"] != WORKSPACE_ID
     client.get(f"/api/threads/{thread_id}/workspace")
     assert factory.calls[-1] == ("workspaces.get", {"id": WORKSPACE_ID})  # the thread it was asked on keeps its own
+
+
+@pytest.mark.parametrize("copies_data", [True, False])
+def test_the_context_file_names_the_fresh_data_command_only_for_a_preview_that_copies_data(
+    client, folders, preview, pool, copies_data,
+):
+    preview.copies_data = copies_data
+
+    thread_id = _start(client, folders)
+
+    assert (f"open {AGENT_URL} --fresh-data" in _context_file(pool, thread_id).read_text()) is copies_data
 
 
 def test_the_preview_of_a_released_session_starts_in_a_fresh_worktree_on_its_branch(client, folders, fake_engine, factory):

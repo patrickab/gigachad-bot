@@ -66,11 +66,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×45 | ×87 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
+| [`IconButton`](#interface-IconButton) | function | ×45 | ×88 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×45 files · ×87 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×45 files · ×88 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, isPressed, className }: IconButtonProps)

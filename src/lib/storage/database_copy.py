@@ -57,6 +57,10 @@ class DatabaseCopyError(RuntimeError):
     """A database could not be copied. The message is fit for the user and holds no password."""
 
 
+class NotEnoughSpaceError(DatabaseCopyError):
+    """The disk has no room for the copy. Nothing was touched, so it can be tried again once there is."""
+
+
 def copy_database(source_url: str, name: str, without_rows: Sequence[str] = ()) -> None:
     """Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name.
 
@@ -105,15 +109,20 @@ def _check_copy_is_possible(connection: psycopg.Connection, name: str, left_out_
     source_name, copied_bytes = connection.execute(COPIED_SIZE, (left_out_tables,)).fetchone()
     if name == source_name:
         raise DatabaseCopyError(f"The database {name} cannot be copied onto itself")
-    # The server runs on this host and cannot report its free space itself.
-    state = state_dir()
-    state.mkdir(parents=True, exist_ok=True)
-    free_bytes = shutil.disk_usage(state).free
+    free_bytes = free_disk_bytes()
     if copied_bytes + RESERVE_BYTES > free_bytes:
-        raise DatabaseCopyError(
+        raise NotEnoughSpaceError(
             f"Not enough free space to copy the database {source_name}: it needs {_gibibytes(copied_bytes)} plus "
             f"{_gibibytes(RESERVE_BYTES)} in reserve, {_gibibytes(free_bytes)} are free"
         )
+
+
+def free_disk_bytes() -> int:
+    """The free space of the disk that holds the databases."""
+    # The server runs on this host and cannot report its free space itself.
+    state = state_dir()
+    state.mkdir(parents=True, exist_ok=True)
+    return shutil.disk_usage(state).free
 
 
 def _gibibytes(size_bytes: int) -> str:

@@ -26,6 +26,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/AppPreviewFrame.tsx`](../../components/content/AppPreviewFrame.tsx.md)
+- [`src/frontend/components/ui/Dialog.tsx`](../../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
 - [`src/frontend/features/pi/previewPick.ts`](previewPick.ts.md)
@@ -42,25 +43,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewBody`](#interface-PreviewBody) | function | ×3 | ×3 | A new `reloadRound` loads the frame again; with `pick` the user points at an element of the page. | `src/frontend/features/pi/PreviewBody.tsx:75-115` |
-| [`isFramed`](#interface-isFramed) | function | ×2 | ×3 |  | `src/frontend/features/pi/PreviewBody.tsx:42-44` |
-| [`Centered`](#interface-Centered) | function | ×1 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:34-36` |
-| [`PreviewActions`](#interface-PreviewActions) | interface | ×1 | ×3 |  | `src/frontend/features/pi/PreviewBody.tsx:18-27` |
-| [`PreviewProps`](#interface-PreviewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:29-32` |
+| [`PreviewBody`](#interface-PreviewBody) | function | ×3 | ×3 |  | `src/frontend/features/pi/PreviewBody.tsx:118-126` |
+| [`isFramed`](#interface-isFramed) | function | ×2 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:61-63` |
+| [`Centered`](#interface-Centered) | function | ×1 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:37-39` |
+| [`PreviewActions`](#interface-PreviewActions) | interface | ×1 | ×3 |  | `src/frontend/features/pi/PreviewBody.tsx:21-30` |
+| [`PreviewProps`](#interface-PreviewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:32-35` |
+| [`useDataReplacement`](#interface-useDataReplacement) | function | ×1 | ×1 | Asks before the preview's data is replaced; `dialog` belongs beside the control that calls `ask`. | `src/frontend/features/pi/PreviewBody.tsx:46-59` |
 
 <a id="interface-PreviewBody"></a>
 
-**`PreviewBody`** · `src/frontend/features/pi/PreviewBody.tsx:75-115` · function · ×3 files · ×3 uses
+**`PreviewBody`** · `src/frontend/features/pi/PreviewBody.tsx:118-126` · function · ×3 files · ×3 uses
 
 ```tsx
-export function PreviewBody({ preview, actions, reloadRound = 0, pick = null }: { preview: WorkspacePreview; actions: PreviewStart; reloadRound?: number; pick?: PickRequest | null })
+export function PreviewBody(props: PreviewBodyProps)
 ```
-
-A new `reloadRound` loads the frame again; with `pick` the user points at an element of the page.
 
 <a id="interface-isFramed"></a>
 
-**`isFramed`** · `src/frontend/features/pi/PreviewBody.tsx:42-44` · function · ×2 files · ×3 uses
+**`isFramed`** · `src/frontend/features/pi/PreviewBody.tsx:61-63` · function · ×2 files · ×2 uses
 
 ```tsx
 export function isFramed(preview: WorkspacePreview): boolean
@@ -68,7 +68,7 @@ export function isFramed(preview: WorkspacePreview): boolean
 
 <a id="interface-Centered"></a>
 
-**`Centered`** · `src/frontend/features/pi/PreviewBody.tsx:34-36` · function · ×1 files · ×2 uses
+**`Centered`** · `src/frontend/features/pi/PreviewBody.tsx:37-39` · function · ×1 files · ×2 uses
 
 ```tsx
 export function Centered({ children }: { children: ReactNode })
@@ -76,7 +76,7 @@ export function Centered({ children }: { children: ReactNode })
 
 <a id="interface-PreviewActions"></a>
 
-**`PreviewActions`** · `src/frontend/features/pi/PreviewBody.tsx:18-27` · interface · ×1 files · ×3 uses
+**`PreviewActions`** · `src/frontend/features/pi/PreviewBody.tsx:21-30` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface PreviewActions extends PreviewStart
@@ -84,8 +84,18 @@ export interface PreviewActions extends PreviewStart
 
 <a id="interface-PreviewProps"></a>
 
-**`PreviewProps`** · `src/frontend/features/pi/PreviewBody.tsx:29-32` · interface · ×1 files · ×1 uses
+**`PreviewProps`** · `src/frontend/features/pi/PreviewBody.tsx:32-35` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PreviewProps
 ```
+
+<a id="interface-useDataReplacement"></a>
+
+**`useDataReplacement`** · `src/frontend/features/pi/PreviewBody.tsx:46-59` · function · ×1 files · ×1 uses
+
+```tsx
+export function useDataReplacement(actions: PreviewStart): { ask: () => void; dialog: ReactNode }
+```
+
+Asks before the preview's data is replaced; `dialog` belongs beside the control that calls `ask`.
