@@ -7,6 +7,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, symlink, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { BackendError } from "../../src/tools/backend";
 import { createBrowserTools } from "../../src/tools/browser";
 import { temporaryFolder } from "../support/fixtures";
 import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions, chromeSettings } from "../../src/tools/browserSessions";
@@ -102,6 +103,9 @@ let nowMs: number;
 let isScarce: boolean;
 let openedPreviews: string[];
 let previewError: string | null;
+let previewNotice: string | null;
+/** The bodies of the requests to open the preview; the backend that answers them is faked. */
+let previewRequests: Json[];
 
 /** The browsers as a freshly started genai-host has them. */
 function startSessions(profileRoot: string): AgentBrowser {
@@ -123,9 +127,12 @@ beforeEach(async () => {
   isScarce = false;
   openedPreviews = [];
   previewError = null;
-  [browserTool] = createBrowserTools(sessions, async (_session, url) => {
+  previewNotice = null;
+  previewRequests = [];
+  [browserTool] = createBrowserTools(sessions, async (_session, url, freshData) => {
     openedPreviews.push(url);
-    return { error: previewError };
+    previewRequests.push({ url, fresh_data: freshData });
+    return { error: previewError, notice: previewNotice };
   });
 });
 
@@ -370,6 +377,59 @@ describe("opening an address", () => {
     expect(result).toMatchObject({ isError: true, text: expect.stringContaining("npm ERR! missing script") });
     expect(ranCommandNames()).not.toContain("open");
   });
+});
+
+describe("--fresh-data", () => {
+  const PREVIEW_URL = "http://127.0.0.1:8150";
+
+  test.each([`open ${PREVIEW_URL} --fresh-data`, `goto --fresh-data ${PREVIEW_URL}`])(
+    "is sent to the backend as fresh_data and kept from agent-browser: %s",
+    async (command) => {
+      expect((await callBrowser({ command })).isError).toBe(false);
+      expect(previewRequests).toEqual([{ url: PREVIEW_URL, fresh_data: true }]);
+      expect(agentBrowser.commands).toContainEqual([command.split(" ")[0], PREVIEW_URL]);
+    },
+  );
+
+  test.each(["open https://example.com --fresh-data", "click @e1 --fresh-data", "screenshot --fresh-data"])(
+    "fails a command that opens no local address: %s",
+    async (command) => {
+      const result = await callBrowser({ command });
+      expect(result).toMatchObject({ isError: true, text: expect.stringContaining("session's app preview") });
+      expect(previewRequests).toEqual([]);
+      expect(agentBrowser.commands).toEqual([]);
+    },
+  );
+
+  test("fails where the backend refuses the request, which a plain open ignores", async () => {
+    [browserTool] = createBrowserTools(sessions, async () => {
+      throw new BackendError(404, "no workspace");
+    });
+    expect((await callBrowser({ command: `open ${PREVIEW_URL}` })).isError).toBe(false);
+    const result = await callBrowser({ command: `open ${PREVIEW_URL} --fresh-data` });
+    expect(result).toMatchObject({ isError: true, text: expect.stringContaining("session's app preview") });
+    expect(ranCommandNames().filter((name) => name === "open")).toHaveLength(1);
+  });
+
+  test("replaces no data while the user holds control", async () => {
+    sessions.takeControl(TEST_SESSION, "panel-socket");
+    expect((await callBrowser({ command: `open ${PREVIEW_URL} --fresh-data` })).isError).toBe(true);
+    expect(previewRequests).toEqual([]);
+  });
+});
+
+test("a preview's notice appears in the output once per session and text, a changed one again", async () => {
+  const open = async (session = TEST_SESSION) => {
+    const context: ToolContext = { session, role: "coding", signal: new AbortController().signal };
+    return (await browserTool.call({ command: "open localhost:8150" }, context)).text;
+  };
+  previewNotice = "data replaced on Monday";
+  expect(await open()).toContain(previewNotice);
+  expect(await open()).not.toContain(previewNotice);
+  expect(await open("other-session" as SessionId)).toContain(previewNotice);
+
+  previewNotice = "data replaced on Tuesday";
+  expect(await open()).toContain(previewNotice);
 });
 
 test("a viewport asked for while the browser starts survives the start", async () => {

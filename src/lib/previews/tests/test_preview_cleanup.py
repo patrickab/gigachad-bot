@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Callable, Iterator
+import contextlib
 import os
 from pathlib import Path
 import time
@@ -13,6 +14,7 @@ from lib.factory_client import factory_cli
 from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import preview_cleanup, preview_runtime, workspace_preview
+from lib.storage.database_copy import RESERVE_BYTES
 from tests.support.database import (
     create_database,
     database_exists,
@@ -112,6 +114,55 @@ def test_an_ended_workspaces_preview_goes_with_its_processes_directory_and_datab
         assert not database_exists(server.url, state.database)
     finally:
         workspace_preview.forget(workspace_id)
+
+
+def _keep_copy(server: PreviewServer, state_root: Path, workspace_id: str, selected_at: float) -> None:
+    """A stopped live preview with its complete copy."""
+    server.create(workspace_id)
+    key = f"live-{workspace_id}"
+    (state_root / key).mkdir()
+    preview_runtime.write_state(workspace_preview.LiveState(
+        task_id=key, boot_id=preview_runtime.current_boot_id(), url="", started_at=selected_at, ready_timeout_s=1, ports={},
+        database=preview_runtime.database_name(key), data_dir="", repo="", worktree="", selected_at=selected_at,
+        agent_url="", app=False, is_stopped=True, is_database_copied=True, is_copy_complete=True,
+    ))
+
+
+def test_an_ended_workspaces_stopped_preview_loses_its_kept_database(server, state_root, monkeypatch):
+    ended_id, open_id = str(uuid4()), str(uuid4())
+    for workspace_id in (ended_id, open_id):
+        _keep_copy(server, state_root, workspace_id, selected_at=0)
+    _fake_factory(monkeypatch, lambda: _answer(open_id))
+
+    asyncio.run(preview_cleanup.sweep())
+
+    assert server.ids() == {open_id}
+
+
+@pytest.mark.parametrize("is_factory_up", [True, False])
+def test_the_cleanup_gives_up_the_oldest_kept_copies_only_while_space_is_short(
+    server, state_root, monkeypatch, is_factory_up,
+):
+    _, middle, newest = ids = [str(uuid4()) for _ in range(3)]
+    for selected_at, workspace_id in enumerate(ids):
+        _keep_copy(server, state_root, workspace_id, selected_at)
+
+    def answered() -> dict[str, Any]:
+        if not is_factory_up:
+            raise FactoryCallError("failed", "The factory command timed out.")
+        return _answer(*ids)
+
+    def free_disk_bytes() -> int:
+        return RESERVE_BYTES - 1 if middle in server.ids() else RESERVE_BYTES
+
+    _fake_factory(monkeypatch, answered)
+    monkeypatch.setattr(preview_cleanup, "free_disk_bytes", free_disk_bytes)
+
+    with contextlib.suppress(FactoryCallError):
+        asyncio.run(preview_cleanup._stop_idle_and_sweep())
+
+    assert server.ids() == {newest}
+    assert [workspace_preview.status(workspace_id).data_notice is None for workspace_id in ids] == [False, False, True]
 
 
 def _start(state_root: Path, tmp_path: Path, key: str) -> preview_runtime.PreviewState:

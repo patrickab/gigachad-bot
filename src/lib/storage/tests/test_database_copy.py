@@ -12,7 +12,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 import pytest
 
 from lib.storage import database_copy
-from lib.storage.database_copy import DatabaseCopyError, copy_database
+from lib.storage.database_copy import DatabaseCopyError, NotEnoughSpaceError, copy_database
 from tests.shell import fake_command
 from tests.support.database import (
     create_database,
@@ -145,8 +145,9 @@ def test_a_left_out_table_needs_no_free_space(source_url, copy_name, monkeypatch
 def test_a_failing_restore_raises_and_leaves_no_database(source_url, copy_name):
     execute_sql(source_url, UNRESTORABLE)
 
-    with pytest.raises(DatabaseCopyError, match="pg_restore ended with 1"):
+    with pytest.raises(DatabaseCopyError, match="pg_restore ended with 1") as raised:
         copy_database(source_url, copy_name)
+    assert not isinstance(raised.value, NotEnoughSpaceError)
 
     assert not database_exists(source_url, copy_name)
 
@@ -164,7 +165,7 @@ def test_too_little_free_space_raises_with_both_sizes_before_a_database_is_touch
     create_database(source_url, copy_name)
     monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=database_copy.RESERVE_BYTES))
 
-    with pytest.raises(DatabaseCopyError, match=r"it needs 0\.01 GiB plus .* 2\.00 GiB are free"):
+    with pytest.raises(NotEnoughSpaceError, match=r"it needs 0\.01 GiB plus .* 2\.00 GiB are free"):
         copy_database(source_url, copy_name)
 
     assert database_exists(source_url, copy_name)

@@ -8,6 +8,9 @@ Each file in ``db/schema`` is one forward step, applied once and then frozen: th
 database records its checksum, so editing an applied file is refused instead of
 silently diverging from the live schema. A schema change is therefore always a new
 numbered file, never an edit to an old one.
+
+A copy of the database can be brought to the steps of another checkout's folder, which
+tells whether it fits them.
 """
 
 from __future__ import annotations
@@ -36,10 +39,14 @@ class SchemaStep:
     sql: str
 
 
-def steps() -> list[SchemaStep]:
-    """The schema steps shipped with the app, in the order they apply."""
+class SchemaMisfit(RuntimeError):
+    """A database cannot go on with the schema steps of a folder. The message says why."""
+
+
+def steps(directory: Path) -> list[SchemaStep]:
+    """The schema steps in *directory*, in the order they apply."""
     result: list[SchemaStep] = []
-    for path in sorted(SCHEMA_DIRECTORY.glob("[0-9][0-9][0-9][0-9]_*.sql")):
+    for path in sorted(directory.glob("[0-9][0-9][0-9][0-9]_*.sql")):
         sql = path.read_text()
         result.append(SchemaStep(path.name, hashlib.sha256(sql.encode()).hexdigest(), sql))
     return result
@@ -98,15 +105,15 @@ def _start_from_base(connection: psycopg.Connection, shipped_steps: list[SchemaS
             _record(connection, step)
 
 
-def upgrade(url: str) -> list[str]:
-    """Apply all pending steps or none, return their names.
+def upgrade(url: str, directory: Path | None = None) -> list[str]:
+    """Apply all pending steps of *directory*, by default the app's own, or none; return their names.
 
     RuntimeError when an applied one was edited, or the database misses steps the base replaced.
     """
     with psycopg.connect(url) as connection, connection.transaction():
         # Several workers upgrade at once when they start: the lock holds until the commit.
         connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (LOCK_KEY,))
-        shipped_steps = steps()
+        shipped_steps = steps(directory or SCHEMA_DIRECTORY)
         _start_from_base(connection, shipped_steps)
         applied = _applied(connection)
         applied_names: list[str] = []
@@ -121,3 +128,33 @@ def upgrade(url: str) -> list[str]:
             applied_names.append(step.name)
 
         return applied_names
+
+
+def bring_copy_to_steps(copy_url: str, source_url: str, directory: Path) -> None:
+    """Apply the pending steps of *directory* to a copy made of the database *source_url*, which is only read.
+
+    - `SchemaMisfit`, the copy unchanged, when it applied a step that neither *directory* nor the source has as it was
+      then, or when a step does not apply
+    - `psycopg.OperationalError` when the server fails, which says nothing about the copy
+    - A folder without steps fits every copy
+    """
+    folder_steps = {(step.name, step.checksum) for step in steps(directory)}
+    if not folder_steps:
+        return
+    stray_steps = _recorded_steps(copy_url) - folder_steps - _recorded_steps(source_url)
+    if stray_steps:
+        names = ", ".join(sorted(name for name, _ in stray_steps))
+        raise SchemaMisfit(f"It has schema steps that were changed or taken back since: {names}")
+    try:
+        upgrade(copy_url, directory)
+    except psycopg.OperationalError:
+        raise
+    except (RuntimeError, psycopg.Error) as exc:
+        raise SchemaMisfit(f"A schema step does not apply to it: {exc}") from exc
+
+
+def _recorded_steps(url: str) -> set[tuple[str, str]]:
+    """Name and checksum of every step the database applied."""
+    with psycopg.connect(url) as connection:
+        has_history = APPLIED_TABLE in _table_names(connection)
+        return set(_applied(connection).items()) if has_history else set()

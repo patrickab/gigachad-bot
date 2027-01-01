@@ -1,9 +1,12 @@
-// Shows a thread workspace's preview: its frame once it runs, else its state with a start button and what went wrong.
+// Shows a thread workspace's preview: its frame once it runs, else its state with a start button and what went wrong. Above either stands the
+// notice about data that was replaced, and a preview with a copy of the development data can get a fresh one.
 "use client"
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { DatabaseBackup } from "lucide-react"
 import { AppPreviewFrame } from "@/components/content/AppPreviewFrame"
-import { PRIMARY_BUTTON_CLASS } from "@/components/ui/controlClasses"
+import { PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/ui/controlClasses"
+import { ConfirmDialog } from "@/components/ui/Dialog"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { WorkspacePreview } from "@/lib/domain/threads"
 import { usePreviewPick, type PickedElement, type PickRequest } from "./previewPick"
@@ -39,6 +42,22 @@ function StartButton({ actions }: { actions: PreviewStart }) {
   return <button type="button" disabled={actions.isStarting} onClick={actions.start} className={PRIMARY_BUTTON_CLASS}>Start preview</button>
 }
 
+/** Asks before the preview's data is replaced; `dialog` belongs beside the control that calls `ask`. */
+export function useDataReplacement(actions: PreviewStart): { ask: () => void; dialog: ReactNode } {
+  const [isAsking, setAsking] = useState(false)
+  const replace = () => {
+    setAsking(false)
+    actions.replaceData()
+  }
+  // topLayer: the preview shown as the app lies above every dialog
+  const dialog = (
+    <ConfirmDialog open={isAsking} topLayer icon={DatabaseBackup} title="Replace the preview's data?" confirmLabel="Replace data"
+      body="The preview restarts on a fresh copy of the development data. Everything entered in it is lost."
+      onConfirm={replace} onCancel={() => setAsking(false)} />
+  )
+  return { ask: () => setAsking(true), dialog }
+}
+
 export function isFramed(preview: WorkspacePreview): boolean {
   return preview.state !== "starting" && preview.state !== "stopped" && preview.state !== "failed" && preview.url !== null
 }
@@ -71,13 +90,47 @@ function PreviewFrame({ url, copy, pick }: { url: string; copy: PageCopy | null;
   return <AppPreviewFrame ref={frame} title="Workspace preview" src={src} />
 }
 
-/** A new `reloadRound` loads the frame again; with `pick` the user points at an element of the page. */
-export function PreviewBody({ preview, actions, reloadRound = 0, pick = null }: { preview: WorkspacePreview; actions: PreviewStart; reloadRound?: number; pick?: PickRequest | null }) {
-  if (preview.state === "starting") {
+function FailedPreview({ preview, actions }: { preview: WorkspacePreview; actions: PreviewStart }) {
+  const replacement = useDataReplacement(actions)
+  return (
+    <Centered>
+      <span role="status">The preview failed</span>
+      <pre aria-label="Preview error" className={ERROR_LOG_CLASS}>{preview.error ?? "The preview failed to start"}</pre>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <StartButton actions={actions} />
+        {preview.copies_data && <button type="button" disabled={actions.isStarting} onClick={replacement.ask} className={QUIET_BUTTON_CLASS}>Start with fresh data</button>}
+      </div>
+      <ErrorText>{actions.error}</ErrorText>
+      {replacement.dialog}
+    </Centered>
+  )
+}
+
+interface PreviewBodyProps {
+  preview: WorkspacePreview
+  actions: PreviewStart
+  /** A new one loads the frame again. */
+  reloadRound?: number
+  /** Set while the user points at an element of the page. */
+  pick?: PickRequest | null
+}
+
+export function PreviewBody(props: PreviewBodyProps) {
+  const notice = props.preview.data_notice
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {notice && <p className="max-h-24 shrink-0 overflow-auto break-words px-3 py-1 text-[11px] text-ink-subtle scrollbar-thin">{notice}</p>}
+      <PreviewState {...props} />
+    </div>
+  )
+}
+
+function PreviewState({ preview, actions, reloadRound = 0, pick = null }: PreviewBodyProps) {
+  if (preview.state === "starting" || actions.isReplacingData) {
     return (
       <Centered>
         <span role="status">Starting the preview</span>
-        {preview.error && <pre aria-label="Preview error" className={ERROR_LOG_CLASS}>{preview.error}</pre>}
+        {preview.error && !actions.isReplacingData && <pre aria-label="Preview error" className={ERROR_LOG_CLASS}>{preview.error}</pre>}
         <ErrorText>{actions.error}</ErrorText>
       </Centered>
     )
@@ -92,17 +145,11 @@ export function PreviewBody({ preview, actions, reloadRound = 0, pick = null }: 
     )
   }
   if (preview.state === "failed" || preview.url === null) {
-    return (
-      <Centered>
-        <span role="status">The preview failed</span>
-        <pre aria-label="Preview error" className={ERROR_LOG_CLASS}>{preview.error ?? "The preview failed to start"}</pre>
-        <StartButton actions={actions} />
-        <ErrorText>{actions.error}</ErrorText>
-      </Centered>
-    )
+    return <FailedPreview preview={preview} actions={actions} />
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <>
+      <ErrorText className="shrink-0 px-3 py-1">{actions.error}</ErrorText>
       {preview.error && (
         <details className="shrink-0 px-3 py-1 text-[11px] text-ink-faint">
           <summary className="cursor-pointer">Restarted after a crash</summary>
@@ -110,6 +157,6 @@ export function PreviewBody({ preview, actions, reloadRound = 0, pick = null }: 
         </details>
       )}
       <PreviewFrame key={`${preview.url}#${reloadRound}`} url={preview.url} copy={actions.pageCopy} pick={pick} />
-    </div>
+    </>
   )
 }

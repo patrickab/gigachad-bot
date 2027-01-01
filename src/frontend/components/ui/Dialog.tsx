@@ -9,12 +9,14 @@ import { useIsHydrated } from "@/hooks/useIsHydrated"
 
 const CONFIRM_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-danger transition-colors focus-visible:outline-offset-2"
 
-export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {
+export function ConfirmDialog({ open, icon, title, body, confirmLabel, topLayer, onConfirm, onCancel }: {
   open: boolean
   icon: LucideIcon
   title: string
   body: string
   confirmLabel: string
+  /** Lies above every z-index, for a question asked from a view that covers the app. */
+  topLayer?: boolean
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -23,7 +25,7 @@ export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm
   // The wrapper keeps presses from the menu or picker that asked, which would close on one outside
   return createPortal(
     <div className="contents" onMouseDown={(event) => event.stopPropagation()}>
-      <FloatingWindow open={open} variant="dialog" onClose={onCancel} icon={icon} title={title}>
+      <FloatingWindow open={open} variant="dialog" topLayer={topLayer} onClose={onCancel} icon={icon} title={title}>
         <div
           onKeyDown={(event) => {
             if (event.key !== "Enter" || (event.target as HTMLElement).dataset.cancel !== undefined) return

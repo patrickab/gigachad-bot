@@ -1,4 +1,5 @@
 from collections.abc import Callable, Iterator
+import json
 import os
 from pathlib import Path
 import pwd
@@ -7,6 +8,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import time
 from typing import Any
 from uuid import uuid4
@@ -19,10 +21,12 @@ from lib.foundation.machine_settings import MachineSettings, machine_settings
 from lib.previews import preview_runtime, workspace_preview
 from lib.previews.preview_runtime import PreviewError
 from lib.previews.workspace_preview import WorkspacePreview, forget, select, status
+from lib.storage.db_schema import APPLIED_TABLE, BASE_STEP, steps
 from tests.shell import fake_command
 from tests.support.database import (
     database_exists,
     database_url_fixture,  # noqa: F401
+    drop_database,
     execute_sql,
     query_rows,
     throwaway_database,
@@ -334,7 +338,7 @@ def test_forget_drops_the_previews_database_which_a_stop_keeps(
     assert not _has_database(database_url, workspace_id)
 
 
-def test_a_copy_has_the_sources_rows_but_those_of_a_left_out_table_and_a_stop_drops_it_for_a_new_one(
+def test_a_copy_has_the_sources_rows_but_those_of_a_left_out_table_and_outlasts_a_push_out_with_what_was_written(
     tmp_path, set_warm_previews, source_url, workspace_id,
 ):
     set_warm_previews(1)
@@ -345,18 +349,257 @@ def test_a_copy_has_the_sources_rows_but_those_of_a_left_out_table_and_a_stop_dr
     ports = _state(workspace_id).ports
     copy_url = _copy_url(source_url, workspace_id)
     assert (_ids(copy_url, "item"), _ids(copy_url, "file")) == ([1], [])
+    execute_sql(copy_url, "INSERT INTO item VALUES (7)")
 
     select("ws-next", tmp_path / "repo", _workspace(tmp_path, "next", _section("exec sleep 30")))
 
     assert status(workspace_id).state == "stopped"
-    assert not _has_database(source_url, workspace_id)
 
     execute_sql(source_url, "INSERT INTO item VALUES (2)")
+    assert _starts_on_its_data(workspace_id, tmp_path, worktree)
+
+    again = _wait_for(workspace_id, "ready")
+    assert (again.agent_url, again.data_notice) == (first.agent_url, None)
+    assert _state(workspace_id).ports == ports
+    assert _ids(copy_url, "item") == [1, 7]
+
+
+def _starts_on_its_data(workspace_id: str, tmp_path: Path, worktree: Path) -> bool:
+    """Select the stopped or failed preview; whether it starts without the copying process."""
+    select(workspace_id, tmp_path / "repo", worktree)
+    return [process.name for process in _state(workspace_id).processes] == ["web"]
+
+
+def _stopped_with_an_entered_row(source_url: str, workspace_id: str, tmp_path: Path, worktree: Path) -> str:
+    """A preview stopped after row 7 was written to `item` of its copy; the copy's URL."""
+    select(workspace_id, tmp_path / "repo", worktree)
+    _wait_for(workspace_id, "ready")
+    copy_url = _copy_url(source_url, workspace_id)
+    execute_sql(copy_url, "INSERT INTO item VALUES (7)")
+    assert workspace_preview.stop(workspace_id).state == "stopped"
+    return copy_url
+
+
+def test_a_stopped_preview_reopens_on_the_rows_written_in_it_without_a_copy(tmp_path, source_url, workspace_id):
+    worktree = _workspace(tmp_path, "copy", _copy_section())
+    copy_url = _stopped_with_an_entered_row(source_url, workspace_id, tmp_path, worktree)
+
+    assert _starts_on_its_data(workspace_id, tmp_path, worktree)
+
+    assert _wait_for(workspace_id, "ready").data_notice is None
+    assert _ids(copy_url, "item") == [1, 7]
+
+
+def test_a_kept_copy_replaced_because_no_copy_is_asked_for_leaves_a_notice(tmp_path, source_url, workspace_id):
+    worktree = _workspace(tmp_path, "copy", _copy_section())
+    copy_url = _stopped_with_an_entered_row(source_url, workspace_id, tmp_path, worktree)
+    (worktree / "factory.yaml").write_text(yaml.safe_dump({"preview": _section(SERVER, database=True)}))
+
     select(workspace_id, tmp_path / "repo", worktree)
 
-    assert _wait_for(workspace_id, "ready").agent_url == first.agent_url
-    assert _state(workspace_id).ports == ports
+    assert "no longer asks for a copy" in _wait_for(workspace_id, "ready").data_notice
+    assert query_rows(copy_url, "SELECT to_regclass('item')::text") == [(None,)]
+
+
+def _forget_completeness(source_url: str, workspace_id: str) -> None:
+    """The state as older code writes it."""
+    path = preview_runtime.preview_directory(f"live-{workspace_id}") / "state.json"
+    state = json.loads(path.read_text())
+    del state["is_copy_complete"]
+    path.write_text(json.dumps(state))
+
+
+def _lose_database(source_url: str, workspace_id: str) -> None:
+    drop_database(source_url, _database_name(workspace_id))
+
+
+@pytest.mark.parametrize(
+    ("spoil", "has_notice"),
+    [pytest.param(_forget_completeness, False, id="older-state"), pytest.param(_lose_database, True, id="database-gone")],
+)
+def test_a_preview_without_a_complete_copy_starts_on_a_fresh_one(tmp_path, source_url, workspace_id, spoil, has_notice):
+    worktree = _workspace(tmp_path, "copy", _copy_section())
+    copy_url = _stopped_with_an_entered_row(source_url, workspace_id, tmp_path, worktree)
+    spoil(source_url, workspace_id)
+
+    assert not _starts_on_its_data(workspace_id, tmp_path, worktree)
+
+    assert (_wait_for(workspace_id, "ready").data_notice is not None) is has_notice
+    assert _ids(copy_url, "item") == [1]
+
+
+def test_a_start_that_fails_on_a_kept_copy_keeps_its_rows(tmp_path, source_url, workspace_id):
+    worktree = _workspace(tmp_path, "copy", _copy_section(f"[ ! -e broken ] && {SERVER}; exit 3"))
+    copy_url = _stopped_with_an_entered_row(source_url, workspace_id, tmp_path, worktree)
+    (worktree / "broken").touch()
+    select(workspace_id, tmp_path / "repo", worktree)
+    _wait_for(workspace_id, "failed")
+    (worktree / "broken").unlink()
+
+    assert _starts_on_its_data(workspace_id, tmp_path, worktree)
+
+    _wait_for(workspace_id, "ready")
+    assert _ids(copy_url, "item") == [1, 7]
+
+
+def test_an_unreachable_server_fails_the_start_and_keeps_the_copy(tmp_path, source_url, workspace_id, monkeypatch):
+    worktree = _workspace(tmp_path, "copy", _copy_section())
+    copy_url = _stopped_with_an_entered_row(source_url, workspace_id, tmp_path, worktree)
+    with monkeypatch.context() as unreachable:
+        url = make_conninfo(source_url, host="127.0.0.1", port=1, password="s3cret")
+        unreachable.setenv("GIGACHAD_PREVIEW_DATABASE_URL", url)
+        failed = select(workspace_id, tmp_path / "repo", worktree)
+    assert (failed.state, failed.data_notice) == ("failed", None)
+    assert "its data is kept" in failed.error
+    assert "s3cret" not in failed.error
+
+    assert _starts_on_its_data(workspace_id, tmp_path, worktree)
+
+    _wait_for(workspace_id, "ready")
+    assert _ids(copy_url, "item") == [1, 7]
+
+
+OWN_STEP = "0070_own.sql"
+
+
+@pytest.fixture
+def worktree_with_steps(tmp_path, source_url) -> Path:
+    """A worktree with the base step, which the development database applied, and `OWN_STEP`, which it does not know."""
+    worktree = _workspace(tmp_path, "copy", _copy_section())
+    schema = worktree / "db" / "schema"
+    schema.mkdir(parents=True)
+    (schema / BASE_STEP).write_text("CREATE TABLE item (id int)")
+    [base] = steps(schema)
+    execute_sql(source_url, f"""
+        CREATE TABLE {APPLIED_TABLE} (name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz DEFAULT now());
+        INSERT INTO {APPLIED_TABLE} VALUES ('{base.name}', '{base.checksum}')
+    """)
+    (schema / OWN_STEP).write_text("CREATE TABLE own (id int)")
+    return worktree
+
+
+def _edit_own_step(schema: Path) -> None:
+    (schema / OWN_STEP).write_text("CREATE TABLE own (id bigint)")
+
+
+def _take_back_own_step(schema: Path) -> None:
+    (schema / OWN_STEP).unlink()
+
+
+def _add_failing_step(schema: Path) -> None:
+    (schema / "0071_failing.sql").write_text("INSERT INTO no_such_table VALUES (1)")
+
+
+@pytest.mark.parametrize(
+    ("change_steps", "reason"),
+    [(_edit_own_step, OWN_STEP), (_take_back_own_step, OWN_STEP), (_add_failing_step, "no_such_table")],
+)
+def test_a_copy_that_misfits_the_worktrees_steps_is_replaced_with_a_lasting_notice(
+    tmp_path, source_url, workspace_id, worktree_with_steps, change_steps, reason,
+):
+    worktree = worktree_with_steps
+    copy_url = _stopped_with_an_entered_row(source_url, workspace_id, tmp_path, worktree)
+    assert _starts_on_its_data(workspace_id, tmp_path, worktree)  # which applies the own step to the copy
+    assert _ids(copy_url, "own") == []
+    workspace_preview.stop(workspace_id)
+    change_steps(worktree / "db" / "schema")
+
+    assert not _starts_on_its_data(workspace_id, tmp_path, worktree)
+
+    assert reason in _wait_for(workspace_id, "ready").data_notice
+    assert _ids(copy_url, "item") == [1]
+    assert reason in workspace_preview.stop(workspace_id).data_notice
+    select(workspace_id, tmp_path / "repo", worktree)
+    assert reason in _wait_for(workspace_id, "ready").data_notice
+
+
+def test_a_step_only_the_development_database_knows_is_no_misfit(tmp_path, source_url, workspace_id, worktree_with_steps):
+    execute_sql(source_url, f"INSERT INTO {APPLIED_TABLE} VALUES ('0069_newer.sql', 'newer')")
+    copy_url = _stopped_with_an_entered_row(source_url, workspace_id, tmp_path, worktree_with_steps)
+
+    assert _starts_on_its_data(workspace_id, tmp_path, worktree_with_steps)
+
+    assert _wait_for(workspace_id, "ready").data_notice is None
+    assert _ids(copy_url, "item") == [1, 7]
+
+
+# Runs the copying process with a disk that has room only once the database `ROOM_WITHOUT` names is gone.
+SHORT_OF_SPACE = f"""#!{sys.executable}
+import os, runpy, shutil, sys, types
+import psycopg
+from lib.storage.database_copy import RESERVE_BYTES
+
+def disk_usage(path):
+    with psycopg.connect(os.environ["GIGACHAD_PREVIEW_DATABASE_URL"]) as connection:
+        query = "SELECT 1 FROM pg_database WHERE datname = %s"
+        is_full = connection.execute(query, (os.environ["ROOM_WITHOUT"],)).fetchone()
+    return types.SimpleNamespace(free=RESERVE_BYTES if is_full else 2 * RESERVE_BYTES)
+
+shutil.disk_usage = disk_usage
+sys.argv = sys.argv[2:]
+runpy.run_module(sys.argv[0], run_name="__main__", alter_sys=True)
+"""
+
+
+@pytest.mark.parametrize(
+    ("needed", "state", "left"),
+    [("older", "ready", {"running", "newer"}), ("running", "failed", {"running"})],
+    ids=["one copy suffices", "only a running one would suffice"],
+)
+def test_a_copy_without_space_takes_that_of_stopped_previews_least_recently_selected_first(
+    tmp_path, source_url, workspace_id, monkeypatch, needed, state, left,
+):
+    ids = {name: f"{workspace_id}-{name}" for name in ("running", "older", "newer")}
+    for name, other_id in ids.items():  # in repositories of their own, so none pushes another out
+        select(other_id, tmp_path / name, _workspace(tmp_path, name, _copy_section()))
+        _wait_for(other_id, "ready")
+    for name in ("newer", "older"):
+        workspace_preview.stop(ids[name])
+    python = tmp_path / "python-short-of-space"
+    python.write_text(SHORT_OF_SPACE)
+    python.chmod(0o755)
+    monkeypatch.setattr(sys, "executable", str(python))
+    monkeypatch.setenv("ROOM_WITHOUT", _database_name(ids[needed]))
+
+    select(workspace_id, tmp_path / "repo", _workspace(tmp_path, "copy", _copy_section()))
+
+    copied = _wait_for(workspace_id, state)
+    assert (copied.error is None) or "Not enough free space" in copied.error
+    assert {name for name, other_id in ids.items() if _has_database(source_url, other_id)} == left
+    assert {name for name, other_id in ids.items() if status(other_id).data_notice is None} == left
+    assert status(ids["running"]).state == "ready"
+
+
+def test_fresh_data_replaces_the_copy_of_a_running_preview_with_the_sources_current_rows(
+    tmp_path, source_url, workspace_id,
+):
+    worktree = _workspace(tmp_path, "copy", _copy_section())
+    select(workspace_id, tmp_path / "repo", worktree)
+    assert _wait_for(workspace_id, "ready").copies_data
+    copy_url = _copy_url(source_url, workspace_id)
+    execute_sql(copy_url, "INSERT INTO item VALUES (7)")
+    execute_sql(source_url, "INSERT INTO item VALUES (2)")
+    state = _state(workspace_id)
+    state.data_notice = "replaced"
+    preview_runtime.write_state(state)
+
+    renewed = select(workspace_id, tmp_path / "repo", worktree, fresh_data=True)
+
+    assert (renewed.state, renewed.data_notice) == ("starting", None)
+    _wait_for(workspace_id, "ready")
     assert _ids(copy_url, "item") == [1, 2]
+
+
+def test_fresh_data_is_refused_and_the_preview_keeps_running_when_its_section_makes_no_copy(tmp_path):
+    worktree = _workspace(tmp_path, "ws1", _section(SERVER))
+    select("ws1", tmp_path, worktree)
+    ready = _wait_for("ws1", "ready")
+    pids = _pids("ws1")
+
+    with pytest.raises(PreviewError, match="no copy of the development data"):
+        select("ws1", tmp_path, worktree, fresh_data=True)
+
+    assert (status("ws1"), _pids("ws1")) == (ready, pids)
 
 
 def test_a_crash_restart_keeps_the_copy_with_the_rows_written_in_the_preview(tmp_path, source_url, workspace_id):
@@ -609,6 +852,16 @@ def test_only_the_previews_own_address_starts_it_for_the_agent(tmp_path):
     address = url.replace("127.0.0.1", "localhost") + "/page"
     assert workspace_preview.open_for_agent("ws1", tmp_path, worktree, address) is None
     assert status("ws1").state == "ready"
+
+
+def test_an_agents_fresh_data_on_a_foreign_address_answers_an_error(tmp_path):
+    worktree = _workspace(tmp_path, "ws1", _section(SERVER))
+    workspace_preview.prepare("ws1", tmp_path, worktree)
+
+    error = workspace_preview.open_for_agent("ws1", tmp_path, worktree, "http://127.0.0.1:1/", fresh_data=True)
+
+    assert error == workspace_preview.NOT_THE_PREVIEW
+    assert status("ws1").state == "stopped"
 
 
 def test_the_agent_learns_why_the_preview_does_not_start(tmp_path):

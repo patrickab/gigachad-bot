@@ -1,4 +1,4 @@
-"""How a starting backend applies the schema steps, against an empty database of each test's own."""
+"""How a starting backend applies the schema steps, and which copies fit a folder's steps, on databases of each test's own."""
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -6,11 +6,12 @@ from pathlib import Path
 import time
 
 import psycopg
+from psycopg.conninfo import make_conninfo
 import pytest
 
 from lib.storage import db_schema
-from lib.storage.db_schema import APPLIED_TABLE, BASE_STEP, LAST_REPLACED_STEP, upgrade
-from tests.support.database import empty_database_url_fixture, query_rows  # noqa: F401
+from lib.storage.db_schema import APPLIED_TABLE, BASE_STEP, LAST_REPLACED_STEP, SchemaMisfit, bring_copy_to_steps, upgrade
+from tests.support.database import empty_database_url_fixture, query_rows, throwaway_database  # noqa: F401
 
 NOTES_TABLE = "CREATE TABLE notes (id serial, text text)"
 GATE = "SELECT pg_advisory_xact_lock(1)"
@@ -167,3 +168,58 @@ def test_any_other_database_is_refused_unchanged(
     assert _tables(empty_database_url) == {"notes", history_table} - {None}
     if history_table:
         assert _history(empty_database_url, history_table) == applied
+
+
+BASE = {BASE_STEP: NOTES_TABLE}
+NOTE = {"0058_note.sql": "INSERT INTO notes (text) VALUES ('note')"}
+EDITED_NOTE = {"0058_note.sql": "INSERT INTO notes (text) VALUES ('edited')"}
+NEXT = {"0059_next.sql": "INSERT INTO notes (text) VALUES ('next')"}
+FAILING = {"0060_failing.sql": "INSERT INTO missing VALUES (1)"}
+
+
+def _write_steps(folder: Path, files: dict[str, str]) -> Path:
+    folder.mkdir()
+    for name, sql in files.items():
+        (folder / name).write_text(sql)
+    return folder
+
+
+@pytest.mark.parametrize(
+    ("source_steps", "copy_steps", "folder_steps", "notes", "misfit"),
+    [
+        pytest.param(BASE, BASE | NOTE, BASE | NOTE, ["note"], None, id="same-steps"),
+        pytest.param(BASE, BASE | NOTE, BASE | NOTE | NEXT, ["note", "next"], None, id="pending-step-applies"),
+        pytest.param(BASE | NOTE, BASE | NOTE, BASE, ["note"], None, id="only-the-source-knows-a-step"),
+        pytest.param(BASE, BASE | NOTE, {}, ["note"], None, id="folder-without-steps"),
+        pytest.param(BASE, BASE | NOTE, BASE, ["note"], "0058_note", id="taken-back"),
+        pytest.param(BASE, BASE | NOTE, BASE | EDITED_NOTE, ["note"], "0058_note", id="edited"),
+        pytest.param(BASE | EDITED_NOTE, BASE | NOTE, BASE, ["note"], "0058_note", id="the-source-knows-it-edited"),
+        pytest.param(BASE | NOTE, BASE | NOTE, BASE | EDITED_NOTE, ["note"], "0058_note", id="source-has-it-folder-edited"),
+        pytest.param(BASE, BASE | NOTE, BASE | NOTE | NEXT | FAILING, ["note"], "missing", id="failing-step"),
+    ],
+)
+def test_a_copy_goes_on_with_a_folders_steps_or_is_a_misfit_left_unchanged(
+    tmp_path: Path, empty_database_url: str, source_steps: dict[str, str], copy_steps: dict[str, str],
+    folder_steps: dict[str, str], notes: list[str], misfit: str | None,
+):
+    upgrade(empty_database_url, _write_steps(tmp_path / "source", source_steps))
+    folder = _write_steps(tmp_path / "folder", folder_steps)
+    with throwaway_database(empty_database_url, "gigachad_schema_copy") as copy_url:
+        upgrade(copy_url, _write_steps(tmp_path / "copy", copy_steps))
+
+        if misfit is None:
+            bring_copy_to_steps(copy_url, empty_database_url, folder)
+        else:
+            with pytest.raises(SchemaMisfit, match=misfit):
+                bring_copy_to_steps(copy_url, empty_database_url, folder)
+
+        assert _notes(copy_url) == notes
+    assert _history(empty_database_url, APPLIED_TABLE) == sorted(source_steps)
+
+
+def test_an_unreachable_server_is_no_misfit(tmp_path: Path, empty_database_url: str):
+    folder = _write_steps(tmp_path / "folder", BASE)
+    unreachable_url = make_conninfo(empty_database_url, host="127.0.0.1", port=1)
+
+    with pytest.raises(psycopg.OperationalError):
+        bring_copy_to_steps(unreachable_url, empty_database_url, folder)

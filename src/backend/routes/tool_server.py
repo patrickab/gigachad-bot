@@ -297,12 +297,19 @@ async def post_workspace_resume(thread_id: str) -> None:
 
 class PreviewOpenBody(ContractModel):
     url: str
+    fresh_data: bool = False
 
 
 class PreviewOpened(ContractModel):
-    """Why the preview at the address does not answer; null when it does or no preview has the address."""
+    """How opening the address went.
+
+    - `error`: why the preview does not answer, or with `fresh_data` why no new copy was made; null otherwise, also
+      when no preview has the address
+    - `notice`: the data notice of a preview that answers at the address
+    """
 
     error: str | None
+    notice: str | None
 
 
 @router.post("/threads/{thread_id}/workspace/preview/open")
@@ -310,11 +317,13 @@ async def post_open_preview(thread_id: str, body: PreviewOpenBody) -> PreviewOpe
     """Start the thread's app preview when the address is its own, and answer once it is reachable."""
     workspace = await thread_workspaces.reconciled_workspace_of(get_postgres_pool(), thread_id)
     if workspace is None or workspace.is_ended or workspace.path is None:
-        return PreviewOpened(error=None)
+        return PreviewOpened(error=workspace_preview.NOT_THE_PREVIEW if body.fresh_data else None, notice=None)
     error = await asyncio.to_thread(
         workspace_preview.open_for_agent, workspace.id, Path(workspace.repo), Path(workspace.path), body.url,
+        body.fresh_data,
     )
-    return PreviewOpened(error=error)
+    notice = None if error else await asyncio.to_thread(workspace_preview.data_notice_at, workspace.id, body.url)
+    return PreviewOpened(error=error, notice=notice)
 
 
 class WorktreeRequestBody(ContractModel):

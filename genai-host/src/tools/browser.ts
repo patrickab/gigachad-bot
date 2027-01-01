@@ -1,9 +1,10 @@
 // The `browser` tool: an agent drives its thread's own Chrome with agent-browser commands, one or a batch, and gets
 // text and scaled screenshots back. Commands that would reach another browser or session are refused.
+// Opening the session's app preview starts it, on a new copy of the development data with `--fresh-data`.
 import type { Json, JsonSchema, SessionId } from "harness-bridge";
 import { FAILURE_SNAPSHOT_ARGS, withPageAfterFailure } from "harness-bridge/failed-browser-command";
 import type { Tool, ToolContext, ToolImage, ToolResult } from "harness-bridge/tools";
-import { type AgentBrowser, type BrowserCommandOutput, browserSessions, parseJsonResponse } from "./browserSessions";
+import { type AgentBrowser, type BrowserCommandOutput, browserSessions, HumanHoldsControlError, parseJsonResponse } from "./browserSessions";
 import { errorMessage } from "../json";
 import { BackendError, threadPath } from "./backend";
 import { canUseUserScope } from "./childEnv";
@@ -11,8 +12,16 @@ import type { ToolDeps, ToolFactory } from "./deps";
 
 export type ScreenshotLevel = "low" | "medium" | "high";
 
-/** Start the app preview of the session's workspace when `url` is its address, and wait until it answers; `error` says why it failed. */
-type OpenPreview = (session: SessionId, url: string, signal: AbortSignal) => Promise<{ error: string | null }>;
+/**
+ * Start the app preview of the session's workspace when `url` is its address, and wait until it answers; `error` says why it failed.
+ * `freshData` restarts it on a new copy of the development data; `notice` tells that data saved in it was replaced.
+ */
+type OpenPreview = (
+  session: SessionId,
+  url: string,
+  freshData: boolean,
+  signal: AbortSignal,
+) => Promise<{ error: string | null; notice?: string | null }>;
 
 type ScaledScreenshot = { image: ToolImage; width: number; height: number };
 
@@ -25,6 +34,9 @@ const MAX_TEXT_CHARS = 6_000;
 const KEPT_OUTPUTS_PER_SESSION = 10;
 const IDLE_CHECK_INTERVAL_MS = 60_000;
 const SNAPSHOT_DEFAULT_FLAGS = ["-i", "-c"];
+// The tool's own flag, which agent-browser never gets.
+const FRESH_DATA_FLAG = "--fresh-data";
+const FRESH_DATA_SCOPE = `${FRESH_DATA_FLAG} is for the session's app preview: use it with \`open <preview address>\``;
 
 // Security boundary: these flags point a command at another session, profile or browser, or change how it launches.
 const REFUSED_FLAGS = new Set([
@@ -87,13 +99,14 @@ export function registerBrowserTools({ lifecycle, requestBackend }: ToolDeps, br
     clearInterval(idleCheck);
     if (!hasUserScope) await browser.releaseAll();
   });
-  return createBrowserTools(browser, (session, url, signal) =>
-    requestBackend("POST", threadPath(session, "workspace/preview/open"), { body: { url }, signal }),
+  return createBrowserTools(browser, (session, url, freshData, signal) =>
+    requestBackend("POST", threadPath(session, "workspace/preview/open"), { body: { url, fresh_data: freshData }, signal }),
   );
 }
 
 export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPreview): Tool[] {
   const outputsBySession = new Map<SessionId, Map<string, string>>();
+  const shownNoticesBySession = new Map<SessionId, Set<string>>();
   let outputCount = 0;
 
   /** `text` cut to the limit; a longer one is kept whole under an id the cut text names. */
@@ -114,11 +127,21 @@ export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPrevi
     return text;
   }
 
-  async function runCommand(command: string, level: ScreenshotLevel, context: ToolContext): Promise<{ text: string; image?: ToolImage }> {
-    const argv = withSnapshotDefaults(parseCommand(command));
+  async function runCommand(
+    command: string,
+    level: ScreenshotLevel,
+    context: ToolContext,
+    report: (notice: string) => void,
+  ): Promise<{ text: string; image?: ToolImage }> {
+    const { argv: browserArgv, isFreshData } = takeFreshDataFlag(parseCommand(command));
+    const localUrl = openedLocalUrl(browserArgv);
+    if (isFreshData && localUrl === undefined) throw new Error(FRESH_DATA_SCOPE);
+    const argv = withSnapshotDefaults(browserArgv);
     if (argv[0] === "screenshot") return takeScreenshot(browser, argv, level, context);
-    const localUrl = openedLocalUrl(argv);
-    if (localUrl !== undefined) await startPreviewAt(localUrl, context);
+    if (localUrl !== undefined) {
+      const notice = await startPreviewAt(localUrl, isFreshData, context);
+      if (notice !== undefined) report(notice);
+    }
     const output = await browser.run(context.session, argv, { isAction: isActionCommand(argv), signal: context.signal });
     if (output.exitCode === 0) return { text: output.stdout.trim() || "done" };
     const readPage = async () => {
@@ -128,16 +151,28 @@ export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPrevi
     throw new Error(await withPageAfterFailure(argv[0], failureText(output, command), readPage));
   }
 
-  async function startPreviewAt(url: string, { session, signal }: ToolContext): Promise<void> {
-    let error: string | null;
+  /** Starts the preview at `url` and returns its notice, unless the session has been shown it. */
+  async function startPreviewAt(url: string, freshData: boolean, { session, signal }: ToolContext): Promise<string | undefined> {
+    // Replacing the data cannot wait for agent-browser to refuse the action.
+    if (freshData && browser.control(session).holder === "human") throw new HumanHoldsControlError();
+    let answer: Awaited<ReturnType<OpenPreview>>;
     try {
-      ({ error } = await openPreview(session, url, signal));
+      answer = await openPreview(session, url, freshData, signal);
     } catch (failure) {
+      if (!(failure instanceof BackendError)) throw failure;
+      if (freshData) throw new Error(`${FRESH_DATA_SCOPE} (${failure.detail})`);
       // A session without a thread or workspace has no preview: the address is opened as it is.
-      if (failure instanceof BackendError) return;
-      throw failure;
+      return undefined;
     }
-    if (error !== null) throw new Error(`the app preview did not start: ${error}`);
+    if (answer.error !== null) throw new Error(`the app preview did not start: ${answer.error}`);
+    return answer.notice ? unshownNotice(session, answer.notice) : undefined;
+  }
+
+  function unshownNotice(session: SessionId, notice: string): string | undefined {
+    const shownNotices = shownNoticesBySession.get(session) ?? new Set<string>();
+    if (shownNotices.has(notice)) return undefined;
+    shownNoticesBySession.set(session, shownNotices.add(notice));
+    return notice;
   }
 
   async function call(input: { [key: string]: Json }, context: ToolContext): Promise<ToolResult> {
@@ -150,7 +185,7 @@ export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPrevi
     let isError = false;
     for (const command of commands) {
       try {
-        const { text, image } = await runCommand(command, level, context);
+        const { text, image } = await runCommand(command, level, context, (notice) => sections.push(notice));
         sections.push(isBatch ? `$ ${command}\n${text}` : text);
         if (image !== undefined) images.push(image);
       } catch (error) {
@@ -275,6 +310,14 @@ function parseCommand(command: string): string[] {
   const refusedFlag = options.find((arg) => REFUSED_FLAGS.has(arg.split("=")[0]));
   if (refusedFlag !== undefined) throw new Error(`flag ${refusedFlag} is not available here: the browser's session and launch settings are fixed`);
   return argv;
+}
+
+/** Splits the tool's own flag off the arguments; behind `--` it is text like any other. */
+function takeFreshDataFlag(argv: string[]): { argv: string[]; isFreshData: boolean } {
+  const boundary = argv.indexOf("--");
+  const optionsEnd = boundary === -1 ? argv.length : boundary;
+  const remaining = argv.filter((arg, index) => arg !== FRESH_DATA_FLAG || index >= optionsEnd);
+  return { argv: remaining, isFreshData: remaining.length < argv.length };
 }
 
 function withSnapshotDefaults(argv: string[]): string[] {
