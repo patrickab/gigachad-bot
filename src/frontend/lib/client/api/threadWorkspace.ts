@@ -61,9 +61,10 @@ export function renameThreadWorkspace(threadId: ThreadId, branch: string): Promi
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/rename", { params: threadParams(threadId), body: { branch } }))
 }
 
-/** Start the preview of the thread's workspace because the user opens it. */
-export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/select", { params: threadParams(threadId) }))
+/** Start the preview of the thread's workspace because the user opens it; `hasFreshData` restarts it on a new copy of the development data. */
+export function selectThreadPreview(threadId: ThreadId, hasFreshData = false): Promise<ThreadWorkspaceState> {
+  const params = { ...threadParams(threadId), query: { fresh_data: hasFreshData } }
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/select", { params }))
 }
 
 /** Count the running preview as used, so the backend does not stop it as idle; starts nothing. */

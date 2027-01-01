@@ -273,8 +273,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`projectsResource`](lib/client/state/resources.ts.md#interface-projectsResource) | constant | ×6 | ×9 |  | `src/frontend/lib/client/state/resources.ts:122` |
 | [`showSurface`](lib/perf/view.ts.md#interface-showSurface) | re-export | ×6 | ×6 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:14` |
 | [`showSurface`](lib/perf/view.ts.md#interface-showSurface) | function | ×6 | ×6 | Note `surface` as shown, with the `count` of what it lists. Returns the release. | `src/frontend/lib/perf/view.ts:20-28` |
-| [`threadWorkspaceResource`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | re-export | ×6 | ×13 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:32` |
-| [`threadWorkspaceResource`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×6 | ×13 | The workspace and preview of each thread, by its id. A thread without a value is read by itself, held ones share a… | `src/frontend/lib/client/state/threadWorkspace.ts:9-14` |
+| [`threadWorkspaceResource`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | re-export | ×6 | ×14 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:32` |
+| [`threadWorkspaceResource`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×6 | ×14 | The workspace and preview of each thread, by its id. A thread without a value is read by itself, held ones share a… | `src/frontend/lib/client/state/threadWorkspace.ts:9-14` |
 | [`CanvasConnection`](lib/domain/canvasDocument.ts.md#interface-CanvasConnection) | interface | ×5 | ×8 | An arrow that stays attached to the shapes `from` and `to`. | `src/frontend/lib/domain/canvasDocument.ts:98-105` |
 | [`ChatListing`](lib/client/api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the user, project chats included. | `src/frontend/lib/client/api/chat.ts:93` |
 | [`ChatListing`](lib/client/api/chat.ts.md#interface-ChatListing) | re-export | ×5 | ×16 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:9` |
@@ -420,7 +420,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`TopicNode`](lib/domain/memory.ts.md#interface-TopicNode) | type | ×3 | ×13 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:7` |
 | [`ViewportSize`](lib/domain/viewport.ts.md#interface-ViewportSize) | interface | ×3 | ×6 |  | `src/frontend/lib/domain/viewport.ts:4-7` |
 | [`WorkbenchKind`](lib/domain/workbench.ts.md#interface-WorkbenchKind) | type | ×3 | ×3 |  | `src/frontend/lib/domain/workbench.ts:4` |
-| [`WorkspacePreview`](lib/domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×6 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:260` |
+| [`WorkspacePreview`](lib/domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×7 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:260` |
 | [`agentsResource`](lib/client/state/resources.ts.md#interface-agentsResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
 | [`agentsResource`](lib/client/state/resources.ts.md#interface-agentsResource) | constant | ×3 | ×3 | The agents a new thread can start with, whose files the owner edits outside the app. | `src/frontend/lib/client/state/resources.ts:77` |
 | [`archiveSessionRow`](lib/client/state/sessionRows.ts.md#interface-archiveSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
@@ -721,7 +721,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`prepareSearch`](lib/repo-map/palette-lib.ts.md#interface-prepareSearch) | function | ×2 | ×3 |  | `src/frontend/lib/repo-map/palette-lib.ts:67-69` |
 | [`projectLead`](lib/workbenchLead.ts.md#interface-projectLead) | function | ×2 | ×2 |  | `src/frontend/lib/workbenchLead.ts:20-23` |
 | [`rankEntries`](lib/repo-map/palette-lib.ts.md#interface-rankEntries) | function | ×2 | ×2 | Best first; none for a query without words. | `src/frontend/lib/repo-map/palette-lib.ts:72-82` |
-| [`readThreadWorkspaceDiff`](lib/client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code changes, uncommitted ones included, against where its branch left the target or the thread started. | `src/frontend/lib/client/api/threadWorkspace.ts:80-82` |
+| [`readThreadWorkspaceDiff`](lib/client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code changes, uncommitted ones included, against where its branch left the target or the thread started. | `src/frontend/lib/client/api/threadWorkspace.ts:81-83` |
 | [`readThreadWorkspaceDiff`](lib/client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:9` |
 | [`readUnsavedEdit`](lib/storage.ts.md#interface-readUnsavedEdit) | function | ×2 | ×4 |  | `src/frontend/lib/storage.ts:60-63` |
 | [`refreshProviderUsage`](lib/client/state/resources.ts.md#interface-refreshProviderUsage) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
@@ -1285,7 +1285,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`jsonEqual`](lib/domain/canvasDocument.ts.md#interface-jsonEqual) | function | ×1 | ×7 | Whether two values are the same JSON. Key order does not count: the server returns stored entities with reordered keys. | `src/frontend/lib/domain/canvasDocument.ts:316-326` |
 | [`keepLocalFile`](lib/client/api/uploads.ts.md#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:39-48` |
 | [`keepLocalFile`](lib/client/api/uploads.ts.md#interface-keepLocalFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:9` |
-| [`keepThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-keepThreadPreview) | function | ×1 | ×1 | Count the running preview as used, so the backend does not stop it as idle; starts nothing. | `src/frontend/lib/client/api/threadWorkspace.ts:70-72` |
+| [`keepThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-keepThreadPreview) | function | ×1 | ×1 | Count the running preview as used, so the backend does not stop it as idle; starts nothing. | `src/frontend/lib/client/api/threadWorkspace.ts:71-73` |
 | [`keepThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-keepThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:9` |
 | [`keyPairs`](lib/domain/pairs.ts.md#interface-keyPairs) | function | ×1 | ×2 | A key per pair that survives the delete of an earlier pair and the replacement of one of its two messages. | `src/frontend/lib/domain/pairs.ts:32-45` |
 | [`labelGap`](lib/diagramDrawing.ts.md#interface-labelGap) | function | ×1 | ×1 | The gap a connection's line leaves for its label. | `src/frontend/lib/diagramDrawing.ts:185-189` |
@@ -1495,8 +1495,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`searchRootFiles`](lib/client/api/fileroots.ts.md#interface-searchRootFiles) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`section`](lib/factory-answers/detail-text.ts.md#interface-section) | function | ×1 | ×1 |  | `src/frontend/lib/factory-answers/detail-text.ts:20-22` |
 | [`segmentsHead`](lib/answerSegments.ts.md#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:58-72` |
-| [`selectThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's workspace because the user opens it. | `src/frontend/lib/client/api/threadWorkspace.ts:65-67` |
-| [`selectThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:9` |
+| [`selectThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | function | ×1 | ×2 | Start the preview of the thread's workspace because the user opens it; `hasFreshData` restarts it on a new copy of the… | `src/frontend/lib/client/api/threadWorkspace.ts:65-68` |
+| [`selectThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:9` |
 | [`sendModeOf`](lib/workbenchLead.ts.md#interface-sendModeOf) | function | ×1 | ×1 |  | `src/frontend/lib/workbenchLead.ts:64-67` |
 | [`serializeCanvasDoc`](lib/domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:303-305` |
 | [`sessionForest`](lib/client/state/sessionRows.ts.md#interface-sessionForest) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
@@ -1533,7 +1533,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`steppedRoute`](lib/domain/edgeRouting.ts.md#interface-steppedRoute) | function | ×1 | ×1 | A right-angled route from the right side of `source` to the left side of `target` that steps past the cards in between. | `src/frontend/lib/domain/edgeRouting.ts:188-204` |
 | [`stopFactoryPreview`](lib/client/api/factory.ts.md#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:49-51` |
 | [`stopFactoryPreview`](lib/client/api/factory.ts.md#interface-stopFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:9` |
-| [`stopThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:75-77` |
+| [`stopThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:76-78` |
 | [`stopThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-stopThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:9` |
 | [`storeWorkbenchDiagram`](lib/client/api/workbench.ts.md#interface-storeWorkbenchDiagram) | function | ×1 | ×1 | Store a diagram's drawing as PDF next to the LaTeX file at *path*, its file named after *name*. | `src/frontend/lib/client/api/workbench.ts:38-40` |
 | [`storeWorkbenchDiagram`](lib/client/api/workbench.ts.md#interface-storeWorkbenchDiagram) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:9` |
@@ -2364,11 +2364,11 @@ export function showSurface(surface: Surface, count?: number): () => void
 
 Note `surface` as shown, with the `count` of what it lists. Returns the release.
 
-**`threadWorkspaceResource`** · `src/frontend/lib/client/index.ts:32` · re-export · ×6 files · ×13 uses
+**`threadWorkspaceResource`** · `src/frontend/lib/client/index.ts:32` · re-export · ×6 files · ×14 uses
 
 Defined in [`src/frontend/lib/client/state/threadWorkspace.ts`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource)
 
-**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:9-14` · constant · ×6 files · ×13 uses
+**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:9-14` · constant · ×6 files · ×14 uses
 
 ```ts
 export const threadWorkspaceResource: ResourceFamily<ThreadWorkspaceState>
@@ -3335,7 +3335,7 @@ export interface ViewportSize
 export type WorkbenchKind
 ```
 
-**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:260` · type · ×3 files · ×6 uses
+**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:260` · type · ×3 files · ×7 uses
 
 ```ts
 export type WorkspacePreview
@@ -5315,7 +5315,7 @@ export function rankEntries(prepared: readonly PreparedEntry[], query: string, l
 
 Best first; none for a query without words.
 
-**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:80-82` · function · ×2 files · ×2 uses
+**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:81-83` · function · ×2 files · ×2 uses
 
 ```ts
 export function readThreadWorkspaceDiff(threadId: ThreadId, since: DiffStart = "target"): Promise<BranchChanges>
@@ -8873,7 +8873,7 @@ Show and read the attachment at `url` from `file` from now on.
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](lib/client/api/uploads.ts.md#interface-keepLocalFile)
 
-**`keepThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:70-72` · function · ×1 files · ×1 uses
+**`keepThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:71-73` · function · ×1 files · ×1 uses
 
 ```ts
 export function keepThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
@@ -10164,15 +10164,15 @@ export function segmentsHead(segments: readonly AnswerSegment[]): AnswerSegment[
 
 The first segments, up to a collapsed card's share of answer text; reasoning does not count.
 
-**`selectThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:65-67` · function · ×1 files · ×1 uses
+**`selectThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:65-68` · function · ×1 files · ×2 uses
 
 ```ts
-export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
+export function selectThreadPreview(threadId: ThreadId, hasFreshData = false): Promise<ThreadWorkspaceState>
 ```
 
-Start the preview of the thread's workspace because the user opens it.
+Start the preview of the thread's workspace because the user opens it; `hasFreshData` restarts it on a new copy of the development data.
 
-**`selectThreadPreview`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×1 uses
+**`selectThreadPreview`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](lib/client/api/threadWorkspace.ts.md#interface-selectThreadPreview)
 
@@ -10392,7 +10392,7 @@ export function stopFactoryPreview(id: string): Promise<FactoryPreview>
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](lib/client/api/factory.ts.md#interface-stopFactoryPreview)
 
-**`stopThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:75-77` · function · ×1 files · ×1 uses
+**`stopThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:76-78` · function · ×1 files · ×1 uses
 
 ```ts
 export function stopThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>

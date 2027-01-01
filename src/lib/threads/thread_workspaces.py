@@ -1183,6 +1183,11 @@ def _write_context_file(workspace: ThreadWorkspace, preview: WorkspacePreview | 
     )
     if preview is not None:
         text += f" The worktree's app answers at {preview.agent_url}: opening that address with the `browser` tool starts it."
+        if preview.copies_data:
+            text += (
+                f" `open {preview.agent_url} --fresh-data` in that tool restarts it on a new copy of the development"
+                " data, which replaces what was entered in the preview."
+            )
         text += (
             " Before you end a turn that changed what the user sees, leave the browser on the page that shows the change,"
             " with any sample data it needs saved: the user opens that page from there."

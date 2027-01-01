@@ -104,9 +104,9 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×105 | ×342 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×105 | ×344 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×42 | ×70 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
-| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×36 | ×70 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
+| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×36 | ×71 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 |  | `src/frontend/components/ui/StatusDot.tsx:40-74` |
 | [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×17 | ×38 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
@@ -129,6 +129,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`SessionDot`](components/ui/SessionDot.tsx.md#interface-SessionDot) | function | ×8 | ×14 | Every dot takes the same room, so that titles line up. `className` may give it another size. | `src/frontend/components/ui/SessionDot.tsx:20-34` |
 | [`showContent`](components/ui/snap-view/content.ts.md#interface-showContent) | function | ×8 | ×8 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without… | `src/frontend/components/ui/snap-view/content.ts:17-19` |
 | [`LibraryScroll`](components/ui/Library.tsx.md#interface-LibraryScroll) | function | ×7 | ×18 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
+| [`QUIET_BUTTON_CLASS`](components/ui/controlClasses.ts.md#interface-QUIET_BUTTON_CLASS) | constant | ×7 | ×12 |  | `src/frontend/components/ui/controlClasses.ts:10` |
 | [`navigateView`](components/ui/snap-view/openViews.ts.md#interface-navigateView) | function | ×7 | ×8 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:249-253` |
 | [`openViews`](components/ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×7 | ×11 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:54` |
 | [`useIsContentShown`](components/ui/snap-view/content.ts.md#interface-useIsContentShown) | function | ×7 | ×8 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. | `src/frontend/components/ui/snap-view/content.ts:57-66` |
@@ -138,7 +139,6 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`LibraryPageHead`](components/ui/Library.tsx.md#interface-LibraryPageHead) | function | ×6 | ×6 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
 | [`Passages`](components/content/passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:60-170` |
 | [`PillPopover`](components/ui/PillPopover.tsx.md#interface-PillPopover) | function | ×6 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-170` |
-| [`QUIET_BUTTON_CLASS`](components/ui/controlClasses.ts.md#interface-QUIET_BUTTON_CLASS) | constant | ×6 | ×11 |  | `src/frontend/components/ui/controlClasses.ts:10` |
 | [`SidePanelScroll`](components/ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×6 | ×12 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:273-349` |
 | [`Switch`](components/ui/Switch.tsx.md#interface-Switch) | function | ×6 | ×6 |  | `src/frontend/components/ui/Switch.tsx:6-22` |
 | [`ToolButton`](components/ui/ToolbarButtons.tsx.md#interface-ToolButton) | function | ×6 | ×14 | Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader. | `src/frontend/components/ui/ToolbarButtons.tsx:13-24` |
@@ -157,6 +157,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`snapViewKind`](components/ui/snap-view/defineSnapView.ts.md#interface-snapViewKind) | function | ×5 | ×6 | The definition of an open view, undefined for one stored by a version that had another kind. | `src/frontend/components/ui/snap-view/defineSnapView.ts:59-61` |
 | [`useShownContent`](components/ui/snap-view/content.ts.md#interface-useShownContent) | function | ×5 | ×5 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:29-32` |
 | [`CommentTray`](components/content/passages/CommentTray.tsx.md#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
+| [`ConfirmDialog`](components/ui/Dialog.tsx.md#interface-ConfirmDialog) | function | ×4 | ×5 |  | `src/frontend/components/ui/Dialog.tsx:12-46` |
 | [`Field`](components/ui/Field.tsx.md#interface-Field) | function | ×4 | ×14 |  | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`FileTree`](components/ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×7 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:492-521` |
 | [`FloatingPicker`](components/ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker without a trigger, open while mounted: the list docks under the top bar's left end, or beside its preview. | `src/frontend/components/ui/CommandPicker.tsx:479-487` |
@@ -180,7 +181,6 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`useUnchangedValue`](components/diagram/useUnchangedItems.ts.md#interface-useUnchangedValue) | function | ×4 | ×6 | The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object… | `src/frontend/components/diagram/useUnchangedItems.ts:54-57` |
 | [`BARRIER_TOP`](components/ui/top-bar/TopBarFit.tsx.md#interface-BARRIER_TOP) | constant | ×3 | ×3 | Where a page below the bar starts, as `top-*`, `pt-*` and in px. Literals, since Tailwind cannot read computed classes. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:35` |
 | [`COMPOSER_ICON_BUTTON`](components/ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×3 | ×3 |  | `src/frontend/components/ui/ComposerMicButton.tsx:8` |
-| [`ConfirmDialog`](components/ui/Dialog.tsx.md#interface-ConfirmDialog) | function | ×3 | ×4 |  | `src/frontend/components/ui/Dialog.tsx:12-44` |
 | [`EditorPage`](components/ui/EditorPage.tsx.md#interface-EditorPage) | function | ×3 | ×6 |  | `src/frontend/components/ui/EditorPage.tsx:12-34` |
 | [`EditorProperty`](components/ui/EditorPage.tsx.md#interface-EditorProperty) | function | ×3 | ×26 |  | `src/frontend/components/ui/EditorPage.tsx:36-43` |
 | [`ElevatedContainer`](components/ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×3 | ×10 |  | `src/frontend/components/ui/ElevatedContainer.tsx:22-43` |
@@ -438,7 +438,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`wholeWords`](components/content/passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:65-72` |
 | [`zoomedAt`](components/diagram/useSurfaceCamera.ts.md#interface-zoomedAt) | function | ×1 | ×1 | The viewport at another zoom that keeps what lies at `anchor`, a point of the box, in place. | `src/frontend/components/diagram/useSurfaceCamera.ts:64-67` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×105 files · ×342 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×105 files · ×344 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -452,7 +452,7 @@ export const LaTeXMarkdown
 
 Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`.
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×36 files · ×70 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×36 files · ×71 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, isPressed, className }: IconButtonProps)
@@ -658,6 +658,12 @@ export function LibraryScroll({ children }: { children: ReactNode })
 
 The scrolling part below the search or a page's head.
 
+**`QUIET_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:10` · constant · ×7 files · ×12 uses
+
+```ts
+export const QUIET_BUTTON_CLASS
+```
+
 **`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:249-253` · function · ×7 files · ×8 uses
 
 ```ts
@@ -749,12 +755,6 @@ export function PillPopover({
 ```
 
 Pill trigger toggling an animated panel above or below it, `children` fill the panel.
-
-**`QUIET_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:10` · constant · ×6 files · ×11 uses
-
-```ts
-export const QUIET_BUTTON_CLASS
-```
 
 **`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:273-349` · function · ×6 files · ×12 uses
 
@@ -910,6 +910,22 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
   onSend?: () => void
   isSending?: boolean
   className?: string
+})
+```
+
+**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:12-46` · function · ×4 files · ×5 uses
+
+```tsx
+export function ConfirmDialog({ open, icon, title, body, confirmLabel, topLayer, onConfirm, onCancel }: {
+  open: boolean
+  icon: LucideIcon
+  title: string
+  body: string
+  confirmLabel: string
+  /** Lies above every z-index, for a question asked from a view that covers the app. */
+  topLayer?: boolean
+  onConfirm: () => void
+  onCancel: () => void
 })
 ```
 
@@ -1096,20 +1112,6 @@ Where a page below the bar starts, as `top-*`, `pt-*` and in px. Literals, since
 
 ```tsx
 export const COMPOSER_ICON_BUTTON
-```
-
-**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:12-44` · function · ×3 files · ×4 uses
-
-```tsx
-export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {
-  open: boolean
-  icon: LucideIcon
-  title: string
-  body: string
-  confirmLabel: string
-  onConfirm: () => void
-  onCancel: () => void
-})
 ```
 
 **`EditorPage`** · `src/frontend/components/ui/EditorPage.tsx:12-34` · function · ×3 files · ×6 uses

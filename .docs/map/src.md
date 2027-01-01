@@ -91,7 +91,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`ancestorIds`](src/frontend/lib/repo-map/nodes.ts.md#interface-ancestorIds) | function | ×1 | ×2 | The directories above `id`, outermost first; [] for the root. | `src/frontend/lib/repo-map/nodes.ts:21-25` |
 | [`buildTree`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-buildTree) | function | ×1 | ×1 | Answers the root; throws for a graph without one or with a node whose directory is missing. | `src/frontend/lib/repo-map/sidebar-lib.ts:20-33` |
 | [`bun_program`](src/lib/previews/preview_plans.py.md#interface-bun_program) | function | ×1 | ×1 | The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give. | `src/lib/previews/preview_plans.py:226-231` |
-| [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:48-55` |
+| [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:55-62` |
 | [`document_folder`](src/lib/content/workbench.py.md#interface-document_folder) | function | ×1 | ×1 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
 | [`factory_actions`](src/lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:95-100` |
 | [`finding_answers`](src/lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:302-319` |
@@ -109,7 +109,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`resultRowHtml`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-resultRowHtml) | function | ×1 | ×1 | `state` is null for an id the graph does not hold. | `src/frontend/lib/repo-map/palette-lib.ts:243-257` |
 | [`stored_findings`](src/lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:288-295` |
 | [`streaming_response`](src/backend/reverse_proxy.py.md#interface-streaming_response) | function | ×1 | ×1 | Relay the open *upstream* answer unbuffered, without the headers whose lowercase name *drop* refuses. | `src/backend/reverse_proxy.py:68-77` |
-| [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
+| [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply all pending steps of *directory*, by default the app's own, or none; return their names. | `src/lib/storage/db_schema.py:108-130` |
 | [`user_pi_agent_dir`](src/config.py.md#interface-user_pi_agent_dir) | function | ×1 | ×3 | The user's own agent folder, also for a process that an agent session started. | `src/config.py:28-30` |
 | [`visibleRows`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-visibleRows) | function | ×1 | ×1 | The root, then depth-first the children of every open directory. | `src/frontend/lib/repo-map/sidebar-lib.ts:36-45` |
 
@@ -410,7 +410,7 @@ def bun_program(path: str) -> str
 
 The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give.
 
-**`database_url`** · `src/lib/storage/db_schema.py:48-55` · function · ×1 files · ×1 uses
+**`database_url`** · `src/lib/storage/db_schema.py:55-62` · function · ×1 files · ×1 uses
 
 ```python
 def database_url(explicit_url: str | None = None) -> str
@@ -550,13 +550,13 @@ def streaming_response(upstream: httpx.Response, drop: Callable[[str], bool] | N
 
 Relay the open *upstream* answer unbuffered, without the headers whose lowercase name *drop* refuses.
 
-**`upgrade`** · `src/lib/storage/db_schema.py:101-123` · function · ×1 files · ×1 uses
+**`upgrade`** · `src/lib/storage/db_schema.py:108-130` · function · ×1 files · ×1 uses
 
 ```python
-def upgrade(url: str) -> list[str]
+def upgrade(url: str, directory: Path | None = None) -> list[str]
 ```
 
-Apply all pending steps or none, return their names.
+Apply all pending steps of *directory*, by default the app's own, or none; return their names.
 
 RuntimeError when an applied one was edited, or the database misses steps the base replaced.
 

@@ -142,7 +142,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`UiPart`](lib/threads/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 |  | `src/lib/threads/thread_ui_parts.py:40-46` |
 | [`UserSettingsStore`](lib/storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:100-118` |
 | [`WorkspaceBusy`](lib/threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:118-122` |
-| [`database_url`](lib/storage/db_schema.py.md#interface-database_url) | function | ×2 | ×2 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:48-55` |
+| [`database_url`](lib/storage/db_schema.py.md#interface-database_url) | function | ×2 | ×2 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:55-62` |
 | [`document_folder`](lib/content/workbench.py.md#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
 | [`factory_call`](lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×2 | ×3 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
 | [`git_text`](lib/foundation/git.py.md#interface-git_text) | function | ×2 | ×4 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
@@ -157,7 +157,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`sync_pdf`](lib/content/attachments.py.md#interface-sync_pdf) | function | ×2 | ×3 | Store a PDF in the library and return its markdown, or None and its extraction is queued. | `src/lib/content/attachments.py:81-87` |
 | [`task_diff`](lib/factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last; a diff over `MAX_PATCH_CHARS` leaves out whole files. | `src/lib/factory_client/factory_task_code.py:213-232` |
 | [`under`](lib/content/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/content/document_service.py:63-65` |
-| [`upgrade`](lib/storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
+| [`upgrade`](lib/storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps of *directory*, by default the app's own, or none; return their names. | `src/lib/storage/db_schema.py:108-130` |
 | [`write_atomically`](lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×2 | ×2 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 | [`Access`](lib/content/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/content/share_links.py:29` |
 | [`AccountUnknown`](lib/machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:97-98` |
@@ -301,7 +301,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`UsageUnavailable`](lib/model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:86-87` |
 | [`UserSettings`](lib/storage/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-83` |
 | [`View`](lib/content/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:30` |
-| [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×4 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:68-79` |
+| [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×4 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:81-96` |
 | [`WorkspaceTargets`](lib/factory_client/generated_models.py.md#interface-WorkspaceTargets) | re-export | ×1 | ×1 | from src/lib/factory_client/generated_models.py | `src/lib/factory_client/factory_workspaces.py:36` |
 | [`WorkspaceTargets`](lib/factory_client/generated_models.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the one it takes when none is named. | `src/lib/factory_client/generated_models.py:16-22` |
 | [`action`](../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:18` |
@@ -946,7 +946,7 @@ class WorkspaceBusy(Exception)
 
 The workspace's state allows no review or merge now; the message names the state.
 
-**`database_url`** · `src/lib/storage/db_schema.py:48-55` · function · ×2 files · ×2 uses
+**`database_url`** · `src/lib/storage/db_schema.py:55-62` · function · ×2 files · ×2 uses
 
 ```python
 def database_url(explicit_url: str | None = None) -> str
@@ -1076,13 +1076,13 @@ def under(key: str, prefix: str) -> bool
 
 Whether *key* is *prefix* itself or lies below it.
 
-**`upgrade`** · `src/lib/storage/db_schema.py:101-123` · function · ×2 files · ×2 uses
+**`upgrade`** · `src/lib/storage/db_schema.py:108-130` · function · ×2 files · ×2 uses
 
 ```python
-def upgrade(url: str) -> list[str]
+def upgrade(url: str, directory: Path | None = None) -> list[str]
 ```
 
-Apply all pending steps or none, return their names.
+Apply all pending steps of *directory*, by default the app's own, or none; return their names.
 
 RuntimeError when an applied one was edited, or the database misses steps the base replaced.
 
@@ -2159,7 +2159,7 @@ Every per-user setting; None means unset, the frontend's default applies.
 View
 ```
 
-**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:68-79` · class · ×1 files · ×4 uses
+**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:81-96` · class · ×1 files · ×4 uses
 
 ```python
 class WorkspacePreview(BaseModel)

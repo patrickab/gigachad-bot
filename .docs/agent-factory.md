@@ -785,11 +785,18 @@ thread-workspaces).
   - `preview.live.database: copy` (needs `preview.database: true`; default `empty`): the preview works on a copy of the
     development database, in which the tables of `preview.live.without_rows` and all that reference them are empty
     - Source and server: the database `GIGACHAD_PREVIEW_DATABASE_URL` names (unset: the backend's own); it is only read
-    - Every start makes a fresh copy; only the restart after a crash keeps it and what was written to it
-    - A stop, a failed copy or setup, or the workspace's end drops it; a preview that never became ready keeps it until
-      it is selected again or stopped
-    - Each copy takes the source's size without the left-out tables on this host's disk; it is refused unless 2 GiB
-      stay free beside it
+    - A complete copy is kept with what was written to it, over stops, failed starts, crashes and reboots, until the
+      workspace ends; a copy that broke off is dropped. Only a start without a complete copy makes a fresh one
+    - Start on fresh data: the button in the preview, `open <preview address> --fresh-data` in an agent's `browser` tool, or
+      `POST /api/threads/{thread_id}/workspace/preview/select?fresh_data=true`
+    - Before a start on a kept copy the worktree's `db/schema` steps are applied to it. It is replaced when a step fails, or
+      when it has one that was edited or taken back; a step only the development database knows is fine
+    - Each copy takes the source's size without the left-out tables on this host's disk, also while the preview is
+      stopped, and needs 2 GiB free beside it. Where that is short, and when the periodic sweep finds less than 2 GiB free,
+      previews that run nothing lose their kept copies, the least recently selected first
+    - Data replaced or given up without a request is told in the preview's `data_notice`, until fresh data is asked for
+    - Whether a start copied: `state.json` names the process `database-copy` in `processes` while it copies, and only a copy
+      writes `database-copy.log` anew
     - The copy runs beside the app: the preview reads `starting` meanwhile, and `failed` with the error when it breaks off
       or an early process ends
     - `setup` and the processes with `keeps_running: true` start before the copy, so they must need no database; the page

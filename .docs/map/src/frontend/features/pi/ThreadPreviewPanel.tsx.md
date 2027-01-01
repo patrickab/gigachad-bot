@@ -39,8 +39,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PREVIEW_TAB_ID`](#interface-PREVIEW_TAB_ID) | constant | ×1 | ×4 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:13` |
-| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:53-59` |
-| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:18-51` |
+| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:57-63` |
+| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:18-55` |
 
 <a id="interface-PREVIEW_TAB_ID"></a>
 
@@ -52,7 +52,7 @@ export const PREVIEW_TAB_ID
 
 <a id="interface-PreviewTab"></a>
 
-**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:53-59` · function · ×1 files · ×1 uses
+**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:57-63` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PreviewTab(props: PanelProps)
@@ -60,7 +60,7 @@ export function PreviewTab(props: PanelProps)
 
 <a id="interface-ThreadPreviewPanel"></a>
 
-**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:18-51` · function · ×0 files · ×0 uses
+**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:18-55` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ThreadPreviewPanel({ preview, actions, pageRound, isShownAsApp }: PanelProps)

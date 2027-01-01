@@ -2,6 +2,24 @@
 
 # 2027-01-01
 
+## perf(previews): reopen a stopped live preview on the data it had
+
+*Brainstorm plan previews-keep-their-data*
+
+- A stopped live preview that works on a copy of the development data reopens with what you entered in it, instead of waiting for a new copy
+- **Replace the data by a fresh copy** in the preview's bar, or **Start with fresh data** after a failed start, gives you a new copy; it asks first. On the phone it is offered only after a failed start
+- A notice above the preview tells you when its data was dropped without your request, and why: it no longer fits the changed database schema, disk space ran short, or the settings no longer ask for a copy
+- Agents get a fresh copy with `open <preview address> --fresh-data` in the browser tool
+
+<details><summary>What changed</summary>
+
+- A complete copy is kept over stops, failed starts, crashes and reboots until its workspace ends, and takes disk space while the preview is stopped
+- Below 2 GiB of free space, previews that run nothing lose their kept copies, the least recently selected first
+- Before a start, the worktree's own `db/schema` steps are applied to the kept copy; one that misfits is replaced
+- `POST /api/threads/{thread_id}/workspace/preview/select?fresh_data=true` starts on a fresh copy; only a start that copies writes `database-copy.log` anew
+
+</details>
+
 ## feat(frontend): calmer session states, factory view and settings
 
 *Interactive session*

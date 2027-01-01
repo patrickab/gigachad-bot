@@ -59,7 +59,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewError`](#interface-PreviewError) | class | ×10 | ×63 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:75-76` |
+| [`PreviewError`](#interface-PreviewError) | class | ×10 | ×67 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:75-76` |
 | [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×4 | ×10 | The folder's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:83-84` |
 | [`PreviewState`](#interface-PreviewState) | class | ×4 | ×8 | What `state.json` keeps of a preview. | `src/lib/previews/preview_runtime.py:232-250` |
 | [`preview_directory`](#interface-preview_directory) | function | ×4 | ×12 |  | `src/lib/previews/preview_runtime.py:497-498` |
@@ -68,10 +68,10 @@ Facts:
 | [`PreviewConfig`](#interface-PreviewConfig) | class | ×3 | ×18 | The `preview` section of `factory.yaml`. | `src/lib/previews/preview_runtime.py:167-219` |
 | [`create_empty_database`](#interface-create_empty_database) | function | ×3 | ×4 | Make *database*, replacing one of that name. | `src/lib/previews/preview_runtime.py:337-339` |
 | [`new_state`](#interface-new_state) | function | ×3 | ×3 | The record of a preview under *key* that runs nothing yet and whose database is not made. | `src/lib/previews/preview_runtime.py:306-322` |
-| [`preview_lock`](#interface-preview_lock) | function | ×3 | ×13 | Hold the preview *key* alone. Never take it while holding `shared_lock` or another preview's. | `src/lib/previews/preview_runtime.py:506-509` |
+| [`preview_lock`](#interface-preview_lock) | function | ×3 | ×14 | Hold the preview *key* alone. Never take it while holding `shared_lock` or another preview's. | `src/lib/previews/preview_runtime.py:506-509` |
 | [`read_preview_config`](#interface-read_preview_config) | function | ×3 | ×7 | The `preview` section of the workspace's `factory.yaml`, placeholders as written. | `src/lib/previews/preview_runtime.py:468-477` |
 | [`shared_lock`](#interface-shared_lock) | function | ×3 | ×10 | Hold the lock all previews share, so no two take the same port. Nothing slow runs under it. | `src/lib/previews/preview_runtime.py:501-503` |
-| [`write_state`](#interface-write_state) | function | ×3 | ×26 |  | `src/lib/previews/preview_runtime.py:527-529` |
+| [`write_state`](#interface-write_state) | function | ×3 | ×27 |  | `src/lib/previews/preview_runtime.py:527-529` |
 | [`DIRECT_OPENER`](#interface-DIRECT_OPENER) | constant | ×2 | ×2 |  | `src/lib/previews/preview_runtime.py:70` |
 | [`PREVIEW_ID`](#interface-PREVIEW_ID) | constant | ×2 | ×2 |  | `src/lib/previews/preview_runtime.py:67` |
 | [`Preview`](#interface-Preview) | class | ×2 | ×8 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/previews/preview_runtime.py:97-102` |
@@ -79,10 +79,12 @@ Facts:
 | [`REVIEW_KEY_PREFIX`](#interface-REVIEW_KEY_PREFIX) | constant | ×2 | ×3 |  | `src/lib/previews/preview_runtime.py:65` |
 | [`allocate_ports`](#interface-allocate_ports) | function | ×2 | ×3 | A free port of `PREVIEW_PORTS` per name. Only a written state takes them, so hold `shared_lock` until then. | `src/lib/previews/preview_runtime.py:545-557` |
 | [`current_boot_id`](#interface-current_boot_id) | function | ×2 | ×3 |  | `src/lib/previews/preview_runtime.py:602-603` |
+| [`database_keys`](#interface-database_keys) | function | ×2 | ×2 | The state keys starting with *key_prefix* that have a database, with or without a state. | `src/lib/previews/preview_runtime.py:329-334` |
 | [`drop_database`](#interface-drop_database) | function | ×2 | ×3 |  | `src/lib/previews/preview_runtime.py:342-343` |
 | [`ended_error`](#interface-ended_error) | function | ×2 | ×3 |  | `src/lib/previews/preview_runtime.py:715-716` |
 | [`ended_process`](#interface-ended_process) | function | ×2 | ×5 | The first recorded process of *state* that no longer runs. | `src/lib/previews/preview_runtime.py:710-712` |
 | [`fill_placeholders`](#interface-fill_placeholders) | function | ×2 | ×4 |  | `src/lib/previews/preview_runtime.py:532-538` |
+| [`own_groups`](#interface-own_groups) | function | ×2 | ×2 | The process groups of *state* that may be signalled: none from another boot or of a later process with the same pid. | `src/lib/previews/preview_runtime.py:613-624` |
 | [`placeholder_values`](#interface-placeholder_values) | function | ×2 | ×6 |  | `src/lib/previews/preview_runtime.py:346-351` |
 | [`preview_processes`](#interface-preview_processes) | function | ×2 | ×6 |  | `src/lib/previews/preview_runtime.py:301-303` |
 | [`preview_status`](#interface-preview_status) | function | ×2 | ×4 | The preview as the browser sees it, its URL on the preview gate. | `src/lib/previews/preview_runtime.py:719-724` |
@@ -93,21 +95,21 @@ Facts:
 | [`spawn_process`](#interface-spawn_process) | function | ×2 | ×2 | Start *argv* in *workspace* as the leader of a new session, its output going to *log*. | `src/lib/previews/preview_runtime.py:582-592` |
 | [`start_processes`](#interface-start_processes) | function | ×2 | ×3 | Run *config*'s setup in *workdir*, then start its processes there, each recorded in *state* as it starts. | `src/lib/previews/preview_runtime.py:371-394` |
 | [`still_runs`](#interface-still_runs) | function | ×2 | ×2 | Whether the recorded *process* itself still runs: same boot, same start time, not a zombie. | `src/lib/previews/preview_runtime.py:606-610` |
+| [`wait_until_gone`](#interface-wait_until_gone) | function | ×2 | ×2 |  | `src/lib/previews/preview_runtime.py:660-668` |
 | [`AppConfig`](#interface-AppConfig) | class | ×1 | ×3 | An app agents can claim: some of the section's processes under a name. Agents see its `description` alone. | `src/lib/previews/preview_runtime.py:149-161` |
 | [`CONFIG_NAME`](#interface-CONFIG_NAME) | constant | ×1 | ×1 |  | `src/lib/previews/preview_runtime.py:44` |
+| [`DATABASE_CONNECT_TIMEOUT_SECONDS`](#interface-DATABASE_CONNECT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_runtime.py:64` |
 | [`LOOPBACK`](#interface-LOOPBACK) | constant | ×1 | ×1 |  | `src/lib/previews/preview_runtime.py:50` |
 | [`NoFreePreviewPort`](#interface-NoFreePreviewPort) | class | ×1 | ×1 | Every port of `PREVIEW_PORTS` is held or listened on. | `src/lib/previews/preview_runtime.py:79-80` |
 | [`PreviewProcess`](#interface-PreviewProcess) | class | ×1 | ×1 | One process of a preview. Its `name` picks its port (`{port.&lt;name>}`), `ready_url` answers once it serves. | `src/lib/previews/preview_runtime.py:105-117` |
 | [`STAND_IN_FOLDER`](#interface-STAND_IN_FOLDER) | constant | ×1 | ×2 |  | `src/lib/previews/preview_runtime.py:56` |
-| [`database_keys`](#interface-database_keys) | function | ×1 | ×1 | The state keys starting with *key_prefix* that have a database, with or without a state. | `src/lib/previews/preview_runtime.py:329-334` |
 | [`database_name`](#interface-database_name) | function | ×1 | ×1 |  | `src/lib/previews/preview_runtime.py:325-326` |
 | [`end_processes`](#interface-end_processes) | function | ×1 | ×3 | End the process groups of *state*: SIGTERM, then SIGKILL to what is left. | `src/lib/previews/preview_runtime.py:671-677` |
 | [`fill_argv`](#interface-fill_argv) | function | ×1 | ×3 |  | `src/lib/previews/preview_runtime.py:541-542` |
 | [`loopback_status`](#interface-loopback_status) | function | ×1 | ×1 |  | `src/lib/previews/preview_runtime.py:727-742` |
 | [`move_onto`](#interface-move_onto) | function | ×1 | ×1 |  | `src/lib/previews/preview_runtime.py:288-292` |
-| [`own_groups`](#interface-own_groups) | function | ×1 | ×1 | The process groups of *state* that may be signalled: none from another boot or of a later process with the same pid. | `src/lib/previews/preview_runtime.py:613-624` |
 | [`preview_gate_url`](#interface-preview_gate_url) | function | ×1 | ×1 | Base URL the browser reaches the preview gate at. `PreviewError` when the machine's settings cannot be read. | `src/lib/previews/preview_runtime.py:261-269` |
-| [`preview_server_url`](#interface-preview_server_url) | function | ×1 | ×1 | The development database, on whose server every preview's database is made. | `src/lib/previews/preview_runtime.py:432-434` |
+| [`preview_server_url`](#interface-preview_server_url) | function | ×1 | ×2 | The development database, on whose server every preview's database is made. | `src/lib/previews/preview_runtime.py:432-434` |
 | [`process_environment`](#interface-process_environment) | function | ×1 | ×2 | All a preview's process gets: few inherited variables, a small pool and the section's `env`. | `src/lib/previews/preview_runtime.py:354-368` |
 | [`read_factory_document`](#interface-read_factory_document) | function | ×1 | ×1 | The parsed `factory.yaml` *file*, empty when there is none. | `src/lib/previews/preview_runtime.py:480-490` |
 | [`read_state`](#interface-read_state) | function | ×1 | ×4 |  | `src/lib/previews/preview_runtime.py:512-516` |
@@ -116,13 +118,11 @@ Facts:
 | [`signal_groups`](#interface-signal_groups) | function | ×1 | ×1 |  | `src/lib/previews/preview_runtime.py:654-657` |
 | [`tear_down`](#interface-tear_down) | function | ×1 | ×3 | End the processes of *state*, then remove its database and directory. | `src/lib/previews/preview_runtime.py:680-685` |
 | [`through_gate`](#interface-through_gate) | function | ×1 | ×3 | Move a preview's loopback URL onto the preview gate, keeping path and query. Any other URL stays as it is. | `src/lib/previews/preview_runtime.py:283-285` |
-| [`wait_until_gone`](#interface-wait_until_gone) | function | ×1 | ×1 |  | `src/lib/previews/preview_runtime.py:660-668` |
 | [`with_replaced_argv`](#interface-with_replaced_argv) | function | ×1 | ×2 | *process* with the argv *replacements* holds under its name, unchanged when it holds none. | `src/lib/previews/preview_runtime.py:295-298` |
 | [`AppName`](#interface-AppName) | constant | ×0 | ×0 |  | `src/lib/previews/preview_runtime.py:164` |
 | [`AppVersion`](#interface-AppVersion) | class | ×0 | ×0 | How an app proves which commit it serves: *file* gets *content* with `{commit}` filled, *url* then answers it. | `src/lib/previews/preview_runtime.py:141-146` |
 | [`Argv`](#interface-Argv) | constant | ×0 | ×0 |  | `src/lib/previews/preview_runtime.py:93` |
 | [`ConfigModel`](#interface-ConfigModel) | class | ×0 | ×0 | A part of `factory.yaml`. Keys this module does not know are ignored. | `src/lib/previews/preview_runtime.py:87-90` |
-| [`DATABASE_CONNECT_TIMEOUT_SECONDS`](#interface-DATABASE_CONNECT_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/preview_runtime.py:64` |
 | [`DATABASE_PREFIX`](#interface-DATABASE_PREFIX) | constant | ×0 | ×0 |  | `src/lib/previews/preview_runtime.py:49` |
 | [`INHERITED_ENVIRONMENT`](#interface-INHERITED_ENVIRONMENT) | constant | ×0 | ×0 |  | `src/lib/previews/preview_runtime.py:52` |
 | [`KILL_WAIT_SECONDS`](#interface-KILL_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/preview_runtime.py:60` |
@@ -141,7 +141,7 @@ Facts:
 
 <a id="interface-PreviewError"></a>
 
-**`PreviewError`** · `src/lib/previews/preview_runtime.py:75-76` · class · ×10 files · ×63 uses
+**`PreviewError`** · `src/lib/previews/preview_runtime.py:75-76` · class · ×10 files · ×67 uses
 
 ```python
 class PreviewError(RuntimeError)
@@ -241,7 +241,7 @@ is written: only a written state holds its ports.
 
 <a id="interface-preview_lock"></a>
 
-**`preview_lock`** · `src/lib/previews/preview_runtime.py:506-509` · function · ×3 files · ×13 uses
+**`preview_lock`** · `src/lib/previews/preview_runtime.py:506-509` · function · ×3 files · ×14 uses
 
 ```python
 def preview_lock(key: str) -> AbstractContextManager[None]
@@ -271,7 +271,7 @@ Hold the lock all previews share, so no two take the same port. Nothing slow run
 
 <a id="interface-write_state"></a>
 
-**`write_state`** · `src/lib/previews/preview_runtime.py:527-529` · function · ×3 files · ×26 uses
+**`write_state`** · `src/lib/previews/preview_runtime.py:527-529` · function · ×3 files · ×27 uses
 
 ```python
 def write_state(state: PreviewState) -> None
@@ -339,6 +339,16 @@ A free port of `PREVIEW_PORTS` per name. Only a written state takes them, so hol
 def current_boot_id() -> str
 ```
 
+<a id="interface-database_keys"></a>
+
+**`database_keys`** · `src/lib/previews/preview_runtime.py:329-334` · function · ×2 files · ×2 uses
+
+```python
+def database_keys(key_prefix: str) -> set[str]
+```
+
+The state keys starting with *key_prefix* that have a database, with or without a state.
+
 <a id="interface-drop_database"></a>
 
 **`drop_database`** · `src/lib/previews/preview_runtime.py:342-343` · function · ×2 files · ×3 uses
@@ -372,6 +382,16 @@ The first recorded process of *state* that no longer runs.
 ```python
 def fill_placeholders(template: str, values: dict[str, str]) -> str
 ```
+
+<a id="interface-own_groups"></a>
+
+**`own_groups`** · `src/lib/previews/preview_runtime.py:613-624` · function · ×2 files · ×2 uses
+
+```python
+def own_groups(state: PreviewState) -> list[int]
+```
+
+The process groups of *state* that may be signalled: none from another boot or of a later process with the same pid.
 
 <a id="interface-placeholder_values"></a>
 
@@ -471,6 +491,14 @@ def still_runs(state: PreviewState, process: ProcessState) -> bool
 
 Whether the recorded *process* itself still runs: same boot, same start time, not a zombie.
 
+<a id="interface-wait_until_gone"></a>
+
+**`wait_until_gone`** · `src/lib/previews/preview_runtime.py:660-668` · function · ×2 files · ×2 uses
+
+```python
+def wait_until_gone(groups: list[int], seconds: float) -> bool
+```
+
 <a id="interface-AppConfig"></a>
 
 **`AppConfig`** · `src/lib/previews/preview_runtime.py:149-161` · class · ×1 files · ×3 uses
@@ -489,6 +517,14 @@ An app agents can claim: some of the section's processes under a name. Agents se
 
 ```python
 CONFIG_NAME
+```
+
+<a id="interface-DATABASE_CONNECT_TIMEOUT_SECONDS"></a>
+
+**`DATABASE_CONNECT_TIMEOUT_SECONDS`** · `src/lib/previews/preview_runtime.py:64` · constant · ×1 files · ×1 uses
+
+```python
+DATABASE_CONNECT_TIMEOUT_SECONDS
 ```
 
 <a id="interface-LOOPBACK"></a>
@@ -530,16 +566,6 @@ whose change restarts it even so; unset, any file's does.
 ```python
 STAND_IN_FOLDER
 ```
-
-<a id="interface-database_keys"></a>
-
-**`database_keys`** · `src/lib/previews/preview_runtime.py:329-334` · function · ×1 files · ×1 uses
-
-```python
-def database_keys(key_prefix: str) -> set[str]
-```
-
-The state keys starting with *key_prefix* that have a database, with or without a state.
 
 <a id="interface-database_name"></a>
 
@@ -583,16 +609,6 @@ def loopback_status(state: PreviewState) -> Preview
 def move_onto(url: str, gate_url: str) -> str
 ```
 
-<a id="interface-own_groups"></a>
-
-**`own_groups`** · `src/lib/previews/preview_runtime.py:613-624` · function · ×1 files · ×1 uses
-
-```python
-def own_groups(state: PreviewState) -> list[int]
-```
-
-The process groups of *state* that may be signalled: none from another boot or of a later process with the same pid.
-
 <a id="interface-preview_gate_url"></a>
 
 **`preview_gate_url`** · `src/lib/previews/preview_runtime.py:261-269` · function · ×1 files · ×1 uses
@@ -605,7 +621,7 @@ Base URL the browser reaches the preview gate at. `PreviewError` when the machin
 
 <a id="interface-preview_server_url"></a>
 
-**`preview_server_url`** · `src/lib/previews/preview_runtime.py:432-434` · function · ×1 files · ×1 uses
+**`preview_server_url`** · `src/lib/previews/preview_runtime.py:432-434` · function · ×1 files · ×2 uses
 
 ```python
 def preview_server_url() -> str
@@ -689,14 +705,6 @@ def through_gate(url: str) -> str
 
 Move a preview's loopback URL onto the preview gate, keeping path and query. Any other URL stays as it is.
 
-<a id="interface-wait_until_gone"></a>
-
-**`wait_until_gone`** · `src/lib/previews/preview_runtime.py:660-668` · function · ×1 files · ×1 uses
-
-```python
-def wait_until_gone(groups: list[int], seconds: float) -> bool
-```
-
 <a id="interface-with_replaced_argv"></a>
 
 **`with_replaced_argv`** · `src/lib/previews/preview_runtime.py:295-298` · function · ×1 files · ×2 uses
@@ -742,14 +750,6 @@ class ConfigModel(BaseModel)
 ```
 
 A part of `factory.yaml`. Keys this module does not know are ignored.
-
-<a id="interface-DATABASE_CONNECT_TIMEOUT_SECONDS"></a>
-
-**`DATABASE_CONNECT_TIMEOUT_SECONDS`** · `src/lib/previews/preview_runtime.py:64` · constant · ×0 files · ×0 uses
-
-```python
-DATABASE_CONNECT_TIMEOUT_SECONDS
-```
 
 <a id="interface-DATABASE_PREFIX"></a>
 

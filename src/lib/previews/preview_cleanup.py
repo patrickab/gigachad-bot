@@ -1,6 +1,7 @@
 """Background upkeep of the previews: ends the idle ones and drops those of workspaces, tasks and reviews that are over.
 
-A sweep that cannot learn from the factory what still exists drops nothing. The app slots get their upkeep here too.
+While disk space is short, stopped live previews lose the databases they kept. A sweep that cannot learn from the factory
+what still exists drops nothing. The app slots get their upkeep here too.
 """
 
 import asyncio
@@ -22,7 +23,8 @@ from lib.previews.preview_runtime import (
     state_root,
     stop_preview,
 )
-from lib.previews.workspace_preview import KEY_PREFIX, stop_idle
+from lib.previews.workspace_preview import KEY_PREFIX, give_up_oldest_copy, stop_idle
+from lib.storage.database_copy import RESERVE_BYTES, free_disk_bytes
 
 log = logging.getLogger(__name__)
 
@@ -115,7 +117,18 @@ async def _stop_idle_and_sweep() -> None:
             log.info("Stopped %d idle live previews", count)
     except Exception:
         log.exception("Stopping idle previews failed")
-    await sweep()
+    try:
+        await sweep()
+    finally:  # also when the factory does not answer, but after the ended workspaces gave their space back
+        await asyncio.to_thread(_give_up_copies_while_space_is_short)
+
+
+def _give_up_copies_while_space_is_short() -> None:
+    count = 0
+    while free_disk_bytes() < RESERVE_BYTES and give_up_oldest_copy():
+        count += 1
+    if count:
+        log.info("Gave up the kept databases of %d stopped live previews: disk space is short", count)
 
 
 async def clean_up_forever() -> None:

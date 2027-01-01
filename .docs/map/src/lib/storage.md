@@ -65,7 +65,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`PostgresDataStore`](storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×5 | ×8 | One user's files. Every write and delete is logged for the user's devices. | `src/lib/storage/postgres_data_store.py:28-336` |
 | [`GRAPH`](storage/storage_namespace.py.md#interface-GRAPH) | constant | ×4 | ×5 |  | `src/lib/storage/storage_namespace.py:13` |
 | [`Revision`](storage/data_store.py.md#interface-Revision) | class | ×4 | ×18 | Names one state of a stored file. Only its store can read the token. | `src/lib/storage/data_store.py:38-41` |
-| [`database_url`](storage/db_schema.py.md#interface-database_url) | function | ×4 | ×4 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:48-55` |
+| [`database_url`](storage/db_schema.py.md#interface-database_url) | function | ×4 | ×4 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:55-62` |
 | [`project_json`](storage/storage_namespace.py.md#interface-project_json) | function | ×4 | ×13 | A project's state: kanban, tabs, files, linked root. | `src/lib/storage/storage_namespace.py:51-53` |
 | [`read_text`](storage/data_store.py.md#interface-read_text) | function | ×4 | ×7 |  | `src/lib/storage/data_store.py:120-122` |
 | [`ATTACHMENT`](storage/storage_namespace.py.md#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:12` |
@@ -92,7 +92,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`library_markdown`](storage/storage_namespace.py.md#interface-library_markdown) | function | ×2 | ×5 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:72-74` |
 | [`overwrite_text`](storage/data_store.py.md#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/storage/data_store.py:150-151` |
 | [`project_document_prefix`](storage/storage_namespace.py.md#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage/storage_namespace.py:47-48` |
-| [`upgrade`](storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
+| [`upgrade`](storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps of *directory*, by default the app's own, or none; return their names. | `src/lib/storage/db_schema.py:108-130` |
 | [`ByteStore`](storage/data_store.py.md#interface-ByteStore) | class | ×1 | ×1 | Files by key, in the database or in a workspace directory. | `src/lib/storage/data_store.py:59-67` |
 | [`CHANNEL`](storage/changes.py.md#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
 | [`DatabaseCopyError`](storage/database_copy.py.md#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user and holds no password. | `src/lib/storage/database_copy.py:56-57` |
@@ -100,13 +100,18 @@ The backend and the other packages of the backend's library reach the database t
 | [`MEMORY`](storage/storage_namespace.py.md#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:16` |
 | [`META_JSON`](storage/storage_namespace.py.md#interface-META_JSON) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:28` |
 | [`MINERU`](storage/storage_namespace.py.md#interface-MINERU) | constant | ×1 | ×2 |  | `src/lib/storage/storage_namespace.py:20` |
+| [`NotEnoughSpaceError`](storage/database_copy.py.md#interface-NotEnoughSpaceError) | class | ×1 | ×1 | The disk has no room for the copy. Nothing was touched, so it can be tried again once there is. | `src/lib/storage/database_copy.py:60-61` |
 | [`PDF_ANNOTATION`](storage/storage_namespace.py.md#interface-PDF_ANNOTATION) | constant | ×1 | ×5 |  | `src/lib/storage/storage_namespace.py:22` |
+| [`RESERVE_BYTES`](storage/database_copy.py.md#interface-RESERVE_BYTES) | constant | ×1 | ×1 |  | `src/lib/storage/database_copy.py:22` |
 | [`SANDBOX`](storage/storage_namespace.py.md#interface-SANDBOX) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:21` |
+| [`SchemaMisfit`](storage/db_schema.py.md#interface-SchemaMisfit) | class | ×1 | ×1 | A database cannot go on with the schema steps of a folder. The message says why. | `src/lib/storage/db_schema.py:42-43` |
 | [`StorageError`](storage/data_store.py.md#interface-StorageError) | class | ×1 | ×1 | The configured persistent storage could not complete an operation. | `src/lib/storage/data_store.py:17-18` |
 | [`WORKBENCH`](storage/storage_namespace.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:23` |
+| [`bring_copy_to_steps`](storage/db_schema.py.md#interface-bring_copy_to_steps) | function | ×1 | ×1 | Apply the pending steps of *directory* to a copy made of the database *source_url*, which is only read. | `src/lib/storage/db_schema.py:133-153` |
 | [`chat_upload`](storage/storage_namespace.py.md#interface-chat_upload) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:100-101` |
 | [`close_postgres_pool`](storage/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:121-125` |
-| [`copy_database`](storage/database_copy.py.md#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:60-81` |
+| [`copy_database`](storage/database_copy.py.md#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:64-85` |
+| [`free_disk_bytes`](storage/database_copy.py.md#interface-free_disk_bytes) | function | ×1 | ×1 | The free space of the disk that holds the databases. | `src/lib/storage/database_copy.py:120-125` |
 | [`head_cursor`](storage/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | The user's highest sequence number, 0 before their first change. | `src/lib/storage/changes.py:91-94` |
 | [`latest_changes`](storage/changes.py.md#interface-latest_changes) | function | ×1 | ×1 | The user's latest change per resource after the sequence number *since*, oldest first, keyed by `EVENT_KEYS`. | `src/lib/storage/changes.py:72-88` |
 | [`library_images_prefix`](storage/storage_namespace.py.md#interface-library_images_prefix) | function | ×1 | ×2 | MinerU images extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:77-79` |
@@ -237,7 +242,7 @@ class Revision
 
 Names one state of a stored file. Only its store can read the token.
 
-**`database_url`** · `src/lib/storage/db_schema.py:48-55` · function · ×4 files · ×4 uses
+**`database_url`** · `src/lib/storage/db_schema.py:55-62` · function · ×4 files · ×4 uses
 
 ```python
 def database_url(explicit_url: str | None = None) -> str
@@ -423,13 +428,13 @@ def overwrite_text(store: DataStore, key: str, content: str) -> Revision
 def project_document_prefix(slug: str) -> str
 ```
 
-**`upgrade`** · `src/lib/storage/db_schema.py:101-123` · function · ×2 files · ×2 uses
+**`upgrade`** · `src/lib/storage/db_schema.py:108-130` · function · ×2 files · ×2 uses
 
 ```python
-def upgrade(url: str) -> list[str]
+def upgrade(url: str, directory: Path | None = None) -> list[str]
 ```
 
-Apply all pending steps or none, return their names.
+Apply all pending steps of *directory*, by default the app's own, or none; return their names.
 
 RuntimeError when an applied one was edited, or the database misses steps the base replaced.
 
@@ -479,10 +484,24 @@ META_JSON
 MINERU
 ```
 
+**`NotEnoughSpaceError`** · `src/lib/storage/database_copy.py:60-61` · class · ×1 files · ×1 uses
+
+```python
+class NotEnoughSpaceError(DatabaseCopyError)
+```
+
+The disk has no room for the copy. Nothing was touched, so it can be tried again once there is.
+
 **`PDF_ANNOTATION`** · `src/lib/storage/storage_namespace.py:22` · constant · ×1 files · ×5 uses
 
 ```python
 PDF_ANNOTATION
+```
+
+**`RESERVE_BYTES`** · `src/lib/storage/database_copy.py:22` · constant · ×1 files · ×1 uses
+
+```python
+RESERVE_BYTES
 ```
 
 **`SANDBOX`** · `src/lib/storage/storage_namespace.py:21` · constant · ×1 files · ×1 uses
@@ -490,6 +509,14 @@ PDF_ANNOTATION
 ```python
 SANDBOX
 ```
+
+**`SchemaMisfit`** · `src/lib/storage/db_schema.py:42-43` · class · ×1 files · ×1 uses
+
+```python
+class SchemaMisfit(RuntimeError)
+```
+
+A database cannot go on with the schema steps of a folder. The message says why.
 
 **`StorageError`** · `src/lib/storage/data_store.py:17-18` · class · ×1 files · ×1 uses
 
@@ -505,6 +532,19 @@ The configured persistent storage could not complete an operation.
 WORKBENCH
 ```
 
+**`bring_copy_to_steps`** · `src/lib/storage/db_schema.py:133-153` · function · ×1 files · ×1 uses
+
+```python
+def bring_copy_to_steps(copy_url: str, source_url: str, directory: Path) -> None
+```
+
+Apply the pending steps of *directory* to a copy made of the database *source_url*, which is only read.
+
+- `SchemaMisfit`, the copy unchanged, when it applied a step that neither *directory* nor the source has as it was
+  then, or when a step does not apply
+- `psycopg.OperationalError` when the server fails, which says nothing about the copy
+- A folder without steps fits every copy
+
 **`chat_upload`** · `src/lib/storage/storage_namespace.py:100-101` · function · ×1 files · ×1 uses
 
 ```python
@@ -517,7 +557,7 @@ def chat_upload(chat_id: str, name: str, slug: str | None = None) -> str
 def close_postgres_pool() -> None
 ```
 
-**`copy_database`** · `src/lib/storage/database_copy.py:60-81` · function · ×1 files · ×1 uses
+**`copy_database`** · `src/lib/storage/database_copy.py:64-85` · function · ×1 files · ×1 uses
 
 ```python
 def copy_database(source_url: str, name: str, without_rows: Sequence[str] = ()) -> None
@@ -529,6 +569,14 @@ Make database *name* on the server of *source_url* with the source's schema and 
   lead to one of them
 - A failed copy leaves no database *name*. One refused before it starts leaves an earlier one as it was
 - A process killed meanwhile leaves a partial database, which the tools may go on filling
+
+**`free_disk_bytes`** · `src/lib/storage/database_copy.py:120-125` · function · ×1 files · ×1 uses
+
+```python
+def free_disk_bytes() -> int
+```
+
+The free space of the disk that holds the databases.
 
 **`head_cursor`** · `src/lib/storage/changes.py:91-94` · function · ×1 files · ×1 uses
 

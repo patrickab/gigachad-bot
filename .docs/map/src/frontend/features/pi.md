@@ -171,7 +171,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`PiTab`](pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×2 | The thread of `view`, its Pi session, or else the new-thread launcher, with the controls in the tab's top bar `slots`.… | `src/frontend/features/pi/PiTab.tsx:119-158` |
 | [`PiThinkingSelector`](pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The model's thinking levels as a labelled pill; nothing for a model without reasoning (`["off"]`). | `src/frontend/features/pi/PiTopBar.tsx:61-64` |
 | [`PiWorkspacePicker`](pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | `None` is a plain chat. Offers any listed folder, also one no agent can start in; hidden without host access. | `src/frontend/features/pi/PiWorkspacePicker.tsx:57-191` |
-| [`PreviewBody`](pi/PreviewBody.tsx.md#interface-PreviewBody) | function | ×1 | ×1 | A new `reloadRound` loads the frame again; with `pick` the user points at an element of the page. | `src/frontend/features/pi/PreviewBody.tsx:75-115` |
+| [`PreviewBody`](pi/PreviewBody.tsx.md#interface-PreviewBody) | function | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:118-126` |
 | [`ThreadComposerUsage`](pi/PiTopBar.tsx.md#interface-ThreadComposerUsage) | function | ×1 | ×1 | An agent thread's cost and cached share, with `subCost` (its factory agents') in brackets; a press lists its agents.… | `src/frontend/features/pi/PiTopBar.tsx:182-198` |
 | [`ThreadHeaderProps`](pi/ThreadView.tsx.md#interface-ThreadHeaderProps) | type | ×1 | ×1 | `summary` is null until the thread is first read. | `src/frontend/features/pi/ThreadView.tsx:50` |
 | [`ThreadPlot`](pi/ThreadPlot.tsx.md#interface-ThreadPlot) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPlot.tsx:18-28` |
@@ -183,7 +183,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`WaveSummaries`](pi/FactoryNoticeRows.tsx.md#interface-WaveSummaries) | function | ×1 | ×1 | The merged waves' summaries among `notices`, for below their row. | `src/frontend/features/pi/FactoryNoticeRows.tsx:24-27` |
 | [`followPickedSession`](pi/factory/snapFactoryView.tsx.md#interface-followPickedSession) | function | ×1 | ×1 | After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without… | `src/frontend/features/pi/factory/snapFactoryView.tsx:73-78` |
 | [`imagesAmong`](pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:75-77` |
-| [`isFramed`](pi/PreviewBody.tsx.md#interface-isFramed) | function | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:42-44` |
+| [`isFramed`](pi/PreviewBody.tsx.md#interface-isFramed) | function | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:61-63` |
 | [`legacySessionItem`](pi/LegacySessionTab.tsx.md#interface-legacySessionItem) | function | ×1 | ×1 |  | `src/frontend/features/pi/LegacySessionTab.tsx:21-23` |
 | [`listedSubagents`](pi/ThreadAgents.tsx.md#interface-listedSubagents) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadAgents.tsx:65-76` |
 | [`piModelFor`](pi/piModels.ts.md#interface-piModelFor) | function | ×1 | ×1 | The model a catalog selector names, preferring the session's own provider to `gateway`. | `src/frontend/features/pi/piModels.ts:22-26` |
@@ -194,11 +194,11 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`useHarnessModelPicking`](pi/PiTopBar.tsx.md#interface-useHarnessModelPicking) | function | ×1 | ×1 | A hook, so a bar that swaps between a chat's and a harness's model keeps one dropdown open across the switch | `src/frontend/features/pi/PiTopBar.tsx:116-138` |
 | [`useLaunchHarness`](pi/PiTab.tsx.md#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, from the user's `launch_model` setting. Pi without one, or when its… | `src/frontend/features/pi/PiTab.tsx:89-108` |
 | [`usePiSidebar`](pi/usePiSidebar.tsx.md#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent. The caller… | `src/frontend/features/pi/usePiSidebar.tsx:106-186` |
-| [`usePreviewControl`](pi/useWorkspacePreview.ts.md#interface-usePreviewControl) | function | ×1 | ×1 |  | `src/frontend/features/pi/useWorkspacePreview.ts:82-139` |
+| [`usePreviewControl`](pi/useWorkspacePreview.ts.md#interface-usePreviewControl) | function | ×1 | ×1 |  | `src/frontend/features/pi/useWorkspacePreview.ts:88-160` |
 | [`useReadFront`](pi/usePiSidebar.tsx.md#interface-useReadFront) | function | ×1 | ×1 | A stable function: those who only get it do not render on a tab switch. | `src/frontend/features/pi/usePiSidebar.tsx:68-73` |
 | [`useThreadSubagents`](pi/ThreadSubagents.tsx.md#interface-useThreadSubagents) | function | ×1 | ×1 | Oldest first. Read at once when a spawn call starts or ends, and polled fast only while one is open or a subagent works. | `src/frontend/features/pi/ThreadSubagents.tsx:35-50` |
 | [`useUnmergedConfirmation`](pi/useUnmergedConfirmation.tsx.md#interface-useUnmergedConfirmation) | function | ×1 | ×1 |  | `src/frontend/features/pi/useUnmergedConfirmation.tsx:12-45` |
-| [`useWorkspacePreview`](pi/useWorkspacePreview.ts.md#interface-useWorkspacePreview) | function | ×1 | ×1 | The thread's preview, a running one kept while `isInView`; undefined until the workspace is read (`readError` says why… | `src/frontend/features/pi/useWorkspacePreview.ts:142-151` |
+| [`useWorkspacePreview`](pi/useWorkspacePreview.ts.md#interface-useWorkspacePreview) | function | ×1 | ×1 | The thread's preview, a running one kept while `isInView`; undefined until the workspace is read (`readError` says why… | `src/frontend/features/pi/useWorkspacePreview.ts:163-172` |
 
 **`PiCatalogProps`** · `src/frontend/features/pi/PiTopBar.tsx:47` · type · ×4 files · ×5 uses
 
@@ -388,13 +388,11 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
 
 `None` is a plain chat. Offers any listed folder, also one no agent can start in; hidden without host access.
 
-**`PreviewBody`** · `src/frontend/features/pi/PreviewBody.tsx:75-115` · function · ×1 files · ×1 uses
+**`PreviewBody`** · `src/frontend/features/pi/PreviewBody.tsx:118-126` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PreviewBody({ preview, actions, reloadRound = 0, pick = null }: { preview: WorkspacePreview; actions: PreviewStart; reloadRound?: number; pick?: PickRequest | null })
+export function PreviewBody(props: PreviewBodyProps)
 ```
-
-A new `reloadRound` loads the frame again; with `pick` the user points at an element of the page.
 
 **`ThreadComposerUsage`** · `src/frontend/features/pi/PiTopBar.tsx:182-198` · function · ×1 files · ×1 uses
 
@@ -501,7 +499,7 @@ After the session `threadId` was picked from the factory's inbox: its own factor
 export function imagesAmong(attachments: Attachment[]): Attachment[]
 ```
 
-**`isFramed`** · `src/frontend/features/pi/PreviewBody.tsx:42-44` · function · ×1 files · ×1 uses
+**`isFramed`** · `src/frontend/features/pi/PreviewBody.tsx:61-63` · function · ×1 files · ×1 uses
 
 ```tsx
 export function isFramed(preview: WorkspacePreview): boolean
@@ -590,7 +588,7 @@ export function usePiSidebar({ readFront, onOpen, workspaceActions }: {
 Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent.
 The caller renders `dialog`, which asks before unmerged work is deleted, and marks the row of the session in front.
 
-**`usePreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:82-139` · function · ×1 files · ×1 uses
+**`usePreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:88-160` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePreviewControl(threadId: string): PreviewControl
@@ -622,7 +620,7 @@ export function useUnmergedConfirmation(): {
 }
 ```
 
-**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:142-151` · function · ×1 files · ×1 uses
+**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:163-172` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkspacePreview(threadId: string, isInView: boolean): { preview: WorkspacePreview | null | undefined; readError: string | null }

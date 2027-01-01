@@ -57,9 +57,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`AgentBrowser`](#interface-AgentBrowser) | type | ×3 | ×6 |  | `genai-host/src/tools/browserSessions.ts:30-67` |
 | [`browserSessions`](#interface-browserSessions) | constant | ×3 | ×3 | The running app's browsers. | `genai-host/src/tools/browserSessions.ts:113-117` |
+| [`HumanHoldsControlError`](#interface-HumanHoldsControlError) | class | ×2 | ×2 |  | `genai-host/src/tools/browserSessions.ts:83-90` |
 | [`parseJsonResponse`](#interface-parseJsonResponse) | function | ×2 | ×3 | The `data` of agent-browser's `--json` answer; throws with its `error` when it failed. | `genai-host/src/tools/browserSessions.ts:445-455` |
 | [`BrowserCommandOutput`](#interface-BrowserCommandOutput) | type | ×1 | ×1 |  | `genai-host/src/tools/browserSessions.ts:25` |
-| [`HumanHoldsControlError`](#interface-HumanHoldsControlError) | class | ×1 | ×1 |  | `genai-host/src/tools/browserSessions.ts:83-90` |
 | [`BrowserCommandRunner`](#interface-BrowserCommandRunner) | type | ×0 | ×0 | Runs agent-browser with `args` (everything after the binary name). | `genai-host/src/tools/browserSessions.ts:28` |
 | [`BrowserControl`](#interface-BrowserControl) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:13-20` |
 | [`BrowserPageCopy`](#interface-BrowserPageCopy) | type | ×0 | ×0 | What another browser needs to open the same page in the same state. | `genai-host/src/tools/browserSessions.ts:23` |
@@ -86,6 +86,14 @@ export const browserSessions: AgentBrowser
 
 The running app's browsers.
 
+<a id="interface-HumanHoldsControlError"></a>
+
+**`HumanHoldsControlError`** · `genai-host/src/tools/browserSessions.ts:83-90` · class · ×2 files · ×2 uses
+
+```ts
+export class HumanHoldsControlError extends Error
+```
+
 <a id="interface-parseJsonResponse"></a>
 
 **`parseJsonResponse`** · `genai-host/src/tools/browserSessions.ts:445-455` · function · ×2 files · ×3 uses
@@ -102,14 +110,6 @@ The `data` of agent-browser's `--json` answer; throws with its `error` when it f
 
 ```ts
 export type BrowserCommandOutput
-```
-
-<a id="interface-HumanHoldsControlError"></a>
-
-**`HumanHoldsControlError`** · `genai-host/src/tools/browserSessions.ts:83-90` · class · ×1 files · ×1 uses
-
-```ts
-export class HumanHoldsControlError extends Error
 ```
 
 <a id="interface-BrowserCommandRunner"></a>

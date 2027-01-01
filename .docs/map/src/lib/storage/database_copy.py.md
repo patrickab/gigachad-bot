@@ -10,6 +10,8 @@ Consumes:
 
 Provides:
 - A copy or an error fit for the user, replacing an earlier copy of that name
+- A distinct error for too little disk space, raised before anything is touched, so the caller can free space and retry
+- The free space of the disk that holds the databases
 - Tables left empty together with every table that depends on their rows, so all foreign keys hold
 
 Invariants:
@@ -34,6 +36,7 @@ Facts:
 
 ## Imported by
 
+- [`src/lib/previews/preview_cleanup.py`](../previews/preview_cleanup.py.md)
 - [`src/lib/previews/workspace_preview.py`](../previews/workspace_preview.py.md)
 
 ## Interfaces
@@ -41,12 +44,14 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DatabaseCopyError`](#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user and holds no password. | `src/lib/storage/database_copy.py:56-57` |
-| [`copy_database`](#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:60-81` |
+| [`NotEnoughSpaceError`](#interface-NotEnoughSpaceError) | class | ×1 | ×1 | The disk has no room for the copy. Nothing was touched, so it can be tried again once there is. | `src/lib/storage/database_copy.py:60-61` |
+| [`RESERVE_BYTES`](#interface-RESERVE_BYTES) | constant | ×1 | ×1 |  | `src/lib/storage/database_copy.py:22` |
+| [`copy_database`](#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:64-85` |
+| [`free_disk_bytes`](#interface-free_disk_bytes) | function | ×1 | ×1 | The free space of the disk that holds the databases. | `src/lib/storage/database_copy.py:120-125` |
 | [`CONNECT_TIMEOUT_SECONDS`](#interface-CONNECT_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:20` |
 | [`COPIED_SIZE`](#interface-COPIED_SIZE) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:49-53` |
 | [`ERROR_TAIL_BYTES`](#interface-ERROR_TAIL_BYTES) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:23` |
 | [`NAMED_TABLE`](#interface-NAMED_TABLE) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:28-33` |
-| [`RESERVE_BYTES`](#interface-RESERVE_BYTES) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:22` |
 | [`RESTORE_SERVER_OPTIONS`](#interface-RESTORE_SERVER_OPTIONS) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:26` |
 | [`WITH_DEPENDENT_TABLES`](#interface-WITH_DEPENDENT_TABLES) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:35-48` |
 
@@ -60,9 +65,27 @@ class DatabaseCopyError(RuntimeError)
 
 A database could not be copied. The message is fit for the user and holds no password.
 
+<a id="interface-NotEnoughSpaceError"></a>
+
+**`NotEnoughSpaceError`** · `src/lib/storage/database_copy.py:60-61` · class · ×1 files · ×1 uses
+
+```python
+class NotEnoughSpaceError(DatabaseCopyError)
+```
+
+The disk has no room for the copy. Nothing was touched, so it can be tried again once there is.
+
+<a id="interface-RESERVE_BYTES"></a>
+
+**`RESERVE_BYTES`** · `src/lib/storage/database_copy.py:22` · constant · ×1 files · ×1 uses
+
+```python
+RESERVE_BYTES
+```
+
 <a id="interface-copy_database"></a>
 
-**`copy_database`** · `src/lib/storage/database_copy.py:60-81` · function · ×1 files · ×1 uses
+**`copy_database`** · `src/lib/storage/database_copy.py:64-85` · function · ×1 files · ×1 uses
 
 ```python
 def copy_database(source_url: str, name: str, without_rows: Sequence[str] = ()) -> None
@@ -74,6 +97,16 @@ Make database *name* on the server of *source_url* with the source's schema and 
   lead to one of them
 - A failed copy leaves no database *name*. One refused before it starts leaves an earlier one as it was
 - A process killed meanwhile leaves a partial database, which the tools may go on filling
+
+<a id="interface-free_disk_bytes"></a>
+
+**`free_disk_bytes`** · `src/lib/storage/database_copy.py:120-125` · function · ×1 files · ×1 uses
+
+```python
+def free_disk_bytes() -> int
+```
+
+The free space of the disk that holds the databases.
 
 <a id="interface-CONNECT_TIMEOUT_SECONDS"></a>
 
@@ -105,14 +138,6 @@ ERROR_TAIL_BYTES
 
 ```python
 NAMED_TABLE
-```
-
-<a id="interface-RESERVE_BYTES"></a>
-
-**`RESERVE_BYTES`** · `src/lib/storage/database_copy.py:22` · constant · ×0 files · ×0 uses
-
-```python
-RESERVE_BYTES
 ```
 
 <a id="interface-RESTORE_SERVER_OPTIONS"></a>
