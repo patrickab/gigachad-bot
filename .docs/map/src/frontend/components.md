@@ -105,7 +105,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×105 | ×344 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×42 | ×70 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
+| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×43 | ×71 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
 | [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×36 | ×71 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 |  | `src/frontend/components/ui/StatusDot.tsx:40-74` |
@@ -444,7 +444,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
 ```
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×42 files · ×70 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×43 files · ×71 uses
 
 ```tsx
 export const LaTeXMarkdown

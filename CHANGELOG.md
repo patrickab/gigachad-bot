@@ -2,6 +2,15 @@
 
 # 2027-01-02
 
+## feat(pi): show in the chat again what was pruned from context
+
+*Interactive session*
+
+- The chat shows again what was pruned from the agent's context: one row per prune with the number of calls and the context before and after, e.g. `61 tool calls · ~51k → 613 tok`
+- Pruned calls are hidden while their row is closed, so old calls no longer fill the chat
+- Opening a row shows the summary and brings its calls back in dashed boxes where they ran, with a jump to them
+- Images of pruned calls stay visible, in a box marked "pruned"
+
 ## feat(pi): keep every row of the session inbox on one line
 
 *Interactive session*

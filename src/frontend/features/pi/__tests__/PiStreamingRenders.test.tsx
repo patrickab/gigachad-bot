@@ -286,6 +286,11 @@ describe("a transcript's settled turns", () => {
       isApplied: () => screen.queryByText("old part") === null,
     },
     {
+      change: "a prune of its call in a later turn",
+      items: [...firstTurn, ...secondTurn, { kind: "contextPruned", itemId: "prune-1", callIds: ["c1"], summary: "Kept fact", freedTokens: 1200 }],
+      isApplied: () => screen.queryByRole("button", { name: /\bRead\b/ }) === null,
+    },
+    {
       change: "a fold over it",
       items: [...firstTurn, ...secondTurn, { kind: "contextFolded", itemId: "fold-1", fromItemId: "u0", toItemId: "a0", summary: "Start", freedTokens: null, title: "Start" }],
       isApplied: () => turnElement("u0") === null,

@@ -67,8 +67,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ConversationColumn`](#interface-ConversationColumn) | function | ×3 | ×3 | Every turn as a card, open or collapsed to its header over a preview. | `src/frontend/features/conversation/ConversationColumn.tsx:160-607` |
+| [`ConversationReveal`](#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open, scroll to and hold in view, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:46-51` |
 | [`ConversationTurn`](#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer. | `src/frontend/features/conversation/ConversationColumn.tsx:34-43` |
-| [`ConversationReveal`](#interface-ConversationReveal) | interface | ×2 | ×2 | A turn to mount, open, scroll to and hold in view, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:46-51` |
 | [`scrollToTurn`](#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn to the top of the view, false when it is not mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:118-122` |
 | [`ConversationColumnProps`](#interface-ConversationColumnProps) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/ConversationColumn.tsx:53-84` |
 | [`TURN_PAGE_SIZE`](#interface-TURN_PAGE_SIZE) | constant | ×0 | ×0 | Turns mounted at first and added per "Show earlier turns". | `src/frontend/features/conversation/ConversationColumn.tsx:22` |
@@ -87,6 +87,16 @@ Every turn as a card, open or collapsed to its header over a preview.
 - Opens at the end and follows it while the reader is there; earlier turns mount on scrolling up
 - Ctrl/Cmd+Up/Down moves a focus over the turns, Enter opens or collapses the focused one, Escape drops it
 
+<a id="interface-ConversationReveal"></a>
+
+**`ConversationReveal`** · `src/frontend/features/conversation/ConversationColumn.tsx:46-51` · interface · ×3 files · ×3 uses
+
+```tsx
+export interface ConversationReveal
+```
+
+A turn to mount, open, scroll to and hold in view, once per `seq`.
+
 <a id="interface-ConversationTurn"></a>
 
 **`ConversationTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:34-43` · interface · ×3 files · ×4 uses
@@ -96,16 +106,6 @@ export interface ConversationTurn
 ```
 
 One question and its answer.
-
-<a id="interface-ConversationReveal"></a>
-
-**`ConversationReveal`** · `src/frontend/features/conversation/ConversationColumn.tsx:46-51` · interface · ×2 files · ×2 uses
-
-```tsx
-export interface ConversationReveal
-```
-
-A turn to mount, open, scroll to and hold in view, once per `seq`.
 
 <a id="interface-scrollToTurn"></a>
 

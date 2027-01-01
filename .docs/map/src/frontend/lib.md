@@ -186,13 +186,13 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`isInside`](lib/paths.ts.md#interface-isInside) | function | ×15 | ×24 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:78-81` |
 | [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×14 | ×60 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×14 | ×60 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:25-33` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×14 | ×60 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
 | [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | type | ×14 | ×26 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
 | [`formatDuration`](lib/domain/factory.ts.md#interface-formatDuration) | function | ×14 | ×29 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×13 | ×50 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×58 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`formatCost`](lib/domain/factory.ts.md#interface-formatCost) | function | ×13 | ×21 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×13 | ×37 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
 | [`FactoryTask`](lib/domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×40 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×48 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`isEditableTarget`](lib/utils.ts.md#interface-isEditableTarget) | function | ×12 | ×12 |  | `src/frontend/lib/utils.ts:30-34` |
 | [`WorkGraph`](lib/factory-answers/generated-answers.ts.md#interface-WorkGraph) | re-export | ×11 | ×17 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`WorkGraph`](lib/factory-answers/generated-answers.ts.md#interface-WorkGraph) | type | ×11 | ×17 |  | `src/frontend/lib/factory-answers/generated-answers.ts:248-250` |
@@ -1791,6 +1791,14 @@ export interface SessionRow
 
 One row of a session list: a thread.
 
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×14 files · ×60 uses
+
+```ts
+export type ThreadItem
+```
+
+One item of a transcript as every agent view shows it, whatever harness ran the thread.
+
 **`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:220` · type · ×14 files · ×26 uses
 
 ```ts
@@ -1811,13 +1819,9 @@ export function formatDuration(ms: MaybeKnown): string
 
 `42s`, `12m 34s`, `1h 5m`.
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×13 files · ×50 uses
+**`ThreadItem`** · `src/frontend/lib/client/index.ts:30` · re-export · ×13 files · ×58 uses
 
-```ts
-export type ThreadItem
-```
-
-One item of a transcript as every agent view shows it, whatever harness ran the thread.
+Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadItem)
 
 **`formatCost`** · `src/frontend/lib/domain/factory.ts:214-216` · function · ×13 files · ×21 uses
 
@@ -1842,10 +1846,6 @@ export type FactoryTask
 ```
 
 A row of `tasks.list`.
-
-**`ThreadItem`** · `src/frontend/lib/client/index.ts:30` · re-export · ×12 files · ×48 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadItem)
 
 **`isEditableTarget`** · `src/frontend/lib/utils.ts:30-34` · function · ×12 files · ×12 uses
 
