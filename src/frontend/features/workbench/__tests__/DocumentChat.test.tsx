@@ -6,7 +6,7 @@ import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { ThreadHeaderProps } from "@/features/pi/ThreadView"
 import { dropRestingThreads, type OpenedWorkbenchChat, type WorkbenchChatLink } from "@/lib/client"
-import type { ModelRef, ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import type { ModelRef, Subagent, ThreadItem, ThreadSummary, ThreadUsage, TranscriptItem } from "@/lib/domain/threads"
 import { openedChat, workbenchThread } from "./chatFixtures"
 
 type OpenRequest = { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }
@@ -26,6 +26,8 @@ const api = vi.hoisted(() => ({
   fetchThreadToolStatus: vi.fn(async () => []),
   fetchThreads: vi.fn(async (): Promise<ThreadSummary[]> => []),
   fetchPiRepositories: vi.fn(async () => []),
+  fetchThreadUsage: vi.fn(async (): Promise<ThreadUsage> => ({ inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 1.2 })),
+  readThreadSubagents: vi.fn(async (): Promise<Subagent[]> => []),
 }))
 vi.mock("@/lib/client/api", async () => ({
   ...api,
@@ -41,7 +43,7 @@ vi.mock("@/lib/client/streams/threadSocket", () => ({
 vi.mock("@/features/editor/FilePanel", () => ({
   FilePanel: ({ actions, children }: { actions?: ReactNode; children: ReactNode }) => <section>{actions}{children}</section>,
 }))
-vi.mock("@/features/pi/PiTopBar", () => ({ PiPanelBar: ({ actions }: { actions?: ReactNode }) => <div>{actions}</div> }))
+vi.mock("@/features/pi/PiTopBar", async (importOriginal) => ({ ...await importOriginal<typeof import("@/features/pi/PiTopBar")>(), PiPanelBar: ({ actions }: { actions?: ReactNode }) => <div>{actions}</div> }))
 
 /** The chats' catalog: the mocked panel bar never reads it. */
 const MODEL_PROPS = {} as PiCatalogProps
@@ -53,19 +55,21 @@ const SHOWN_MODEL: ModelRef = { harness: "pi", model: "anthropic/claude-haiku-4-
 const HEADER = { tone: "ready", controls: {}, summary: { model: SHOWN_MODEL } } as unknown as ThreadHeaderProps
 
 vi.mock("@/features/pi/ThreadView", () => ({
-  ThreadView: ({ threadId, cwd, lead, onLeadSent, insertion, renderHeader }: {
+  ThreadView: ({ threadId, cwd, lead, onLeadSent, insertion, renderHeader, composerTrailing }: {
     threadId: string
     cwd: string
     lead?: string
     onLeadSent?: () => void
     insertion?: PiInsertion | null
     renderHeader: (header: ThreadHeaderProps) => ReactNode
+    composerTrailing?: () => ReactNode
   }) => <div>
     {renderHeader(HEADER)}
     <p>thread {threadId} in {cwd}</p>
     <pre data-testid="lead">{lead ?? "none"}</pre>
     {insertion && <p>insert {insertion.text || "-"} files {insertion.files?.length ?? 0}</p>}
     <button type="button" onClick={() => onLeadSent?.()}>send</button>
+    {composerTrailing?.()}
   </div>,
 }))
 
@@ -171,6 +175,31 @@ it("puts a quote into the chat's draft", async () => {
   await screen.findByText(/thread t1/)
   fireEvent.click(screen.getByRole("button", { name: "quote" }))
   expect(screen.getByText("insert picked files 0")).toBeTruthy()
+})
+
+describe("The cost at the composer", () => {
+  const ENDED_SUBAGENT: Subagent = {
+    id: "s1", title: "Check the sources", model: "haiku", state: "completed", createdAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:01:00Z", error: null,
+  }
+  const openThreadWithAgents = (id: string) => {
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id, cwd: MARKDOWN_CWD }))
+    api.readThreadSubagents.mockResolvedValueOnce([ENDED_SUBAGENT])
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} />)
+  }
+
+  it("opens the thread's agents", async () => {
+    openThreadWithAgents("with-cost")
+    fireEvent.click(await screen.findByRole("button", { name: /1\.20.*show agents/ }))
+    expect(within(screen.getByRole("dialog", { name: "Agents" })).getByText("Check the sources")).toBeTruthy()
+  })
+
+  it("leaves no empty button before the thread cost anything", async () => {
+    api.fetchThreadUsage.mockResolvedValueOnce({ inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null })
+    openThreadWithAgents("without-cost")
+    await waitFor(() => expect(api.fetchThreadUsage).toHaveBeenCalled())
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve)) })
+    expect(screen.queryByRole("button", { name: /show agents/ })).toBeNull()
+  })
 })
 
 describe("Markdown workbench chat", () => {
