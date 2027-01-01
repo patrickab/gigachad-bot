@@ -3,8 +3,9 @@
  * plan, which together hold exactly the whole answer's items and nodes.
  * - A plan's part is its waves, their tasks, the agents of these and of the plan, its points and its feedback; the
  *   records themselves (idea, question, decision, plan, specification) stay in the slim answer
- * - Its specifications stand whole in the part and without their long texts in the slim answer; where several ended plans
- *   share a name each part holds them, where a plan that has not ended shares it they stay whole in the slim answer alone
+ * - Its specifications stand whole in the part and in the slim answer, there without their long texts only when asked to;
+ *   where several ended plans share a name each part holds them, where a plan that has not ended shares it they stay whole
+ *   in the slim answer alone
  * - An agent or item that names several ended plans belongs to the first it names
  * - A settled wave or task that a node outside its plan's part waits for stands in the slim `work` and in the part
  * - `key` changes with any change of the part, a purge included
@@ -142,13 +143,13 @@ function withoutTexts(specification: BrainstormItem): BrainstormItem {
   return rest;
 }
 
-/** The answer of `brainstorm.get` with `foldEnded`. */
-export function slimAnswer(answer: BrainstormAnswer): BrainstormSlimAnswer {
+/** The answer of `brainstorm.get` with `foldEnded`; `foldSpecificationTexts` leaves out the texts of the parts' specifications. */
+export function slimAnswer(answer: BrainstormAnswer, { foldSpecificationTexts = false } = {}): BrainstormSlimAnswer {
   const { parts, partOf } = settlementOf(answer);
   const isLive = ({ id }: { id: string }) => partOf(id) === undefined;
   const awaited = awaitedFromOutside(answer.work.nodes, partOf);
-  const settledSpecifications = new Set([...parts.values()].flatMap((part) => part.specifications));
-  const slimItem = (item: BrainstormItem) => (settledSpecifications.has(item) ? withoutTexts(item) : item);
+  const foldedSpecifications = new Set(foldSpecificationTexts ? [...parts.values()].flatMap((part) => part.specifications) : []);
+  const slimItem = (item: BrainstormItem) => (foldedSpecifications.has(item) ? withoutTexts(item) : item);
   const slimLog = (name: BrainstormRecordName): BrainstormLog => {
     const log = answer.logs[name];
     return { ...log, items: log.items.filter(isLive).map(slimItem) };

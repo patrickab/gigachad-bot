@@ -18,7 +18,7 @@ def main() -> None:
     repo = str(arguments.repo or main_checkout())
 
     # A copy of the frontend's FACTORY_VIEWS: deriving it would take a TypeScript run, more code than these three reads
-    plans = factory_read("brainstorm.get", {"repo": repo, "foldEnded": True})
+    plans = factory_read("brainstorm.get", {"repo": repo, "foldEnded": True, "foldSpecificationTexts": True})
     tasks = factory_read("tasks.list", {"repo": repo, "rows": True})
     waves = factory_read("waves.list", {"repo": repo, "parts": ["waveRows"]})
     reads_by_variant = {

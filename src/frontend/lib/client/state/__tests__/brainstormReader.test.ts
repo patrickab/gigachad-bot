@@ -5,6 +5,7 @@ import type { Brainstorm } from "@/lib/domain/brainstorm"
 
 const callFactory = vi.hoisted(() => vi.fn())
 vi.mock("../../api", () => ({ callFactory }))
+import { ApiError } from "../../http/request"
 import { createBrainstormReader } from "../brainstormReader"
 
 const PLAN_ID = "plan-1"
@@ -66,6 +67,17 @@ it("keeps the specifications of an older factory, whose parts hold none", async 
   await reader.loadPlan(PLAN_ID)
   expect(shown?.settledPlans).toEqual({})
   expect(shown?.logs.specification.items).toEqual(slim.logs.specification.items)
+})
+
+it("reads every specification text from a factory that refuses to leave them out", async () => {
+  const { items } = ANSWER_SAMPLES["brainstorm.get"].logs.specification
+  slim.logs.specification.items = structuredClone(items)
+  callFactory.mockImplementation(async (action: string, params: Record<string, unknown>) => {
+    if ("foldSpecificationTexts" in params) throw new ApiError("unknown parameter", 400, "invalid")
+    return answerAsFactory(action, params)
+  })
+  const brainstorm = await createReader().read()
+  expect(brainstorm.logs.specification.items).toEqual(items)
 })
 
 it("holds a node once that the slim answer and a loaded part both carry", async () => {

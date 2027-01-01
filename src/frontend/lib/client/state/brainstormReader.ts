@@ -1,6 +1,7 @@
 // Reads a repository's brainstorm in parts, as the whole answer takes megabytes: a slim answer first, and what hangs under
 // an ended plan once a view asks for it.
 import { callFactory } from "../api"
+import { ApiError } from "../http/request"
 import type { Brainstorm, BrainstormDetails, BrainstormPlanPart } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer, type FactoryAnswers } from "@/lib/domain/factoryAnswers"
 
@@ -128,8 +129,19 @@ export function createBrainstormReader(
     return { ...withParts(answered, heldParts), settledPlans: Object.fromEntries(unloadedPlans) }
   }
 
+  const fetchSlim = async () => {
+    const slimParams = { ...params, foldEnded: true }
+    try {
+      return await callFactory<unknown>("brainstorm.get", { ...slimParams, foldSpecificationTexts: true })
+    } catch (error) {
+      // A factory release before `foldSpecificationTexts` refuses the unknown param
+      if (!(error instanceof ApiError && error.code === "invalid")) throw error
+      return callFactory<unknown>("brainstorm.get", slimParams)
+    }
+  }
+
   const read = async () => {
-    const answered = await callFactory<unknown>("brainstorm.get", { ...params, foldEnded: true })
+    const answered = await fetchSlim()
     const text = JSON.stringify(answered)
     if (brainstorm !== null && answer?.text === text) return brainstorm
     const value = checked("brainstorm.get", answered)

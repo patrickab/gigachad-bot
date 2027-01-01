@@ -75,16 +75,21 @@ export const BRAINSTORM = namespace({
         "    - `state`: `draft` (a plan not approved), `parked` (such a plan set aside), `waiting` (goes on by itself once the `after` that hold it back are fulfilled), `ready`, `running`, `done`, `cancelled` or `stuck` (does not go on by itself); `why`: what it waits for or needs",
         "    - `after`: `{id, reason, fulfilled}[]`, what it waits for: of a task tasks of its wave; of a wave the waves its goals link to, also of other plans; of a plan the plans its goals link to, before it can land. `fulfilled`: it no longer holds back the next step",
         "    - `actions`: what `brainstorm.call` takes for the plan now: `approve`, `withdraw`, `park`, `unpark` (an edit of `parked`)",
-        "- With `foldEnded` it leaves out what hangs under ended plans (`work` state `done` or `cancelled`), which `brainstorm.details` answers: their waves, tasks, agents, points and feedback, and the fields `today`, `requirements` and `constraints` of their specifications, whose items stay",
+        "- With `foldEnded` it leaves out what hangs under ended plans (`work` state `done` or `cancelled`), which `brainstorm.details` answers: their waves, tasks, agents, points and feedback. Their specifications stay whole",
+        "  - With `foldSpecificationTexts` too, those specifications come without the fields `today`, `requirements` and `constraints`, which `brainstorm.details` answers; without `foldEnded` it changes nothing",
         "  - A wave or task that a node outside its plan's part names in `after` stays in `work`, with its wave",
         "  - `settledPlans` comes with it: per ended plan `{key, span, tasksDone, tasksTotal, openPoints, tokens, cost}`; `key` changes whenever what was left out under the plan does",
         "- Refused (`not_found`) when the repository has no brainstorm store",
       ].join("\n"),
-      params: { repo: REPO, foldEnded: opt(bool({ description: "true: without what hangs under ended plans" })) },
+      params: {
+        repo: REPO,
+        foldEnded: opt(bool({ description: "true: without what hangs under ended plans" })),
+        foldSpecificationTexts: opt(bool({ description: "true, beside foldEnded: also without the long texts of ended plans' specifications" })),
+      },
       mutates: false,
-      run: async ({ repo, foldEnded }, { cwd }): Promise<BrainstormAnswer | BrainstormSlimAnswer> => {
+      run: async ({ repo, foldEnded, foldSpecificationTexts }, { cwd }): Promise<BrainstormAnswer | BrainstormSlimAnswer> => {
         const answer = await brainstormAnswer(await lookBrainstorm(await brainstormOf(repo, cwd)));
-        return foldEnded ? slimAnswer(answer) : answer;
+        return foldEnded ? slimAnswer(answer, { foldSpecificationTexts }) : answer;
       },
     }),
     "brainstorm.details": action({

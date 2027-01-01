@@ -60,6 +60,7 @@ function wholeAnswer(): BrainstormAnswer {
 }
 
 const ENDED_PLANS = ["old", "older", "empty"];
+const foldedAnswer = (whole: BrainstormAnswer) => slimAnswer(whole, { foldSpecificationTexts: true });
 const byId = <T extends { id: string }>(entries: readonly T[]) => Object.fromEntries(entries.map((entry) => [entry.id, entry]));
 const ids = (entries: readonly { id: string }[]) => entries.map(({ id }) => id).sort();
 
@@ -71,7 +72,7 @@ const contentsOf = ({ logs, graph, work, ...rest }: BrainstormAnswer) => ({
 
 test("the slim answer and every plan part together are the whole answer", () => {
   const whole = wholeAnswer();
-  const { settledPlans, ...slim } = slimAnswer(whole);
+  const { settledPlans, ...slim } = foldedAnswer(whole);
   const parts = Object.values(planDetails(whole, Object.keys(settledPlans))).map(({ part }) => part);
   const logs = structuredClone(slim.logs);
   logs.point.items.push(...parts.flatMap((part) => part.points));
@@ -100,7 +101,7 @@ test("a specification lacks its texts in the slim answer once its plan ended, an
   const whole = wholeAnswer();
   const [unplanned, ofEnded, ofLive] = whole.logs.specification.items;
   const { today, requirements, constraints, ...ofEndedWithoutTexts } = ofEnded!;
-  expect(slimAnswer(whole).logs.specification.items).toEqual([unplanned!, ofEndedWithoutTexts as BrainstormItem, ofLive!]);
+  expect(foldedAnswer(whole).logs.specification.items).toEqual([unplanned!, ofEndedWithoutTexts as BrainstormItem, ofLive!]);
   const parts = planDetails(whole, ENDED_PLANS);
   expect([parts.old, parts.older, parts.empty].map((plan) => plan!.part.specifications)).toEqual([[ofEnded!], [], []]);
 });
@@ -108,7 +109,7 @@ test("a specification lacks its texts in the slim answer once its plan ended, an
 test("a specification whose plan name a live plan shares keeps its texts", () => {
   const whole = wholeAnswer();
   whole.logs.plan.items.find(({ id }) => id === "new")!.plan_name = "old";
-  expect(slimAnswer(whole).logs.specification).toEqual(whole.logs.specification);
+  expect(foldedAnswer(whole).logs.specification).toEqual(whole.logs.specification);
   expect(planDetails(whole, ["old"]).old!.part.specifications).toEqual([]);
 });
 
@@ -147,10 +148,10 @@ test.each<[string, (answer: BrainstormAnswer) => void]>([
   ["a changed graph node", ({ graph }) => Object.assign(graph.nodes.find(({ id }) => id === "old-task")!, { title: "renamed" })],
 ])("%s changes its plan's key only, alike in the slim answer and the details", (_, change) => {
   const keysOf = ({ settledPlans }: BrainstormSlimAnswer) => Object.fromEntries(Object.entries(settledPlans).map(([id, { key }]) => [id, key]));
-  const before = keysOf(slimAnswer(wholeAnswer()));
+  const before = keysOf(foldedAnswer(wholeAnswer()));
   const changed = wholeAnswer();
   change(changed);
-  const after = keysOf(slimAnswer(changed));
+  const after = keysOf(foldedAnswer(changed));
   expect(ENDED_PLANS.filter((plan) => after[plan] !== before[plan])).toEqual(["old"]);
   expect(planDetails(changed, ["old"]).old!.key).toBe(after.old!);
 });

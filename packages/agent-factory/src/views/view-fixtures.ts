@@ -994,14 +994,14 @@ type AnswerSamples = {
   "reviews.texts": ReviewTextsExport;
 };
 
-/** One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and workspaces. */
+/** One full answer of each published action, and a slim `brainstorm.get` without specification texts, over one fixture brainstorm, plan, waves and workspaces. */
 export function answerSamples(): AnswerSamples {
   const look = brainstormLook();
   const endedPlan = endedPlanSample(look);
   return {
     "waves.list": wavesListSample(look),
     "brainstorm.get": brainstormSample(look),
-    "brainstorm.get slim": slimAnswer(endedPlan),
+    "brainstorm.get slim": slimAnswer(endedPlan, { foldSpecificationTexts: true }),
     "brainstorm.details": detailsSample(endedPlan),
     "plans.get": planSample(),
     insights: insightsSample(),
