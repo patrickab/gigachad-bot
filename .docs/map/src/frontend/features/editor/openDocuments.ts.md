@@ -27,6 +27,8 @@ State:
 - [`src/frontend/features/editor/MarkdownEditor.tsx`](MarkdownEditor.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](RootFileView.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](TextDocumentEditor.tsx.md)
+- [`src/frontend/features/editor/diff/useDiffNeovim.ts`](diff/useDiffNeovim.ts.md)
+- [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../workbench/Workbench.tsx.md)
 
@@ -34,12 +36,12 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`saveOpenDocument`](#interface-saveOpenDocument) | function | ×5 | ×6 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
-| [`useSavesOnMove`](#interface-useSavesOnMove) | function | ×5 | ×5 | Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why. | `src/frontend/features/editor/openDocuments.ts:7-18` |
+| [`saveOpenDocument`](#interface-saveOpenDocument) | function | ×6 | ×7 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
+| [`useSavesOnMove`](#interface-useSavesOnMove) | function | ×6 | ×6 | Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why. | `src/frontend/features/editor/openDocuments.ts:7-18` |
 
 <a id="interface-saveOpenDocument"></a>
 
-**`saveOpenDocument`** · `src/frontend/features/editor/openDocuments.ts:21-24` · function · ×5 files · ×6 uses
+**`saveOpenDocument`** · `src/frontend/features/editor/openDocuments.ts:21-24` · function · ×6 files · ×7 uses
 
 ```ts
 export async function saveOpenDocument(path: string): Promise<boolean>
@@ -49,7 +51,7 @@ Save what the open editors of `path` hold unsaved. False when one could not: the
 
 <a id="interface-useSavesOnMove"></a>
 
-**`useSavesOnMove`** · `src/frontend/features/editor/openDocuments.ts:7-18` · function · ×5 files · ×5 uses
+**`useSavesOnMove`** · `src/frontend/features/editor/openDocuments.ts:7-18` · function · ×6 files · ×6 uses
 
 ```ts
 export function useSavesOnMove(path: string, save: () => Promise<boolean>)

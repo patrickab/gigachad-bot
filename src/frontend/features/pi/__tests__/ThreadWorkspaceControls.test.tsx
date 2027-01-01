@@ -73,9 +73,12 @@ afterEach(() => {
 })
 
 describe("ThreadWorkspaceControls", () => {
-  it("renders nothing for a thread without a workspace", async () => {
-    const { container } = await renderControls(null)
+  it("offers only the diff's key for a thread without a workspace", async () => {
+    const onToggleDiff = vi.fn()
+    const { container } = await renderControls(null, onToggleDiff)
     expect(container).toBeEmptyDOMElement()
+    fireEvent.keyDown(document.body, { key: "d" })
+    expect(onToggleDiff).toHaveBeenCalledOnce()
   })
 
   it.each<{ name: string; workspace: ThreadWorkspace; label: string; details: string[] }>([
@@ -381,11 +384,11 @@ describe("ThreadWorkspaceControls", () => {
     expect(onDiff).toHaveBeenCalledOnce()
   })
 
-  it("does not offer the diff key of a landed workspace", async () => {
+  it("offers the diff key of a landed workspace, for the checkout it works in", async () => {
     const onDiff = vi.fn()
     await renderControls(LANDED, onDiff)
     fireEvent.keyDown(document.body, { key: "d" })
-    expect(onDiff).not.toHaveBeenCalled()
+    expect(onDiff).toHaveBeenCalledOnce()
   })
 
   it("renames the branch on a double-click, Enter saving the new name", async () => {

@@ -54,7 +54,7 @@ Facts:
 | [`ReviewActions`](#interface-ReviewActions) | type | ×4 | ×10 |  | `src/frontend/features/editor/diff/useReviewSession.ts:14-19` |
 | [`NO_NOTES`](#interface-NO_NOTES) | constant | ×3 | ×3 |  | `src/frontend/features/editor/diff/useReviewSession.ts:21` |
 | [`useReviewSession`](#interface-useReviewSession) | function | ×3 | ×3 | `send` clears the notes it sent to `review`; without `review` it copies them and keeps them. | `src/frontend/features/editor/diff/useReviewSession.ts:24-75` |
-| [`ReviewTarget`](#interface-ReviewTarget) | type | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:9` |
+| [`ReviewTarget`](#interface-ReviewTarget) | type | ×2 | ×2 |  | `src/frontend/features/editor/diff/useReviewSession.ts:9` |
 
 <a id="interface-Draft"></a>
 
@@ -94,7 +94,7 @@ export function useReviewSession({ notes, update: updateNotes }: StoredReviewNot
 
 <a id="interface-ReviewTarget"></a>
 
-**`ReviewTarget`** · `src/frontend/features/editor/diff/useReviewSession.ts:9` · type · ×1 files · ×1 uses
+**`ReviewTarget`** · `src/frontend/features/editor/diff/useReviewSession.ts:9` · type · ×2 files · ×2 uses
 
 ```ts
 export type ReviewTarget

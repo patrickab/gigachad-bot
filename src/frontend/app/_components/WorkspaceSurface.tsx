@@ -35,6 +35,8 @@ import { PiThinkingSelector, useHarnessModelPicking } from "@/features/pi/PiTopB
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
 import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/top-bar/TopBarFit"
+import { CenterCard } from "@/components/ui/CenterCard"
+import { isSidebarBeside } from "@/components/ui/center"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/components/ui/top-bar/TopBar"
 import { ITEM_KINDS } from "@/features/navigation/itemKinds"
 import { useSidebar } from "@/features/navigation/SidebarContext"
@@ -257,17 +259,23 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     // Saving takes a moment, in which the tab may have moved on
     if (hasWorkbenchToLeave && isWorkbenchChatCentered && shown?.path === path) closeWorkbench()
   })
+  const hasDiffToLeave = isActive && shown?.kind === "diff"
+  const closeSavedDiff = useEffectEvent((path: string) => {
+    if (hasDiffToLeave && shown?.path === path) hideItem()
+  })
   const stepOut = useEffectEvent(async () => {
-    if (!isWorkbenchChatCentered) return workbenchPlaces.arrange((from) => centered("chat", from))
+    if (!hasDiffToLeave && !isWorkbenchChatCentered) return workbenchPlaces.arrange((from) => centered("chat", from))
     // Closing ends the editor's session. A key pressed by reflex must not drop unsaved text, the X does
     const path = shown!.path
-    if (await saveOpenDocument(path)) closeSaved(path)
+    if (!await saveOpenDocument(path)) return
+    if (hasDiffToLeave) closeSavedDiff(path)
+    else closeSaved(path)
   })
   useEffect(() => {
-    if (!hasWorkbenchToLeave) return
+    if (!hasWorkbenchToLeave && !hasDiffToLeave) return
     stepOutOfTab.set(() => void stepOut())
     return () => stepOutOfTab.set(null)
-  }, [hasWorkbenchToLeave])
+  }, [hasWorkbenchToLeave, hasDiffToLeave])
   const chatSessionsSlot = <TopBarSlot name="sessions">{(ref) => <div ref={ref} className="flex items-center" />}</TopBarSlot>
   const chatUsageSlot = <TopBarSlot name="usage">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot>
   const documentControlsSlot = useTopBarSlot("documentControls")
@@ -360,7 +368,13 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
           onNavigate={(path) => setWorkspaceItem({ kind: "architecture", path, projectSlug: architectureSlug(path) })}
         />,
       }
-      case "document": case "diff": case "changelog": {
+      case "diff": return {
+        left: null,
+        right: hasSidebarBeside ? null : filePanelToggle,
+        runsUnderTopBar: hasSidebarBeside,
+        body: <CenterCard label="Diff" isOpen onShut={hideItem}><LazyDiffViewer key={shown.path} root={shown.path} onClose={hideItem} /></CenterCard>,
+      }
+      case "document": case "changelog": {
         const isPdfDocument = shown.kind === "document" && shown.path.toLowerCase().endsWith(".pdf")
         if (isNotebook) return {
           ...workbenchBar(),
@@ -389,8 +403,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
             {filePanelToggle}
           </>,
           runsUnderTopBar: isPdfDocument,
-          body: shown.kind === "diff" ? <LazyDiffViewer key={shown.path} root={shown.path} />
-            : shown.kind === "changelog" ? <LazyChangelogView key={shown.path} repo={shown.path} />
+          body: shown.kind === "changelog" ? <LazyChangelogView key={shown.path} repo={shown.path} />
             : isPdfDocument ? (
               <LazyPdfAssistant
                 key={shown.path}
@@ -467,6 +480,8 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       }
     }
   }
+  // Beside the sidebar with its files a diff needs no bar above it, as in a session
+  const hasSidebarBeside = useStore(isSidebarBeside, (isBeside) => shown?.kind === "diff" && isBeside)
   const surface = surfaceFor()
   // These have a chat column for the bar to fit against
   const conversation = shown?.kind === undefined || shown.kind === "pi" || isWorkbenchChatCentered

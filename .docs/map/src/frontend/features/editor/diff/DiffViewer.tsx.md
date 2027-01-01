@@ -28,15 +28,16 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/components/ui/controlClasses.ts`](../../../components/ui/controlClasses.ts.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
+- [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](ReviewAnnotations.tsx.md)
 - [`src/frontend/features/editor/diff/review.ts`](review.ts.md)
 - [`src/frontend/features/editor/diff/useDiffNeovim.ts`](useDiffNeovim.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](useRootDiff.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
+- [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 
 ## Imported by
 
@@ -46,14 +47,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffViewer`](#interface-DiffViewer) | function | ×0 | ×0 | The review is copied to the clipboard. `root` must stay the same for one mount: key the viewer by it. | `src/frontend/features/editor/diff/DiffViewer.tsx:25-63` |
+| [`DiffViewer`](#interface-DiffViewer) | function | ×0 | ×0 | The review goes to `reviewer`, without one to the clipboard. `root` must stay the same for one mount: key the viewer by… | `src/frontend/features/editor/diff/DiffViewer.tsx:33-74` |
 
 <a id="interface-DiffViewer"></a>
 
-**`DiffViewer`** · `src/frontend/features/editor/diff/DiffViewer.tsx:25-63` · function · ×0 files · ×0 uses
+**`DiffViewer`** · `src/frontend/features/editor/diff/DiffViewer.tsx:33-74` · function · ×0 files · ×0 uses
 
 ```tsx
-export function DiffViewer({ root }: { root: string })
+export function DiffViewer({ root, id = root, reviewer, onEditingChange, onClose, isShown = true }: {
+  root: string
+  id?: string
+  reviewer?: ReviewTarget
+  onEditingChange?: (isEditing: boolean) => void
+  onClose: () => void
+  isShown?: boolean
+})
 ```
 
-The review is copied to the clipboard. `root` must stay the same for one mount: key the viewer by it.
+The review goes to `reviewer`, without one to the clipboard. `root` must stay the same for one mount: key the viewer by it.
+
+- `id` names this diff where several show one `root`: its pending comments are kept and its edited file is saved (`saveOpenDocument`) under it
+- `onEditingChange` tells whether a file is open in Neovim, whose unsaved text an unmount drops
+
+`onClose` and `isShown` as in `DiffSurface`.

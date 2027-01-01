@@ -66,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:108-231` |
+| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:108-230` |
 | [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | While a file opens or is edited, no other file can be selected. | `src/frontend/features/editor/diff/DiffSurface.tsx:87-96` |
 | [`DiffReview`](#interface-DiffReview) | interface | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` |
 | [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×0 | ×0 | What a branch's current state is compared with. | `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` |
@@ -74,18 +74,17 @@ Facts:
 
 <a id="interface-DiffSurface"></a>
 
-**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:108-231` · function · ×2 files · ×2 uses
+**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:108-230` · function · ×2 files · ×2 uses
 
 ```tsx
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start, heading, headerAction }: {
+export function DiffSurface({ files, root, review, unavailable, editing, renderAsk, onClose, isShown = true, start, heading, headerAction }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
   unavailable?: string
   editing?: DiffEditing
-  footer?: ReactNode
   renderAsk?: (props: AskProps) => ReactNode
-  /** Closes the diff when the user shuts the sidebar on its files; without it only the files hide. Keep it stable. */
+  /** Closes the diff: the button in its top row, or the user shuts the sidebar on its files. Without it, or while a file is edited, shutting the sidebar only hides the files. Keep it stable. */
   onClose?: () => void
   /** False while e.g. another panel tab hides it or its panel shuts: the sidebar is then given back. */
   isShown?: boolean

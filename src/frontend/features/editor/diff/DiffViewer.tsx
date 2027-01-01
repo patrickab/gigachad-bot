@@ -1,16 +1,17 @@
 // The diff of a folder's uncommitted changes, live, with Neovim editing and review comments.
 "use client"
 
-import { useState } from "react"
-import { PRIMARY_BUTTON_CLASS } from "@/components/ui/controlClasses"
+import { useEffect, useEffectEvent, useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { NeovimEditor } from "@/features/editor/NeovimEditor"
+import { baseName } from "@/lib/paths"
 import { DiffSurface } from "./DiffSurface"
+import { ReviewButton } from "./ReviewAnnotations"
 import { useDiffNeovim } from "./useDiffNeovim"
 import { useReviewNotes } from "./review"
-import { useReviewSession } from "./useReviewSession"
+import { useReviewSession, type ReviewTarget } from "./useReviewSession"
 import { useRootDiff } from "./useRootDiff"
 
 const NO_FILES: RootDiffFiles["files"] = []
@@ -21,34 +22,45 @@ function unavailableReason(changes: RootDiffFiles | null | undefined): string | 
   return undefined
 }
 
-/** The review is copied to the clipboard. `root` must stay the same for one mount: key the viewer by it. */
-export function DiffViewer({ root }: { root: string }) {
+/**
+ * The review goes to `reviewer`, without one to the clipboard. `root` must stay the same for one mount: key the viewer by it.
+ *
+ * - `id` names this diff where several show one `root`: its pending comments are kept and its edited file is saved (`saveOpenDocument`) under it
+ * - `onEditingChange` tells whether a file is open in Neovim, whose unsaved text an unmount drops
+ *
+ * `onClose` and `isShown` as in `DiffSurface`.
+ */
+export function DiffViewer({ root, id = root, reviewer, onEditingChange, onClose, isShown = true }: {
+  root: string
+  id?: string
+  reviewer?: ReviewTarget
+  onEditingChange?: (isEditing: boolean) => void
+  onClose: () => void
+  isShown?: boolean
+}) {
   const neovim = useNeovimSetting()
   const [revision, setRevision] = useState(0)
-  const { changes, patches } = useRootDiff(root, revision)
+  const { changes, patches } = useRootDiff(root, revision, isShown)
   const files = changes?.files
-  const { editing, openingPath, editError, clearEditError, editFile, session } = useDiffNeovim(root, () => setRevision((value) => value + 1))
-  const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(useReviewNotes(root), undefined, files ?? NO_FILES, patches)
-
-  const footer = notes.length > 0 && <div aria-label="Review" className="border-t border-divider/50 px-3 py-2.5">
-    <div className="flex items-center gap-2 text-xs text-ink-muted">
-      <span className="flex-1 tabular-nums">{notes.length} {notes.length === 1 ? "note" : "notes"}</span>
-      <button
-        type="button"
-        disabled={sending}
-        onClick={() => void send()}
-        className={PRIMARY_BUTTON_CLASS}
-      >{sending ? "Exporting…" : "Copy review"}</button>
-    </div>
-    {copied && <p role="status" className="mt-1.5 text-[11px] text-ink-faint">Review copied</p>}
-    <ErrorText className="mt-1.5">{sendError}</ErrorText>
-  </div>
+  const { editing, openingPath, editError, clearEditError, editFile, session } = useDiffNeovim(root, id, () => setRevision((value) => value + 1))
+  const isEditing = editing !== null
+  const reportEditing = useEffectEvent((value: boolean) => onEditingChange?.(value))
+  useEffect(() => reportEditing(isEditing), [isEditing])
+  const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(useReviewNotes(id), reviewer, files ?? NO_FILES, patches)
 
   return <DiffSurface
     files={files}
     root={root}
     review={{ notesByPath, draft, setDraft, actions, patches }}
     unavailable={unavailableReason(changes)}
+    onClose={onClose}
+    isShown={isShown}
+    heading={`Uncommitted changes · ${baseName(root)}`}
+    headerAction={<>
+      <ErrorText>{sendError}</ErrorText>
+      {copied && <span role="status">Review copied</span>}
+      <ReviewButton label={reviewer ? "Send review" : "Copy review"} count={notes.length} isBusy={sending} onClick={() => void send()} />
+    </>}
     editing={{
       isEditable: (file) => neovim.enabled && file.status !== "deleted",
       editFile,
@@ -58,6 +70,5 @@ export function DiffViewer({ root }: { root: string }) {
       error: editError,
       clearError: clearEditError,
     }}
-    footer={footer}
   />
 }

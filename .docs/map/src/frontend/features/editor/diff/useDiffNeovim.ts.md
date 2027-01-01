@@ -30,6 +30,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../NeovimEditor.tsx.md)
+- [`src/frontend/features/editor/openDocuments.ts`](../openDocuments.ts.md)
 - [`src/frontend/hooks/useFollowFiles.ts`](../../../hooks/useFollowFiles.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
@@ -43,14 +44,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDiffNeovim`](#interface-useDiffNeovim) | function | ×1 | ×1 | `onReturn` runs when the editor closes. | `src/frontend/features/editor/diff/useDiffNeovim.ts:10-54` |
+| [`useDiffNeovim`](#interface-useDiffNeovim) | function | ×1 | ×1 | `saveOpenDocument(saveId)` saves the edited file. `onReturn` runs when the editor closes. | `src/frontend/features/editor/diff/useDiffNeovim.ts:11-68` |
 
 <a id="interface-useDiffNeovim"></a>
 
-**`useDiffNeovim`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:10-54` · function · ×1 files · ×1 uses
+**`useDiffNeovim`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:11-68` · function · ×1 files · ×1 uses
 
 ```ts
-export function useDiffNeovim(root: string, onReturn: () => void)
+export function useDiffNeovim(root: string, saveId: string, onReturn: () => void)
 ```
 
-`onReturn` runs when the editor closes.
+`saveOpenDocument(saveId)` saves the edited file. `onReturn` runs when the editor closes.

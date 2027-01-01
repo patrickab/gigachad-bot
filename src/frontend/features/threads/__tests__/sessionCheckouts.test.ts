@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { threadSummary } from "@/__tests__/threadFixtures"
 import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
-import { piSessionFolder, piSessionPlace, piSessionRepository, piSessionsInside, piSessionWorktree } from "../sessionCheckouts"
+import { piSessionCheckout, piSessionFolder, piSessionPlace, piSessionRepository, piSessionsInside, piSessionWorktree } from "../sessionCheckouts"
 
 const repositories = [
   { name: "proj", path: "/git/proj", worktrees_path: "/git/worktrees/proj" },
@@ -65,4 +65,12 @@ describe("session checkouts", () => {
     const rows = [row("main", "/git/proj/src"), row("tree", "/git/worktrees/proj/feat"), row("two", "/git/proj-two"), row("home", "/home/me")]
     expect(piSessionsInside(rows, "/git/proj", repositories).map((session) => session.key)).toEqual(["main", "tree"])
   })
+})
+
+it.each([
+  ["/git/proj/packages/a", "/git/proj"],
+  ["/git/worktrees/proj/fix/src", "/git/worktrees/proj/fix"],
+  ["/tmp/scratch", "/tmp/scratch"],
+])("finds the top of the checkout of %s", (cwd, checkout) => {
+  expect(piSessionCheckout({ cwd }, repositories)).toBe(checkout)
 })

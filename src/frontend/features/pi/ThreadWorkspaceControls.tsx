@@ -49,7 +49,7 @@ function openWorkLabel({ state, has_uncommitted_changes: isUncommitted, has_unme
   return state === "landed" ? `, ${LEFTOVER_LABEL}` : ", not merged"
 }
 
-/** Nothing while the thread has no workspace or before its first read. */
+/** Only the diff's key while the thread has no workspace, nothing before its first read. */
 export function ThreadWorkspaceControls({ threadId, onToggleDiff }: ThreadWorkspaceControlsProps) {
   const { state } = useThreadWorkspaceState(threadId)
   const isReadOnly = useThreadSelector(threadId, selectIsReadOnly)
@@ -59,7 +59,7 @@ export function ThreadWorkspaceControls({ threadId, onToggleDiff }: ThreadWorksp
   const [isRetrying, setRetrying] = useState(false)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const workspace = state?.workspace
-  if (!workspace) return null
+  if (!workspace) return state && <WorkspaceKeys shortcuts={{ [DIFF_KEY]: onToggleDiff }} />
 
   const status = workspaceStatus(workspace)
   const iconColor = status.tone === "error" ? "text-danger"
@@ -88,10 +88,9 @@ export function ThreadWorkspaceControls({ threadId, onToggleDiff }: ThreadWorksp
     popover.close()
     onToggleDiff()
   }
-  const isEnded = workspace.state === "landed" || workspace.state === "released"
   const hasSteps = workspaceSteps(workspace, isAgentWorking).length > 0
   return <div className="flex shrink-0 items-center">
-    <WorkspaceKeys shortcuts={isEnded ? {} : { [DIFF_KEY]: toggleDiff }} />
+    <WorkspaceKeys shortcuts={{ [DIFF_KEY]: toggleDiff }} />
     <PillPopover
       popover={popover}
       triggerLabel={`Workspace ${workspace.branch}: ${status.label}${openWorkLabel(workspace)}`}

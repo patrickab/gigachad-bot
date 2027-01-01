@@ -1,4 +1,4 @@
-// Escape closes a workbench's file, which ends its editor session: unsaved text is stored first, and what cannot be stored stays open.
+// Escape closes a workbench's file or a project's diff, which ends its editor session: unsaved text is stored first, and what cannot be stored stays open.
 import { act, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
@@ -29,10 +29,15 @@ const { WorkspaceSurface } = await import("../WorkspaceSurface")
 const hideItem = vi.fn()
 beforeEach(() => { hideItem.mockClear() })
 
-it.each([["closes the file once its text is stored", true], ["keeps the file open when its text could not be stored", false]])("%s", async (_case, isStored) => {
+it.each([
+  { kind: "workbench" as const, isStored: true },
+  { kind: "workbench" as const, isStored: false },
+  { kind: "diff" as const, isStored: true },
+  { kind: "diff" as const, isStored: false },
+])("closes a $kind only once its text is stored: $isStored", async ({ kind, isStored }) => {
   const stored = Promise.withResolvers<boolean>()
   save.mockReturnValue(stored.promise)
-  const tab = { ...fakeTabContext(showingItem({ kind: "workbench", path: PATH, projectSlug: null })), hideItem }
+  const tab = { ...fakeTabContext(showingItem({ kind, path: PATH, projectSlug: null })), hideItem }
   render(<SidebarProvider><TabContext.Provider value={tab}>
     <WorkspaceSurface
       modelProps={{ models: [] } as never}

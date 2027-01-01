@@ -3,7 +3,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { ListTree } from "lucide-react"
+import { ListTree, X } from "lucide-react"
 import { PassageActions } from "@/components/content/passages/PassageActions"
 import type { AskProps } from "@/components/content/passages/Passages"
 import { wholeWords } from "@/components/content/passages/shownText"
@@ -105,15 +105,14 @@ function Placeholder({ children }: { children: string }) {
  * - Comments whose line or file left the diff show above their file or under the tree
  * - Left and right arrows jump between comments
  */
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start, heading, headerAction }: {
+export function DiffSurface({ files, root, review, unavailable, editing, renderAsk, onClose, isShown = true, start, heading, headerAction }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
   unavailable?: string
   editing?: DiffEditing
-  footer?: ReactNode
   renderAsk?: (props: AskProps) => ReactNode
-  /** Closes the diff when the user shuts the sidebar on its files; without it only the files hide. Keep it stable. */
+  /** Closes the diff: the button in its top row, or the user shuts the sidebar on its files. Without it, or while a file is edited, shutting the sidebar only hides the files. Keep it stable. */
   onClose?: () => void
   /** False while e.g. another panel tab hides it or its panel shuts: the sidebar is then given back. */
   isShown?: boolean
@@ -136,7 +135,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
 
   const isTabActive = useTabActive()
   const surface = useRef<HTMLDivElement>(null)
-  const claim = useSidebarTakeover(surface, isTabActive && isShown, "companion", onClose)
+  const claim = useSidebarTakeover(surface, isTabActive && isShown, "companion", isEditing ? undefined : onClose)
   useDiffRecords({ files, patches, unavailable, isInFront: isTabActive && isShown, isLayoutKnown: split !== null, isComplete })
   const [asked, setAsked] = useState<SelectedComment | null>(null)
   // The card or comment opened on it replaces the selection, grown to whole words
@@ -172,7 +171,6 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
         <Annotations notes={missingNotes} draft={draft} showNewDraft={false} outdated actions={actions} className="pl-1" />
       </div>)}
     </SidePanelScroll>
-    {footer}
   </>
 
   return <div ref={surface} className="flex h-full">
@@ -191,6 +189,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
         {headerAction}
         {start && <ViewSwitch label="Compare with" value={start.value} onChange={start.onChange} options={DIFF_STARTS} className="flex shrink-0 gap-0.5" buttonClass="rounded px-1.5 py-0.5" activeClass="text-ink" inactiveClass="hover:text-ink" />}
         {isEditing ? <span>HEAD · working file · :w saves · :qa returns</span> : <ViewSwitch label="Diff layout" value={layout} onChange={chooseLayout} options={LAYOUTS.map((option) => [option, option] as const)} className="flex shrink-0 gap-0.5" buttonClass="rounded px-1.5 py-0.5 capitalize" activeClass="text-ink" inactiveClass="hover:text-ink" />}
+        {onClose && <button type="button" aria-label="Close diff" onClick={onClose} className="-mr-1 shrink-0 rounded p-1 text-ink-subtle transition-colors hover:bg-hover hover:text-ink"><X aria-hidden className="h-3.5 w-3.5" /></button>}
       </div>
       <ErrorText className="px-3 py-1">{editing?.error}</ErrorText>
       {isEditing && <div className="min-h-0 flex-1 overflow-hidden">{editing?.editor}</div>}

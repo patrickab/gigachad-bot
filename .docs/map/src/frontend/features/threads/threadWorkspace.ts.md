@@ -2,17 +2,19 @@
 
 Gives components the state of an agent thread's workspace, its status label and actions, and the unmerged threads.
 
-React binding of the shared client-side workspace state, used by the desktop tab, the sidebar inbox and the phone. It also holds the one set of rules for what a workspace state is called and which actions it accepts.
+React binding of the shared client-side workspace state, used by the desktop tab, the sidebar inbox and the phone. It also holds the one set of rules for what a workspace state is called and which actions it accepts, and hands out the sessions' briefings, their newest reports.
 
 Consumes:
 - The shared client-side workspace state of a thread and its poll
+- The shared briefings value, kept current by the data layer on thread change notices while watched
 - Whether the page is visible and whether the enclosing app tab is in front
 
 Provides:
-- One poll per thread, however many components watch it
+- One watch per watching component, which the data layer joins into one poll per thread
 - A read at once for every new watcher, also when the page or the tab comes back into view
 - The review or merge under way or due per thread, taken from what watchers already read
 - The set of threads with unmerged work, read every 30 s while the page is visible, and the warning before archiving or deleting one
+- The newest report per thread while the caller is active and the page visible
 - The status label and offered actions of a workspace
 
 Invariants:
@@ -22,6 +24,7 @@ Facts:
 - An app tab stays mounted once it was opened, so without the tab check each such thread with a workspace would be polled
 - Outside a tab, as in the phone UI and the sidebar, only page visibility pauses the poll
 - The state hook also reads once on mount, even in a tab that is not in front
+- The briefings hook does not check the tab itself: its caller passes whether it is active
 - Archiving or deleting the thread a workspace was opened for releases it, which commits open files to its branch
 
 ## Directory
@@ -58,16 +61,17 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×7 | ×8 | The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed. | `src/frontend/features/threads/threadWorkspace.ts:12-16` |
 | [`unmergedWarning`](#interface-unmergedWarning) | function | ×2 | ×3 | What to tell the user before the thread is archived or deleted, null without unmerged work. | `src/frontend/features/threads/threadWorkspace.ts:41-45` |
-| [`workspaceJob`](#interface-workspaceJob) | function | ×2 | ×2 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:48-52` |
-| [`workspaceStatus`](#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the user must know first. | `src/frontend/features/threads/threadWorkspace.ts:93-103` |
-| [`ACTION_LABELS`](#interface-ACTION_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/threads/threadWorkspace.ts:68` |
-| [`ACTION_REQUESTS`](#interface-ACTION_REQUESTS) | constant | ×1 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:63-66` |
-| [`LANDING_FAILURES`](#interface-LANDING_FAILURES) | constant | ×1 | ×1 | Why a landing failed, by the factory's reason. | `src/frontend/features/threads/threadWorkspace.ts:71-78` |
-| [`offeredActions`](#interface-offeredActions) | function | ×1 | ×2 | The actions the factory accepts now. | `src/frontend/features/threads/threadWorkspace.ts:114-119` |
-| [`useHeldWorkspaces`](#interface-useHeldWorkspaces) | function | ×1 | ×1 | The workspaces of `threadIds` that `useWatchedThreadWorkspace` holds, by thread; reads nothing itself. | `src/frontend/features/threads/threadWorkspace.ts:55-58` |
+| [`workspaceJob`](#interface-workspaceJob) | function | ×2 | ×2 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:53-57` |
+| [`workspaceStatus`](#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the user must know first. | `src/frontend/features/threads/threadWorkspace.ts:98-108` |
+| [`ACTION_LABELS`](#interface-ACTION_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/threads/threadWorkspace.ts:73` |
+| [`ACTION_REQUESTS`](#interface-ACTION_REQUESTS) | constant | ×1 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:68-71` |
+| [`LANDING_FAILURES`](#interface-LANDING_FAILURES) | constant | ×1 | ×1 | Why a landing failed, by the factory's reason. | `src/frontend/features/threads/threadWorkspace.ts:76-83` |
+| [`isWorkspaceEnded`](#interface-isWorkspaceEnded) | function | ×1 | ×1 | Landed or released: the session works in the repository's main checkout until its next change. | `src/frontend/features/threads/threadWorkspace.ts:48-50` |
+| [`offeredActions`](#interface-offeredActions) | function | ×1 | ×2 | The actions the factory accepts now. | `src/frontend/features/threads/threadWorkspace.ts:119-124` |
+| [`useHeldWorkspaces`](#interface-useHeldWorkspaces) | function | ×1 | ×1 | The workspaces of `threadIds` that `useWatchedThreadWorkspace` holds, by thread; reads nothing itself. | `src/frontend/features/threads/threadWorkspace.ts:60-63` |
 | [`useUnmergedThreads`](#interface-useUnmergedThreads) | function | ×1 | ×1 | The threads whose workspace holds work not merged yet, kept current while the page is visible. | `src/frontend/features/threads/threadWorkspace.ts:34-38` |
 | [`useWatchedThreadWorkspace`](#interface-useWatchedThreadWorkspace) | function | ×1 | ×1 | Keeps the thread's workspace current while the caller is mounted and in view. | `src/frontend/features/threads/threadWorkspace.ts:19-28` |
-| [`WorkspaceAction`](#interface-WorkspaceAction) | type | ×0 | ×0 |  | `src/frontend/features/threads/threadWorkspace.ts:60` |
+| [`WorkspaceAction`](#interface-WorkspaceAction) | type | ×0 | ×0 |  | `src/frontend/features/threads/threadWorkspace.ts:65` |
 
 <a id="interface-useThreadWorkspaceState"></a>
 
@@ -91,7 +95,7 @@ What to tell the user before the thread is archived or deleted, null without unm
 
 <a id="interface-workspaceJob"></a>
 
-**`workspaceJob`** · `src/frontend/features/threads/threadWorkspace.ts:48-52` · function · ×2 files · ×2 uses
+**`workspaceJob`** · `src/frontend/features/threads/threadWorkspace.ts:53-57` · function · ×2 files · ×2 uses
 
 ```ts
 export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null
@@ -101,7 +105,7 @@ The review or merge of `workspace` under way or due; null for a fix, which is it
 
 <a id="interface-workspaceStatus"></a>
 
-**`workspaceStatus`** · `src/frontend/features/threads/threadWorkspace.ts:93-103` · function · ×2 files · ×2 uses
+**`workspaceStatus`** · `src/frontend/features/threads/threadWorkspace.ts:98-108` · function · ×2 files · ×2 uses
 
 ```ts
 export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus
@@ -111,7 +115,7 @@ The one thing the user must know first.
 
 <a id="interface-ACTION_LABELS"></a>
 
-**`ACTION_LABELS`** · `src/frontend/features/threads/threadWorkspace.ts:68` · constant · ×1 files · ×1 uses
+**`ACTION_LABELS`** · `src/frontend/features/threads/threadWorkspace.ts:73` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ACTION_LABELS: Record<WorkspaceAction, string>
@@ -119,7 +123,7 @@ export const ACTION_LABELS: Record<WorkspaceAction, string>
 
 <a id="interface-ACTION_REQUESTS"></a>
 
-**`ACTION_REQUESTS`** · `src/frontend/features/threads/threadWorkspace.ts:63-66` · constant · ×1 files · ×2 uses
+**`ACTION_REQUESTS`** · `src/frontend/features/threads/threadWorkspace.ts:68-71` · constant · ×1 files · ×2 uses
 
 ```ts
 export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>>
@@ -127,7 +131,7 @@ export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Prom
 
 <a id="interface-LANDING_FAILURES"></a>
 
-**`LANDING_FAILURES`** · `src/frontend/features/threads/threadWorkspace.ts:71-78` · constant · ×1 files · ×1 uses
+**`LANDING_FAILURES`** · `src/frontend/features/threads/threadWorkspace.ts:76-83` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LANDING_FAILURES: Record<string, string>
@@ -135,9 +139,19 @@ export const LANDING_FAILURES: Record<string, string>
 
 Why a landing failed, by the factory's reason.
 
+<a id="interface-isWorkspaceEnded"></a>
+
+**`isWorkspaceEnded`** · `src/frontend/features/threads/threadWorkspace.ts:48-50` · function · ×1 files · ×1 uses
+
+```ts
+export function isWorkspaceEnded({ state }: ThreadWorkspace): boolean
+```
+
+Landed or released: the session works in the repository's main checkout until its next change.
+
 <a id="interface-offeredActions"></a>
 
-**`offeredActions`** · `src/frontend/features/threads/threadWorkspace.ts:114-119` · function · ×1 files · ×2 uses
+**`offeredActions`** · `src/frontend/features/threads/threadWorkspace.ts:119-124` · function · ×1 files · ×2 uses
 
 ```ts
 export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[]
@@ -147,7 +161,7 @@ The actions the factory accepts now.
 
 <a id="interface-useHeldWorkspaces"></a>
 
-**`useHeldWorkspaces`** · `src/frontend/features/threads/threadWorkspace.ts:55-58` · function · ×1 files · ×1 uses
+**`useHeldWorkspaces`** · `src/frontend/features/threads/threadWorkspace.ts:60-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function useHeldWorkspaces(threadIds: readonly string[]): ReadonlyMap<string, ThreadWorkspace>
@@ -177,7 +191,7 @@ Keeps the thread's workspace current while the caller is mounted and in view.
 
 <a id="interface-WorkspaceAction"></a>
 
-**`WorkspaceAction`** · `src/frontend/features/threads/threadWorkspace.ts:60` · type · ×0 files · ×0 uses
+**`WorkspaceAction`** · `src/frontend/features/threads/threadWorkspace.ts:65` · type · ×0 files · ×0 uses
 
 ```ts
 export type WorkspaceAction
