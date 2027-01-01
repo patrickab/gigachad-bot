@@ -9,7 +9,7 @@
  *   absent; a required `repo` left out is the call's `cwd`; an unknown key is refused with the action's valid fields, so
  *   a caller corrects its call instead of guessing again
  * - help and notices need every namespace: they load `namespaces.ts` when they run
- * - Runners an action starts get the caller's `env` (default `process.env`): the host passes one without its secrets
+ * - A runner an action starts gets of the caller's `env` (default `process.env`) only what `runnerEnv` hands on
  */
 import { compile, type Validator } from "harness-bridge/schema";
 import { MemoryStoreError } from "memory-store";

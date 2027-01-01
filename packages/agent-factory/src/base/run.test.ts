@@ -26,6 +26,12 @@ test("a command started inside a booked command sees the booking, so it does not
   expect(result.stdout.trim()).toBe("1 4");
 });
 
+test("a variable that is not handed on reaches a command but no runner", () => {
+  const env = { PATH: "/bin", OPENAI_API_KEY: "made-up" };
+  expect(runnerEnv(env)).toEqual({ PATH: "/bin" });
+  expect(commandEnv(env)).toMatchObject(env);
+});
+
 test("a runner started by a launched session keeps the user's agent dir once the launch folder is removed", () => {
   const userAgentDir = join(scratch, "user-agent");
   const launchDir = join(scratch, "launch");

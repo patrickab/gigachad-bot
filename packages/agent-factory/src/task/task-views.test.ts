@@ -460,7 +460,7 @@ test(
       await writeTask(record);
       const log = writeSession(record, [TASK_ENTRY, stateEntry("running")]);
       utimesSync(log, logWrittenAt, logWrittenAt);
-      runners.push(await runnerHolding(taskLockPath(id), record.sessionId, { ...process.env, FAKE_RUNNER_END: runnerEnd }));
+      runners.push(await runnerHolding(taskLockPath(id), record.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: runnerEnd }));
       return { record, session: { dir: record.sessionDir, id: record.sessionId } };
     };
     try {

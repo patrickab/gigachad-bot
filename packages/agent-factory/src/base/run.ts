@@ -9,9 +9,12 @@
  * - Git in a command takes a landed branch for merged, whose commits its target's own history does not show (`LANDED_HISTORY_ENV`)
  * - The mark of a booked command (`SLOT_HELD_ENV`, `TEST_JOBS_ENV`) reaches the commands it starts, which would wait for
  *   the cores it holds, and no runner (`runnerEnv`), which outlives it
+ * - A runner gets only the variables `harness-bridge/handed-on-environment` lists (`runnerEnv`), so no secret of whoever
+ *   called the factory reaches what it starts
  */
 import { type ChildProcessByStdio, spawn } from "node:child_process";
 import type { Readable, Writable } from "node:stream";
+import { handedOnEnvironment } from "harness-bridge/handed-on-environment";
 import type { Timeout } from "../answers.ts";
 import { AGENT_VALUE } from "./agent-values.ts";
 import { withUserAgentDir } from "./home.ts";
@@ -54,12 +57,12 @@ export function inheritableEnv(env: Record<string, string | undefined>): Record<
 }
 
 /**
- * The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in, and with
- * the user's agent dir (`withUserAgentDir`), as it outlives the session that starts it.
+ * The environment of a detached runner: what `handedOnEnvironment` lets through of the `inheritableEnv` of `env`, without
+ * the booking it is started in, and with the user's agent dir (`withUserAgentDir`), as it outlives the session that starts it.
  */
 export function runnerEnv(env: Record<string, string | undefined>): Record<string, string | undefined> {
   const { [SLOT_HELD_ENV]: _held, [TEST_JOBS_ENV]: _jobs, ...unbooked } = inheritableEnv(env);
-  return withUserAgentDir(unbooked);
+  return withUserAgentDir(handedOnEnvironment(unbooked));
 }
 
 /** The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV`, `LANDED_HISTORY_ENV` and `extra`. */

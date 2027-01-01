@@ -253,7 +253,7 @@ describe("waves", () => {
       await waveWithRestingTask(id, repo, goal);
       await declareViewWave(stacked, repo, "w11", { after: [id] });
       const runnerEnd = join(caseDir, "runner-end");
-      const runner = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: runnerEnd });
+      const runner = await runnerHolding(waveLockPath(id), id, { ...process.env, FACTORY_FAKE_RUNNER_END: runnerEnd });
 
       const { view } = await lookWave(id);
       expect(view.standstill).toMatchObject({ cause: "task_blocked", tasks: ["t"], since: BLOCKED_AT, waiting: [{ id: stacked, tag: "plan/w11" }] });
@@ -393,7 +393,7 @@ describe("waves", () => {
         await seedAgentRecord(`reviewer:${id}`, "reviewer", { kind: "wave", id }, session);
         return hangingThread(session);
       };
-      const runner = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: runnerEnd });
+      const runner = await runnerHolding(waveLockPath(id), id, { ...process.env, FACTORY_FAKE_RUNNER_END: runnerEnd });
       try {
         writeFileSync(agentConfigPath(), pi.agentsYaml());
         const taskReviewLast = await launchHangingReviewer("task-review");

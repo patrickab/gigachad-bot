@@ -73,7 +73,7 @@ export function useCoreFixture(): void {
   beforeEach(() => {
     caseDir = join(scratch, `case-${++caseCount}`);
     mkdirSync(caseDir);
-    Object.assign(process.env, { PATH: testPath, HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_PI_LOG: join(caseDir, "fake-pi.log"), FACTORY_READING_FOLDERS: String(TEST_FOLDERS), ...GIT_ENV });
+    Object.assign(process.env, { PATH: testPath, HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), MEMORY_STORE_ROOT: join(caseDir, "stores"), FACTORY_FAKE_PI_LOG: join(caseDir, "fake-pi.log"), FACTORY_READING_FOLDERS: String(TEST_FOLDERS), ...GIT_ENV });
     setMachine({});
     // Starting a task needs a factory models list; a test that wants none removes it.
     mkdirSync(join(caseDir, "agent", "factory"), { recursive: true });
@@ -141,12 +141,12 @@ export function makeRepo(withConfig = true, name = "repo"): string {
 export const stateOf = async (record: TaskRecord) => (await lastFactoryState(record.sessionDir, record.sessionId))?.state;
 
 /**
- * A runner stand-in's script (`bun -e`): it ends at `$FAKE_RUNNER_END`, removing the lock `$FAKE_RUNNER_LOCK` it holds as
+ * A runner stand-in's script (`bun -e`): it ends at `$FACTORY_FAKE_RUNNER_END`, removing the lock `$FACTORY_FAKE_RUNNER_LOCK` it holds as
  * a runner does, or once the test's home is gone.
  */
 const RUNNER_STAND_IN = `import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
-const { FAKE_RUNNER_END: end, FAKE_RUNNER_LOCK: lock } = process.env;
+const { FACTORY_FAKE_RUNNER_END: end, FACTORY_FAKE_RUNNER_LOCK: lock } = process.env;
 while (!existsSync(end) && existsSync(dirname(end))) await Bun.sleep(20);
 const isLockOwn = existsSync(lock) && readFileSync(lock, "utf8").startsWith(process.pid + " ");
 if (isLockOwn) rmSync(lock);
@@ -154,12 +154,12 @@ process.exit(0);`;
 
 /**
  * Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:
- * `liveWaveRunners` or `liveRunners` finds it. It ends once `$FAKE_RUNNER_END` exists, sending nothing but giving the lock
+ * `liveWaveRunners` or `liveRunners` finds it. It ends once `$FACTORY_FAKE_RUNNER_END` exists, sending nothing but giving the lock
  * up (a killed one leaves it behind), or runs the given `script` (`bun -e`) instead.
  */
 export async function runnerHolding(lock: string, id: string, env: Record<string, string | undefined>, script = RUNNER_STAND_IN): Promise<Bun.Subprocess> {
   await lockFile(lock, "a runner holds it");
-  const child = Bun.spawn(["bun", "-e", script, id], { env: { ...env, FAKE_RUNNER_LOCK: lock } });
+  const child = Bun.spawn(["bun", "-e", script, id], { env: { ...env, FACTORY_FAKE_RUNNER_LOCK: lock } });
   await handLockFile(lock, child.pid);
   return child;
 }
@@ -273,7 +273,7 @@ export const taskOf = (wave: WaveView, key: string) => {
   return task;
 };
 
-/** The fake orchestrator's marker file: each turn holds until it exists (`FAKE_REVIEW_GATE`). */
+/** The fake orchestrator's marker file: each turn holds until it exists (`FACTORY_FAKE_REVIEW_GATE`). */
 export const reviewGate = () => join(caseDir, "orchestrator-gate");
 
 export type Listing = { waves: WaveView[]; plans: { plan: string }[]; agents: AgentTable };

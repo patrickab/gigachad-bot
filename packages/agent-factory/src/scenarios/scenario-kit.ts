@@ -54,6 +54,8 @@ export interface ModelCall {
   prompt: string;
   /** The request's body as sent. */
   request: string;
+  /** The request's `Authorization` header: the key the agent's Pi sent. */
+  authorization?: string;
 }
 export type ToolCall = { name: string; args: Record<string, unknown> };
 /** One assistant message: tool calls, or text that ends the turn. */
@@ -235,7 +237,7 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
       const text = await request.text();
       const body = JSON.parse(text) as { messages: Message[]; tools?: { function: { name: string } }[] };
       const offered = new Set((body.tools ?? []).map((tool) => tool.function.name));
-      const call = { role: roleOffered(offered), prompt: lastText(body.messages), request: text };
+      const call = { role: roleOffered(offered), prompt: lastText(body.messages), request: text, authorization: request.headers.get("authorization") ?? undefined };
       let reply: Reply | undefined;
       const isToolResult = body.messages.at(-1)?.role === "tool";
       const handOver = askedHandOver(body.messages);
@@ -314,6 +316,10 @@ export interface Setup {
   store?: StoreSeed;
   /** Answers a request that ends on a tool result other than that of `submit_verdict` (default: "done"). */
   afterTool?: Script;
+  /** Variables added to the case's environment, which an engine started by the test process gets too. */
+  environment?: Record<string, string>;
+  /** The fake model's `apiKey` in Pi's `models.json`; `$NAME` takes it from the variable of Pi's process (default: a literal). */
+  modelKey?: string;
   /** The machine lacks what the scenario needs: it is skipped. */
   isSkipped?: boolean;
 }
@@ -337,7 +343,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
       mkdirSync(join(agent, "factory"), { recursive: true });
       writeFileSync(
         join(agent, "models.json"),
-        JSON.stringify({ providers: { fake: { baseUrl: `http://127.0.0.1:${server.port}/v1`, api: "openai-completions", apiKey: "local", models: [{ id: "m", name: "m", reasoning: true, input: ["text"], cost: { input: 10, output: 10, cacheRead: 0, cacheWrite: 0 }, contextWindow: 100000, maxTokens: 1000 }] } } }),
+        JSON.stringify({ providers: { fake: { baseUrl: `http://127.0.0.1:${server.port}/v1`, api: "openai-completions", apiKey: setup.modelKey ?? "local", models: [{ id: "m", name: "m", reasoning: true, input: ["text"], cost: { input: 10, output: 10, cacheRead: 0, cacheWrite: 0 }, contextWindow: 100000, maxTokens: 1000 }] } } }),
       );
       writeFileSync(join(agent, "settings.json"), JSON.stringify({ defaultProvider: "fake", defaultModel: "m", packages: [ROOT] }));
       writeFileSync(join(agent, "factory", "models.yaml"), "- fake/m\n");
@@ -350,6 +356,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
         PI_OFFLINE: "1",
         FACTORY_READING_FOLDERS: "64",
         ...GIT_ENV,
+        ...setup.environment,
       });
       setMachine({}, dir);
       // The real `pi` first; never the real `agent-worktree`: the factory makes the worktree with git.

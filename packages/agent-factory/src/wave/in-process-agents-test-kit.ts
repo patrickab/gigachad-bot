@@ -3,20 +3,20 @@
  * per test, for a test that only looks at what an agent is told or what the wave does with its answer.
  * - Stood in: the engine (`connectPi`) and the tool server's grants; the reading folder, prompts, launch and thread
  *   records and the handoff stay the factory's own
- * - Plays a reviewer (it approves unless a verdict knob says otherwise, through the real `submit_verdict` tool) and an orchestrator (below), and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FAKE_REVIEW_GATE`,
- *   `FAKE_ORCHESTRATION`, `FAKE_RULING`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`, `FAKE_REPORT_<key>`,
- *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). Its verdicts settle every earlier finding
+ * - Plays a reviewer (it approves unless a verdict knob says otherwise, through the real `submit_verdict` tool) and an orchestrator (below), and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FACTORY_FAKE_REVIEW_GATE`,
+ *   `FACTORY_FAKE_ORCHESTRATION`, `FACTORY_FAKE_RULING`, `FACTORY_FAKE_ORCHESTRATOR_REPLY`, `FACTORY_FAKE_PI_EXIT`, `FACTORY_FAKE_RATE_LIMIT`, `FACTORY_FAKE_VERDICT_<key>`, `FACTORY_FAKE_REPORT_<key>`,
+ *   `FACTORY_FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). Its verdicts settle every earlier finding
  *   but `keep`, which finds nothing new and leaves them open. It refuses every other role but the
  *   architect
- * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
+ * - Plays its architect too, noting `architecting`: with `$FACTORY_FAKE_ARCHITECT` it writes the contracts through the real
  *   effect of `contract_write`, applies its `changes` with `graph.apply` as its thread's record names it, and hands over
  *   `done` through the real `architect_done` tool; a list gives the calls of one turn, noting each refusal as
  *   `architect_refused`. A call without its own `commit` hands over a played one. Without `done` it calls nothing, also when it is asked for it
- * - An orchestrator hands over `$FAKE_ORCHESTRATION`, a summary or JSON, through the real tools.
+ * - An orchestrator hands over `$FACTORY_FAKE_ORCHESTRATION`, a summary or JSON, through the real tools.
  *   Its closing holds one decision and an incomplete plan unless the knob names its own; a JSON list gives
  *   one per turn (the last repeats), null for none. A changelog turn hands over the knob's `entry`, none by default,
  *   with its `commit` or a played one, also without the knob
- * - A turn on disputed findings rules on each as `$FAKE_RULING` says, `waive` or `uphold`, and hands over nothing without it
+ * - A turn on disputed findings rules on each as `$FACTORY_FAKE_RULING` says, `waive` or `uphold`, and hands over nothing without it
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
  * - The message pools are held in the test process, with the factory's real kinds over a store per test (`useInProcessPools`);
  *   nobody pokes a wave for a message there, as the tool server does
@@ -132,7 +132,7 @@ export function useInProcessAgents(): InProcessAgents {
   afterAll(() => spies.forEach((spy) => spy.mockRestore()));
   return {
     unreachable: () => {
-      const notADirectory = join(dirname(process.env.FAKE_PI_LOG as string), "engine-state");
+      const notADirectory = join(dirname(process.env.FACTORY_FAKE_PI_LOG as string), "engine-state");
       writeFileSync(notADirectory, "");
       mkdirSync(dirname(settings.agentConfigPath()), { recursive: true });
       writeFileSync(settings.agentConfigPath(), Bun.YAML.stringify({ engine: { stateDir: notADirectory } }));
@@ -140,7 +140,7 @@ export function useInProcessAgents(): InProcessAgents {
     isolated: () => {
       pointClientAt(null);
       // The folder of the case, in either fixture.
-      isolatedEngine = fakePiEngine(dirname(process.env.FAKE_PI_LOG as string));
+      isolatedEngine = fakePiEngine(dirname(process.env.FACTORY_FAKE_PI_LOG as string));
       mkdirSync(dirname(settings.agentConfigPath()), { recursive: true });
       writeFileSync(settings.agentConfigPath(), isolatedEngine.agentsYaml());
       return isolatedEngine;
@@ -166,7 +166,7 @@ interface Thread {
 /** What the played agent answers a turn with. */
 type Answer = { result: TurnResult; text?: string };
 
-const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG as string, `${kind} ${JSON.stringify(value)}\n`);
+const note = (kind: string, value: unknown) => appendFileSync(process.env.FACTORY_FAKE_PI_LOG as string, `${kind} ${JSON.stringify(value)}\n`);
 
 /** The part of the engine a read-only role child and the views of its thread call. */
 function standInEngine(testEnd: () => AbortSignal): Engine {
@@ -234,7 +234,7 @@ function standInEngine(testEnd: () => AbortSignal): Engine {
 }
 
 function refuseUnplayed(role: string, values: Values): void {
-  if (values.FAKE_PI_EXIT === "1") throw new EngineError("unavailable", "the played agent exits at once");
+  if (values.FACTORY_FAKE_PI_EXIT === "1") throw new EngineError("unavailable", "the played agent exits at once");
   const isPlayed = ["reviewer", "orchestrator", "architect"].includes(role);
   if (!isPlayed) throw new Error(`no ${role} is played in the test process`);
 }
@@ -253,25 +253,25 @@ function addAnswer(thread: Thread, turn: TurnId, startedAt: string, { result, te
 async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: string, values: Values, stop: AbortSignal): Promise<Answer> {
   const { role, workspace } = record;
   const limitedCalls = noted<{ role: string }>("rate_limited").filter((call) => call.role === role).length;
-  if (limitedCalls < Number(values.FAKE_RATE_LIMIT ?? 0)) {
+  if (limitedCalls < Number(values.FACTORY_FAKE_RATE_LIMIT ?? 0)) {
     note("rate_limited", { sessionId: thread, role });
     return { result: { status: "failed", reason: "error", message: "429 rate_limit_error" } };
   }
   if (role === "architect") return playArchitect(thread, workspace, prompt, values);
   const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
   note("reviewing", key);
-  const gate = values.FAKE_REVIEW_GATE;
+  const gate = values.FACTORY_FAKE_REVIEW_GATE;
   while (gate !== undefined && !existsSync(gate) && !stop.aborted) await Bun.sleep(GATE_POLL_MS);
   if (stop.aborted) return { result: { status: "interrupted" } };
 
-  if (values.FAKE_REVIEW_WRITE !== undefined) writeFileSync(resolve(workspace, values.FAKE_REVIEW_WRITE), "edited by the reviewer\n");
+  if (values.FACTORY_FAKE_REVIEW_WRITE !== undefined) writeFileSync(resolve(workspace, values.FACTORY_FAKE_REVIEW_WRITE), "edited by the reviewer\n");
   // Read before this review is noted: the note counts it.
   const verdict = role === "reviewer" ? playedVerdict(key, values) : "approve";
   const diff = values.FACTORY_REVIEW_DIFF === undefined ? null : readFileSync(values.FACTORY_REVIEW_DIFF, "utf8");
   note("reviewed", { key, prompt, role, diff, base: values[AGENT_VALUE.base] });
   if (role === "orchestrator" && prompt.includes(RULE_ON_FINDINGS.name)) return playRuling(thread, workspace, prompt, values);
   if (role === "orchestrator") return handOverAsOrchestrator(thread, workspace, prompt, values);
-  const report = values[`FAKE_REPORT_${key}`];
+  const report = values[`FACTORY_FAKE_REPORT_${key}`];
   const earlier = playedSettlements(prompt, verdict !== "keep");
   await callHandOverTool("submit_verdict", thread, workspace, { findings: VERDICT_FINDINGS[verdict]!, earlier, ...(report === undefined ? {} : { report }) });
   return { result: { status: "completed", usage: USAGE }, text: "done" };
@@ -280,15 +280,15 @@ async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: 
 /** The orchestrator's turn on disputed findings; see the header. */
 async function playRuling(thread: SessionId, workspace: string, prompt: string, values: Values): Promise<Answer> {
   const ids = [...prompt.matchAll(/\(finding (\S+)\): /g)].map((match) => match[1]!);
-  const rulings = ids.map((finding) => ({ finding, must_fix: values.FAKE_RULING === "uphold", reason: `${values.FAKE_RULING}: RULING-REASON` }));
-  if (values.FAKE_RULING !== undefined) await callHandOverTool(RULE_ON_FINDINGS.name, thread, workspace, { rulings });
+  const rulings = ids.map((finding) => ({ finding, must_fix: values.FACTORY_FAKE_RULING === "uphold", reason: `${values.FACTORY_FAKE_RULING}: RULING-REASON` }));
+  if (values.FACTORY_FAKE_RULING !== undefined) await callHandOverTool(RULE_ON_FINDINGS.name, thread, workspace, { rulings });
   return { result: { status: "completed", usage: USAGE }, text: "done" };
 }
 
 /** The architect's turn: its contracts written, then the turn's handoff; see the header. */
 async function playArchitect(thread: SessionId, workspace: string, prompt: string, values: Values): Promise<Answer> {
   note("architecting", { prompt });
-  const { contracts = [], changes, done = [] } = JSON.parse(values.FAKE_ARCHITECT ?? "{}") as { contracts?: { name: string; op: unknown }[]; changes?: Json[]; done?: Json };
+  const { contracts = [], changes, done = [] } = JSON.parse(values.FACTORY_FAKE_ARCHITECT ?? "{}") as { contracts?: { name: string; op: unknown }[]; changes?: Json[]; done?: Json };
   for (const { name, op } of contracts) await writePlanContract(values[AGENT_VALUE.architectPlan]!, name, op);
   if (changes !== undefined) await applyGraphAs(thread, changes);
   for (const call of [done].flat()) {
@@ -317,9 +317,9 @@ export async function callHandOverTool(name: string, thread: SessionId, workspac
   return await tool.execute(params as Record<string, unknown>, { cwd: workspace, sessionId: thread, signal: new AbortController().signal });
 }
 
-/** The next verdict in `$FAKE_VERDICT_<key>`, the last one repeating. */
+/** The next verdict in `$FACTORY_FAKE_VERDICT_<key>`, the last one repeating. */
 function playedVerdict(key: string, values: Values): string {
-  const verdicts = (values[`FAKE_VERDICT_${key}`] ?? "approve").split(" ");
+  const verdicts = (values[`FACTORY_FAKE_VERDICT_${key}`] ?? "approve").split(" ");
   const reviewedCount = noted<{ key: string }>("reviewed").filter((call) => call.key === key).length;
   const verdict = verdicts[Math.min(reviewedCount, verdicts.length - 1)]!;
   if (!(verdict in VERDICT_FINDINGS)) throw new Error(`an agent in the test process does not play the verdict ${verdict}`);
@@ -337,9 +337,9 @@ export function useFakePiModels(repo: string, extra: StoredSettings = {}): void 
 
 /** How the orchestrator ends its turn: by its tool. */
 async function handOverAsOrchestrator(thread: SessionId, workspace: string, prompt: string, values: Values): Promise<Answer> {
-  const text = values.FAKE_ORCHESTRATOR_REPLY;
+  const text = values.FACTORY_FAKE_ORCHESTRATOR_REPLY;
   const contract = prompt.includes(`end the turn with ${WAVE_CHANGELOG.name}`) ? WAVE_CHANGELOG : ORCHESTRATION_DONE;
-  const params = orchestratorParams(contract.name, values.FAKE_ORCHESTRATION);
+  const params = orchestratorParams(contract.name, values.FACTORY_FAKE_ORCHESTRATION);
   if (params !== undefined) await callHandOverTool(contract.name, thread, workspace, params);
   return { result: { status: "completed", usage: USAGE }, text };
 }

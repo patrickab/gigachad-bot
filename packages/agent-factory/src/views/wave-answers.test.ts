@@ -375,7 +375,7 @@ describe("waves", () => {
     const outside = { ...fakeRecord(taskId(1), repo), origin };
     await writeTask(outside);
     writeSession(outside, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: TASK_ENTRY.timestamp, data: { state: "running", round: 1, reason: "start" } }]);
-    await runnerHolding(taskLockPath(outside.id), outside.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+    await runnerHolding(taskLockPath(outside.id), outside.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, "runner-end") });
     const brainstorm = await openBrainstorm(repo);
     await brainstorm.logs.idea.add({ title: "An idea", text: "t", priority: 1 }, origin);
     await markBrainstormSession(origin, repo);

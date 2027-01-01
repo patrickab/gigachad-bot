@@ -19,6 +19,8 @@
  *   agent's shell, where `factoryHome` finds the machine's cores, settings and tasks through the link
  * - Its Pi process, with all it starts, lies in the factory's agents slice (`extras.slice`), whose CPU weight this
  *   process holds: the thread yields a busy CPU to the user's programs as a factory agent's own Pi process does
+ * - Its shell commands find no variable that reads like a secret or that nobody listed (`extras.withholdsSecrets`); its Pi
+ *   process keeps them, as models and extensions read their keys there
  * - The visible tools are `visibleTools`' of the role, the tool server's under their thread names, a hand-over tool
  *   with a contract in `agent-definitions/contracts` among them
  * - Trap: an `only` limit switches on every built-in it names, so a server tool is named by its thread name alone
@@ -124,6 +126,7 @@ async function piExtras(leadingExtensions: readonly string[]): Promise<PiExtras>
     agentDirFiles: await copiedAgentDirFiles({ agentDirCopies: EXTENSION_SETTINGS }),
     settingsKeys: USER_SETTINGS,
     slice: AGENTS_SLICE,
+    withholdsSecrets: true,
   };
 }
 

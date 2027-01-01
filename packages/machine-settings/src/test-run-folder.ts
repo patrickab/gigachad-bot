@@ -15,7 +15,7 @@ const REMOVE = 'chmod -R u+rwX "$1"; rm -rf "$1"';
 // The processes go before the folder: a late write would bring it back.
 const REAPER = `(tail --pid="$1" -f /dev/null
 for signal in TERM KILL KILL KILL KILL; do
-  leftovers=$(grep -lszF "TEST_RUN_FOLDER=$2" /proc/[0-9]*/environ)
+  leftovers=$(grep -lszF "FACTORY_TEST_RUN_FOLDER=$2" /proc/[0-9]*/environ)
   [ -n "$leftovers" ] || break
   for environ in $leftovers; do
     process=\${environ%/environ}
@@ -44,7 +44,7 @@ function isSharedWorker(): boolean {
 
 type SpawnOptions = { cmd?: string[]; env?: Record<string, string | undefined> };
 
-// Bun's default environment is the one the process started with, without TEST_RUN_FOLDER.
+// Bun's default environment is the one the process started with, without FACTORY_TEST_RUN_FOLDER.
 function withCurrentEnv<Spawn>(bunSpawn: Spawn): Spawn {
   const spawnWithEnv = (command: string[] | SpawnOptions, options?: SpawnOptions) => {
     const given = Array.isArray(command) ? { ...options, cmd: command } : command;
@@ -56,7 +56,8 @@ function withCurrentEnv<Spawn>(bunSpawn: Spawn): Spawn {
 export const runFolder = makeRunFolder();
 spawn("sh", ["-c", REAPER, "sh", String(process.pid), runFolder], { detached: true, stdio: "ignore", cwd: "/", env: { PATH: process.env.PATH } }).unref();
 
-process.env.TEST_RUN_FOLDER = runFolder;
+// By the prefix a runner of the agent factory inherits it (`harness-bridge/handed-on-environment`).
+process.env.FACTORY_TEST_RUN_FOLDER = runFolder;
 process.env.TMPDIR = runFolder;
 Bun.spawn = withCurrentEnv(Bun.spawn);
 Bun.spawnSync = withCurrentEnv(Bun.spawnSync);

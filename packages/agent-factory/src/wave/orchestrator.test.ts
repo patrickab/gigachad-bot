@@ -49,7 +49,7 @@ const agents = useInProcessAgents();
 useInProcessRunners();
 useCoreFixture();
 beforeEach(() => {
-  process.env.FAKE_ORCHESTRATION = "orchestrated";
+  process.env.FACTORY_FAKE_ORCHESTRATION = "orchestrated";
 });
 
 const test = caseTests();
@@ -234,9 +234,9 @@ test("a hand-over too long for a turn is cut, yet keeps all it leaves open", asy
 }, 30_000);
 
 test("relayChanges: a failed turn answers false and tells nothing: the next turn is given the message, the contract change and the handoff again", async () => {
-  process.env.FAKE_PI_EXIT = "1";
+  process.env.FACTORY_FAKE_PI_EXIT = "1";
   const { id, relayed } = await relayUntold();
-  delete process.env.FAKE_PI_EXIT;
+  delete process.env.FACTORY_FAKE_PI_EXIT;
   expect([relayed, await toldEvents(id)]).toEqual([false, []]);
   await relay(id);
   for (const text of UNTOLD_TEXTS) expect(lastPrompt()).toContain(text);
@@ -247,9 +247,9 @@ test("relayChanges: only a turn that settles is told of the wave's standstill, w
   const planned = await plannedWave(id);
   const standstill: Standstill = { cause: "task_blocked", tasks: ["api-task"], since: "SINCE", reason: "THE-REASON", next: "WHAT-HELPS", waiting: [{ id: crypto.randomUUID(), tag: "plan/w2" }] };
   const relayStanding = () => relayChanges(planned, [], { reason: "pool_message", because: "REASON" }, deps, standstill);
-  process.env.FAKE_PI_EXIT = "1";
+  process.env.FACTORY_FAKE_PI_EXIT = "1";
   await relayStanding();
-  delete process.env.FAKE_PI_EXIT;
+  delete process.env.FACTORY_FAKE_PI_EXIT;
   expect(await toldEvents(id)).toEqual([]);
 
   await relayStanding();
@@ -451,7 +451,7 @@ const COMMIT = { title: "feat(app): it is faster", body: "It was slow. It is fas
 test("the changelog turn answers the entry and the commit message of wave_changelog", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
   await orchestrate(id, repo);
-  process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "CHANGELOG-ENTRY", commit: COMMIT });
+  process.env.FACTORY_FAKE_ORCHESTRATION = JSON.stringify({ entry: "CHANGELOG-ENTRY", commit: COMMIT });
 
   const texts = await writeChangelog(await plannedWave(id), deps);
 
@@ -481,7 +481,7 @@ test("the changelog question holds the reviews' reports beside the untold handof
 test("a used-up limit gives an empty entry at once instead of holding the merge until its reset", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
   const { planned, asked } = await askedWave(id, null);
-  process.env.FAKE_RATE_LIMIT = "1";
+  process.env.FACTORY_FAKE_RATE_LIMIT = "1";
   const resetsAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
   // A goal that names no path runs on another tier than the role's: every provider in use is used up.
   const providers = new Set(Object.values(resolveSettings([]).models).map((model) => model.split("/", 1)[0]!));
@@ -516,7 +516,7 @@ test("no missing summary starts a turn", async () => {
 
 test("an answer without a commit message a commit may carry is asked for it again in a turn, the rest of it kept", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
-  process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "", commit: COMMIT });
+  process.env.FACTORY_FAKE_ORCHESTRATION = JSON.stringify({ entry: "", commit: COMMIT });
   const cases: [name: string, answer: WaveChangelog | null, keepsChangelog: boolean, texts: WaveTexts][] = [
     ["none", { entry: "- ENTRY", summary: "# Story" }, true, { entry: "- ENTRY", summary: "# Story", commit: COMMIT }],
     ["a title that is no commit title", { entry: "- ENTRY", commit: { ...COMMIT, title: "It is faster" } }, true, { entry: "- ENTRY", commit: COMMIT }],
@@ -544,7 +544,7 @@ test("the changelog question holds an untold handoff and leaves it untold; the t
     expect((await untoldItems(now, events)).handoffs.map(({ key }) => key)).toEqual(["api-task"]);
 
     asked.mockResolvedValue(null);
-    process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "- ENTRY-OF-TURN", commit: COMMIT });
+    process.env.FACTORY_FAKE_ORCHESTRATION = JSON.stringify({ entry: "- ENTRY-OF-TURN", commit: COMMIT });
     expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY-OF-TURN", commit: COMMIT });
     expect(lastPrompt().split("HANDOFF-TEXT")).toHaveLength(2);
     expect((await toldEvents(id)).at(-1)?.handoffs).toEqual(["api-task"]);
@@ -618,12 +618,12 @@ const FAKE_PI_MODEL_ID = "fake/echo";
 test("plan_complete of a closing reaches the orchestrated event, from an orchestrating turn and from a relay turn", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
   const lastPlanComplete = async () => (await readWave(id)).events.flatMap((event) => (event.kind === "orchestrated" ? [event.plan_complete] : [])).at(-1);
-  process.env.FAKE_ORCHESTRATION = JSON.stringify({ summary: "s", plan_complete: true });
+  process.env.FACTORY_FAKE_ORCHESTRATION = JSON.stringify({ summary: "s", plan_complete: true });
   await runWave(id);
   expect(await lastPlanComplete()).toBe(true);
 
   await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
-  process.env.FAKE_ORCHESTRATION = JSON.stringify({ summary: "s", plan_complete: false });
+  process.env.FACTORY_FAKE_ORCHESTRATION = JSON.stringify({ summary: "s", plan_complete: false });
   await relay(id);
   expect(await lastPlanComplete()).toBe(false);
 }, 30_000);
@@ -631,7 +631,7 @@ test("plan_complete of a closing reaches the orchestrated event, from an orchest
 test("a relay without a closing settles and leaves the earlier closing standing", async () => {
   const { id } = await orchestrateableWave("GOAL", [{ kind: "stage", stage: "building", reason: null }]);
   await relay(id);
-  delete process.env.FAKE_ORCHESTRATION;
+  delete process.env.FACTORY_FAKE_ORCHESTRATION;
 
   expect(await relay(id)).toBe(true);
 
@@ -801,7 +801,7 @@ test("each turn leaves a run fact of its own: whether it changed something, how 
 
 test("a turn whose agent never started leaves no run fact", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
-  process.env.FAKE_PI_EXIT = "1";
+  process.env.FACTORY_FAKE_PI_EXIT = "1";
   expect(await relay(id)).toBe(false);
   expect(await turnFacts(id)).toEqual([]);
 });
@@ -837,7 +837,7 @@ describe("a finding of a task's review its coder rejected and its reviewer keeps
     await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "a", title: record.title, request: "r", after: [], review: true, id: taskId }] });
     await appendWaveEvent(id, { kind: "task", key: "a", taskId, sessionId: record.sessionId });
     await appendWaveEvent(id, { kind: "task_review", key: "a", taskId, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: null, agent: REVIEWER, verdict: "rejected", status: "ok", findings: [OPEN], usage: NO_USAGE, wallMs: 0 });
-    process.env.FAKE_VERDICT_a = "keep";
+    process.env.FACTORY_FAKE_VERDICT_a = "keep";
     return { id, restAgain: (round: number) => appendFileSync(session, `${JSON.stringify(resting(round))}\n`) };
   }
 
@@ -847,7 +847,7 @@ describe("a finding of a task's review its coder rejected and its reviewer keeps
 
   test("waived in the orchestrator's one turn: the task goes on as approved, the recorded verdict stays", async () => {
     const { id } = await disputedWave();
-    process.env.FAKE_RULING = "waive";
+    process.env.FACTORY_FAKE_RULING = "waive";
 
     await runWave(id);
 
@@ -861,7 +861,7 @@ describe("a finding of a task's review its coder rejected and its reviewer keeps
 
   test("upheld: its coder gets the finding with the ruling, and kept open again it is no second dispute", async () => {
     const { id, restAgain } = await disputedWave();
-    process.env.FAKE_RULING = "uphold";
+    process.env.FACTORY_FAKE_RULING = "uphold";
     await runWave(id);
     restAgain(3);
 

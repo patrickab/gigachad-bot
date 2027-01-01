@@ -279,7 +279,7 @@ describe("waves", () => {
     await writeStartedTask(done, "done", [TASK_ENTRY, stateEntry("running", "2026-01-01T00:00:02.000Z"), mergeEntry, stateEntry("done", "2026-01-01T00:00:06.000Z")]);
     await writeStartedTask(running, "running", [TASK_ENTRY, stateEntry("running", "2026-01-01T00:00:03.000Z")]);
     const runnerEnd = join(caseDir, "runner-end");
-    const runner = await runnerHolding(taskLockPath(running.id), running.sessionId, { ...process.env, FAKE_RUNNER_END: runnerEnd });
+    const runner = await runnerHolding(taskLockPath(running.id), running.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: runnerEnd });
     try {
       const { graph } = (await callAction("brainstorm.get", { repo })) as { graph: BrainstormGraph };
       const nodeOf = (id: string) => graph.nodes.find((node) => node.id === id)!;

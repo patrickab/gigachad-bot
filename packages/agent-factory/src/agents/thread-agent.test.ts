@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentDefinition, Engine, Harness, ThinkingLevel } from "harness-bridge";
 import { AGENTS_SLICE } from "../base/control-group.ts";
+import { AGENT_ROLES } from "./agent-roles.ts";
 import { threadAgent, threadModel } from "./thread-agent.ts";
 
 const EMPTY_DEFINITION: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -12,6 +13,12 @@ describe("threadAgent", () => {
     const adapt = await threadAgent(role, "prompt");
 
     expect(adapt(EMPTY_DEFINITION).extras).toMatchObject({ slice: AGENTS_SLICE });
+  });
+
+  test.each(AGENT_ROLES)("a %s's thread withholds secrets from its shell", async (role) => {
+    const adapt = await threadAgent(role, "prompt");
+
+    expect(adapt(EMPTY_DEFINITION).extras).toMatchObject({ withholdsSecrets: true });
   });
 });
 

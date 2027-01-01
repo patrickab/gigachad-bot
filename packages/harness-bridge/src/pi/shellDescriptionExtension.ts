@@ -1,10 +1,13 @@
 // Pi extension that gives the `bash` tool an optional `description` input, the model's few words on what the command
-// is for, shown as the call's title.
+// is for, shown as the call's title. Its commands lack the variables the session's launch names as withheld.
 
 // Loaded from a copy, so it may import packages but no file of this project.
 import { homedir } from "node:os";
 
-import { createBashToolDefinition, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { BashSpawnHook, createBashToolDefinition, ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+/** Names, as a JSON list, the variables of the Pi process that the session's shell commands must not find. */
+export const WITHHELD_NAMES_VARIABLE = "HARNESS_BRIDGE_WITHHELD_NAMES";
 
 const DESCRIPTION_GUIDE =
   "What this command is for, shown to the user as the title of the call: 3 to 8 words starting with an imperative verb, " +
@@ -12,14 +15,17 @@ const DESCRIPTION_GUIDE =
 
 export default function shellDescriptionExtension(pi: ExtensionAPI): void {
   // Not at load time: Pi exits at startup when two loading extensions register one tool.
-  pi.on("session_start", () => {
+  pi.on("session_start", async () => {
     const current = pi.getAllTools().find((tool) => tool.name === "bash");
-    if (current?.sourceInfo.source === "builtin") pi.registerTool(describedBash(pi));
+    if (current?.sourceInfo.source !== "builtin") return;
+    // On first use: the service imports this file for its constant.
+    const { createBashToolDefinition } = await import("@earendil-works/pi-coding-agent");
+    pi.registerTool(describedBash(pi, createBashToolDefinition));
   });
 }
 
-function describedBash(pi: ExtensionAPI): ReturnType<typeof createBashToolDefinition> {
-  const bash = createBashToolDefinition(process.cwd());
+function describedBash(pi: ExtensionAPI, createBash: typeof createBashToolDefinition): ReturnType<typeof createBashToolDefinition> {
+  const bash = createBash(process.cwd());
   // First, so that it is known while the model still writes the command.
   const properties = { description: { type: "string", description: DESCRIPTION_GUIDE }, ...bash.parameters.properties };
   return {
@@ -29,8 +35,23 @@ function describedBash(pi: ExtensionAPI): ReturnType<typeof createBashToolDefini
     execute(callId, input, signal, onUpdate, context) {
       // An override does not get the user's shell settings, and Pi leaves a leading `~` in `shellPath`.
       const { shellCommandPrefix, shellPath } = pi.getSettings();
-      const options = { commandPrefix: shellCommandPrefix, shellPath: shellPath?.replace(/^~(?=\/|$)/, homedir()) };
-      return createBashToolDefinition(context.cwd, options).execute(callId, input, signal, onUpdate, context);
+      const options = {
+        commandPrefix: shellCommandPrefix,
+        shellPath: shellPath?.replace(/^~(?=\/|$)/, homedir()),
+        spawnHook: withholdingSpawnHook(),
+      };
+      return createBash(context.cwd, options).execute(callId, input, signal, onUpdate, context);
     },
   };
+}
+
+/** `undefined` where the launch withholds nothing. */
+function withholdingSpawnHook(): BashSpawnHook | undefined {
+  const withheldList = process.env[WITHHELD_NAMES_VARIABLE];
+  if (withheldList === undefined) return undefined;
+  const withheldNames = new Set([...(JSON.parse(withheldList) as string[]), WITHHELD_NAMES_VARIABLE]);
+  return (spawn) => ({
+    ...spawn,
+    env: Object.fromEntries(Object.entries(spawn.env).filter(([name]) => !withheldNames.has(name))),
+  });
 }
