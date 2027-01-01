@@ -32,13 +32,25 @@ export function linkOf(line: string): GoalLink {
   return link;
 }
 
+/** Per list of records, the ids of each plan's specifications: one pass over a list serves every goal read from it. */
+const planIdsByList = new WeakMap<readonly Item[], Map<unknown, Set<string>>>();
+
+function planIdsOf(specifications: readonly Item[]): Map<unknown, Set<string>> {
+  const known = planIdsByList.get(specifications);
+  if (known !== undefined) return known;
+  const planIds = new Map<unknown, Set<string>>();
+  for (const { id, plan_name } of specifications) planIds.set(plan_name, (planIds.get(plan_name) ?? new Set()).add(id));
+  planIdsByList.set(specifications, planIds);
+  return planIds;
+}
+
 /** The stored lines of a specification; for a record without `after`, the ids its `from` implies. */
 function linkLinesOf(specification: Item, specifications: readonly Item[]): string[] {
   const stored = specification.after as string[] | undefined;
   if (stored !== undefined) return stored;
-  const planSpecificationIds = new Set(specifications.filter((other) => other.plan_name === specification.plan_name).map((other) => other.id));
+  const planSpecificationIds = planIdsOf(specifications).get(specification.plan_name);
   const origins = new Set((specification.from as string[] | undefined) ?? []);
-  return [...origins].filter((id) => planSpecificationIds.has(id));
+  return [...origins].filter((id) => planSpecificationIds?.has(id));
 }
 
 /** The links of a stored specification, in stored order, older records included. */

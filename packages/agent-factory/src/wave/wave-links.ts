@@ -26,13 +26,13 @@ import { findBrainstorm, requireBrainstorm } from "../plan/brainstorm.ts";
 import { lastLandingCovers, readPlanState } from "../plan/plan-state.ts";
 import { chainsAlong, goalLinksOf, goalsLinkingTo, linksBeyondGoals, linksOfGoals, type GoalLink, type LinkChains, type UpstreamState } from "../wave-graph/goal-links.ts";
 import { currentWave, servesGoals, type Upstream } from "../wave-graph/upstreams.ts";
-import { isOpenWave, type WaveDigest, type WaveFold } from "./wave-record.ts";
+import { isOpenWave, type OpenOrEndedWave, type WaveFold } from "./wave-record.ts";
 import { listReadableWaves, listWaves, planNameOf, readWave, UnreadableWave } from "./wave-store.ts";
 
-export type WaveUpstream = Upstream<WaveDigest["fold"]>;
+export type WaveUpstream = Upstream<OpenOrEndedWave["fold"]>;
 
 /** An upstream before git is asked: `stateWithoutWave` when there is no wave to judge. */
-type FoundUpstream = Omit<WaveUpstream, "state" | "wave"> & ({ wave: WaveDigest["fold"] } | { wave: null; stateWithoutWave: UpstreamState });
+type FoundUpstream = Omit<WaveUpstream, "state" | "wave"> & ({ wave: OpenOrEndedWave["fold"] } | { wave: null; stateWithoutWave: UpstreamState });
 
 /** Who waits: its repository, its plan's name, and the branch that has to hold what it builds on when its plan lands. */
 type Dependent = { repo: string; planName: string | null; target: string };
@@ -47,9 +47,9 @@ type Reads = {
   /** The primary checkout of the repository a specification names; a path that is no repository stays as it is, no wave is built there. */
   repository(path: string): Promise<string>;
   /** The waves of a plan store, oldest first; `hasUnreadable`: one is missing among them. */
-  storeWaves(store: string): Promise<{ folds: WaveDigest["fold"][]; hasUnreadable: boolean }>;
+  storeWaves(store: string): Promise<{ folds: OpenOrEndedWave["fold"][]; hasUnreadable: boolean }>;
   /** One wave; null: it was removed, "unreadable": a view goes on without it. */
-  wave(id: string): Promise<WaveDigest["fold"] | null | "unreadable">;
+  wave(id: string): Promise<OpenOrEndedWave["fold"] | null | "unreadable">;
 };
 
 function readOnce<T>(read: (key: string) => Promise<T>): (key: string) => Promise<T> {
@@ -62,7 +62,7 @@ function readOnce<T>(read: (key: string) => Promise<T>): (key: string) => Promis
 }
 
 /** `known`: the folds read already, null when the caller acts on the answer and an unreadable wave must throw. */
-function readsOver(known: readonly WaveDigest["fold"][] | null): Reads {
+function readsOver(known: readonly OpenOrEndedWave["fold"][] | null): Reads {
   const knownFolds = known ?? [];
   const isView = known !== null;
   return {
@@ -90,10 +90,10 @@ function readsOver(known: readonly WaveDigest["fold"][] | null): Reads {
   };
 }
 
-const viewReads = new WeakMap<readonly WaveDigest[], Reads>();
+const viewReads = new WeakMap<readonly OpenOrEndedWave[], Reads>();
 
 /** The reads of the look `waves` was listed for. */
-function readsOfView(waves: readonly WaveDigest[]): Reads {
+function readsOfView(waves: readonly OpenOrEndedWave[]): Reads {
   const reads = viewReads.get(waves) ?? readsOver(waves.map((file) => file.fold));
   viewReads.set(waves, reads);
   return reads;
@@ -121,7 +121,7 @@ async function goalUpstream(link: GoalLink, brainstormRepo: string, dependent: O
 }
 
 /** The wave `id` a wave without goals names. */
-async function namedUpstream(id: string, dependent: WaveDigest["fold"], reads: Reads): Promise<FoundUpstream> {
+async function namedUpstream(id: string, dependent: OpenOrEndedWave["fold"], reads: Reads): Promise<FoundUpstream> {
   const link = { id, reason: null };
   const ownPlanName = dependent.plan === null ? null : planNameOf(dependent.plan);
   const wave = await reads.wave(id);
@@ -134,7 +134,7 @@ async function namedUpstream(id: string, dependent: WaveDigest["fold"], reads: R
   return { link, wave, planName, isSameRepository: wave.repo === dependent.repo, isSamePlan: planName === ownPlanName };
 }
 
-async function findUpstreams(fold: WaveDigest["fold"], reads: Reads): Promise<FoundUpstream[]> {
+async function findUpstreams(fold: OpenOrEndedWave["fold"], reads: Reads): Promise<FoundUpstream[]> {
   if (!servesGoals(fold)) return Promise.all(fold.after.map((id) => namedUpstream(id, fold, reads)));
   const plan = fold.plan === null ? null : await reads.plan(fold.plan);
   if (plan === null && reads.isView) return [];
@@ -150,7 +150,7 @@ export async function isMergedWithHistory(repo: string, merge: Pick<WaveMerge, "
 }
 
 /** Whether `target` holds the wave's merge, or a landing of its plan that covers it; a branch that is gone holds nothing. */
-async function isHeldBy(target: string, wave: WaveDigest["fold"], reads: Reads): Promise<boolean> {
+async function isHeldBy(target: string, wave: OpenOrEndedWave["fold"], reads: Reads): Promise<boolean> {
   if (!(await isCommitPresent(runCommand, wave.repo, `refs/heads/${target}`))) return false;
   const plan = wave.plan === null ? null : await reads.plan(wave.plan);
   const landedCommit = plan !== null && lastLandingCovers(plan, wave.createdAt) ? plan.landed?.commit : undefined;
@@ -181,7 +181,7 @@ function withStates(found: readonly FoundUpstream[], dependent: Dependent, reads
 }
 
 /** The upstreams of the wave, in stored order. `waves`: the waves a view read already; a missing one is read. */
-export async function waveUpstreams(fold: WaveFold, waves?: readonly WaveDigest[]): Promise<WaveUpstream[]> {
+export async function waveUpstreams(fold: WaveFold, waves?: readonly OpenOrEndedWave[]): Promise<WaveUpstream[]> {
   const reads = waves === undefined ? readsOver(null) : readsOfView(waves);
   const found = await findUpstreams(fold, reads);
   if (found.length === 0) return [];
@@ -191,7 +191,7 @@ export async function waveUpstreams(fold: WaveFold, waves?: readonly WaveDigest[
 }
 
 /** `waveUpstreams` without their states, which run git to judge. */
-export async function namedUpstreams(fold: WaveDigest["fold"], waves?: readonly WaveDigest[]): Promise<Pick<WaveUpstream, "link" | "wave">[]> {
+export async function namedUpstreams(fold: OpenOrEndedWave["fold"], waves?: readonly OpenOrEndedWave[]): Promise<Pick<WaveUpstream, "link" | "wave">[]> {
   return findUpstreams(fold, waves === undefined ? readsOver(null) : readsOfView(waves));
 }
 
@@ -209,7 +209,7 @@ export async function planUpstreams(plan: PlanState): Promise<WaveUpstream[]> {
 }
 
 /** The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read. */
-export async function wavesLinkedTo(fold: WaveFold, waves: readonly WaveDigest[]): Promise<WaveFold[]> {
+export async function wavesLinkedTo(fold: WaveFold, waves: readonly OpenOrEndedWave[]): Promise<WaveFold[]> {
   const reads = readsOfView(waves);
   const candidates = waves.filter(isOpenWave).map((file) => file.fold).filter((other) => other.id !== fold.id);
   const linked: WaveFold[] = [];
@@ -237,7 +237,7 @@ export function openWaveChains(waveIds: readonly string[], openWaves: readonly W
 }
 
 /** The goals beside the wave's own that link to one it serves and whose plan has not landed: they still need its record. */
-async function goalsAwaiting(fold: WaveFold, waves: readonly WaveDigest[]): Promise<Item[]> {
+async function goalsAwaiting(fold: WaveFold, waves: readonly OpenOrEndedWave[]): Promise<Item[]> {
   const reads = readsOfView(waves);
   const plan = fold.plan === null || !servesGoals(fold) ? null : await reads.plan(fold.plan);
   if (plan === null) return [];
@@ -252,7 +252,7 @@ async function goalsAwaiting(fold: WaveFold, waves: readonly WaveDigest[]): Prom
 }
 
 /** What keeps the wave from being removed, each as a person reads it; empty: it may go. `waves`: every open wave the caller read. */
-export async function removalBlockers(fold: WaveFold, waves: readonly WaveDigest[]): Promise<string[]> {
+export async function removalBlockers(fold: WaveFold, waves: readonly OpenOrEndedWave[]): Promise<string[]> {
   const linkedWaves = (await wavesLinkedTo(fold, waves)).filter((linked) => !servesGoals(linked));
   const waitingWaves = linkedWaves.filter((linked) => !linked.started || fold.stage !== "merged");
   const goals = await goalsAwaiting(fold, waves);

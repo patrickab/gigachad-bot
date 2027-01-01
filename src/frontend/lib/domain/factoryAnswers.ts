@@ -9,7 +9,7 @@ import {
   type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
   type TypeTotal, type Unknown, type Usage, type WaveComparison, type WaveMeasures, type WaveView, type WorkGraph, type WorkNode,
 } from "agent-factory/answers"
-import type { Brainstorm, BrainstormDetails, BrainstormFeedback, BrainstormGraphNode, BrainstormPoint } from "./brainstorm"
+import type { Brainstorm, BrainstormDetails, BrainstormFeedback, BrainstormGraphNode, BrainstormPoint, BrainstormSpecification } from "./brainstorm"
 import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveListParts, FactoryWaveRow } from "./factory"
 
 export type FactoryAnswerAction =
@@ -274,6 +274,12 @@ const FEEDBACK: Spec<BrainstormFeedback> = {
     kind: "string", what: "string", cost: "string", suggestion: "string", task: "string", wave: "string", ...FROM,
   }),
 }
+const SPECIFICATION: Spec<BrainstormSpecification> = {
+  fields: itemFields({
+    plan_name: "string", title: "string", repo: "string", today: STRINGS, requirements: STRINGS,
+    constraints: STRINGS, priority: "number", ...FROM,
+  }),
+}
 const SETTLED_PLAN: Spec<BrainstormSettledPlan> = {
   fields: {
     key: "string", span: { nullable: { fields: { start: "string", end: { nullable: "string" } } } },
@@ -316,19 +322,7 @@ const BRAINSTORM: Spec<Brainstorm> = {
             },
           },
         },
-        specification: {
-          fields: {
-            seq: "number",
-            items: {
-              array: {
-                fields: itemFields({
-                  plan_name: "string", title: "string", repo: "string", today: STRINGS, requirements: STRINGS,
-                  constraints: STRINGS, priority: "number", ...FROM,
-                }),
-              },
-            },
-          },
-        },
+        specification: { fields: { seq: "number", items: { array: SPECIFICATION } } },
         point: { fields: { seq: "number", items: { array: POINT } } },
         feedback: { fields: { seq: "number", items: { array: FEEDBACK } } },
       },
@@ -349,6 +343,7 @@ const BRAINSTORM_DETAILS: Spec<BrainstormDetails> = {
           part: {
             fields: {
               graphNodes: { array: GRAPH_NODE }, workNodes: { array: WORK_NODE }, points: { array: POINT }, feedback: { array: FEEDBACK },
+              specifications: { optional: { array: SPECIFICATION } },
             },
           },
         },

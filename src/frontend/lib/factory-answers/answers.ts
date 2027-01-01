@@ -1410,12 +1410,16 @@ export type BrainstormSettledPlan = {
 };
 /**
  * The answer of `brainstorm.get` with `foldEnded`: without what hangs under ended plans (`BrainstormPlanPart`), which `brainstorm.details` answers.
+ * - A specification that a part holds stays as an item without `today`, `requirements` and `constraints`
  * - `settledPlans`: every ended plan by its record's id
  * - `work` keeps a wave or task of an ended plan that a node outside the plan's part names in `after`, with its wave: the part holds it too
  */
 export type BrainstormSlimAnswer = BrainstormAnswer & { settledPlans: Record<string, BrainstormSettledPlan> };
-/** What hangs under one ended plan: its waves, tasks, agents, points and feedback, each list in the order of the whole answer. */
-export type BrainstormPlanPart = { graphNodes: GraphNode[]; workNodes: WorkNode[]; points: BrainstormItem[]; feedback: BrainstormItem[] };
+/**
+ * What hangs under one ended plan: its waves, tasks, agents, points, feedback and whole specifications, each list in the order of the whole answer.
+ * - `specifications`: absent in the answer of a release before it, whose slim answer keeps their texts
+ */
+export type BrainstormPlanPart = { graphNodes: GraphNode[]; workNodes: WorkNode[]; points: BrainstormItem[]; feedback: BrainstormItem[]; specifications?: BrainstormItem[] };
 /** The answer of `brainstorm.details`; an id asked for that is unknown, or no ended plan, is left out. */
 export type BrainstormDetails = {
   version: number;

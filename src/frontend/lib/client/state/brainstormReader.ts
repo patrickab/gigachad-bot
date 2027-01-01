@@ -75,6 +75,12 @@ function joinedById<T extends { id: string }>(live: readonly T[], loaded: readon
   return [...live, ...loaded.filter(({ id }) => !liveIds.has(id))]
 }
 
+/** `live`, each item that `loaded` holds too replaced by it, whole: its texts go with its own `seq`, the base of an edit. */
+function replacedById<T extends { id: string }>(live: readonly T[], loaded: readonly T[]): T[] {
+  const loadedById = new Map(loaded.map((item) => [item.id, item]))
+  return live.map((item) => loadedById.get(item.id) ?? item)
+}
+
 /** `brainstorm` with what hangs under its loaded plans. */
 function withParts(brainstorm: Brainstorm, parts: readonly BrainstormPlanPart[]): Brainstorm {
   const { logs, graph, work } = brainstorm
@@ -82,6 +88,10 @@ function withParts(brainstorm: Brainstorm, parts: readonly BrainstormPlanPart[])
     ...brainstorm,
     logs: {
       ...logs,
+      specification: {
+        ...logs.specification,
+        items: replacedById(logs.specification.items, parts.flatMap((part) => part.specifications ?? [])),
+      },
       point: { ...logs.point, items: joinedById(logs.point.items, parts.flatMap((part) => part.points)) },
       feedback: { ...logs.feedback, items: joinedById(logs.feedback.items, parts.flatMap((part) => part.feedback)) },
     },

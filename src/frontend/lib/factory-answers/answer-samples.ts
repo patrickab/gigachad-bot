@@ -2412,15 +2412,6 @@ export const ANSWER_SAMPLES: {
             ],
             "id": "specification-1",
             "title": "feat(waves): declare a wave",
-            "today": [
-              "Every task merges on its own."
-            ],
-            "requirements": [
-              "A wave's tasks merge once, reviewed together."
-            ],
-            "constraints": [
-              "No second way onto a branch."
-            ],
             "plan_name": "waves",
             "repo": "",
             "estimate": "two days",
@@ -2636,7 +2627,7 @@ export const ANSWER_SAMPLES: {
     },
     "settledPlans": {
       "plan-1": {
-        "key": "jTdfU46GHOdYUcQ3GeUcUyOQsPk3tpbVkbJ-y7Auibs",
+        "key": "V5JTUMrQvkMXTw3Hz0-ZkefO-L7VD7UV07qnkKxRIRo",
         "span": {
           "start": "2025-01-02T09:50:00.000Z",
           "end": "2025-01-02T10:40:00.000Z"
@@ -2658,7 +2649,7 @@ export const ANSWER_SAMPLES: {
     "version": 2,
     "plans": {
       "plan-1": {
-        "key": "jTdfU46GHOdYUcQ3GeUcUyOQsPk3tpbVkbJ-y7Auibs",
+        "key": "V5JTUMrQvkMXTw3Hz0-ZkefO-L7VD7UV07qnkKxRIRo",
         "part": {
           "graphNodes": [
             {
@@ -3092,6 +3083,32 @@ export const ANSWER_SAMPLES: {
               "suggestion": "Run the changed file alone.",
               "task": "docs",
               "wave": "factory/w1"
+            }
+          ],
+          "specifications": [
+            {
+              "seq": 1,
+              "at": "2025-01-02T09:00:00.000Z",
+              "by": "user",
+              "priority": 0,
+              "from": [
+                "decision-1"
+              ],
+              "id": "specification-1",
+              "title": "feat(waves): declare a wave",
+              "today": [
+                "Every task merges on its own."
+              ],
+              "requirements": [
+                "A wave's tasks merge once, reviewed together."
+              ],
+              "constraints": [
+                "No second way onto a branch."
+              ],
+              "plan_name": "waves",
+              "repo": "",
+              "estimate": "two days",
+              "after": []
             }
           ]
         }

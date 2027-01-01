@@ -87,11 +87,40 @@ describe("documentOf", () => {
   })
 })
 
-it.each([
-  ["a started plan with an open question", "mainPlan", ["Comes from", "Questions"], ["Decisions", "Builds on", "Points"]],
-  ["an idea with questions and plans", "rootIdea", ["Open questions", "Answered questions", "Decisions", "Plans"], []],
-  ["an idea with only text", "textOnlyIdea", [], []],
-])("lists the non-empty sections of %s, what is seldom needed apart", (_case, id, main, more) => {
-  const headings = documentHeadings(documentById(id))
-  expect([headings.main, headings.more].map((entries) => entries.map(({ title }) => title))).toEqual([main, more])
+describe("resolvedTab", () => {
+  it.each([
+    ["a specification of the plan", "mainSpec", "mainSpec"],
+    ["another plan's specification", "baseSpec", OVERVIEW_TAB],
+    ["an unknown tab", "ghost", OVERVIEW_TAB],
+  ])("resolves %s", (_case, tab, expected) => {
+    expect(resolvedTab(MAIN, tab)).toBe(expected)
+  })
+
+  it("gives an idea only the overview tab", () => {
+    expect(resolvedTab(ROOT_IDEA, "mainSpec")).toBe(OVERVIEW_TAB)
+  })
+})
+
+describe("documentHeadings", () => {
+  it.each([
+    ["a plan", "mainPlan", ["Comes from", "Questions", "Decisions", "Builds on", "Points"]],
+    ["an idea with questions and plans", "rootIdea", ["Open questions", "Answered questions", "Decisions", "Plans"]],
+    ["an idea with only text", "textOnlyIdea", []],
+  ])("lists the non-empty sections of %s", (_case, id, expected) => {
+    expect(documentHeadings(documentById(id)).map(({ title }) => title)).toEqual(expected)
+  })
+
+  it("lists no text field of a specification whose texts are not loaded", () => {
+    const [line] = (documentById("mainPlan") as PlanDocument).card.specifications
+    const withoutTexts = { ...line.specification, today: undefined, requirements: undefined, constraints: undefined }
+    expect(specificationHeadings({ ...line, specification: withoutTexts }).map(({ title }) => title)).toEqual(["Work"])
+  })
+
+  it.each([
+    ["with waves", "mainSpec", ["Work", "What must hold", "Today", "Limits"]],
+    ["without waves", "emptySpec", ["What must hold", "Today", "Limits"]],
+  ])("lists what a specification %s shows", (_case, id, expected) => {
+    const { specifications } = (documentById("mainPlan") as PlanDocument).card
+    expect(specificationHeadings(specifications.find(({ specification }) => specification.id === id)!).map(({ title }) => title)).toEqual(expected)
+  })
 })

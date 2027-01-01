@@ -338,7 +338,8 @@ Deeper behavior from here on.
     The board, the phone and the fast lane list tasks and waves as rows (`tasks.list` with `rows`, the part `waveRows`). What a row
     lacks is read by `tasks.get` or `waves.get` when that task or wave is opened, and again once its row moved
     (`features/factory/useFactoryTasks.ts`). A factory before the rows is asked for whole tasks and waves.
-    `brainstorm.get` is read with `foldEnded`, without what hangs under ended plans, most of its megabytes. The page
+    `brainstorm.get` is read with `foldEnded`, without what hangs under ended plans and the texts of their
+    specifications, most of its megabytes. The page
     loads an ended plan's part by `brainstorm.details` once a view asks for it
     (`lib/client/state/brainstormReader.ts`). The Plans tab shows a closed ended plan from the figures the answer gives for it and
     loads it where it is opened (`features/factory/panel/UnloadedPlan.tsx`).

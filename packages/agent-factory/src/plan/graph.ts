@@ -18,7 +18,7 @@ import { FactoryError } from "../base/util.ts";
 import { goalLinksOf, linkChains } from "../wave-graph/goal-links.ts";
 import { currentWave, servesGoals } from "../wave-graph/upstreams.ts";
 import { contractKind, contractNames, waveContractName } from "../wave/contracts.ts";
-import type { WaveDigest } from "../wave/wave-record.ts";
+import type { OpenOrEndedWave } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
 import type { PlanStatus } from "./brainstorm-graph.ts";
 import { lookBrainstorm, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
@@ -106,7 +106,7 @@ type GoalRecords = {
   specifications: readonly Item[];
   planRecords: readonly Item[];
   seqs: RevisionSeqs;
-  wavesOfStore: ReadonlyMap<string, WaveDigest[]>;
+  wavesOfStore: ReadonlyMap<string, OpenOrEndedWave[]>;
   recordedRepo: (goal: Item) => Promise<string>;
   /** Judged once per plan. */
   planStatus: (planName: string) => Promise<PlanStatus>;
@@ -180,7 +180,7 @@ export async function readGraph(brainstorm: Brainstorm): Promise<GraphAnswer> {
 }
 
 /** The names of the contracts a wave lists and of its own one. */
-const contractsOfWave = (wave: WaveDigest["fold"]): string[] => [...new Set([...(wave.contracts ?? []), waveContractName(wave.tag)])];
+const contractsOfWave = (wave: OpenOrEndedWave["fold"]): string[] => [...new Set([...(wave.contracts ?? []), waveContractName(wave.tag)])];
 
 async function readableContracts(store: string, names: readonly string[]): Promise<ContractName[]> {
   const kinds = await Promise.all(names.map((name) => contractKind(store, name)));
@@ -188,13 +188,13 @@ async function readableContracts(store: string, names: readonly string[]): Promi
 }
 
 /** The contracts of `store` that none of its `waves` lists or owns. */
-async function contractsOfNoWave(store: string, waves: readonly WaveDigest[]): Promise<ContractName[]> {
+async function contractsOfNoWave(store: string, waves: readonly OpenOrEndedWave[]): Promise<ContractName[]> {
   const names = await contractNames(store);
   const takenNames = new Set(waves.flatMap((wave) => contractsOfWave(wave.fold)));
   return readableContracts(store, names.filter((name) => !takenNames.has(name)));
 }
 
-async function contractsOfGoal(records: GoalRecords, { store, fold }: { store: string; fold: WaveDigest["fold"] | undefined }): Promise<ContractName[]> {
+async function contractsOfGoal(records: GoalRecords, { store, fold }: { store: string; fold: OpenOrEndedWave["fold"] | undefined }): Promise<ContractName[]> {
   return fold === undefined ? contractsOfNoWave(store, records.wavesOfStore.get(store) ?? []) : readableContracts(store, contractsOfWave(fold));
 }
 

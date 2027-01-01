@@ -78,11 +78,22 @@ function planHeadings(document: PlanDocument): DocumentHeadings {
     [{ key: "points", title: "Points" }, card.points],
     [{ key: "feedback", title: "Feedback" }, card.feedback],
   ])
-  if (!card.hasStarted) return { main: [...ideas, ...questions, ...reasons], more: findings }
-  const hasOpenQuestion = document.questions.some((line) => line.answers.length === 0)
-  return hasOpenQuestion
-    ? { main: [...ideas, ...questions], more: [...reasons, ...findings] }
-    : { main: ideas, more: [...questions, ...reasons, ...findings] }
+}
+
+/** Whether its text fields are there, if only empty: those of an ended plan's specification come with the plan's load. */
+export const areTextsLoaded = ({ today, requirements, constraints }: BrainstormSpecification): boolean =>
+  [today, requirements, constraints].some((lines) => lines !== undefined)
+
+/** Its work once there is some, its three text fields once they are loaded. */
+export function specificationHeadings(line: SpecificationLine): DocumentHeading[] {
+  const workHeadings = presentHeadings([[{ key: "work", title: "Work" }, line.waves]])
+  if (!areTextsLoaded(line.specification)) return workHeadings
+  return [
+    ...workHeadings,
+    { key: "requirements", title: "What must hold" },
+    { key: "today", title: "Today" },
+    { key: "constraints", title: "Limits" },
+  ]
 }
 
 function ideaHeadings(card: IdeaCard): DocumentHeading[] {

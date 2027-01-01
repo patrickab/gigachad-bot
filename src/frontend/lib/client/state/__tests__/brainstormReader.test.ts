@@ -48,6 +48,26 @@ it("holds everything of a plan's part beside the slim answer once it is loaded",
   expect(shown?.logs.feedback.items).toEqual(part.feedback)
 })
 
+it("holds the part's specification whole in the slim item's place, once", async () => {
+  const [whole] = details.plans[PLAN_ID].part.specifications!
+  const slimItems = slim.logs.specification.items
+  slimItems.find(({ id }) => id === whole.id)!.seq = whole.seq + 1
+  const reader = createReader()
+  await reader.read()
+  await reader.loadPlan(PLAN_ID)
+  expect(shown?.logs.specification.items).toEqual(slimItems.map((item) => (item.id === whole.id ? whole : item)))
+})
+
+it("keeps the specifications of an older factory, whose parts hold none", async () => {
+  slim.logs.specification.items = structuredClone(ANSWER_SAMPLES["brainstorm.get"].logs.specification.items)
+  delete details.plans[PLAN_ID].part.specifications
+  const reader = createReader()
+  await reader.read()
+  await reader.loadPlan(PLAN_ID)
+  expect(shown?.settledPlans).toEqual({})
+  expect(shown?.logs.specification.items).toEqual(slim.logs.specification.items)
+})
+
 it("holds a node once that the slim answer and a loaded part both carry", async () => {
   const [keptWave] = details.plans[PLAN_ID].part.workNodes
   slim.work.nodes.push(keptWave)

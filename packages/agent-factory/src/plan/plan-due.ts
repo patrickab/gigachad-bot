@@ -35,7 +35,7 @@ import type { RunnerEnv } from "../task/launch.ts";
 import { upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { waveUpstreams } from "../wave/wave-links.ts";
 import { goalsGoneFromPlan } from "../wave/wave-queue.ts";
-import { isOpenWave, type WaveDigest } from "../wave/wave-record.ts";
+import { isOpenWave, type OpenOrEndedWave } from "../wave/wave-record.ts";
 import { listWaves, liveWaveRunners, pokeWave } from "../wave/wave-store.ts";
 import { architectJob, cutOffTurns } from "./architect.ts";
 import { findBrainstorm, landingCommitOf, lookBrainstorm, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
@@ -117,7 +117,7 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
 }
 
 /** Pokes the queued ones of `waves` that can start: links hold them no more, goals are in the plan. One that fails keeps no other asleep. */
-async function wakeFreedWaves(waves: readonly WaveDigest[], env: RunnerEnv | undefined): Promise<void> {
+async function wakeFreedWaves(waves: readonly OpenOrEndedWave[], env: RunnerEnv | undefined): Promise<void> {
   for (const { fold } of waves.filter(isOpenWave).filter((wave) => wave.fold.stage === "queued")) {
     try {
       const isHeld = upstreamsHolding("start", await waveUpstreams(fold)).length > 0;
@@ -129,7 +129,7 @@ async function wakeFreedWaves(waves: readonly WaveDigest[], env: RunnerEnv | und
 }
 
 /** Pokes the plan's last ended wave when a landing of one of its stores was interrupted or the finished plan was left unlanded. */
-async function wakeInterruptedLanding(plan: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveDigest[]>, env: RunnerEnv | undefined): Promise<void> {
+async function wakeInterruptedLanding(plan: JudgedPlan, wavesOfStore: ReadonlyMap<string, OpenOrEndedWave[]>, env: RunnerEnv | undefined): Promise<void> {
   const stores = storesOfPlan(plan.record);
   const waves = stores.flatMap((store) => wavesOfStore.get(store)!);
   const wave = lastEndedWave(waves);
@@ -149,7 +149,7 @@ async function isLandingInterrupted(store: string): Promise<boolean> {
 }
 
 /** Whether the plan could land, its landing neither failed since its last wave ended nor waits for a commit message, and no process works on it. */
-async function isLeftUnlanded(plan: JudgedPlan, waves: WaveDigest[]): Promise<boolean> {
+async function isLeftUnlanded(plan: JudgedPlan, waves: OpenOrEndedWave[]): Promise<boolean> {
   if (plan.standing.state !== "running" || !isPlanBuilt(waves, plan.specificationIds)) return false;
   const stores = storesOfPlan(plan.record);
   const states = (await Promise.all(stores.map(readPlanState))).filter((state) => state !== null);
@@ -165,14 +165,14 @@ async function isLeftUnlanded(plan: JudgedPlan, waves: WaveDigest[]): Promise<bo
  * Whether the plan stage noted a failed landing since the last wave ended.
  * Not every failure is recorded in the plan's log: waking the plan for such a one would repeat its note on every sweep.
  */
-async function isFailureNotedSinceEnd({ record }: JudgedPlan, waves: WaveDigest[]): Promise<boolean> {
+async function isFailureNotedSinceEnd({ record }: JudgedPlan, waves: OpenOrEndedWave[]): Promise<boolean> {
   const lastEndedAt = lastEndedWave(waves)?.fold.spent.since ?? "";
   const wavesWithEvents = await listWaves({ ids: waves.map((wave) => wave.declaration.id) });
   return isLandingFailureNoted(String(record.plan_name), wavesWithEvents, lastEndedAt);
 }
 
 /** Whether the plan's supervisor was told that it has no commit message, and none was written since. */
-async function isAwaitingMessage({ record }: JudgedPlan, waves: WaveDigest[]): Promise<boolean> {
+async function isAwaitingMessage({ record }: JudgedPlan, waves: OpenOrEndedWave[]): Promise<boolean> {
   if (landingCommitOf(record) !== null) return false;
   const wavesWithEvents = await listWaves({ ids: waves.map((wave) => wave.declaration.id) });
   return isNoted(wavesWithEvents, { by: "plan_failed", beginning: missingMessageText(String(record.plan_name), record.id) });
@@ -191,7 +191,7 @@ async function isBeingProven(plans: readonly PlanState[]): Promise<boolean> {
  * turn, leaving no wave, or within the turn of a store without waves, no wave of the plan being open. An architect that
  * failed, or was cut off too often, makes such a plan `stuck`.
  */
-async function isDue(brainstorm: Brainstorm, look: BrainstormLook, { record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveDigest[]>): Promise<boolean> {
+async function isDue(brainstorm: Brainstorm, look: BrainstormLook, { record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap<string, OpenOrEndedWave[]>): Promise<boolean> {
   if (standing.state === "ready") return true;
   // A landed plan may have no waves either, so having none is a cut-off start only while the plan runs.
   if (standing.state !== "running" || record.approved !== "yes") return false;

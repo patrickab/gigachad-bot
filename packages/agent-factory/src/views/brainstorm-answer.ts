@@ -33,7 +33,7 @@ import type { TaskView } from "../answers.ts";
 import { indexedTasks, tasksWithIds } from "../task/tasks.ts";
 import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { proofGate } from "../wave/wave-proof-gate.ts";
-import { isOpenWave, type FoldedWave, type WaveDigest } from "../wave/wave-record.ts";
+import { isOpenWave, type FoldedWave, type OpenOrEndedWave } from "../wave/wave-record.ts";
 import { listReadableWaves, wavePath } from "../wave/wave-store.ts";
 import { startsTasks } from "../wave/wave-tasks.ts";
 import { lookWave, taskWave, type WaveLook } from "../wave/wave-views.ts";
@@ -104,7 +104,7 @@ function isAtRest({ view, taskLooks, agents }: WaveLook): boolean {
 }
 
 /** The wave's input, a final wave's from the cache while its key holds. `recordedTasks`: the ids of all tasks with a record, read before. */
-async function waveInput(wave: WaveDigest, openWaves: readonly FoldedWave[], recordedTasks: ReadonlySet<string>): Promise<WaveInput> {
+async function waveInput(wave: OpenOrEndedWave, openWaves: readonly FoldedWave[], recordedTasks: ReadonlySet<string>): Promise<WaveInput> {
   const { fold } = wave;
   if (isOpenWave(wave)) return waveInputOf(await lookWave(fold.id, openWaves), fold.isBuilt);
   const cachePath = join(factoryHome(), "cache", "brainstorm-waves", `${fold.id}.json`);
@@ -122,7 +122,7 @@ async function waveInput(wave: WaveDigest, openWaves: readonly FoldedWave[], rec
 }
 
 /** The upstreams of each of `files` that is not final, by wave id; `known`: every wave read already. */
-async function openWaveUpstreams(files: readonly WaveDigest[], known: readonly WaveDigest[]): Promise<Map<string, WaveUpstream[]>> {
+async function openWaveUpstreams(files: readonly OpenOrEndedWave[], known: readonly OpenOrEndedWave[]): Promise<Map<string, WaveUpstream[]>> {
   const openFiles = files.filter(isOpenWave);
   return new Map(await Promise.all(openFiles.map(async ({ fold }) => [fold.id, await waveUpstreams(fold, known)] as const)));
 }

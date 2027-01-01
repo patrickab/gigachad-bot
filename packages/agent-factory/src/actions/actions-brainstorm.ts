@@ -75,7 +75,7 @@ export const BRAINSTORM = namespace({
         "    - `state`: `draft` (a plan not approved), `parked` (such a plan set aside), `waiting` (goes on by itself once the `after` that hold it back are fulfilled), `ready`, `running`, `done`, `cancelled` or `stuck` (does not go on by itself); `why`: what it waits for or needs",
         "    - `after`: `{id, reason, fulfilled}[]`, what it waits for: of a task tasks of its wave; of a wave the waves its goals link to, also of other plans; of a plan the plans its goals link to, before it can land. `fulfilled`: it no longer holds back the next step",
         "    - `actions`: what `brainstorm.call` takes for the plan now: `approve`, `withdraw`, `park`, `unpark` (an edit of `parked`)",
-        "- With `foldEnded` it leaves out what hangs under ended plans (`work` state `done` or `cancelled`), which `brainstorm.details` answers: their waves, tasks, agents, points and feedback",
+        "- With `foldEnded` it leaves out what hangs under ended plans (`work` state `done` or `cancelled`), which `brainstorm.details` answers: their waves, tasks, agents, points and feedback, and the fields `today`, `requirements` and `constraints` of their specifications, whose items stay",
         "  - A wave or task that a node outside its plan's part names in `after` stays in `work`, with its wave",
         "  - `settledPlans` comes with it: per ended plan `{key, span, tasksDone, tasksTotal, openPoints, tokens, cost}`; `key` changes whenever what was left out under the plan does",
         "- Refused (`not_found`) when the repository has no brainstorm store",
@@ -91,7 +91,7 @@ export const BRAINSTORM = namespace({
       summary: "Read what `brainstorm.get` with `foldEnded` leaves out under ended plans",
       help: [
         "- Answers `{version, plans}`, by the ids asked for; an id that is unknown, or no ended plan, is left out",
-        "  - `plans`: per ended plan `{key, part: {graphNodes, workNodes, points, feedback}}`, each list in the order of the whole `brainstorm.get`; `key` as in its `settledPlans`",
+        "  - `plans`: per ended plan `{key, part: {graphNodes, workNodes, points, feedback, specifications}}`, each list in the order of the whole `brainstorm.get`, the specifications as whole items; `key` as in its `settledPlans`",
         "- Refused (`not_found`) when the repository has no brainstorm store",
       ].join("\n"),
       params: {

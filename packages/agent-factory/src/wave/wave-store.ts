@@ -11,7 +11,7 @@
  * - `appendWaveEvents` is a compare-and-append (`Log.appendWith`): appends never interleave, and a line cut short by a
  *   crash is skipped by the primitive's reads
  * - Events and texts are most of what a wave's files hold: `listWavesByStore` answers open waves without their events and
- *   ended ones by a few fields (`WaveDigest`); who decides from more reads the wave in full then
+ *   ended ones by a few fields (`OpenOrEndedWave`); who decides from more reads the wave in full then
  * - A log this release cannot fold (an event kind of a newer one) throws `UnreadableWave`: `readWave` and `listWaves`
  *   pass it on, so nothing decides on a listing that lacks a wave; `listReadableWaves` and `sessionWaveFolds`, for
  *   views only, leave the wave out and name it
@@ -49,7 +49,7 @@ import { RUNNER_START_WAIT_MS, runnerStartFailure, startLoggedRunner } from "../
 import { listTasks, tagInGroup, type TaskRecord } from "../task/tasks.ts";
 import { byId, errorText, FactoryError, fileStamp, ifMissing, isBusy, oneLine, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { isWaveId } from "../wave-graph/upstreams.ts";
-import { applyWaveEvent, initialFold, isOpenWave, waveDigest, waveFinal, type FoldedWave, type NewWaveEvent, type WaveDigest, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { applyWaveEvent, initialFold, openOrEndedWaveOf, waveFinal, type FoldedWave, type NewWaveEvent, type OpenOrEndedWave, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 
 export { waveLockPath, wavePath, wavesDir };
 
@@ -236,11 +236,11 @@ function endedWavesPath(): string {
   return join(wavesDir(), "index", "ended.jsonl");
 }
 
-/** Raised when what is kept of an ended wave changes (`waveDigest` in `wave-record.ts`); a new fold version has a file of its own by itself. */
+/** Raised when what is kept of an ended wave changes (`EndedWave`); a new fold version has a file of its own by itself. */
 const ENDED_WAVE_VERSION = 1;
 
 /** A line of the plan waves' file, `log` the stamp of the wave's log before it was read. */
-type KeptWave = { id: string; log: string | null; wave: WaveDigest };
+type KeptWave = { id: string; log: string | null; wave: OpenOrEndedWave };
 
 function planWavesPath(): string {
   return join(wavesDir(), "index", `plan-waves-${WAVE_FOLD.version}.${ENDED_WAVE_VERSION}.jsonl`);
@@ -348,22 +348,22 @@ export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]> {
 }
 
 /** The waves `listWaves({ plan: store })` answers for each of `stores`, without their events and ended ones as kept, by store, from one listing of the wave links. */
-export async function listWavesByStore(stores: ReadonlySet<string>): Promise<Map<string, WaveDigest[]>> {
+export async function listWavesByStore(stores: ReadonlySet<string>): Promise<Map<string, OpenOrEndedWave[]>> {
   const linkedIds = await linkedWaveIds();
   const idsByStore = await Promise.all([...stores].map(async (store) => [store, await planWaveIds(store, linkedIds)] as const));
   const ids = idsByStore.flatMap(([, storeIds]) => storeIds);
   // Before the read: an event appended during it makes the kept wave outdated.
   const logs = new Map(ids.map((id) => [id, fileStamp(wavePath(id))]));
-  const keptOf = (wave: FoldedWave): KeptWave => ({ id: wave.fold.id, log: logs.get(wave.fold.id) ?? null, wave: isOpenWave(wave) ? wave : waveDigest(wave) });
+  const keptOf = (wave: FoldedWave): KeptWave => ({ id: wave.fold.id, log: logs.get(wave.fold.id) ?? null, wave: openOrEndedWaveOf(wave) });
   const isCurrent = ({ id, log }: KeptWave): boolean => log !== null && log === logs.get(id);
   const { facts, unreadable } = await keptFacts(planWavesPath(), ids, keptOf, (fold) => waveFinal(fold.stage), isCurrent);
   if (unreadable.length > 0) throw unreadable[0];
-  const wavesOf = (store: string, storeIds: readonly string[]): WaveDigest[] =>
+  const wavesOf = (store: string, storeIds: readonly string[]): OpenOrEndedWave[] =>
     storeIds.flatMap((id) => facts.get(id)?.wave ?? []).filter((wave) => wave.fold.plan === store).sort(declarationOrder);
   return new Map(idsByStore.map(([store, storeIds]) => [store, wavesOf(store, storeIds)]));
 }
 
-const declarationOrder = (a: WaveDigest, b: WaveDigest): number =>
+const declarationOrder = (a: OpenOrEndedWave, b: OpenOrEndedWave): number =>
   a.declaration.createdAt.localeCompare(b.declaration.createdAt) || a.declaration.id.localeCompare(b.declaration.id);
 
 /**
