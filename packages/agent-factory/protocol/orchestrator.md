@@ -26,7 +26,7 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 ### Reading what tasks did
 
 - Read it with `factory`, never from the factory's state files
-- `waves.get` without an `id` shows your own wave; `tasks.get` and `tasks.diff` take a task of it by its `key`, another wave's by its `id`
+- `waves.get` without an `id` shows your own wave; `tasks.get` and `tasks.diff` take a task of it by its `key` (as `key` or `id`), another wave's by its `id`
 - `tasks.diff` holds a running coder's uncommitted work too
 
 ### Messages (`intercom`)

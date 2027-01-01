@@ -323,19 +323,36 @@ API_TYPES_CHECK = "openapi:generate -- --check"
 MANIFESTS_CHECK = "tests/test_package_manifests.py"
 
 
+FACTORY_TESTS = {f"packages/agent-factory/src/{name}.test.ts" for name in ("area-order", "pi/no-core-import", "answers")}
+CONTRACT_TESTS = {
+    f"packages/agent-factory/src/agents/{name}.test.ts" for name in ("agent-contracts", "role-child", "tool-server")
+}
+PLUGIN_TESTS = {"packages/memory-store/ts/plugin-kit.test.ts"}
+DEPLOY_TESTS = {"tests/test_deploy_units.py"}
+ANSWERS_COPY_TESTS = {"tests/test_factory_answers_copy.py"}
+
+
+def selected_test_files(output: str) -> set[str]:
+    """The test files the dry run *output* runs, the manifests' aside."""
+    python_step = dict(STEP_OUTPUT.findall(output)).get("python", "")
+    package_runs = re.findall(r"^-- (packages/\S+)\n(bun test .*)$", output, re.M)
+    package_files = {f"{package}/{file}" for package, command in package_runs for file in re.findall(r" \./(\S+)", command)}
+    return (pytest_files(python_step) | package_files) - {MANIFESTS_CHECK}
+
+
 @pytest.mark.parametrize(
-    ("changed", "checks"),
+    ("changed", "checks", "tests"),
     [
-        (["src/backend/routes/files.py"], [API_TYPES_CHECK, MANIFESTS_CHECK]),
-        (["src/lib/host_files/git_diff.py"], [API_TYPES_CHECK, MANIFESTS_CHECK]),
-        (["src/lib/host_files/pyproject.toml"], [MANIFESTS_CHECK]),
-        (["pyproject.toml"], [MANIFESTS_CHECK]),
-        ([HARNESS_CONTRACT], [ANSWERS_COPY_CHECK]),
-        ([GENAI_HOST_SCHEMAS], [ANSWERS_COPY_CHECK]),
-        (["src/lib/factory_client/generated_models.py"], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
-        ([FRONTEND_ANSWERS], [ANSWERS_COPY_CHECK]),
-        (["agents/scout.md"], [ANSWERS_COPY_CHECK]),
-        (["src/frontend/lib/client/generated/openapi.ts"], [API_TYPES_CHECK]),
+        (["src/backend/routes/files.py"], [API_TYPES_CHECK, MANIFESTS_CHECK], set()),
+        (["src/lib/host_files/git_diff.py"], [API_TYPES_CHECK, MANIFESTS_CHECK], set()),
+        (["src/lib/host_files/pyproject.toml"], [MANIFESTS_CHECK], set()),
+        (["pyproject.toml"], [MANIFESTS_CHECK], set()),
+        ([HARNESS_CONTRACT], [ANSWERS_COPY_CHECK], set()),
+        ([GENAI_HOST_SCHEMAS], [ANSWERS_COPY_CHECK], set()),
+        (["src/lib/factory_client/generated_models.py"], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK], set()),
+        ([FRONTEND_ANSWERS], [ANSWERS_COPY_CHECK], set()),
+        (["agents/scout.md"], [ANSWERS_COPY_CHECK], set()),
+        (["src/frontend/lib/client/generated/openapi.ts"], [API_TYPES_CHECK], set()),
         (
             [
                 "src/frontend/components/ui/BoardColumn.tsx",
@@ -344,16 +361,33 @@ MANIFESTS_CHECK = "tests/test_package_manifests.py"
                 ".docs/agent-factory.md",
             ],
             [],
+            set(),
         ),
-        (["src/config.py", FACTORY_SCHEMAS], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
+        (["src/config.py", FACTORY_SCHEMAS], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK], FACTORY_TESTS),
+        (["packages/agent-factory/src/task/gates.ts"], [ANSWERS_COPY_CHECK], FACTORY_TESTS),
+        (["packages/agent-factory/src/answer-shapes.json"], [], FACTORY_TESTS),
+        (["packages/agent-factory/package.json"], [], FACTORY_TESTS),
+        (["agents/contracts/coder-done.ts"], [ANSWERS_COPY_CHECK], CONTRACT_TESTS),
+        (["packages/memory-store/ts/changelog/git.ts"], [ANSWERS_COPY_CHECK], PLUGIN_TESTS),
+        (["deploy/gigachad-bot.service"], [], DEPLOY_TESTS),
+        (["packages/memory-store/ts/repo_map/deploy/run-repo-map-explorer.sh"], [], DEPLOY_TESTS),
+        (["run-backend.sh"], [], DEPLOY_TESTS),
+        (["run-preview-gate.sh"], [], DEPLOY_TESTS),
+        (["scripts/machine-settings.sh"], [], DEPLOY_TESTS),
+        ([SETTINGS_READER], [ANSWERS_COPY_CHECK], DEPLOY_TESTS),
+        (["src/lib/foundation/addresses.py"], [API_TYPES_CHECK, MANIFESTS_CHECK], DEPLOY_TESTS),
+        (["tests/shell.py"], [], DEPLOY_TESTS),
+        (["scripts/sync-factory-answers.sh"], [ANSWERS_COPY_CHECK], ANSWERS_COPY_TESTS),
+        (["packages/agent-factory/scripts/generate-models.ts"], [ANSWERS_COPY_CHECK], ANSWERS_COPY_TESTS),
     ],
-    ids=" ".join,
+    ids=lambda value: " ".join(value) if isinstance(value, list) else "",
 )
-def test_a_wave_task_checks_the_generated_files_and_manifests_its_paths_can_break(repository_copy, changed, checks) -> None:
+def test_a_wave_task_checks_what_its_paths_can_break_beside_its_own_tests(repository_copy, changed, checks, tests) -> None:
     run = run_own_tests(repository_copy, changed, "--dry-run")
 
     assert run.returncode == 0, run.stdout + run.stderr
     assert [check for check in (API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK) if check in run.stdout] == checks
+    assert selected_test_files(run.stdout) - set(changed) == tests
 
 
 def test_a_wave_tasks_pass_of_one_comparison_does_not_count_for_the_whole_step(repository_copy) -> None:

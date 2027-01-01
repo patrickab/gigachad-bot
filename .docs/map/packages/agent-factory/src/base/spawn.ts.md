@@ -27,6 +27,7 @@ Invariants:
 - Setting the CPU weight or the browsers' quota never fails or delays a start, and starts no process where it holds
 
 Facts:
+- A runner's scope is started with `--expand-environment=no`: without it `systemd-run` rewrites `$` in the command's arguments
 - A scope's own CPU weight only ranks it among the units of its slice: the priority against the user's programs comes from `factory.slice` alone
 - A runner's scope that fails before running the command is replaced by the plain spawn when it does so within 250 ms, so the lock does not go to the dead `systemd-run`
 - A browser's scope has no such replacement: when `systemd-run` fails, the browser command fails
@@ -89,12 +90,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`RunnerEnv`](#interface-RunnerEnv) | type | ×39 | ×112 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:23` |
 | [`onPath`](#interface-onPath) | function | ×9 | ×10 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:26-28` |
-| [`stopProcesses`](#interface-stopProcesses) | function | ×4 | ×4 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:247-266` |
-| [`holdFactoryCpuWeight`](#interface-holdFactoryCpuWeight) | function | ×2 | ×2 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:87-90` |
-| [`spawnDetached`](#interface-spawnDetached) | function | ×2 | ×2 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:211-227` |
-| [`browserScope`](#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:119-129` |
-| [`holdBrowserCpuQuota`](#interface-holdBrowserCpuQuota) | function | ×0 | ×0 | Makes `BROWSER_SLICE` carry the quota of all browsers, under the rules of `holdFactoryCpuWeight`. | `packages/agent-factory/src/base/spawn.ts:107-110` |
-| [`signalRunner`](#interface-signalRunner) | function | ×0 | ×0 | Signals a runner's process group (it leads one), else the runner alone. | `packages/agent-factory/src/base/spawn.ts:230-241` |
+| [`stopProcesses`](#interface-stopProcesses) | function | ×4 | ×4 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:248-267` |
+| [`holdFactoryCpuWeight`](#interface-holdFactoryCpuWeight) | function | ×2 | ×2 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:88-91` |
+| [`spawnDetached`](#interface-spawnDetached) | function | ×2 | ×2 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:212-228` |
+| [`browserScope`](#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:120-130` |
+| [`holdBrowserCpuQuota`](#interface-holdBrowserCpuQuota) | function | ×0 | ×0 | Makes `BROWSER_SLICE` carry the quota of all browsers, under the rules of `holdFactoryCpuWeight`. | `packages/agent-factory/src/base/spawn.ts:108-111` |
+| [`signalRunner`](#interface-signalRunner) | function | ×0 | ×0 | Signals a runner's process group (it leads one), else the runner alone. | `packages/agent-factory/src/base/spawn.ts:231-242` |
 
 <a id="interface-RunnerEnv"></a>
 
@@ -118,7 +119,7 @@ export function onPath(binary: string): string | null
 
 <a id="interface-stopProcesses"></a>
 
-**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:247-266` · function · ×4 files · ×4 uses
+**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:248-267` · function · ×4 files · ×4 uses
 
 ```ts
 export async function stopProcesses(find: () => Promise<number[]>, what: string): Promise<void>
@@ -129,7 +130,7 @@ has not yet: a runner that appears meanwhile (a task's runner that ends pokes it
 
 <a id="interface-holdFactoryCpuWeight"></a>
 
-**`holdFactoryCpuWeight`** · `packages/agent-factory/src/base/spawn.ts:87-90` · function · ×2 files · ×2 uses
+**`holdFactoryCpuWeight`** · `packages/agent-factory/src/base/spawn.ts:88-91` · function · ×2 files · ×2 uses
 
 ```ts
 export function holdFactoryCpuWeight(env: RunnerEnv = process.env, factoryGroup = sliceControlGroup(FACTORY_SLICE)): boolean
@@ -141,7 +142,7 @@ Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before pla
 
 <a id="interface-spawnDetached"></a>
 
-**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:211-227` · function · ×2 files · ×2 uses
+**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:212-228` · function · ×2 files · ×2 uses
 
 ```ts
 export async function spawnDetached(command: string[], env: RunnerEnv, logPath: string, cwd: string, slice: RunnerSlice = AGENTS_SLICE): Promise<number | undefined>
@@ -153,7 +154,7 @@ view the runner starts outside it; one that cannot throws.
 
 <a id="interface-browserScope"></a>
 
-**`browserScope`** · `packages/agent-factory/src/base/spawn.ts:119-129` · function · ×1 files · ×1 uses
+**`browserScope`** · `packages/agent-factory/src/base/spawn.ts:120-130` · function · ×1 files · ×1 uses
 
 ```ts
 export function browserScope(command: string[]): string[]
@@ -164,7 +165,7 @@ command as it is without a user manager or `systemd-run`. A browser it starts st
 
 <a id="interface-holdBrowserCpuQuota"></a>
 
-**`holdBrowserCpuQuota`** · `packages/agent-factory/src/base/spawn.ts:107-110` · function · ×0 files · ×0 uses
+**`holdBrowserCpuQuota`** · `packages/agent-factory/src/base/spawn.ts:108-111` · function · ×0 files · ×0 uses
 
 ```ts
 export function holdBrowserCpuQuota(env: RunnerEnv = process.env): boolean
@@ -174,7 +175,7 @@ Makes `BROWSER_SLICE` carry the quota of all browsers, under the rules of `holdF
 
 <a id="interface-signalRunner"></a>
 
-**`signalRunner`** · `packages/agent-factory/src/base/spawn.ts:230-241` · function · ×0 files · ×0 uses
+**`signalRunner`** · `packages/agent-factory/src/base/spawn.ts:231-242` · function · ×0 files · ×0 uses
 
 ```ts
 export function signalRunner(pid: number, signal: NodeJS.Signals): void

@@ -12,7 +12,7 @@ import { failingTurn, fakePiPrompt, recoveredError, reply } from "../../../harne
 import { acquireSlot, lookPiSlots, type PiSlot, type SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { contextPart, readAgentContexts } from "./agent-contexts.ts";
-import { notedWaitEnd } from "./rate-limit-wait.ts";
+import { notedWaitEnd, RATE_LIMIT_RERUN_MESSAGE } from "./rate-limit-wait.ts";
 import { runRoleChild, withRoleSlot, type RoleHandOver, type RoleLaunch } from "./role-child.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { readRunFacts } from "../base/run-facts.ts";
@@ -206,6 +206,18 @@ describe("role children in reading folders", () => {
     const { run, threads } = await runOnOutdatedEngine(1, { log: () => (isCancelled = true), cancelled: () => isCancelled });
     expect(run?.end).toEqual({ kind: "cancelled", error: null });
     expect(threads).toEqual([]);
+  });
+
+  test("a kept thread the engine cannot look up ends the next run as failed", async () => {
+    const launch = (slot: PiSlot) => runRoleChild("orchestrator", roleLaunch(slot, { agentRole: "orchestrator" }));
+    await withRoleSlot(slotRequest(), launch);
+    const closed = "The connection to the Pi service is closed";
+    const getSession = spyOn(await agentEngine(() => {}), "getSession").mockRejectedValueOnce(new EngineError("unavailable", closed));
+    try {
+      expect((await withRoleSlot(slotRequest(), launch))?.end).toEqual({ kind: "failed", error: closed });
+    } finally {
+      getSession.mockRestore();
+    }
   });
 
   const commitCategories = () => {
@@ -536,6 +548,40 @@ describe("role children in reading folders", () => {
     });
     expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "missing" } });
     expect(isLeftThreadRunning).toBe(false);
+  });
+
+  /** A reviewer whose first run ends on a rate limit: the messages each thread of its session got. `beforeRerun` runs during the wait. */
+  const runRateLimited = async (beforeRerun: (engine: Engine) => void = () => {}) => {
+    process.env.FACTORY_FAKE_RATE_LIMIT = "1";
+    process.env.FACTORY_RATE_LIMIT_WAIT_MS = "1";
+    const engine = await agentEngine(() => {});
+    await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { log: () => beforeRerun(engine) })));
+    const threads = await sessionThreads({ dir: join(caseDir, "reviews"), id: "wave-session" });
+    return Promise.all(
+      threads.map(async (thread) => {
+        const { items } = await engine.transcript(thread);
+        return items.flatMap((item) => (item.type === "user" ? item.content.map((part) => (part.type === "text" ? part.text : "")) : []));
+      }),
+    );
+  };
+
+  test("after a rate limit the resumed thread gets the short message, which the rerun's recorded context names", async () => {
+    expect(await runRateLimited()).toEqual([["review it", RATE_LIMIT_RERUN_MESSAGE]]);
+    const [, rerun] = await readAgentContexts({ dir: join(caseDir, "reviews"), id: "wave-session" });
+    const sent = rerun.parts.filter((part) => !part.stable).map(({ name, text }) => ({ name, text }));
+    expect(sent).toEqual([{ name: "message", text: RATE_LIMIT_RERUN_MESSAGE }]);
+  });
+
+  test("after a rate limit a rerun whose thread the engine no longer has starts a new one with the whole message", async () => {
+    let deletion: { mockRestore(): void } | undefined;
+    try {
+      const messages = await runRateLimited((engine) => {
+        deletion = spyOn(engine, "getSession").mockRejectedValueOnce(new EngineError("not_found", "deleted"));
+      });
+      expect(messages).toEqual([["review it"], ["review it"]]);
+    } finally {
+      deletion?.mockRestore();
+    }
   });
 
   test(

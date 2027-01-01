@@ -23,6 +23,7 @@ Provides:
 - Task and goal maps stay under about 150000 estimated tokens of index, views and new-path lines: views that do not fit show short, and the map says how many
 - A line per `reads` path that does not exist yet at the commit
 - Whether a goal names any mapped directory, which the choice of the orchestrator's model tier depends on
+- The ids of the findings a text names by number, which the check of a coder's hand-over also uses on a task's request
 
 Invariants:
 - An unreadable map or unreadable instructions never fail a launch: the part names the error
@@ -63,6 +64,7 @@ Facts:
 - [`packages/agent-factory/src/agents/changed-exports.ts`](changed-exports.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](scout-runner.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
+- [`packages/agent-factory/src/task/coder-hand-over.ts`](../task/coder-hand-over.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
@@ -77,8 +79,9 @@ Facts:
 | [`taskMap`](#interface-taskMap) | function | ×4 | ×4 | The map of a task's `files` (repository-relative files or directories) and `reads`, and the writer instructions. | `packages/agent-factory/src/agents/context-map.ts:228-232` |
 | [`MapContext`](#interface-MapContext) | type | ×2 | ×4 | The map parts of a launch context and the views they hold. | `packages/agent-factory/src/agents/context-map.ts:45` |
 | [`agentMapView`](#interface-agentMapView) | function | ×1 | ×1 | What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: the index of directories) and… | `packages/agent-factory/src/agents/context-map.ts:276-293` |
-| [`goalMap`](#interface-goalMap) | function | ×1 | ×1 | The map of a goal: the index and the views of its `reads`, without any those `goalViews` chooses by its text. | `packages/agent-factory/src/agents/context-map.ts:368-378` |
-| [`goalNamesMapDirectory`](#interface-goalNamesMapDirectory) | function | ×1 | ×1 | Whether `goal` names a file or directory of the map, so its text alone gives `goalMap` views to start from; false when… | `packages/agent-factory/src/agents/context-map.ts:384-391` |
+| [`goalMap`](#interface-goalMap) | function | ×1 | ×1 | The map of a goal: the index and the views of its `reads`, without any those `goalViews` chooses by its text. | `packages/agent-factory/src/agents/context-map.ts:373-383` |
+| [`goalNamesMapDirectory`](#interface-goalNamesMapDirectory) | function | ×1 | ×1 | Whether `goal` names a file or directory of the map, so its text alone gives `goalMap` views to start from; false when… | `packages/agent-factory/src/agents/context-map.ts:389-396` |
+| [`namedFindingIds`](#interface-namedFindingIds) | function | ×1 | ×1 | The ids (`finding-7`) of the findings of a findings log that `text` names by number. | `packages/agent-factory/src/agents/context-map.ts:323-326` |
 | [`wholeMap`](#interface-wholeMap) | function | ×1 | ×1 | The map of the whole repository: the index and the reduced view of every directory, without lines for files. | `packages/agent-factory/src/agents/context-map.ts:253-262` |
 
 <a id="interface-deliveredUses"></a>
@@ -128,7 +131,7 @@ directories) and one part per directory a goal or task may name (`on-demand`), e
 
 <a id="interface-goalMap"></a>
 
-**`goalMap`** · `packages/agent-factory/src/agents/context-map.ts:368-378` · function · ×1 files · ×1 uses
+**`goalMap`** · `packages/agent-factory/src/agents/context-map.ts:373-383` · function · ×1 files · ×1 uses
 
 ```ts
 export async function goalMap(dir: string, goal: string, { reads = [], commit }: { reads?: Reads; commit?: string } = {}): Promise<MapContext>
@@ -138,7 +141,7 @@ The map of a goal: the index and the views of its `reads`, without any those `go
 
 <a id="interface-goalNamesMapDirectory"></a>
 
-**`goalNamesMapDirectory`** · `packages/agent-factory/src/agents/context-map.ts:384-391` · function · ×1 files · ×1 uses
+**`goalNamesMapDirectory`** · `packages/agent-factory/src/agents/context-map.ts:389-396` · function · ×1 files · ×1 uses
 
 ```ts
 export async function goalNamesMapDirectory(dir: string, goal: string, commit?: string): Promise<boolean>
@@ -146,6 +149,16 @@ export async function goalNamesMapDirectory(dir: string, goal: string, commit?: 
 
 Whether `goal` names a file or directory of the map, so its text alone gives `goalMap` views to start from; false when
 the map cannot be read, as `goalMap` then gives none.
+
+<a id="interface-namedFindingIds"></a>
+
+**`namedFindingIds`** · `packages/agent-factory/src/agents/context-map.ts:323-326` · function · ×1 files · ×1 uses
+
+```ts
+export function namedFindingIds(text: string): Set<string>
+```
+
+The ids (`finding-7`) of the findings of a findings log that `text` names by number.
 
 <a id="interface-wholeMap"></a>
 

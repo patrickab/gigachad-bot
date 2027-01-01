@@ -9,6 +9,7 @@ Consumes:
 - The import graph of packages/memory-store/ts/repo_map (`affected-tests`), to find the tests a change affects and the suites whose bun or vitest configuration loads a changed file
 - Docker with the postgres image compose.yaml names, for a PostgreSQL container per run; POSTGRES_TEST_DATABASE_URL replaces it
 - `factory slot`, when the `factory` command has it: it runs the booked part and hands it FACTORY_TEST_JOBS and FACTORY_SLOT_HELD
+- FACTORY_OWN_TESTS and FACTORY_CHANGED (the file listing a wave task's changed paths), which the factory sets to narrow what blocks that task's merge
 - factory/suite_times.py, which records a full suite's times and prints the --times report
 - factory/test_progress.py and FACTORY_PROGRESS, the file the factory wants the count of finished test files in
 - The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
@@ -30,6 +31,7 @@ Invariants:
 - Steps see only the variables passed through `env -i`; one a step needs must be added to that list
 - The owner process runs in a session of its own and without TMPDIR, else a kill of the run or another run's clean-up takes it
 - A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly; a frontend test that reads a file outside `src/frontend` without importing it also needs it in the pattern that sets `frontend_all`, else `vitest --changed` skips the test
+- A quick test of a rule over many files, or one that reads files it does not import, needs those paths in `add_repository_wide_checks`, else a wave's task that breaks it merges and it fails only at the wave's own checks
 - A file outside a TypeScript project's folder that the project compiles against must be in the pattern that adds that project to `type_projects`, else --changed skips its type check
 - A new global that the selection sets and a step reads must be added to the `declare -p` list in `run_booked_steps`
 - A new way for a test step to fail without a rerun must call `note_failure_not_rerun`, and a named test that ends without a result `note_broke_off`
@@ -59,7 +61,9 @@ Facts:
 - Without Docker or the postgres image the database tests skip and the step passes with `skipped:` lines; a container that does not come up is 75
 - Without a merge base, --changed and --affected narrow nothing: the named steps run in full, or all of them, desktop included (--with-changed-desktop adds desktop too)
 - Lint checks Python files changed against origin/master, and only against HEAD when there is no such merge base
-- With a merge base, --affected leaves out lint; with FACTORY_OWN_TESTS=1 only the changed test files run, plus the generated-file comparisons and tests/test_package_manifests.py the changed paths call for
+- With a merge base, --affected leaves out lint
+- With FACTORY_OWN_TESTS=1 --affected runs only the changed test files, plus the generated-file comparisons, tests/test_package_manifests.py and the quick repository-wide tests the changed paths call for; when that is nothing it prints so and exits 0
+- The repository-wide tests added that way are chosen in `add_repository_wide_checks` and none is added for a changed path holding `.test.`
 - With --changed or --affected, a suite of a package, genai-host or the frontend whose bun or vitest configuration loads a changed file before its tests runs in full; changed .py and .md files are not asked about
 - When the import graph cannot tell those test setups, every suite of packages/, genai-host and the frontend runs in full
 - A suite selected this way never adds a step the caller's named steps leave out

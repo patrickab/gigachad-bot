@@ -13,11 +13,12 @@ Provides:
 - The `tasks.*` operations of the command line and the agents
 - The task listing, whole or with `rows` cut to the fields a list shows
 - Reads of a task in pieces that fit one tool answer: one part (brief, messages, checks, files) or one page of its patch
+- Reading a task (get, diff, timeline) by its id, the start of it or its key alone; a text that fits several tasks is refused with each of them
 - A change of a wave's task, `files` and `reads` included for a pending one, with the given paths that the wave's central branch lacks
 - One blocking wait over tasks, waves, proofs and workspaces that names those needing attention
 
 Invariants:
-- Get, diff, retry, cancel, message and update take a task by id, or by its wave and key
+- Get, diff, retry, cancel, message and update take a task by id, or by its wave and key; a key without a wave is taken only by the reading actions get, diff and timeline
 - A start does its work in the current release, a retry in the release the task's runner starts from
 - A listed row's fields equal those of the full listed task, except `agents`, cut to the coder's tier and model
 
@@ -76,11 +77,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TASKS`](#interface-TASKS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-tasks.ts:147-481` |
+| [`TASKS`](#interface-TASKS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-tasks.ts:149-483` |
 
 <a id="interface-TASKS"></a>
 
-**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:147-481` · constant · ×0 files · ×0 uses
+**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:149-483` · constant · ×0 files · ×0 uses
 
 ```ts
 export const TASKS

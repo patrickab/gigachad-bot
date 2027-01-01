@@ -263,17 +263,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×121 | ×407 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:42-51` |
+| [`FactoryError`](#interface-FactoryError) | class | ×121 | ×411 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:42-51` |
 | [`errorText`](#interface-errorText) | function | ×101 | ×243 |  | `packages/agent-factory/src/base/util.ts:79-81` |
-| [`short`](#interface-short) | function | ×48 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:185-187` |
+| [`short`](#interface-short) | function | ×48 | ×207 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:185-187` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×45 | ×84 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×38 | ×48 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`oneLine`](#interface-oneLine) | function | ×24 | ×47 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:167-169` |
 | [`isRecord`](#interface-isRecord) | function | ×20 | ×58 |  | `packages/agent-factory/src/base/util.ts:109-111` |
-| [`unlessRemoved`](#interface-unlessRemoved) | function | ×16 | ×19 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:54-61` |
+| [`unlessRemoved`](#interface-unlessRemoved) | function | ×17 | ×20 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:54-61` |
 | [`plural`](#interface-plural) | function | ×15 | ×61 |  | `packages/agent-factory/src/base/util.ts:171-173` |
 | [`isBusy`](#interface-isBusy) | re-export | ×14 | ×17 |  | `packages/agent-factory/src/base/util.ts:16` |
-| [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×22 |  | `packages/agent-factory/src/base/util.ts:241-243` |
+| [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×23 |  | `packages/agent-factory/src/base/util.ts:241-243` |
 | [`outputTail`](#interface-outputTail) | function | ×13 | ×26 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:131-133` |
 | [`readJsonl`](#interface-readJsonl) | function | ×10 | ×19 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:200-202` |
 | [`dollars`](#interface-dollars) | function | ×9 | ×47 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:195-197` |
@@ -307,7 +307,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:42-51` · class · ×121 files · ×407 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:42-51` · class · ×121 files · ×411 uses
 
 ```ts
 export class FactoryError extends Error
@@ -325,7 +325,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:185-187` · function · ×48 files · ×206 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:185-187` · function · ×48 files · ×207 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -361,7 +361,7 @@ export function isRecord(value: unknown): value is Record<string, unknown>
 
 <a id="interface-unlessRemoved"></a>
 
-**`unlessRemoved`** · `packages/agent-factory/src/base/util.ts:54-61` · function · ×16 files · ×19 uses
+**`unlessRemoved`** · `packages/agent-factory/src/base/util.ts:54-61` · function · ×17 files · ×20 uses
 
 ```ts
 export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null>
@@ -383,7 +383,7 @@ export function plural(count: number, word: string): string
 
 <a id="interface-nonEmpty"></a>
 
-**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:241-243` · function · ×14 files · ×22 uses
+**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:241-243` · function · ×14 files · ×23 uses
 
 ```ts
 export function nonEmpty(value: unknown): string | undefined

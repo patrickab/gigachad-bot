@@ -100,11 +100,11 @@ A landing with a clean history leaves a branch's own commits out of the target's
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×112 | ×387 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:42-51` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×112 | ×391 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:42-51` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×94 | ×231 |  | `packages/agent-factory/src/base/util.ts:79-81` |
 | [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×59 | ×303 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:207` |
 | [`git`](base/git.ts.md#interface-git) | function | ×49 | ×202 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails, with the exit code when it… | `packages/agent-factory/src/base/git.ts:34-42` |
-| [`short`](base/util.ts.md#interface-short) | function | ×48 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:185-187` |
+| [`short`](base/util.ts.md#interface-short) | function | ×48 | ×207 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:185-187` |
 | [`factoryHome`](base/home.ts.md#interface-factoryHome) | function | ×39 | ×45 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×36 | ×106 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:23` |
 | [`ifMissing`](base/util.ts.md#interface-ifMissing) | re-export | ×36 | ×69 |  | `packages/agent-factory/src/base/util.ts:16` |
@@ -116,11 +116,11 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`isRecord`](base/util.ts.md#interface-isRecord) | function | ×18 | ×45 |  | `packages/agent-factory/src/base/util.ts:109-111` |
 | [`withLock`](base/lock.ts.md#interface-withLock) | re-export | ×18 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`isAncestor`](base/git.ts.md#interface-isAncestor) | function | ×17 | ×34 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:306-310` |
+| [`unlessRemoved`](base/util.ts.md#interface-unlessRemoved) | function | ×16 | ×19 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:54-61` |
 | [`FactoryCard`](base/card.ts.md#interface-FactoryCard) | interface | ×15 | ×65 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:37-72` |
 | [`RunFacts`](base/run-facts.ts.md#interface-RunFacts) | type | ×15 | ×28 |  | `packages/agent-factory/src/base/run-facts.ts:117-134` |
 | [`plural`](base/util.ts.md#interface-plural) | function | ×15 | ×61 |  | `packages/agent-factory/src/base/util.ts:171-173` |
-| [`unlessRemoved`](base/util.ts.md#interface-unlessRemoved) | function | ×15 | ×18 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:54-61` |
-| [`nonEmpty`](base/util.ts.md#interface-nonEmpty) | function | ×14 | ×22 |  | `packages/agent-factory/src/base/util.ts:241-243` |
+| [`nonEmpty`](base/util.ts.md#interface-nonEmpty) | function | ×14 | ×23 |  | `packages/agent-factory/src/base/util.ts:241-243` |
 | [`recordRunFact`](base/run-facts.ts.md#interface-recordRunFact) | function | ×14 | ×17 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:279-285` |
 | [`isBusy`](base/util.ts.md#interface-isBusy) | re-export | ×13 | ×16 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`loadTaskFiles`](base/config.ts.md#interface-loadTaskFiles) | function | ×13 | ×20 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:365-375` |
@@ -227,7 +227,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`requireModels`](base/models.ts.md#interface-requireModels) | function | ×3 | ×4 | Refuses (`refused`, one sentence) when the list is empty or a given model is not on it, naming it by its key (a role or… | `packages/agent-factory/src/base/models.ts:59-67` |
 | [`restoreEnv`](base/base-test-kit.ts.md#interface-restoreEnv) | function | ×3 | ×3 | Sets the environment back to `saved`: a variable set since is removed. | `packages/agent-factory/src/base/base-test-kit.ts:105-108` |
 | [`splitModelId`](base/models.ts.md#interface-splitModelId) | function | ×3 | ×4 | The two halves of a `provider/model` id, split at the first slash (a model's name may hold more); `provider` null… | `packages/agent-factory/src/base/models.ts:17-20` |
-| [`stopProcesses`](base/spawn.ts.md#interface-stopProcesses) | function | ×3 | ×3 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:247-266` |
+| [`stopProcesses`](base/spawn.ts.md#interface-stopProcesses) | function | ×3 | ×3 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:248-267` |
 | [`taskFactoryRoot`](base/release-roots.ts.md#interface-taskFactoryRoot) | function | ×3 | ×4 | The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. | `packages/agent-factory/src/base/release-roots.ts:72-75` |
 | [`worktreePath`](base/git.ts.md#interface-worktreePath) | function | ×3 | ×3 | Where a worktree named `name` of `repo` lies when `agent-worktree` does not choose. | `packages/agent-factory/src/base/git.ts:590-592` |
 | [`AgentReading`](base/run-facts.ts.md#interface-AgentReading) | type | ×2 | ×2 | What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it.… | `packages/agent-factory/src/base/run-facts.ts:53` |
@@ -329,7 +329,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`addAllArgs`](base/git.ts.md#interface-addAllArgs) | function | ×1 | ×1 | `git add -A` arguments that leave out untracked nested repositories: one without a commit makes `add` fail, one with a… | `packages/agent-factory/src/base/git.ts:232-235` |
 | [`agentConfigPath`](base/settings.ts.md#interface-agentConfigPath) | function | ×1 | ×2 |  | `packages/agent-factory/src/base/settings.ts:140-142` |
 | [`apply`](base/store.ts.md#interface-apply) | function | ×1 | ×1 | Applies `ops` to `store`; ops that succeed stay applied when others fail. | `packages/agent-factory/src/base/store.ts:33-38` |
-| [`browserScope`](base/spawn.ts.md#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:119-129` |
+| [`browserScope`](base/spawn.ts.md#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:120-130` |
 | [`callCli`](base/release-call.ts.md#interface-callCli) | function | ×1 | ×1 | Runs one core action in the CLI at `root` (`--call`: no role check, no view); throws the core's `FactoryError`. | `packages/agent-factory/src/base/release-call.ts:57-61` |
 | [`caseTests`](base/base-test-kit.ts.md#interface-caseTests) | function | ×1 | ×2 | A `test` whose body (after `setup`, when given) runs in a scope of its own. | `packages/agent-factory/src/base/base-test-kit.ts:72-83` |
 | [`changeId`](base/git.ts.md#interface-changeId) | function | ×1 | ×1 | The patch id of `tree` against `base` (`git patch-id --stable`): the same for the same change whatever `base` is, so a… | `packages/agent-factory/src/base/git.ts:506-511` |
@@ -349,7 +349,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`fakePiEngine`](base/base-test-kit.ts.md#interface-fakePiEngine) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/base-test-kit.ts:259-269` |
 | [`gitRefusal`](base/git-rules.ts.md#interface-gitRefusal) | function | ×1 | ×1 | Why `git &lt;args>` is refused, or null when it is a read-only command. | `packages/agent-factory/src/base/git-rules.ts:48-59` |
 | [`handleTask`](base/run-facts.ts.md#interface-handleTask) | function | ×1 | ×1 | The task a coder's or documenter's handle (`&lt;role>:&lt;task id>`) names; null for any other agent. | `packages/agent-factory/src/base/run-facts.ts:211-213` |
-| [`holdFactoryCpuWeight`](base/spawn.ts.md#interface-holdFactoryCpuWeight) | function | ×1 | ×1 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:87-90` |
+| [`holdFactoryCpuWeight`](base/spawn.ts.md#interface-holdFactoryCpuWeight) | function | ×1 | ×1 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:88-91` |
 | [`holdsFile`](base/git.ts.md#interface-holdsFile) | function | ×1 | ×3 | Whether `source` (a commit or tree) holds the file `path`. | `packages/agent-factory/src/base/git.ts:216-218` |
 | [`isScoutPi`](base/agent-values.ts.md#interface-isScoutPi) | function | ×1 | ×1 | Whether this pi runs a scout: a scout starts no scout. | `packages/agent-factory/src/base/agent-values.ts:92-94` |
 | [`leaveSlot`](base/session-move.ts.md#interface-leaveSlot) | constant | ×1 | ×1 | Leaves the session's folder pointing nowhere: what still runs in it fails instead of reaching the slot's next holder. | `packages/agent-factory/src/base/session-move.ts:26` |
@@ -375,7 +375,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`runnerEnv`](base/run.ts.md#interface-runnerEnv) | function | ×1 | ×1 | The environment of a detached runner: what `handedOnEnvironment` lets through of the `inheritableEnv` of `env`, without… | `packages/agent-factory/src/base/run.ts:63-66` |
 | [`saveModels`](base/models.ts.md#interface-saveModels) | function | ×1 | ×1 | Checks each id (`provider/model`, else `invalid`), drops repeats (first one kept), writes atomically. | `packages/agent-factory/src/base/models.ts:51-53` |
 | [`sharedCommit`](base/git.ts.md#interface-sharedCommit) | function | ×1 | ×2 | The latest commit both hold; null when their histories share none, as after a rewrite of one. | `packages/agent-factory/src/base/git.ts:313-320` |
-| [`spawnDetached`](base/spawn.ts.md#interface-spawnDetached) | function | ×1 | ×1 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:211-227` |
+| [`spawnDetached`](base/spawn.ts.md#interface-spawnDetached) | function | ×1 | ×1 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:212-228` |
 | [`sweepReleaseUsers`](base/release-users.ts.md#interface-sweepReleaseUsers) | function | ×1 | ×1 | The releases a living process marked, after deleting every mark of a dead one. | `packages/agent-factory/src/base/release-users.ts:45-51` |
 | [`targetMergeBase`](base/git.ts.md#interface-targetMergeBase) | function | ×1 | ×1 | What `head` and its target are merged from, a commit or a tree: their merge base, with the changes of a stack commit in… | `packages/agent-factory/src/base/git.ts:367-373` |
 | [`taskGit`](base/git.ts.md#interface-taskGit) | function | ×1 | ×1 | The task's git identity. Throws when `cwd` is not the root of a linked git worktree on a branch with at least one… | `packages/agent-factory/src/base/git.ts:284-295` |
@@ -386,7 +386,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`viewEngine`](base/engine.ts.md#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs, waits for a service nor retries a configured one that just failed. | `packages/agent-factory/src/base/engine.ts:71-75` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:52-64` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:42-51` · class · ×112 files · ×387 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:42-51` · class · ×112 files · ×391 uses
 
 ```ts
 export class FactoryError extends Error
@@ -416,7 +416,7 @@ export async function git(exec: Exec, cwd: string, args: string[], env?: Record<
 
 Stdout of `git <args>` in `cwd`, trimmed. Throws with the end of the output when git fails, with the exit code when it printed nothing.
 
-**`short`** · `packages/agent-factory/src/base/util.ts:185-187` · function · ×48 files · ×206 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:185-187` · function · ×48 files · ×207 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -489,6 +489,14 @@ export async function isAncestor(exec: Exec, root: string, ancestor: string, com
 
 Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise.
 
+**`unlessRemoved`** · `packages/agent-factory/src/base/util.ts:54-61` · function · ×16 files · ×19 uses
+
+```ts
+export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null>
+```
+
+What `read` answers, null when what it names was removed.
+
 **`FactoryCard`** · `packages/agent-factory/src/base/card.ts:37-72` · interface · ×15 files · ×65 uses
 
 ```ts
@@ -509,15 +517,7 @@ export type RunFacts
 export function plural(count: number, word: string): string
 ```
 
-**`unlessRemoved`** · `packages/agent-factory/src/base/util.ts:54-61` · function · ×15 files · ×18 uses
-
-```ts
-export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null>
-```
-
-What `read` answers, null when what it names was removed.
-
-**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:241-243` · function · ×14 files · ×22 uses
+**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:241-243` · function · ×14 files · ×23 uses
 
 ```ts
 export function nonEmpty(value: unknown): string | undefined
@@ -1318,7 +1318,7 @@ export function splitModelId(modelId: string): { provider: string | null; model:
 
 The two halves of a `provider/model` id, split at the first slash (a model's name may hold more); `provider` null without one.
 
-**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:247-266` · function · ×3 files · ×3 uses
+**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:248-267` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopProcesses(find: () => Promise<number[]>, what: string): Promise<void>
@@ -2105,7 +2105,7 @@ export async function apply(store: string, ops: unknown[]): Promise<MemoryOpResu
 
 Applies `ops` to `store`; ops that succeed stay applied when others fail.
 
-**`browserScope`** · `packages/agent-factory/src/base/spawn.ts:119-129` · function · ×1 files · ×1 uses
+**`browserScope`** · `packages/agent-factory/src/base/spawn.ts:120-130` · function · ×1 files · ×1 uses
 
 ```ts
 export function browserScope(command: string[]): string[]
@@ -2266,7 +2266,7 @@ export function handleTask({ agent, role }: Pick<LaunchFact, "agent" | "role">):
 
 The task a coder's or documenter's handle (`<role>:<task id>`) names; null for any other agent.
 
-**`holdFactoryCpuWeight`** · `packages/agent-factory/src/base/spawn.ts:87-90` · function · ×1 files · ×1 uses
+**`holdFactoryCpuWeight`** · `packages/agent-factory/src/base/spawn.ts:88-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function holdFactoryCpuWeight(env: RunnerEnv = process.env, factoryGroup = sliceControlGroup(FACTORY_SLICE)): boolean
@@ -2479,7 +2479,7 @@ export async function sharedCommit(exec: Exec, root: string, one: string, other:
 
 The latest commit both hold; null when their histories share none, as after a rewrite of one.
 
-**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:211-227` · function · ×1 files · ×1 uses
+**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:212-228` · function · ×1 files · ×1 uses
 
 ```ts
 export async function spawnDetached(command: string[], env: RunnerEnv, logPath: string, cwd: string, slice: RunnerSlice = AGENTS_SLICE): Promise<number | undefined>

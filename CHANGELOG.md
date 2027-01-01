@@ -2,6 +2,51 @@
 
 # 2027-01-01
 
+## feat(gates): run quick repository-wide tests when a wave's task merges
+
+*Brainstorm plan factory-round-2027-01-01*
+
+- A factory task whose change breaks a quick repository-wide rule, such as import order, stale sample answers or the deploy units, now gets it back when it merges into its wave, instead of failing the whole wave's landing later
+- This check takes about 1 to 5 seconds longer for tasks that change factory sources, agents' contracts or deploy files. The full test run before a landing is unchanged
+- Agents can read a task by name even when an unrelated wave's record is unreadable
+
+<details><summary>What changed</summary>
+
+- `add_repository_wide_checks` in `factory/gates.sh` (before: `add_checks_of_generated_files_and_manifests`) picks the extra tests by changed path. `.docs/agent-factory.md` lists which path runs which test
+- `skills/analyze-factory/open-measurements.md` has a new entry: how many landing runs still fail on a test that the tasks' own checks could have run in seconds
+
+</details>
+
+## fix(factory): accept task keys as ids and answers to named findings
+
+*Brainstorm plan factory-round-2027-01-01*
+
+- Agents can look up a factory task by its key, such as `usage-docs`, and no longer only by its id. If several tasks fit, the answer lists them.
+- Coding agents can report what became of the findings their task names, without having their hand-over refused. This does not mark a finding as fixed in the findings log.
+
+<details><summary>What changed</summary>
+
+- `tasks.get`, `tasks.diff` and `tasks.timeline` accept a key as `id`; for an orchestrator, a task of its own wave comes first. Actions that change a task are unchanged.
+- `coder_done` accepts `finding-7`, a number listed behind the word "finding" or "findings", or a review finding's 8-character id, if the task's request names it. In a list with other words between the numbers, the later numbers are still refused.
+- `skills/analyze-factory/open-measurements.md` has two new entries that count both kinds of refusal once a release with this change runs.
+
+</details>
+
+## fix(factory): give agents their task texts unchanged and only once
+
+*Brainstorm plan factory-round-2027-01-01*
+
+- Code such as `${name}` in a factory task's request or contracts now reaches the coding agent exactly as written; before, such parts arrived empty
+- Reviewers, scouts, orchestrators and architects that go on after a provider's rate limit get one short line to continue instead of their whole brief again
+
+<details><summary>What changed</summary>
+
+- Runners are started with systemd-run's variable expansion switched off
+- A rerun that has to start a new thread still gets the whole message, and the recorded context names what was really sent
+- The open measurements of the agent factory recognise the plan of 2026-12-28 in the old and the rewritten history of `master`, and have two new entries for the faults fixed here
+
+</details>
+
 ## perf(previews): reopen a stopped live preview on the data it had
 
 *Brainstorm plan previews-keep-their-data*
