@@ -319,13 +319,18 @@ function withoutConstraints(goal: string): string {
   return sections.filter((section) => !CONSTRAINTS_HEADING.test(section)).join("");
 }
 
+/** The ids (`finding-7`) of the findings of a findings log that `text` names by number. */
+export function namedFindingIds(text: string): Set<string> {
+  const numberLists = Array.from(text.matchAll(FINDING_REFERENCE), ([, single, list]) => single ?? list!);
+  return new Set(numberLists.flatMap((list) => list.match(/\d+/g)!).map((number) => `finding-${number}`));
+}
+
 /**
  * The findings `goal` names by number, from the log it names, else from those reported in `repository`; none when that
  * log cannot be read, so a launch never fails on it.
  */
 async function namedFindings(goal: string, repository: string): Promise<Finding[]> {
-  const numberLists = Array.from(goal.matchAll(FINDING_REFERENCE), ([, single, list]) => single ?? list!);
-  const ids = new Set(numberLists.flatMap((list) => list.match(/\d+/g)!).map((number) => `finding-${number}`));
+  const ids = namedFindingIds(goal);
   if (ids.size === 0) return [];
   const log = goal.match(FINDING_LOG)?.[0];
   try {

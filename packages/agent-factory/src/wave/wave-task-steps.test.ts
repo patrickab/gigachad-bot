@@ -24,7 +24,7 @@ import { isCancelRequested, lockTaskInPi, requestCancel, taskLockPath, tasksDir,
 import { deliverToCoderPost } from "./coder-delivery.ts";
 import { coderSeat } from "./coder-seat.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
-import { completeRequestedCancels, findTask } from "./wave-task-steps.ts";
+import { completeRequestedCancels, findTask, findTaskToRead } from "./wave-task-steps.ts";
 import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import * as waveStore from "./wave-store.ts";
 import { useInProcessPools } from "./in-process-agents-test-kit.ts";
@@ -77,6 +77,28 @@ test("a task is found by its id or a unique prefix; an ambiguous prefix, an unkn
   await expect(findTask("abc")).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining(`matches 2 tasks (${first.id}, ${second.id})`) });
   for (const id of [taskId(4), invalidId, "ffff"]) await expect(findTask(id)).rejects.toMatchObject({ code: "not_found" });
   await expect(findTask(" ")).rejects.toMatchObject({ code: "invalid" });
+});
+
+test("a task to read is named by its id, the start of it or its key; a text that fits two is refused with both", async () => {
+  const started = fakeRecord(taskId(5), "/repo");
+  // Its id starts with the key of the pending task `beef`.
+  const beefRecord = fakeRecord(`beef${taskId(6).slice(4)}`, "/repo");
+  await writeTask(beefRecord);
+  const [pending, beef] = [taskEntry("pending"), taskEntry("beef")];
+  const { wave, release } = await waveOfPendingTasks(20, [{ ...taskEntry("started"), id: started.id }, pending, beef]);
+  try {
+    await writeTask({ ...started, wave });
+    await appendWaveEvent(wave, { kind: "task", key: "started", taskId: started.id, sessionId: started.sessionId });
+
+    const found: [string, string][] = [[started.id, started.id], [started.id.slice(0, 13), started.id], ["started", started.id], ["pending", pending.id], [pending.id, pending.id]];
+    for (const [name, id] of found) expect([name, (await findTaskToRead(name)).id]).toEqual([name, id]);
+    const bothNamed = `fits 2 tasks (${beef.id} = beef of wave ${wave.slice(0, 8)}, ${beefRecord.id})`;
+    await expect(findTaskToRead("beef")).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining(bothNamed) });
+    await expect(findTaskToRead("unknown")).rejects.toMatchObject({ code: "not_found" });
+    await expect(findTaskToRead(" ")).rejects.toMatchObject({ code: "invalid" });
+  } finally {
+    await release();
+  }
 });
 
 test("cancelling a pending task hands the open tasks it waited for to the tasks that waited for it", async () => {

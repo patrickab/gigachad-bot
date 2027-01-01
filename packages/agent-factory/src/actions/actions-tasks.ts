@@ -2,6 +2,7 @@
  * The tasks namespace: every `tasks.*` action over the task's steps (`task-steps.ts`, `wave/wave-task-steps.ts`), the
  * change of a wave's task (`wave-update.ts`) and the supervisor's completion signal `tasks.wait` (`wave-wait.ts`).
  * - `tasks.get`, `tasks.diff`, `tasks.retry`, `tasks.cancel` and `tasks.message` name their task by `id`, or by `wave` and its `key` or `id` (`namedTaskId`)
+ * - `tasks.get`, `tasks.diff` and `tasks.timeline` also take a task's key alone as `id` (`findTaskToRead`)
  * - `tasks.message` to a wave's pending task waits in its coder's pool until it starts (`queueMessage`)
  * - `tasks.message` and `tasks.retry`'s message are said by the call's speaker (`speakerOf`)
  * - `tasks.start` checks its params here; `startLoneTask` checks its models and target and launches it
@@ -38,11 +39,13 @@ import {
   cancelPendingWaveTask,
   findTask,
   findTaskOrPending,
+  findTaskToRead,
   isPending,
   messageTask,
   namedTaskId,
   queueMessage,
   removeTask,
+  requireStarted,
   retryTask,
   speakerOf,
   startLoneTask,
@@ -79,7 +82,7 @@ const TASK_BY_KEY = {
   key: opt(str({ description: "A task's key in its wave" })),
 };
 
-const TASK_ID = opt(ID);
+const READ_ID = str({ description: "The task's id, the start of it, or its key" });
 
 /** The parts of a task `tasks.get` reads besides its card. */
 const TASK_PARTS = ["brief", "messages", "checks", "files"] as const;
@@ -110,9 +113,8 @@ const BLOCK_GAP = "\n\n---\n\n";
 const roundBlocks = (blocks: readonly MessageBlock[], round: number): string =>
   blocks.filter((block) => block.round === round).map((block) => block.text).join(BLOCK_GAP) || `none in round ${round}`;
 
-async function taskPart(id: string, part: TaskPart, { round, page }: { round?: number; page?: number }): Promise<TaskPartText> {
+async function taskPart(found: Awaited<ReturnType<typeof findTaskToRead>>, part: TaskPart, { round, page }: { round?: number; page?: number }): Promise<TaskPartText> {
   const paged = (text: string) => textPage(text, page, "page");
-  const found = await findTaskOrPending(id);
   if (isPending(found)) {
     if (part !== "brief") throw new FactoryError("refused", `task ${short(found.id)} (${found.key}) has not started, so it has only its brief`);
     const { waveDetail } = await import("../views/wave-answers.ts");
@@ -188,9 +190,9 @@ export const TASKS = namespace({
     }),
     "tasks.get": action({
       summary: "Show one task",
-      help: ["- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now", "- Name the task by `id`, or by `wave` and its `key`", "- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)", "- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out", "- page: a long part comes in pages, its last line names those left", "- Refused (not_found) for an unknown or ambiguous id"].join("\n"),
+      help: ["- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now", "- Name the task by `id` (its id, the start of it, or its key), or by `wave` and its `key`", "- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)", "- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out", "- page: a long part comes in pages, its last line names those left", "- Refused (not_found) for an unknown or ambiguous id"].join("\n"),
       params: {
-        id: TASK_ID,
+        id: opt(READ_ID),
         ...TASK_BY_KEY,
         part: opt(oneOf(TASK_PARTS, { description: "Read this part of the task instead of its summary" })),
         round: opt(int({ minimum: 1, description: "Only this round's messages or checks" })),
@@ -198,9 +200,9 @@ export const TASKS = namespace({
       },
       mutates: false,
       run: async (params): Promise<TaskView | TaskPartText> => {
-        const id = await namedTaskId(params, "tasks.get");
-        if (params.part !== undefined) return taskPart(id, params.part, params);
-        return (await taskView(await findTask(id))) satisfies Static<typeof taskLocationSchema>;
+        const found = await findTaskToRead(await namedTaskId(params, "tasks.get"));
+        if (params.part !== undefined) return taskPart(found, params.part, params);
+        return (await taskView(requireStarted(found))) satisfies Static<typeof taskLocationSchema>;
       },
       view: (result) => {
         if ("part" in result) return card("action", "quiet", `${result.part} of task ${short(result.id)}`, { text: result.text });
@@ -211,16 +213,16 @@ export const TASKS = namespace({
     }),
     "tasks.timeline": action({
       summary: "Read a task's session as entries",
-      help: ["- Poll with since = the last answer's next; default 0, from the start", "- Answers {entries, next}", "- Refused when since > 0 and the task has no session file yet"].join("\n"),
-      params: { id: ID, since: opt(int({ minimum: 0, description: "The cursor an earlier answer returned as next" })) },
+      help: ["- `id`: the task's id, the start of it, or its key", "- Poll with since = the last answer's next; default 0, from the start", "- Answers {entries, next}", "- Refused when since > 0 and the task has no session file yet"].join("\n"),
+      params: { id: READ_ID, since: opt(int({ minimum: 0, description: "The cursor an earlier answer returned as next" })) },
       mutates: false,
-      run: async (params) => taskTimeline(await findTask(params.id), params.since ?? 0),
+      run: async (params) => taskTimeline(requireStarted(await findTaskToRead(params.id)), params.since ?? 0),
     }),
     "tasks.diff": action({
       summary: "List the files a task changed, or read their code with paths or part",
-      help: ["- Answers {base: the commit the diff starts at, diff: the patch, paths, files: {path, added, removed}[]}; an agent reads the file list, with paths or part one part of the patch", "- Name the task by `id`, or by `wave` and its `key`", "- A merged task: its merge commit. Any other: its worktree with uncommitted work, without one its branch", "- A task stacked on unmerged predecessors is compared with its stack commit: their changes are not in its diff", "- Refused when the task has not started yet or its branch does not exist"].join("\n"),
+      help: ["- Answers {base: the commit the diff starts at, diff: the patch, paths, files: {path, added, removed}[]}; an agent reads the file list, with paths or part one part of the patch", "- Name the task by `id` (its id, the start of it, or its key), or by `wave` and its `key`", "- A merged task: its merge commit. Any other: its worktree with uncommitted work, without one its branch", "- A task stacked on unmerged predecessors is compared with its stack commit: their changes are not in its diff", "- Refused when the task has not started yet or its branch does not exist"].join("\n"),
       params: {
-        id: TASK_ID,
+        id: opt(READ_ID),
         ...TASK_BY_KEY,
         since: opt(oneOf(DIFF_STARTS, { description: "Compare with the target branch (default) or the commit the task started on; a merged task always shows its merge commit" })),
         paths: opt(arr(str(), { description: "Read the patch of only these files or directories" })),
@@ -229,7 +231,7 @@ export const TASKS = namespace({
       mutates: false,
       run: async (params) => {
         const { paths, part } = params;
-        const task = await findTask(await namedTaskId(params, "tasks.diff"));
+        const task = requireStarted(await findTaskToRead(await namedTaskId(params, "tasks.diff")));
         const diff = (await taskDiff(task, params.since)) satisfies Static<typeof taskDiffBaseSchema>;
         const page = paths === undefined && part === undefined ? undefined : diffPage({ paths: diff.paths, patch: diff.diff }, { paths, part });
         return page === undefined ? diff : { ...diff, page };

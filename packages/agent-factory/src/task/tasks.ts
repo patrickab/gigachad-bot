@@ -241,8 +241,13 @@ async function appendToIndex(tasks: readonly IndexedTask[]): Promise<void> {
 /** The record of the task whose id is `id` or starts with it, reading only the records that match; errors as `byId`. */
 export async function taskByIdOrPrefix(id: string): Promise<TaskRecord> {
   const wanted = nonEmpty(id)?.trim() ?? "";
-  const matchingIds = TASK_ID.test(wanted) ? [wanted] : (await storedTaskIds()).filter((stored) => stored.startsWith(wanted));
-  return byId(await readTasks(matchingIds), (task) => task.id, wanted, "task");
+  return byId(await tasksStartingWith(wanted), (task) => task.id, wanted, "task");
+}
+
+/** The records of the tasks whose id is `prefix` or starts with it, oldest first; a full id reads its record alone. */
+export async function tasksStartingWith(prefix: string): Promise<TaskRecord[]> {
+  const matchingIds = TASK_ID.test(prefix) ? [prefix] : (await storedTaskIds()).filter((stored) => stored.startsWith(prefix));
+  return readTasks(matchingIds);
 }
 
 /** The record of the task whose Pi session is `sessionId`. Reads every record: for a user's own Pi, which knows no task id; else `readTask`. */

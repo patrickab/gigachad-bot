@@ -330,3 +330,88 @@ for path in SESSIONS.glob("*/*.jsonl"):
         repeated.append((len(json.dumps(first)) * repeats / 4, session))
 print(len(repeated), "of", total, "sessions,", went_on, "went on after a 429,", sum(tokens for tokens, _ in repeated), "tokens", max(repeated, default=None))
 ```
+
+## Are orchestrators still refused when they give a task's key as `id`?
+
+- State: open
+- Count: the block below, after `from frames import *` and the block `Round of 2027-01-01`: orchestrators' `tasks.get` and `tasks.diff` calls refused as `not_found: no task has an id starting with "<key>"` (the baseline's text) or `not_found: no task has the key "<key>" or an id starting with it` (the text with the plan), of all their factory calls. Either text for 8 hex characters is a made-up or removed id and no case. Under the new text a made-up key is no case either: the block prints the refused keys, take out those no wave has
+- Baseline: 79 of 1,328 factory calls, 2026-12-28 to 2027-01-01 (0 of 923 on 2026-12-26 and 27). Expected: 0. Counted again on 2027-01-01 at 13:48 UTC, the period not over: 79 of 1,340. Since `056ebceab7` (2026-12-27) an orchestrator's reads are no longer bound to its own wave
+- Answerable from: 50 `tasks.get` or `tasks.diff` calls of orchestrators that give a key as `id`, on releases that hold the plan, the ones that can show it: 83 of the baseline period's calls did
+- Result:
+
+```python
+import re
+
+select = lambda session: is_on_plan(of_session.get(thread_of.get(session, session), set()))
+FROM, TO = datetime(2026, 12, 28, tzinfo=UTC), datetime.now(UTC)  # the baseline: TO is 2027-01-02, select always true
+calls = (toolCalls.filter(pl.col("tool") == "factory", pl.col("role") == "orchestrator", pl.col("at") >= FROM, pl.col("at") < TO)
+    .join(toolCallTexts.select("session", "call", "arguments", "failure"), on=["session", "call"], how="left").collect())
+total = by_key = 0
+refused, apart = [], []
+for row in calls.iter_rows(named=True):
+    if not select(row["session"]):
+        continue
+    total += 1
+    arguments, failure = row["arguments"] or "", row["failure"] or ""  # long arguments are cut off: no JSON
+    key = re.search(r'"id":\s*"([^"]*)"', arguments)
+    if not re.search(r'"action":\s*"tasks\.(get|diff)"', arguments) or not key or re.fullmatch("[0-9a-f]{8}", key[1]):
+        continue
+    key = key[1]
+    by_key += 1
+    refusals = (f'no task has an id starting with "{key}"', f'no task has the key "{key}" or an id starting with it')
+    if any(refusal in failure for refusal in refusals):
+        refused.append(key)
+    elif failure:
+        apart.append(failure[:200])
+print(len(refused), "of", total, "factory calls;", by_key, "give a key; refused keys:", refused, "; other failures of these:", apart)
+```
+
+- A key that fits several tasks is refused by design, with another text: it is among the other failures and counted apart
+
+## Are coders still refused for answering a finding that their request names?
+
+- State: open
+- Count: the block below, after `from frames import *` and the block `Round of 2027-01-01`: refused `coder_done` calls with `findings.<n>.finding: <id> was not given` where the brief's part `## Your task` names one of these ids, of all refused `coder_done` calls. Named: the id stands there, or its number in a list behind `finding` or `findings`
+- Baseline: 28 of 42 refusals of `coder_done`, 2026-12-28 to 2027-01-01. Expected: 0. Counted again on 2027-01-01 at 13:48 UTC, the period not over: 29 of 45 (25 when every refused id has to be named), of 30 refusals for a finding not given. The rule behind 28 is not recorded. The 5 with an unnamed id hold lists such as `the parts of 161 and 223`, which the block's pattern does not read
+- Answerable from: 30 `coder_done` calls of tasks whose request names a finding, on releases that hold the plan, the ones that can show it: 256 of the baseline period's 557 calls were such
+- Result:
+
+```python
+import re
+
+select = lambda session: is_on_plan(of_session.get(thread_of.get(session, session), set()))
+FROM, TO = datetime(2026, 12, 28, tzinfo=UTC), datetime.now(UTC)  # the baseline: TO is 2027-01-02, select always true
+# The pattern by which the factory reads finding numbers in a request (`src/agents/context-map.ts`).
+NUMBERS = re.compile(r"\bfinding-(\d+)|\bfindings?(?=[\s:])(?:[^\d\n.;]*:)?[ \t]*(\d+(?:[ \t,]+(?:and[ \t]+)?\d+)*)(?!\d|-\d)", re.I)
+calls = (toolCalls.filter(pl.col("tool") == "coder_done", pl.col("at") >= FROM, pl.col("at") < TO)
+    .join(toolCallTexts.select("session", "call", "failure"), on=["session", "call"], how="left").collect())
+paths = {path.stem.split("_", 1)[-1]: path for path in session_files()}
+
+@cache
+def request(session: str) -> tuple[str, set]:
+    entries = read_entries(paths[session]) or [] if session in paths else []
+    messages = [entry["message"] for entry in entries if entry["type"] == "message"]
+    content = next((message["content"] for message in messages if message["role"] == "user"), "")
+    text = content if isinstance(content, str) else "".join(part.get("text", "") for part in content)
+    found = re.search(r"^## Your task$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    part = found[1] if found else ""
+    return part, {number for single, many in NUMBERS.findall(part) for number in re.findall(r"\d+", single or many)}
+
+def is_named(finding: str, session: str) -> bool:
+    part, numbers = request(session)
+    number = re.fullmatch(r"(?:finding-)?(\d+)", finding)
+    return number[1] in numbers if number else finding in part
+
+total = refused = named = exposed = 0
+for row in calls.iter_rows(named=True):
+    session = row["session"]
+    if not select(session):
+        continue
+    total += 1
+    exposed += bool(request(session)[1])
+    if row["outcome"] == "refused":
+        refused += 1
+        ids = re.findall(r"findings\.\d+\.finding: (\S+) was not given", row["failure"])
+        named += any(is_named(finding, session) for finding in ids)
+print(named, "of", refused, "refusals;", exposed, "calls of", total, "whose request names a finding number")
+```

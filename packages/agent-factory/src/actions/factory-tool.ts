@@ -5,6 +5,7 @@
  * - Description and schema are functions of the actions offered: the caller's role declares them (`agentActions`),
  *   the supervisor's without the repair actions (`offeredActions`); those stay callable, reached by `help` and the CLI
  * - What an orchestrator only reads (`waves.get`, `tasks.get`, `tasks.diff`) may be of any wave: its own when it names none.
+ *   A key of its own wave passed as `id` to `tasks.get` or `tasks.diff` means that task, whatever other waves hold
  *   Its other task and wave actions act on its own wave only: its wave is set whatever it passed, a task named by its key or id in it, and a decision
  *   it settles is recorded under the wave's declaring session, as if that session took it; a message it sends a task
  *   is from the orchestrator, every other caller's from the supervisor
@@ -121,10 +122,14 @@ async function recordLostDecision(action: string, error: unknown): Promise<void>
 async function onOwnWave(name: string, params: Record<string, unknown>, options: ToolCallOptions): Promise<{ rest: Record<string, unknown>; callOptions: CallOptions }> {
   const { wave } = options;
   if (wave === undefined) throw new FactoryError("refused", "an orchestrator's call needs its wave");
-  const { origin } = (await findWave(wave)).declaration;
+  const { declaration, fold } = await findWave(wave);
+  const { origin } = declaration;
   const callOptions: CallOptions = { cwd: options.cwd, signal: options.signal, env: options.env, origin: origin ?? undefined, sender: "orchestrator" };
   if (name === "waves.get") return { rest: { ...params, id: params.id ?? wave }, callOptions };
   if (name === "tasks.get" || name === "tasks.diff") {
+    const { id, ...named } = params;
+    const isOwnKeyAsId = named.wave === undefined && named.key === undefined && fold.tasks.some((task) => task.key === id);
+    if (isOwnKeyAsId) return { rest: { ...named, wave, key: id }, callOptions };
     const isInOwnWave = params.key !== undefined && params.wave === undefined;
     return { rest: isInOwnWave ? { ...params, wave } : params, callOptions };
   }

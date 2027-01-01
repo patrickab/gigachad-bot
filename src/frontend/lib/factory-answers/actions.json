@@ -252,13 +252,13 @@
   },
   "tasks.get": {
     "summary": "Show one task",
-    "help": "- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now\n- Name the task by `id`, or by `wave` and its `key`\n- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)\n- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out\n- page: a long part comes in pages, its last line names those left\n- Refused (not_found) for an unknown or ambiguous id",
+    "help": "- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now\n- Name the task by `id` (its id, the start of it, or its key), or by `wave` and its `key`\n- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)\n- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out\n- page: a long part comes in pages, its last line names those left\n- Refused (not_found) for an unknown or ambiguous id",
     "params": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
-          "description": "The task id or a unique prefix of it"
+          "description": "The task's id, the start of it, or its key"
         },
         "wave": {
           "type": "string",
@@ -294,13 +294,13 @@
   },
   "tasks.timeline": {
     "summary": "Read a task's session as entries",
-    "help": "- Poll with since = the last answer's next; default 0, from the start\n- Answers {entries, next}\n- Refused when since > 0 and the task has no session file yet",
+    "help": "- `id`: the task's id, the start of it, or its key\n- Poll with since = the last answer's next; default 0, from the start\n- Answers {entries, next}\n- Refused when since > 0 and the task has no session file yet",
     "params": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
-          "description": "The task id or a unique prefix of it"
+          "description": "The task's id, the start of it, or its key"
         },
         "since": {
           "type": "integer",
@@ -317,13 +317,13 @@
   },
   "tasks.diff": {
     "summary": "List the files a task changed, or read their code with paths or part",
-    "help": "- Answers {base: the commit the diff starts at, diff: the patch, paths, files: {path, added, removed}[]}; an agent reads the file list, with paths or part one part of the patch\n- Name the task by `id`, or by `wave` and its `key`\n- A merged task: its merge commit. Any other: its worktree with uncommitted work, without one its branch\n- A task stacked on unmerged predecessors is compared with its stack commit: their changes are not in its diff\n- Refused when the task has not started yet or its branch does not exist",
+    "help": "- Answers {base: the commit the diff starts at, diff: the patch, paths, files: {path, added, removed}[]}; an agent reads the file list, with paths or part one part of the patch\n- Name the task by `id` (its id, the start of it, or its key), or by `wave` and its `key`\n- A merged task: its merge commit. Any other: its worktree with uncommitted work, without one its branch\n- A task stacked on unmerged predecessors is compared with its stack commit: their changes are not in its diff\n- Refused when the task has not started yet or its branch does not exist",
     "params": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
-          "description": "The task id or a unique prefix of it"
+          "description": "The task's id, the start of it, or its key"
         },
         "wave": {
           "type": "string",

@@ -6,6 +6,7 @@
 import { CODER_DONE, type AgentContract, type CoderDone } from "agent-definitions/contracts";
 import type { Awaitable } from "harness-bridge";
 import type { AgentSession } from "../agents/agent-contexts.ts";
+import { namedFindingIds } from "../agents/context-map.ts";
 import { canHandOverAgain, checkOf, handOverRefusals, isHandOverAskDue, missingHandOverPrompt, openHandOver, readHandOver, takeHandOver } from "../agents/hand-over.ts";
 import { recordRunFact, type HandOverFact } from "../base/run-facts.ts";
 import { FactoryError } from "../base/util.ts";
@@ -23,6 +24,8 @@ type CommitGiven = { title: string | null; needsChangelog: boolean };
 export type CoderDoneGiven = {
   /** The ids of the points and review findings the coder may answer. */
   findings: string[];
+  /** The task's request, whose named findings the coder may answer too; absent in a turn an earlier release opened. */
+  request?: string;
   /** Its round was stopped at the output limit. */
   isStopped: boolean;
   /** Absent: nothing is asked for a commit, as the tool of a thread of an earlier release takes no `changes`. */
@@ -40,15 +43,25 @@ function commitFaults({ changes, title, changelog = "" }: CoderDone, commit: Com
   return faults;
 }
 
-/** Each answered finding is one the task was given, answered once; a round that ends the work gives its commit's message, a stopped one says what is unfinished. */
+const REVIEW_FINDING_ID = /^[0-9a-f]{8}$/;
+
+/** Whether `request` names the finding: `finding-7`, also answered as `7`, or a review finding's id as it stands. */
+function isNamedInRequest(id: string, request: string): boolean {
+  const loggedIds = namedFindingIds(request);
+  if (loggedIds.has(id) || loggedIds.has(`finding-${id}`)) return true;
+  return REVIEW_FINDING_ID.test(id) && new RegExp(`\\b${id}\\b`).test(request);
+}
+
+/** Each answered finding is one the task was given or its request names, answered once; a round that ends the work gives its commit's message, a stopped one says what is unfinished. */
 export const checkCoderDone = checkOf(CODER_DONE, (handedOver, { given }) => {
   const { findings = [], unfinished } = handedOver;
-  const { findings: givenIds, isStopped, commit } = given as CoderDoneGiven;
+  const { findings: givenIds, request = "", isStopped, commit } = given as CoderDoneGiven;
   const validIds = givenIds.length === 0 ? "you were given none: leave findings out" : `the valid ids are ${givenIds.join(", ")}`;
   const answeredIds = findings.map(({ finding }) => finding);
   const faults = answeredIds.flatMap((id, index) => {
     const place = `findings.${index}.finding: ${id}`;
-    if (!givenIds.includes(id)) return [`${place} was not given; ${validIds}`];
+    const isAnswerable = givenIds.includes(id) || isNamedInRequest(id, request);
+    if (!isAnswerable) return [`${place} was not given; ${validIds}`];
     return answeredIds.indexOf(id) < index ? [`${place} is named twice; ${validIds}`] : [];
   });
   if (isStopped && unfinished === undefined) faults.push("unfinished: required, as your work was stopped at the output limit");
@@ -159,7 +172,8 @@ export function createCoderHandOver(host: CoderHandOverHost): CoderHandOver {
       const reviewed = host.session.snapshot!.rejectedFindingIds ?? [];
       const findings = [...(wave?.pointIds ?? []), ...reviewed, ...(wave?.rejectedFindingIds ?? [])];
       const takesChanges = "changes" in ((tool.schema as { properties?: object }).properties ?? {});
-      const given: CoderDoneGiven = { findings, isStopped, ...(takesChanges && { commit: await commitGiven(wave !== null) }) };
+      const { request } = host.session.snapshot!.task;
+      const given: CoderDoneGiven = { findings, request, isStopped, ...(takesChanges && { commit: await commitGiven(wave !== null) }) };
       await openHandOver(host.contextSession(), { contract: CODER_DONE, expect: "required", given });
     },
     closeTurn() {
