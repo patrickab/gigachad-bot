@@ -60,7 +60,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`SessionInbox.tsx`](pi/SessionInbox.tsx.md)                         | The sidebar's inbox: agent sessions that need attention or are recent, grouped, with log, rename and archive. |
 | [`ShellOutput.tsx`](pi/ShellOutput.tsx.md)                           | Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output. |
 | [`SubagentMessages.tsx`](pi/SubagentMessages.tsx.md)                 | Shows messages from subagents and other sessions in the transcript as folded one-line cards. |
-| [`ThreadAgents.tsx`](pi/ThreadAgents.tsx.md)                         | The agents working for a thread, its subagents and its factory agents, as one list behind one count in the top bar. |
+| [`ThreadAgents.tsx`](pi/ThreadAgents.tsx.md)                         | The agents working for a thread, its subagents and its factory agents, as one list: behind a count in the top bar while… |
 | [`ThreadAsk.tsx`](pi/ThreadAsk.tsx.md)                               | Answers a question about a selected passage beside it, through a hidden thread that leaves the chat alone. |
 | [`ThreadPlot.tsx`](pi/ThreadPlot.tsx.md)                             | Draws a plot an agent showed with `show_plot` in the transcript, under its title. |
 | [`ThreadPreviewPanel.tsx`](pi/ThreadPreviewPanel.tsx.md)             | The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running. |
@@ -153,13 +153,13 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`forkOf`](pi/ThreadAsk.tsx.md#interface-forkOf) | constant | ×2 | ×2 | An `open` for `ThreadAsk` that forks the chat `threadId` names. | `src/frontend/features/pi/ThreadAsk.tsx:19` |
 | [`newThreadSessionKey`](pi/composerInput.ts.md#interface-newThreadSessionKey) | function | ×2 | ×3 |  | `src/frontend/features/pi/composerInput.ts:99-101` |
 | [`piDraftKey`](pi/composerInput.ts.md#interface-piDraftKey) | function | ×2 | ×3 | The composer's draft key of session `sessionKey`. | `src/frontend/features/pi/composerInput.ts:15-17` |
-| [`AgentList`](pi/ThreadAgents.tsx.md#interface-AgentList) | function | ×1 | ×1 | Newest first per kind; the finished ones in one fold, which is open once nothing else is listed. | `src/frontend/features/pi/ThreadAgents.tsx:172-207` |
+| [`AgentList`](pi/ThreadAgents.tsx.md#interface-AgentList) | function | ×1 | ×1 | Newest first per kind; the finished ones in one fold, which is open once nothing else is listed. | `src/frontend/features/pi/ThreadAgents.tsx:209-244` |
 | [`CarriedDraft`](pi/PiTab.tsx.md#interface-CarriedDraft) | interface | ×1 | ×2 | What an empty composer's folder pick brings into the launcher; its text and chips move through the draft's store. | `src/frontend/features/pi/PiTab.tsx:61-71` |
 | [`FactoryNoticeBody`](pi/FactoryNoticeRows.tsx.md#interface-FactoryNoticeBody) | function | ×1 | ×1 | What a notice says beyond its title and a merged wave's summary. | `src/frontend/features/pi/FactoryNoticeRows.tsx:30-41` |
 | [`HostPicker`](pi/HostPicker.tsx.md#interface-HostPicker) | function | ×1 | ×1 | Hidden without host access and while there is no second host. | `src/frontend/features/pi/HostPicker.tsx:19-21` |
 | [`LaunchHarness`](pi/PiTab.tsx.md#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:74-81` |
 | [`OtherSessions`](pi/OtherSessions.tsx.md#interface-OtherSessions) | function | ×1 | ×1 | Sessions of the checkout that holds `path` first, then the newest others, without the `linked` ones the document has… | `src/frontend/features/pi/OtherSessions.tsx:16-47` |
-| [`PiPanelBar`](pi/PiTopBar.tsx.md#interface-PiPanelBar) | function | ×1 | ×1 | The controls of a thread in a side panel, like a Pi tab's top bar, with a live dot and `actions`. | `src/frontend/features/pi/PiTopBar.tsx:244-259` |
+| [`PiPanelBar`](pi/PiTopBar.tsx.md#interface-PiPanelBar) | function | ×1 | ×1 | The controls of a thread in a side panel, like a Pi tab's top bar, with a live dot and `actions`. | `src/frontend/features/pi/PiTopBar.tsx:246-261` |
 | [`PiSessionPicker`](pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:170-331` |
 | [`PiTab`](pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×2 | The thread of `view`, its Pi session, or else the new-thread launcher, with the controls in the tab's top bar `slots`.… | `src/frontend/features/pi/PiTab.tsx:117-156` |
 | [`PiThinkingSelector`](pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The model's thinking levels as a labelled pill; nothing for a model without reasoning (`["off"]`). | `src/frontend/features/pi/PiTopBar.tsx:60-63` |
@@ -177,7 +177,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`imagesAmong`](pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:75-77` |
 | [`isFramed`](pi/PreviewBody.tsx.md#interface-isFramed) | function | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:42-44` |
 | [`legacySessionItem`](pi/LegacySessionTab.tsx.md#interface-legacySessionItem) | function | ×1 | ×1 |  | `src/frontend/features/pi/LegacySessionTab.tsx:21-23` |
-| [`listedSubagents`](pi/ThreadAgents.tsx.md#interface-listedSubagents) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadAgents.tsx:67-78` |
+| [`listedSubagents`](pi/ThreadAgents.tsx.md#interface-listedSubagents) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadAgents.tsx:65-76` |
 | [`piModelFor`](pi/piModels.ts.md#interface-piModelFor) | function | ×1 | ×1 | The model a catalog selector names, preferring the session's own provider to `gateway`. | `src/frontend/features/pi/piModels.ts:22-26` |
 | [`piModelOf`](pi/piModels.ts.md#interface-piModelOf) | function | ×1 | ×1 | Splits Pi's `&lt;provider>/&lt;id>` slug at its first slash; a model without one belongs to the harness. | `src/frontend/features/pi/piModels.ts:7-11` |
 | [`piSessionTabItem`](pi/LegacySessionTab.tsx.md#interface-piSessionTabItem) | function | ×1 | ×1 | The session's thread tab, else the tab of its read-only transcript. | `src/frontend/features/pi/LegacySessionTab.tsx:26-29` |
@@ -256,7 +256,7 @@ export function piDraftKey(sessionKey: string): string
 
 The composer's draft key of session `sessionKey`.
 
-**`AgentList`** · `src/frontend/features/pi/ThreadAgents.tsx:172-207` · function · ×1 files · ×1 uses
+**`AgentList`** · `src/frontend/features/pi/ThreadAgents.tsx:209-244` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AgentList({ agents, onOpenFactoryAgent }: { agents: readonly ListedAgent[]; onOpenFactoryAgent?: ((id: string) => void) | null })
@@ -304,7 +304,7 @@ export function OtherSessions({ path, linked, onPick }: { path: string; linked: 
 
 Sessions of the checkout that holds `path` first, then the newest others, without the `linked` ones the document has already.
 
-**`PiPanelBar`** · `src/frontend/features/pi/PiTopBar.tsx:244-259` · function · ×1 files · ×1 uses
+**`PiPanelBar`** · `src/frontend/features/pi/PiTopBar.tsx:246-261` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHeader | null; modelProps: PiCatalogProps; actions?: ReactNode })
@@ -479,7 +479,7 @@ export function isFramed(preview: WorkspacePreview): boolean
 export function legacySessionItem(sessionId: string, repo: string, projectSlug: string | null): WorkspaceItem
 ```
 
-**`listedSubagents`** · `src/frontend/features/pi/ThreadAgents.tsx:67-78` · function · ×1 files · ×1 uses
+**`listedSubagents`** · `src/frontend/features/pi/ThreadAgents.tsx:65-76` · function · ×1 files · ×1 uses
 
 ```tsx
 export function listedSubagents(threadId: string, subagents: readonly Subagent[]): ListedAgent[]

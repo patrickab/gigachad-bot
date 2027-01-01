@@ -132,11 +132,11 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`LibraryScroll`](components/ui/Library.tsx.md#interface-LibraryScroll) | function | ×7 | ×18 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
 | [`openViews`](components/ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×7 | ×11 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:54` |
 | [`useIsContentShown`](components/ui/snap-view/content.ts.md#interface-useIsContentShown) | function | ×7 | ×8 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. | `src/frontend/components/ui/snap-view/content.ts:57-66` |
-| [`usePillPopover`](components/ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×7 | ×7 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:43-62` |
+| [`usePillPopover`](components/ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×7 | ×8 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:43-62` |
 | [`CommandPicker`](components/ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×6 | ×6 | Picker behind a pill trigger: the list opens at the trigger, with a preview beside that. | `src/frontend/components/ui/CommandPicker.tsx:395-425` |
 | [`ErrorBoundary`](components/ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 |  | `src/frontend/components/ui/ErrorBoundary.tsx:15-45` |
 | [`Passages`](components/content/passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:60-170` |
-| [`PillPopover`](components/ui/PillPopover.tsx.md#interface-PillPopover) | function | ×6 | ×12 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-168` |
+| [`PillPopover`](components/ui/PillPopover.tsx.md#interface-PillPopover) | function | ×6 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-168` |
 | [`QUIET_BUTTON_CLASS`](components/ui/controlClasses.ts.md#interface-QUIET_BUTTON_CLASS) | constant | ×6 | ×11 |  | `src/frontend/components/ui/controlClasses.ts:10` |
 | [`SidePanelScroll`](components/ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×6 | ×12 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:273-352` |
 | [`Switch`](components/ui/Switch.tsx.md#interface-Switch) | function | ×6 | ×6 |  | `src/frontend/components/ui/Switch.tsx:6-22` |
@@ -359,7 +359,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`ResizeStart`](components/ui/columnResize.tsx.md#interface-ResizeStart) | type | ×1 | ×1 |  | `src/frontend/components/ui/columnResize.tsx:12` |
 | [`SaveAsModal`](components/ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×1 | ×1 |  | `src/frontend/components/ui/SaveAsModal.tsx:22-53` |
 | [`SendStopButton`](components/content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×1 | ×1 |  | `src/frontend/components/content/AssistantChat.tsx:118-136` |
-| [`SessionDot`](components/ui/SessionDot.tsx.md#interface-SessionDot) | function | ×1 | ×3 | Every dot takes the same room, so that titles line up. `className` may give it another size. | `src/frontend/components/ui/SessionDot.tsx:20-34` |
+| [`SessionDot`](components/ui/SessionDot.tsx.md#interface-SessionDot) | function | ×1 | ×2 | Every dot takes the same room, so that titles line up. `className` may give it another size. | `src/frontend/components/ui/SessionDot.tsx:20-34` |
 | [`SessionState`](components/ui/SessionDot.tsx.md#interface-SessionState) | type | ×1 | ×1 | What a session asks of the user: `needsYou` to act, `done` to look, the others nothing. | `src/frontend/components/ui/SessionDot.tsx:7` |
 | [`SidebarTakeoverContent`](components/ui/SidebarTakeover.tsx.md#interface-SidebarTakeoverContent) | function | ×1 | ×2 | `children` filling the claimed sidebar under a bar with `title`, which leads back to the app's navigation. | `src/frontend/components/ui/SidebarTakeover.tsx:125-145` |
 | [`SidebarTakeoverSlot`](components/ui/SidebarTakeover.tsx.md#interface-SidebarTakeoverSlot) | function | ×1 | ×1 |  | `src/frontend/components/ui/SidebarTakeover.tsx:115-122` |
@@ -681,7 +681,7 @@ export function useIsContentShown(id: string): boolean
 
 Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel.
 
-**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:43-62` · function · ×7 files · ×7 uses
+**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:43-62` · function · ×7 files · ×8 uses
 
 ```tsx
 export function usePillPopover(onClose: () => void = closeNothing): PillPopoverState
@@ -718,7 +718,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk }: PassagesProps)
 ```
 
-**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:83-168` · function · ×6 files · ×12 uses
+**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:83-168` · function · ×6 files · ×14 uses
 
 ```tsx
 export function PillPopover({
@@ -2568,7 +2568,7 @@ export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabe
 })
 ```
 
-**`SessionDot`** · `src/frontend/components/ui/SessionDot.tsx:20-34` · function · ×1 files · ×3 uses
+**`SessionDot`** · `src/frontend/components/ui/SessionDot.tsx:20-34` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SessionDot({ state, label, share = 0, className }: {

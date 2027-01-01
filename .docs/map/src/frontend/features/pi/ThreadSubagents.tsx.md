@@ -25,13 +25,13 @@ The subagents a thread started, ended ones included, and the report or error of 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×2 | ×2 | Oldest first. Read at once when a spawn call starts or ends, and polled fast only while one is open or a subagent works. | `src/frontend/features/pi/ThreadSubagents.tsx:35-50` |
+| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×2 | ×4 | Oldest first. Read at once when a spawn call starts or ends, and polled fast only while one is open or a subagent works. | `src/frontend/features/pi/ThreadSubagents.tsx:35-50` |
 | [`SubagentDetails`](#interface-SubagentDetails) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadSubagents.tsx:55-58` |
 | [`hasSubagentDetails`](#interface-hasSubagentDetails) | constant | ×1 | ×1 | Whether there is a report or an error to show. | `src/frontend/features/pi/ThreadSubagents.tsx:53` |
 
 <a id="interface-useThreadSubagents"></a>
 
-**`useThreadSubagents`** · `src/frontend/features/pi/ThreadSubagents.tsx:35-50` · function · ×2 files · ×2 uses
+**`useThreadSubagents`** · `src/frontend/features/pi/ThreadSubagents.tsx:35-50` · function · ×2 files · ×4 uses
 
 ```tsx
 export function useThreadSubagents(threadId: string): readonly Subagent[]

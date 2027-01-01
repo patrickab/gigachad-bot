@@ -2,6 +2,13 @@
 
 # 2027-01-01
 
+## feat(pi): show agents in the top bar only while some work
+
+*Interactive session*
+
+- The top bar shows agents only while some are working
+- Press the cost at the composer to list all agents of a session, including waiting, failed and finished ones
+
 ## perf(app): speed up Plans view, diffs, previews and session starts
 
 *Interactive session*

@@ -19,12 +19,12 @@ The dot of a session's state, the same wherever a session or its work shows: a p
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionDot`](#interface-SessionDot) | function | ×1 | ×3 | Every dot takes the same room, so that titles line up. `className` may give it another size. | `src/frontend/components/ui/SessionDot.tsx:20-34` |
+| [`SessionDot`](#interface-SessionDot) | function | ×1 | ×2 | Every dot takes the same room, so that titles line up. `className` may give it another size. | `src/frontend/components/ui/SessionDot.tsx:20-34` |
 | [`SessionState`](#interface-SessionState) | type | ×1 | ×1 | What a session asks of the user: `needsYou` to act, `done` to look, the others nothing. | `src/frontend/components/ui/SessionDot.tsx:7` |
 
 <a id="interface-SessionDot"></a>
 
-**`SessionDot`** · `src/frontend/components/ui/SessionDot.tsx:20-34` · function · ×1 files · ×3 uses
+**`SessionDot`** · `src/frontend/components/ui/SessionDot.tsx:20-34` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SessionDot({ state, label, share = 0, className }: {
