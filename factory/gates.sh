@@ -9,8 +9,9 @@
 #                                         every step but desktop, in full, then desktop when `--changed desktop` would run it
 #                                         and the others passed
 #   factory/gates.sh --affected [STEP...] the type checks, openapi and only the tests the change affects: what blocks a merge
-#                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed,
-#                                         and what `add_checks_of_generated_files_and_manifests` adds)
+#                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed and the
+#                                         comparisons and repository-wide tests its paths can break,
+#                                         `add_repository_wide_checks`)
 #   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py`, those of a Python
 #                                         package, `src/lib/NAME/tests/*.py`, or a pytest node id in one of both
 #                                         (with the throwaway database), `src/frontend/**` (vitest),
@@ -353,11 +354,11 @@ fi
 compares_api_types=1 compares_factory_answers=1
 MANIFESTS_TEST=tests/test_package_manifests.py
 
-# Adds to `own_tests` what else a change of path $1 needs at the merge of a wave's task: a stale generated file or an
-# undeclared Python dependency would else fail only when the whole wave lands.
+# Adds to `own_tests` what else a change of path $1 needs at the merge of a wave's task: a stale generated file, an
+# undeclared Python dependency or a broken rule about the repository would else fail only when the whole wave lands.
 # - uv.lock is left out: the .venv follows it only after a landing, so it changes no comparison here
 # - The factory's action schemas import other packages, so any package's source can change its answers
-add_checks_of_generated_files_and_manifests() {
+add_repository_wide_checks() {
     case "$1" in
         src/lib/*/tests/*) ;;
         src/lib/*/generated_models.py)
@@ -372,6 +373,24 @@ add_checks_of_generated_files_and_manifests() {
         agents/*|packages/*.ts|genai-host/src/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*)
             compares_factory_answers=1 ;;
     esac
+    # Quick tests of rules over many files, which a task breaks without changing them.
+    [[ $1 != *.test.* ]] || return 0
+    case "$1" in
+        packages/agent-factory/src/*.ts|packages/agent-factory/src/*.json|packages/agent-factory/package.json)
+            own_tests+=(packages/agent-factory/src/{area-order,pi/no-core-import,answers}.test.ts) ;;
+        agents/contracts/*.ts)
+            own_tests+=(packages/agent-factory/src/agents/{agent-contracts,role-child,tool-server}.test.ts) ;;
+        packages/memory-store/ts/*.ts|packages/memory-store/ts/*.tsx)
+            own_tests+=(packages/memory-store/ts/plugin-kit.test.ts) ;;
+    esac
+    case "$1" in
+        # What the units' test reads: the units and their launchers, and what those call.
+        deploy/*|packages/memory-store/ts/repo_map/deploy/*|run-backend.sh|run-preview-gate.sh|scripts/machine-settings.sh\
+            |packages/machine-settings/src/*|src/lib/foundation/addresses.py|tests/shell.py)
+            own_tests+=(tests/test_deploy_units.py) ;;
+        scripts/sync-factory-answers.sh|packages/agent-factory/scripts/generate-models.ts)
+            own_tests+=(tests/test_factory_answers_copy.py) ;;
+    esac
 }
 
 # A wave's task merges on the test files it changed and the checks above alone (FACTORY_CHANGED lists its paths): the wave
@@ -380,7 +399,7 @@ is_own_tests_run=0
 if [[ $affected_mode -eq 1 && ${FACTORY_OWN_TESTS:-} == 1 && -f ${FACTORY_CHANGED:-} ]]; then
     own_tests=() compares_api_types=0 compares_factory_answers=0
     while IFS= read -r path; do
-        add_checks_of_generated_files_and_manifests "$path"
+        add_repository_wide_checks "$path"
         case "$path" in
             # The end-to-end scenarios are the release's check, no gate runs them (`run_package_tests`).
             packages/agent-factory/src/scenarios/*) ;;

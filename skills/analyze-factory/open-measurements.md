@@ -241,7 +241,10 @@ for name, side in sides.items():
 
 - Set `ROUND_LANDED` to the commit in `stage: landed <commit> on master` of `factory plans.report '{"plan":"gigachad-bot/factory-round-2027-01-01"}'`. While the stage is `open`, neither is answerable. After a rewrite of master's history add the commit's new form
 - A task or session is of such a release when every launch fact of it under `~/.pi/agent/factory/run-facts/` names a `release` with that commit as an ancestor. A task's facts are those whose `agent` ends in its id. A session's transcript id leads through a `thread.json` of the factory to the `session` of its facts; without one, as for removed work, it is left out
-- Run this in a checkout, then the entry's block behind it. Without the release filter (`select` is always true) the blocks count the baselines
+- Run this in a checkout, then the entry's block behind it
+- For a baseline, delete the `assert` line, replace the block's `select` with `lambda _: True` and limit the period in the block's loop or list:
+  - Task texts: logs whose first `--- runner started <time>` line is before 2027-01-01T13:01Z, and the older logs without such a line
+  - First messages: transcripts whose file name starts with a date (`path.name[:10]`) from 2026-12-28 to 2027-01-01
 
 ```python
 import json, subprocess
@@ -334,7 +337,7 @@ print(len(repeated), "of", total, "sessions,", went_on, "went on after a 429,", 
 ## Are orchestrators still refused when they give a task's key as `id`?
 
 - State: open
-- Count: the block below, after `from frames import *` and the block `Round of 2027-01-01`: orchestrators' `tasks.get` and `tasks.diff` calls refused as `not_found: no task has an id starting with "<key>"` (the baseline's text) or `not_found: no task has the key "<key>" or an id starting with it` (the text with the plan), of all their factory calls. Either text for 8 hex characters is a made-up or removed id and no case. Under the new text a made-up key is no case either: the block prints the refused keys, take out those no wave has
+- Count: the block below, after `from frames import *` and the block `Round of 2027-01-01`: orchestrators' `tasks.get` and `tasks.diff` calls refused as `not_found: no task has an id starting with "<key>"` (the baseline's text) or `not_found: no task has the key "<key>" or an id starting with it` (the text with the plan), of all their factory calls. Either text for 8 hex characters, or for more of a full id, is a made-up or removed id and no case. Under the new text a made-up key is no case either: the block prints the refused keys, take out those no wave has
 - Baseline: 79 of 1,328 factory calls, 2026-12-28 to 2027-01-01 (0 of 923 on 2026-12-26 and 27). Expected: 0. Counted again on 2027-01-01 at 13:48 UTC, the period not over: 79 of 1,340. Since `056ebceab7` (2026-12-27) an orchestrator's reads are no longer bound to its own wave
 - Answerable from: 50 `tasks.get` or `tasks.diff` calls of orchestrators that give a key as `id`, on releases that hold the plan, the ones that can show it: 83 of the baseline period's calls did
 - Result:
@@ -354,7 +357,7 @@ for row in calls.iter_rows(named=True):
     total += 1
     arguments, failure = row["arguments"] or "", row["failure"] or ""  # long arguments are cut off: no JSON
     key = re.search(r'"id":\s*"([^"]*)"', arguments)
-    if not re.search(r'"action":\s*"tasks\.(get|diff)"', arguments) or not key or re.fullmatch("[0-9a-f]{8}", key[1]):
+    if not re.search(r'"action":\s*"tasks\.(get|diff)"', arguments) or not key or re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f-]*)?", key[1]):
         continue
     key = key[1]
     by_key += 1
@@ -415,3 +418,59 @@ for row in calls.iter_rows(named=True):
         named += any(is_named(finding, session) for finding in ids)
 print(named, "of", refused, "refusals;", exposed, "calls of", total, "whose request names a finding number")
 ```
+
+## Do landing runs still fail on a test that the tasks' own checks could have run in seconds?
+
+- State: open
+- Count: the block below, after the block `**Round of 2027-01-01.**` and in the same run: it lists the failed landing runs with the test files of their `rerun:` lines. Judge each file as written under the block and count the runs with at least one file that counts
+- Baseline: 5 of 49 landing runs (7 failed in all), waves of gigachad-bot begun from 2026-12-28T19:13Z, runs until 2027-01-01T12:11Z; expected 0
+- Answerable from: 49 landing runs of waves whose branch began with the landing of the plan `factory-round-2027-01-01` in it
+- Result:
+
+```python
+from frames import *
+import json, re
+from pathlib import Path
+
+BEGUN_FROM, RUN_UNTIL = datetime(2026, 12, 28, 19, 13, tzinfo=UTC), datetime(2027, 1, 1, 12, 11, tzinfo=UTC)
+WAVES_DIR = Path.home() / ".pi/agent/factory/waves"
+
+def events_of(wave: str) -> list[dict]:
+    log = WAVES_DIR / wave / "wave.jsonl"
+    return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+landings = gates.filter(pl.col("kind") == "landing").join(waves.select("wave", "tag", "beganAt"), on="wave").sort("startedAt")
+logs = {wave: events_of(wave) for wave in landings["wave"].unique()}
+print("waves without a log, left out:", [wave for wave, events in logs.items() if not events])
+declared = {wave: events[0]["data"] for wave, events in logs.items() if events}
+ours = [wave for wave, data in declared.items() if data["repo"].endswith("/gigachad-bot")]
+landings = landings.filter(pl.col("wave").is_in(ours))
+# `base` is the commit the wave's branch began with.
+on_plan = [wave for wave in ours if any(is_ancestor(commit, declared[wave]["base"]) for commit in ROUND_LANDED)]
+sides = {
+    "baseline": landings.filter((pl.col("beganAt") >= BEGUN_FROM) & (pl.col("startedAt") <= RUN_UNTIL)),
+    "after": landings.filter(pl.col("wave").is_in(on_plan)).head(49),
+}
+for name, runs in sides.items():
+    failed = runs.filter(pl.col("outcome") != "passed")
+    print(name, failed.height, "failed of", runs.height, "landing runs")
+    for run in failed.iter_rows(named=True):
+        entry = next(
+            event for event in logs[run["wave"]]
+            if event["data"].get("kind") == "gate" and any(step["exitCode"] for step in event["data"]["steps"])
+            and datetime.fromisoformat(event["at"]) >= run["startedAt"]
+        )
+        tail = "".join(step["outputTail"] + "\n" for step in entry["data"]["steps"] if step["exitCode"])
+        print(" ", run["tag"], entry["at"], re.findall(r"^(?:rerun|gate-reruns):.*", tail, re.M))
+        print("   ", re.findall(r"^(?:\(fail\)|FAILED) .*", tail, re.M))
+```
+
+A file of a `rerun:` line counts when both hold:
+
+- The whole file, run alone with `factory/gates.sh --again <file>`, takes under 10 s by the test runner's own time (bun's `Ran ... [x s]`, pytest's `in x s`), not by the script's wall time
+- No failing case of it took 10 s or more in the failed run, as one that ends at its time limit does
+
+- Flaky files stand in `gate-reruns:` under `flaky`, not in `rerun:`, and count nowhere. A failed step without a test file, such as types, counts nowhere either. A `rerun:` line that names a whole step: read the step's log, which the tail names, while it exists
+- Baseline as the block gives it: the same 5 of 49. Counted: `specification-338` (second failed run: `role-child.test.ts`, `tool-server.test.ts`), `-339` and `-363` (`area-order.test.ts`), `-344` (`tests/test_deploy_units.py`), `-360` (`answers.test.ts`). Not counted: `-333` (`wave-review.test.ts`, 18 s alone) and the first failed run of `-338` (`sync.test.ts`, whose case ended at its 60 s limit)
+- The file times are of 2027-01-01, unloaded. `role-child.test.ts` and `tool-server.test.ts` test the factory's behaviour, not the repository as a whole: say so when a failure of `after` is of this kind, as the check judged here runs the quick tests about the repository as a whole that the changed paths can break, besides the task's own
+- `gates.sh` comes from the repository, not from the factory's release: a wave runs the check of the commit its branch began with, so its `releases` say nothing here

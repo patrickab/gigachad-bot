@@ -107,14 +107,14 @@ fails and its summary goes back to the coder.
 | List in `factory.yaml` | When | Here |
 |---|---|---|
 | `gates` | after every coder turn of a wave's task; at the merge of a task outside a wave; on a session's central worktree, uncommitted, before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
-| `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch, a task outside a wave (after `gates`) | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) only the test files it changed and the comparisons its paths can break (below) |
+| `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch, a task outside a wave (after `gates`) | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) only the test files it changed and the comparisons and repository-wide tests its paths can break (below) |
 | `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved; not for a wave that changes no file of a target tip known green); in the background [after a session landed](#workspace-threads) | `gates.sh --reuse --with-changed-desktop` |
 
 ```mermaid
 flowchart LR
   T[coder turn] --> G[gates<br/>lint, types]
   G -- fail --> T
-  G -- pass --> Q[merge into the wave's central branch<br/>its own tests, generated files, manifests]
+  G -- pass --> Q[merge into the wave's central branch<br/>its own tests, generated files, manifests,<br/>repository-wide tests]
   Q -- fail --> T
   Q --> A{all tasks done,<br/>upstreams merged?}
   A -- yes --> RV[review<br/>with the target merged in]
@@ -136,13 +136,18 @@ flowchart LR
   - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages
   - `tests/test_gates_selection.py` checks through `--dry-run` which steps and tests a change selects
   - A wave task's merge also checks what would else fail only when the wave lands, each only for the paths that can break it
-    (`add_checks_of_generated_files_and_manifests`):
+    (`add_repository_wide_checks`):
 
     | Check | Paths |
     |---|---|
     | API types against the backend's schema | the app's Python sources, the generated types, the frontend's `package.json` and lockfile |
     | Copies of the factory's answers and the generated models | TypeScript sources of `packages/` and `genai-host/src/`, `agents/`, `bun.lock`, the copies, the generated Python models and the script that writes them |
     | `tests/test_package_manifests.py` | the app's Python sources, the root's and each Python package's `pyproject.toml` |
+    | `area-order`, `pi/no-core-import` and `answers` tests of `packages/agent-factory` | its sources (no tests) and JSON files in `src/`, its `package.json` |
+    | `agent-contracts`, `role-child` and `tool-server` tests of `packages/agent-factory` | `agents/contracts/*.ts` |
+    | `packages/memory-store/ts/plugin-kit.test.ts` | the TypeScript sources of `packages/memory-store/ts/` |
+    | `tests/test_deploy_units.py` | `deploy/`, the map explorer's `deploy/`, the backend's and preview gate's launchers, the machine settings' script and reader, `src/lib/foundation/addresses.py`, `tests/shell.py` |
+    | `tests/test_factory_answers_copy.py` | `scripts/sync-factory-answers.sh`, `packages/agent-factory/scripts/generate-models.ts` |
 
   - Comparing the test times of two states (`factory/gates.sh --times [RUN]`): the CPU time of an unchanged suite also differs between runs, by a quarter and under load by up to 40 %: compare several runs of
     both states, taken in turn under `factory slot --use measurement`. Leave out the first run in a fresh checkout: the

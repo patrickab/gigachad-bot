@@ -37,7 +37,7 @@ import { byId, errorText, FactoryError, isBusy, nonEmpty, oneLine, short, unless
 import { returnMessagesOfEnded, sayToCoder, sayToTask, type Speaker } from "./coder-delivery.ts";
 import { coderSeat, waveCoderSeat } from "./coder-seat.ts";
 import { waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";
-import { appendWaveEvents, findWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
+import { appendWaveEvents, findWave, listReadableWaves, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { afterWithout } from "./wave-tasks.ts";
 import { lookWave, taskView, taskWave, waveTaskViews } from "./wave-views.ts";
 
@@ -67,8 +67,9 @@ export async function findTaskOrPending(id: string): Promise<TaskRecord | Pendin
 export const isPending = (found: TaskRecord | PendingWaveTask): found is PendingWaveTask => "key" in found;
 
 /**
- * The task a reading action names: by its id, the start of it, or its key in a wave `listWaves` answers. The full id of
- * a started task reads no wave. A text that fits several tasks is refused with each of them.
+ * The task a reading action names: by its id, the start of it, or its key in a recent or open wave. The full id of a
+ * started task reads no wave. A text that fits several tasks is refused with each of them; one that fits none while a
+ * wave cannot be read fails naming that wave.
  */
 export async function findTaskToRead(name: string): Promise<TaskRecord | PendingWaveTask> {
   const wanted = nonEmpty(name)?.trim();
@@ -79,7 +80,8 @@ export async function findTaskToRead(name: string): Promise<TaskRecord | Pending
 
   const fitting = new Map<string, TaskRecord | PendingWaveTask>();
   const startedIdsOfKey: string[] = [];
-  for (const { declaration, fold } of await listWaves()) {
+  const { waves, unreadable } = await listReadableWaves();
+  for (const { declaration, fold } of waves) {
     for (const task of fold.tasks) {
       const isKey = task.key === wanted;
       if (task.started && isKey) startedIdsOfKey.push(task.id);
@@ -90,7 +92,11 @@ export async function findTaskToRead(name: string): Promise<TaskRecord | Pending
   for (const record of [...records, ...startedOfKey.values()]) fitting.set(record.id, record);
 
   const [first, ...others] = fitting.values();
-  if (first === undefined) throw new FactoryError("not_found", `no task has the key "${wanted}" or an id starting with it`);
+  if (first === undefined) {
+    if (unreadable.length === 0) throw new FactoryError("not_found", `no task has the key "${wanted}" or an id starting with it`);
+    const unreadableWaves = unreadable.map(({ id, why }) => `wave ${id}: ${why}`).join("; ");
+    throw new FactoryError("failed", `no readable wave has a task "${wanted}", and not every wave can be read (${unreadableWaves})`);
+  }
   if (others.length === 0) return first;
   const named = await Promise.all([first, ...others].map(taskNames));
   throw new FactoryError("invalid", `"${wanted}" fits ${named.length} tasks (${named.join(", ")}): name one by its id, or by wave and key`);

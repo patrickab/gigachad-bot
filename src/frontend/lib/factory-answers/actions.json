@@ -252,7 +252,7 @@
   },
   "tasks.get": {
     "summary": "Show one task",
-    "help": "- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now\n- Name the task by `id` (its id, the start of it, or its key), or by `wave` and its `key`\n- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)\n- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out\n- page: a long part comes in pages, its last line names those left\n- Refused (not_found) for an unknown or ambiguous id",
+    "help": "- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now\n- Name the task by `id` (its id, the start of it, or its key), or by `wave` and its `key`\n- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)\n- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out\n- page: a long part comes in pages, its last line names those left\n- Refused: not_found for an unknown name, invalid for one that fits several tasks, naming each",
     "params": {
       "type": "object",
       "properties": {

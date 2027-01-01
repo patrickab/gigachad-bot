@@ -190,7 +190,7 @@ export const TASKS = namespace({
     }),
     "tasks.get": action({
       summary: "Show one task",
-      help: ["- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now", "- Name the task by `id` (its id, the start of it, or its key), or by `wave` and its `key`", "- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)", "- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out", "- page: a long part comes in pages, its last line names those left", "- Refused (not_found) for an unknown or ambiguous id"].join("\n"),
+      help: ["- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now", "- Name the task by `id` (its id, the start of it, or its key), or by `wave` and its `key`", "- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)", "- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out", "- page: a long part comes in pages, its last line names those left", "- Refused: not_found for an unknown name, invalid for one that fits several tasks, naming each"].join("\n"),
       params: {
         id: opt(READ_ID),
         ...TASK_BY_KEY,

@@ -25,10 +25,10 @@ import { deliverToCoderPost } from "./coder-delivery.ts";
 import { coderSeat } from "./coder-seat.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
 import { completeRequestedCancels, findTask, findTaskToRead } from "./wave-task-steps.ts";
-import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { appendWaveEvent, createWave, readWave, removeWave } from "./wave-store.ts";
 import * as waveStore from "./wave-store.ts";
 import { useInProcessPools } from "./in-process-agents-test-kit.ts";
-import { declaration, liveWaveRunner } from "./wave-test-kit.ts";
+import { declaration, liveWaveRunner, makeUnreadable } from "./wave-test-kit.ts";
 
 useInProcessPools();
 useCoreFixture();
@@ -98,6 +98,22 @@ test("a task to read is named by its id, the start of it or its key; a text that
     await expect(findTaskToRead(" ")).rejects.toMatchObject({ code: "invalid" });
   } finally {
     await release();
+  }
+});
+
+test("an unreadable wave costs a task to read only a name that no readable task has, and is named then", async () => {
+  const started = fakeRecord(taskId(7), "/repo");
+  await writeTask(started);
+  const { wave, release } = await waveOfPendingTasks(21, [taskEntry("lost")]);
+  try {
+    makeUnreadable(wave);
+
+    expect((await findTaskToRead(started.id.slice(0, 13))).id).toBe(started.id);
+    await expect(findTaskToRead("lost")).rejects.toMatchObject({ code: "failed", message: expect.stringContaining(`wave ${wave}`) });
+  } finally {
+    await release();
+    // A later case's listing of every wave would throw on it.
+    await removeWave(wave);
   }
 });
 
