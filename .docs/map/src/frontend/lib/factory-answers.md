@@ -36,6 +36,7 @@ The agent factory runs coding agents in the background and lives in a package of
 - [`src/frontend/features/factory/panel/`](../features/factory/panel.md)
 - [`src/frontend/features/factory/panel/planGraph/`](../features/factory/panel/planGraph.md)
 - [`src/frontend/features/mobile/new/`](../features/mobile/new.md)
+- [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/pi/repo-map/`](../features/pi/repo-map.md)
 - [`src/frontend/lib/client/state/`](client/state.md)
 - [`src/frontend/lib/domain/`](domain.md)
@@ -58,7 +59,7 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`MapAgentView`](factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×3 | ×7 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1677-1685` |
 | [`MapViewRole`](factory-answers/answers.ts.md#interface-MapViewRole) | type | ×3 | ×9 |  | `src/frontend/lib/factory-answers/answers.ts:1671` |
 | [`ShownField`](factory-answers/answers.ts.md#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1707` |
-| [`WavesListPart`](factory-answers/answers.ts.md#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1446` |
+| [`WavesListPart`](factory-answers/answers.ts.md#interface-WavesListPart) | type | ×3 | ×6 |  | `src/frontend/lib/factory-answers/answers.ts:1446` |
 | [`BrainstormItem`](factory-answers/answers.ts.md#interface-BrainstormItem) | type | ×2 | ×2 | A brainstorm record's item as memory-store stores it: its record's fields beside these. | `src/frontend/lib/factory-answers/answers.ts:21` |
 | [`COMMIT_TITLE_RE`](factory-answers/answers.ts.md#interface-COMMIT_TITLE_RE) | constant | ×2 | ×2 | A conventional commit subject: the form the title of a task or wave must have. | `src/frontend/lib/factory-answers/answers.ts:718` |
 | [`CONTEXT_PART_KINDS`](factory-answers/answers.ts.md#interface-CONTEXT_PART_KINDS) | constant | ×2 | ×3 | Every kind of part in an agent's first context. | `src/frontend/lib/factory-answers/answers.ts:981` |
@@ -76,6 +77,7 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`RoleSum`](factory-answers/answers.ts.md#interface-RoleSum) | interface | ×2 | ×3 | Rows of one role summed: `figures` summed (`peakContext` the largest), null when no row has figures; `wallMs` and… | `src/frontend/lib/factory-answers/answers.ts:892-897` |
 | [`RuntimeBreakdown`](factory-answers/answers.ts.md#interface-RuntimeBreakdown) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1009-1015` |
 | [`SpecificationOutcome`](factory-answers/answers.ts.md#interface-SpecificationOutcome) | type | ×2 | ×5 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:1059-1065` |
+| [`State`](factory-answers/answers.ts.md#interface-State) | type | ×2 | ×2 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `src/frontend/lib/factory-answers/answers.ts:30` |
 | [`TIERS`](factory-answers/answers.ts.md#interface-TIERS) | constant | ×2 | ×2 | The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's:… | `src/frontend/lib/factory-answers/answers.ts:205` |
 | [`Usage`](factory-answers/answers.ts.md#interface-Usage) | type | ×2 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `src/frontend/lib/factory-answers/answers.ts:219` |
 | [`WaveView`](factory-answers/answers.ts.md#interface-WaveView) | interface | ×2 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `src/frontend/lib/factory-answers/answers.ts:551-608` |
@@ -118,6 +120,7 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`Roles`](factory-answers/answers.ts.md#interface-Roles) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:210` |
 | [`RoundTrigger`](factory-answers/answers.ts.md#interface-RoundTrigger) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:790` |
 | [`ScoutAnswer`](factory-answers/answers.ts.md#interface-ScoutAnswer) | type | ×1 | ×2 | The answer of `scouts.get`. | `src/frontend/lib/factory-answers/answers.ts:300` |
+| [`ScoutState`](factory-answers/answers.ts.md#interface-ScoutState) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:258` |
 | [`ScoutView`](factory-answers/answers.ts.md#interface-ScoutView) | interface | ×1 | ×1 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `src/frontend/lib/factory-answers/answers.ts:263-298` |
 | [`SessionFigures`](factory-answers/answers.ts.md#interface-SessionFigures) | interface | ×1 | ×1 | What an agent's session files give, summed over its sessions. | `src/frontend/lib/factory-answers/answers.ts:799-820` |
 | [`Settings`](factory-answers/answers.ts.md#interface-Settings) | interface | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:31-41` |
@@ -125,7 +128,6 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`Spread`](factory-answers/answers.ts.md#interface-Spread) | type | ×1 | ×1 | Median and 95th percentile of the known values (linear interpolation, as `FiveNumbers`); null without one. | `src/frontend/lib/factory-answers/answers.ts:1118` |
 | [`StandstillFigure`](factory-answers/answers.ts.md#interface-StandstillFigure) | type | ×1 | ×5 | The standstills of a plan ("" without one) by one cause that began in one week; `ms`: summed. | `src/frontend/lib/factory-answers/answers.ts:1287-1294` |
 | [`StandstillInsight`](factory-answers/answers.ts.md#interface-StandstillInsight) | type | ×1 | ×1 | How often and how long waves stood still: stretches of at least 5 minutes in which nothing of a wave ran, nobody was… | `src/frontend/lib/factory-answers/answers.ts:1296-1302` |
-| [`State`](factory-answers/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `src/frontend/lib/factory-answers/answers.ts:30` |
 | [`StoredSettings`](factory-answers/answers.ts.md#interface-StoredSettings) | type | ×1 | ×1 | Settings as stored or given: every key optional. | `src/frontend/lib/factory-answers/answers.ts:212` |
 | [`SummaryWave`](factory-answers/answers.ts.md#interface-SummaryWave) | type | ×1 | ×1 | A wave a finding or the costliest list names; `figure`: its own figure in words. | `src/frontend/lib/factory-answers/answers.ts:1210` |
 | [`TASK_ROLES`](factory-answers/answers.ts.md#interface-TASK_ROLES) | constant | ×1 | ×1 | Which system prompt a task's agent starts with; absent: coder. | `src/frontend/lib/factory-answers/answers.ts:202` |
@@ -254,7 +256,7 @@ export type ShownField
 
 One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing).
 
-**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:1446` · type · ×3 files · ×5 uses
+**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:1446` · type · ×3 files · ×6 uses
 
 ```ts
 export type WavesListPart
@@ -394,6 +396,16 @@ export type SpecificationOutcome
 ```
 
 A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null while a wave runs.
+
+**`State`** · `src/frontend/lib/factory-answers/answers.ts:30` · type · ×2 files · ×2 uses
+
+```ts
+export type State
+```
+
+`waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a
+task of a wave passed its gates and waits for the wave's reviewer (`review-each.ts`), whose
+verdict comes as `/factory reviewed`.
 
 **`TIERS`** · `src/frontend/lib/factory-answers/answers.ts:205` · constant · ×2 files · ×2 uses
 
@@ -712,6 +724,12 @@ export type ScoutAnswer
 
 The answer of `scouts.get`.
 
+**`ScoutState`** · `src/frontend/lib/factory-answers/answers.ts:258` · type · ×1 files · ×1 uses
+
+```ts
+export type ScoutState
+```
+
 **`ScoutView`** · `src/frontend/lib/factory-answers/answers.ts:263-298` · interface · ×1 files · ×1 uses
 
 ```ts
@@ -765,16 +783,6 @@ export type StandstillInsight
 ```
 
 How often and how long waves stood still: stretches of at least 5 minutes in which nothing of a wave ran, nobody was asked and it waited for no other wave.
-
-**`State`** · `src/frontend/lib/factory-answers/answers.ts:30` · type · ×1 files · ×1 uses
-
-```ts
-export type State
-```
-
-`waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a
-task of a wave passed its gates and waits for the wave's reviewer (`review-each.ts`), whose
-verdict comes as `/factory reviewed`.
 
 **`StoredSettings`** · `src/frontend/lib/factory-answers/answers.ts:212` · type · ×1 files · ×1 uses
 

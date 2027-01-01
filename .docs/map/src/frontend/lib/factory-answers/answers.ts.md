@@ -69,6 +69,7 @@ Facts:
 - [`src/frontend/features/factory/panel/waveAnalytics.ts`](../../features/factory/panel/waveAnalytics.ts.md)
 - [`src/frontend/features/factory/states.ts`](../../features/factory/states.ts.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
+- [`src/frontend/features/pi/ThreadAgents.tsx`](../../features/pi/ThreadAgents.tsx.md)
 - [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](../../features/pi/repo-map/snapRepoMapView.tsx.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](../client/state/factoryReads.ts.md)
 - [`src/frontend/lib/client/state/factoryViews.ts`](../client/state/factoryViews.ts.md)
@@ -95,7 +96,7 @@ Facts:
 | [`MapViewRole`](#interface-MapViewRole) | type | ×3 | ×9 |  | `src/frontend/lib/factory-answers/answers.ts:1671` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×3 | ×3 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `src/frontend/lib/factory-answers/answers.ts:1378-1395` |
 | [`ShownField`](#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1707` |
-| [`WavesListPart`](#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1446` |
+| [`WavesListPart`](#interface-WavesListPart) | type | ×3 | ×6 |  | `src/frontend/lib/factory-answers/answers.ts:1446` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×2 | ×3 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `src/frontend/lib/factory-answers/answers.ts:1397` |
 | [`BrainstormDetails`](#interface-BrainstormDetails) | type | ×2 | ×2 | The answer of `brainstorm.details`; an id asked for that is unknown, or no ended plan, is left out. | `src/frontend/lib/factory-answers/answers.ts:1420-1424` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×2 | ×2 | A brainstorm record's item as memory-store stores it: its record's fields beside these. | `src/frontend/lib/factory-answers/answers.ts:21` |
@@ -115,6 +116,7 @@ Facts:
 | [`RoleSum`](#interface-RoleSum) | interface | ×2 | ×3 | Rows of one role summed: `figures` summed (`peakContext` the largest), null when no row has figures; `wallMs` and… | `src/frontend/lib/factory-answers/answers.ts:892-897` |
 | [`RuntimeBreakdown`](#interface-RuntimeBreakdown) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1009-1015` |
 | [`SpecificationOutcome`](#interface-SpecificationOutcome) | type | ×2 | ×5 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:1059-1065` |
+| [`State`](#interface-State) | type | ×2 | ×2 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `src/frontend/lib/factory-answers/answers.ts:30` |
 | [`TIERS`](#interface-TIERS) | constant | ×2 | ×2 | The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's:… | `src/frontend/lib/factory-answers/answers.ts:205` |
 | [`TimelineKind`](#interface-TimelineKind) | type | ×2 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:189` |
 | [`Usage`](#interface-Usage) | type | ×2 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `src/frontend/lib/factory-answers/answers.ts:219` |
@@ -161,6 +163,7 @@ Facts:
 | [`Roles`](#interface-Roles) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:210` |
 | [`RoundTrigger`](#interface-RoundTrigger) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:790` |
 | [`ScoutAnswer`](#interface-ScoutAnswer) | type | ×1 | ×2 | The answer of `scouts.get`. | `src/frontend/lib/factory-answers/answers.ts:300` |
+| [`ScoutState`](#interface-ScoutState) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:258` |
 | [`ScoutView`](#interface-ScoutView) | interface | ×1 | ×1 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `src/frontend/lib/factory-answers/answers.ts:263-298` |
 | [`SessionFigures`](#interface-SessionFigures) | interface | ×1 | ×1 | What an agent's session files give, summed over its sessions. | `src/frontend/lib/factory-answers/answers.ts:799-820` |
 | [`Settings`](#interface-Settings) | interface | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:31-41` |
@@ -168,7 +171,6 @@ Facts:
 | [`Spread`](#interface-Spread) | type | ×1 | ×1 | Median and 95th percentile of the known values (linear interpolation, as `FiveNumbers`); null without one. | `src/frontend/lib/factory-answers/answers.ts:1118` |
 | [`StandstillFigure`](#interface-StandstillFigure) | type | ×1 | ×5 | The standstills of a plan ("" without one) by one cause that began in one week; `ms`: summed. | `src/frontend/lib/factory-answers/answers.ts:1287-1294` |
 | [`StandstillInsight`](#interface-StandstillInsight) | type | ×1 | ×1 | How often and how long waves stood still: stretches of at least 5 minutes in which nothing of a wave ran, nobody was… | `src/frontend/lib/factory-answers/answers.ts:1296-1302` |
-| [`State`](#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `src/frontend/lib/factory-answers/answers.ts:30` |
 | [`StoredSettings`](#interface-StoredSettings) | type | ×1 | ×1 | Settings as stored or given: every key optional. | `src/frontend/lib/factory-answers/answers.ts:212` |
 | [`SummaryWave`](#interface-SummaryWave) | type | ×1 | ×1 | A wave a finding or the costliest list names; `figure`: its own figure in words. | `src/frontend/lib/factory-answers/answers.ts:1210` |
 | [`TASK_ROLES`](#interface-TASK_ROLES) | constant | ×1 | ×1 | Which system prompt a task's agent starts with; absent: coder. | `src/frontend/lib/factory-answers/answers.ts:202` |
@@ -274,7 +276,6 @@ Facts:
 | [`STANDSTILL_CAUSES`](#interface-STANDSTILL_CAUSES) | constant | ×0 | ×0 | Why a building wave stands still; the first that applies, in this order. | `src/frontend/lib/factory-answers/answers.ts:529-534` |
 | [`ScoutFigures`](#interface-ScoutFigures) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:865-868` |
 | [`ScoutRow`](#interface-ScoutRow) | type | ×0 | ×0 | A scout as a view row: `usage` its own calls (cost in dollars, unrounded; null: unknown), `context` the tokens its… | `src/frontend/lib/factory-answers/answers.ts:527` |
-| [`ScoutState`](#interface-ScoutState) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:258` |
 | [`SeverityCount`](#interface-SeverityCount) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1483` |
 | [`SlotWait`](#interface-SlotWait) | type | ×0 | ×0 | What a runner waits for: cores of the machine's budget (`core-budget.ts`) or a pi-slot. | `src/frontend/lib/factory-answers/answers.ts:302` |
 | [`SpecificationContracts`](#interface-SpecificationContracts) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:646` |
@@ -436,7 +437,7 @@ One field: where it stands in the file, how it is shown and what holds while it 
 
 <a id="interface-WavesListPart"></a>
 
-**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:1446` · type · ×3 files · ×5 uses
+**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:1446` · type · ×3 files · ×6 uses
 
 ```ts
 export type WavesListPart
@@ -629,6 +630,18 @@ export type SpecificationOutcome
 ```
 
 A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null while a wave runs.
+
+<a id="interface-State"></a>
+
+**`State`** · `src/frontend/lib/factory-answers/answers.ts:30` · type · ×2 files · ×2 uses
+
+```ts
+export type State
+```
+
+`waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a
+task of a wave passed its gates and waits for the wave's reviewer (`review-each.ts`), whose
+verdict comes as `/factory reviewed`.
 
 <a id="interface-TIERS"></a>
 
@@ -1070,6 +1083,14 @@ export type ScoutAnswer
 
 The answer of `scouts.get`.
 
+<a id="interface-ScoutState"></a>
+
+**`ScoutState`** · `src/frontend/lib/factory-answers/answers.ts:258` · type · ×1 files · ×1 uses
+
+```ts
+export type ScoutState
+```
+
 <a id="interface-ScoutView"></a>
 
 **`ScoutView`** · `src/frontend/lib/factory-answers/answers.ts:263-298` · interface · ×1 files · ×1 uses
@@ -1137,18 +1158,6 @@ export type StandstillInsight
 ```
 
 How often and how long waves stood still: stretches of at least 5 minutes in which nothing of a wave ran, nobody was asked and it waited for no other wave.
-
-<a id="interface-State"></a>
-
-**`State`** · `src/frontend/lib/factory-answers/answers.ts:30` · type · ×1 files · ×1 uses
-
-```ts
-export type State
-```
-
-`waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a
-task of a wave passed its gates and waits for the wave's reviewer (`review-each.ts`), whose
-verdict comes as `/factory reviewed`.
 
 <a id="interface-StoredSettings"></a>
 
@@ -2109,14 +2118,6 @@ export type ScoutRow
 ```
 
 A scout as a view row: `usage` its own calls (cost in dollars, unrounded; null: unknown), `context` the tokens its session holds now.
-
-<a id="interface-ScoutState"></a>
-
-**`ScoutState`** · `src/frontend/lib/factory-answers/answers.ts:258` · type · ×0 files · ×0 uses
-
-```ts
-export type ScoutState
-```
 
 <a id="interface-SeverityCount"></a>
 

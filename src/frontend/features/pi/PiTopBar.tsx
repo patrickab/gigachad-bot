@@ -1,8 +1,8 @@
-// The controls and readouts of an agent session: its bar (harness, thinking level, model, running factory agents, context use)
+// The controls and readouts of an agent session: its bar (harness, thinking level, model, agents, context use)
 // in a Pi tab or a side panel, and the composer's cost, cached share and repo label.
 "use client"
 
-import { ArrowLeft, Check, LoaderCircle, Plus } from "lucide-react"
+import { ArrowLeft, Check, Plus } from "lucide-react"
 import { type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
@@ -12,8 +12,7 @@ import { ModelDropdown, type HarnessChoice } from "@/features/settings/ModelDrop
 export type { HarnessChoice }
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
 import { catalogOffering, selectorIdOf } from "@/lib/models"
-import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
-import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain/factory"
+import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import { cn, formatCount, contextTone } from "@/lib/utils"
@@ -22,9 +21,7 @@ import { piGatewayId, piModelFor } from "./piModels"
 import type { PiModel } from "./types"
 import type { ContextBreakdown } from "./contextUsage"
 import { ContextUsagePopover } from "./ContextUsagePopover"
-import { AgentLine } from "@/features/factory/panel/AgentLine"
-import { useAgentWindow, type OpenAgentWindow } from "@/features/factory/panel/agentWindow"
-import { SubagentsPopover } from "./ThreadSubagents"
+import { AgentsPopover, type FactoryAgents } from "./ThreadAgents"
 import { useRepoDocsFolder } from "./repo-map/RepoDocs"
 import { repoViews, toggleRepoMap } from "./repo-map/snapRepoMapView"
 import { useThreadUsage } from "@/features/threads/threadUsage"
@@ -52,8 +49,9 @@ export interface PiPanelHeader {
   tone: StatusTone
   sessionName?: string
   controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null; harnessSessionId?: string | null }
-  activeAgents?: readonly FactoryAgentRow[]
-  /** The thread whose subagents show beside the context use. */
+  /** The thread's factory work, whose agents show with its subagents. */
+  factory?: FactoryAgents
+  /** The thread whose agents show beside the context use. */
   threadId?: string
   harnessChoice?: HarnessChoice
 }
@@ -156,72 +154,25 @@ function formatCached(rate: number | null) {
   return rate === null ? null : `${Math.round(rate * 100)}% cached`
 }
 
-function ActiveAgentsPopover({ agents, count, openAgentWindow }: { agents: readonly FactoryAgentRow[]; count: ReactNode; openAgentWindow: OpenAgentWindow }) {
-  const popover = usePillPopover()
-  const openAgent = (handle: string) => {
-    popover.close()
-    openAgentWindow(handle)
-  }
-  return (
-    <PillPopover
-      popover={popover}
-      triggerLabel={`${agents.length} factory agents running`}
-      triggerContent={count}
-      triggerClassName="h-6 px-1.5 tabular-nums"
-      label="Running factory agents"
-      placement="below"
-      align="center"
-      portal="trigger"
-      panelClassName="w-[32rem] max-h-[min(70vh,40rem)] overflow-y-auto p-1.5"
-    >
-      {agents.map((agent) => (
-        <AgentLine
-          key={agent.id}
-          role={agent.type}
-          name={agent.description}
-          tier={agent.agent?.tier ?? null}
-          tokens={agent.usage && { input: agent.usage.input, output: agent.usage.output }}
-          cost={agent.usage?.cost ?? null}
-          onOpen={() => openAgent(agent.id)}
-        />
-      ))}
-    </PillPopover>
-  )
-}
-
-/**
- * `⟳2 · 62.8k (6%)`: the running factory agents and the context use; nothing while there is neither.
- * The context opens its breakdown with `context`, the agent count its rows inside an agent window host.
- */
-export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
+/** `62.8k (6%)`: the context use, which opens its breakdown with `context`; nothing while it is unknown. */
+export function PiUsage({ stats, context, harnessSessionId }: {
   stats: PiUsageStats | null
   context?: ContextBreakdown | null
   harnessSessionId?: string | null
-  activeAgents?: readonly FactoryAgentRow[]
 }) {
   const compact = useTopBarFit()?.right ?? false
-  const openAgentWindow = useAgentWindow()
   const usage = stats?.contextUsage
-  const active = activeAgents?.length ?? 0
-  if (!stats && active === 0) return null
-  const tokens = usage ? (usage.tokens === null ? "?" : formatCount(usage.tokens)) : null
-  const percent = usage ? (usage.percent === null ? "?" : `${Math.round(usage.percent)}%`) : null
-  const contextLabel = usage && `context ${tokens} tokens, ${percent} of ${formatCount(usage.contextWindow)}`
-  const label = [
-    active > 0 && `${active} factory agents running`,
-    contextLabel,
-  ].filter(Boolean).join(", ")
-  const readout = usage && <><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></>
-  const tone = usage ? `inline-flex items-center ${contextTone(usage.tokens)}` : ""
-  const activeCount = <span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin text-working" />{active}</span>
+  if (!usage) return null
+  const tokens = usage.tokens === null ? "?" : formatCount(usage.tokens)
+  const percent = usage.percent === null ? "?" : `${Math.round(usage.percent)}%`
+  const label = `context ${tokens} tokens, ${percent} of ${formatCount(usage.contextWindow)}`
+  const readout = <><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></>
+  const tone = `inline-flex items-center ${contextTone(usage.tokens)}`
   return (
     <span data-context-usage aria-label={label} className="flex shrink-0 items-center whitespace-nowrap pr-3 text-xs tabular-nums text-ink-muted first:pl-3">
-      {active > 0 && <>{openAgentWindow && activeAgents
-        ? <ActiveAgentsPopover agents={activeAgents} count={activeCount} openAgentWindow={openAgentWindow} />
-        : activeCount}{usage && <Dot />}</>}
-      {usage && (context
-        ? <ContextUsagePopover breakdown={context} harnessSessionId={harnessSessionId} triggerContent={readout} triggerLabel={`Context breakdown, ${contextLabel}`} triggerClassName={tone} />
-        : <span className={tone}>{readout}</span>)}
+      {context
+        ? <ContextUsagePopover breakdown={context} harnessSessionId={harnessSessionId} triggerContent={readout} triggerLabel={`Context breakdown, ${label}`} triggerClassName={tone} />
+        : <span className={tone}>{readout}</span>}
     </span>
   )
 }
@@ -265,8 +216,8 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={shownHarnessChoice} />}
     </>, slots.model)}
     {slots.usage && header && createPortal(<>
-      {header.threadId && <SubagentsPopover threadId={header.threadId} />}
-      <PiUsage stats={header.controls.stats} context={header.controls.context} harnessSessionId={header.controls.harnessSessionId} activeAgents={header.activeAgents} />
+      {header.threadId && <AgentsPopover threadId={header.threadId} factory={header.factory} />}
+      <PiUsage stats={header.controls.stats} context={header.controls.context} harnessSessionId={header.controls.harnessSessionId} />
     </>, slots.usage)}
   </>
 }
@@ -299,8 +250,8 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHea
       {/* A long model name gives way in a narrow panel */}
       {shown && <div className="min-w-0 [&_*]:min-w-0 [&_button]:max-w-full"><PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={header?.harnessChoice} /></div>}
       <div className="ml-auto flex shrink-0 items-center">
-        {header?.threadId && <SubagentsPopover threadId={header.threadId} />}
-        <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} harnessSessionId={header?.controls.harnessSessionId} activeAgents={header?.activeAgents} />
+        {header?.threadId && <AgentsPopover threadId={header.threadId} factory={header.factory} />}
+        <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} harnessSessionId={header?.controls.harnessSessionId} />
         {actions}
       </div>
     </div>

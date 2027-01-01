@@ -28,7 +28,8 @@ import { OpenShownContext, useShown } from "./shown"
 import { ShownView } from "./ShownView"
 import { ThreadFactory } from "./ThreadFactory"
 import { useThreadWork } from "@/features/pi/useThreadWork"
-import { SubagentList, useThreadSubagents } from "@/features/pi/ThreadSubagents"
+import { AgentList, listedSubagents } from "@/features/pi/ThreadAgents"
+import { useThreadSubagents } from "@/features/pi/ThreadSubagents"
 
 type ThreadView = "chat" | "changes" | "factory" | "subagents"
 
@@ -100,7 +101,7 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
         <div className={cn("min-h-0 flex-1", view !== "chat" && "hidden")}><OpenShownContext value={open}><ThreadConversation threadId={threadId} /></OpenShownContext></div>
         {view === "changes" && <div className="min-h-0 flex-1 overflow-y-auto"><ThreadChanges threadId={threadId} isRunning={isRunning} onPreview={() => open({ kind: "preview" })} /></div>}
         {view === "factory" && <div className="min-h-0 flex-1 overflow-y-auto"><ThreadFactory work={work} /></div>}
-        {view === "subagents" && <div className="min-h-0 flex-1 overflow-y-auto p-2"><SubagentList threadId={threadId} subagents={subagents} /></div>}
+        {view === "subagents" && <div className="min-h-0 flex-1 overflow-y-auto p-2"><AgentList agents={listedSubagents(threadId, subagents)} /></div>}
       </div>
       {shown && <ShownView shown={shown} threadId={threadId} onClose={close} />}
       <BottomSheet title="Recent sessions" isOpen={sheet === "switch"} onClose={closeSheet}>
