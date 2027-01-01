@@ -41,11 +41,21 @@ export function withLiveProgress(state: ThreadState, threadId: string, previous:
   for (const [callId, { liveOutput, startedAt }] of previous.toolCalls) {
     if (liveOutput !== undefined || startedAt !== undefined) draft.setLive(callId, { liveOutput, startedAt })
   }
-  const { streaming } = previous.transcript
-  if (streaming && !state.itemTurns.has(streaming.itemId)) {
-    draft.upsert(streaming, previous.itemTurns.get(streaming.itemId)!, previous.itemTimes.get(streaming.itemId)!)
+  for (const item of unreadTexts(state, previous)) {
+    draft.upsert(item, previous.itemTurns.get(item.itemId)!, previous.itemTimes.get(item.itemId)!)
   }
   return draft.finish()
+}
+
+/** The reasoning and answer texts of the message still being written that `state` lacks, in their order. */
+function unreadTexts(state: ThreadState, previous: ThreadState): ThreadItem[] {
+  const { items, streaming } = previous.transcript
+  if (!streaming || state.itemTurns.has(streaming.itemId)) return []
+  const turn = previous.itemTurns.get(streaming.itemId)
+  const isUnreadText = (item: ThreadItem) =>
+    isStreamable(item) && previous.itemTurns.get(item.itemId) === turn && !state.itemTurns.has(item.itemId)
+  const firstUnread = items.findLastIndex((item) => !isUnreadText(item)) + 1
+  return [...items.slice(firstUnread), streaming]
 }
 
 /** The state of a transcript just read, behind an imported thread's `history`. */

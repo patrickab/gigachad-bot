@@ -215,6 +215,18 @@ describe("an answer still being written", () => {
     expect(grown.transcript.streaming).toMatchObject({ itemId: "a", turnId: "turn-1", text: "Hello again" })
   })
 
+  it("stays behind its reasoning through a read that lacks both", () => {
+    const reasoning: TranscriptItem = { ...base, id: "r", type: "reasoning", text: "Think" }
+    const reasoned = applyThreadEvents(loadThreadState(THREAD, [prompt], "running"), THREAD, [
+      itemEvent("item.added", reasoning), itemEvent("item.added", answer("Hello")),
+    ])
+
+    const reread = withLiveProgress(loadThreadState(THREAD, [prompt], "running"), THREAD, reasoned)
+    const completed = applyThreadEvents(reread, THREAD, [itemEvent("item.updated", reasoning), itemEvent("item.updated", answer("Hello"))])
+
+    expect([...completed.transcript.items, completed.transcript.streaming]).toMatchObject([{ itemId: "u" }, { itemId: "r" }, { itemId: "a" }])
+  })
+
   it("is shown once, as read, after a read that holds it", () => {
     const reread = withLiveProgress(loadThreadState(THREAD, [prompt, answer("Hello, finished")], "running"), THREAD, writing)
 

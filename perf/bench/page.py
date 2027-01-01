@@ -752,10 +752,8 @@ def typed_in(trace: Trace, key_count: int, machine_load: float) -> Typed:
     pressed_at = [key.began for key in trace.inputs("keydown")]
     if len(pressed_at) != key_count:
         raise MeasurementError(f"The page got {len(pressed_at)} of {key_count} keys")
-    frames = trace.frames()
     shown_at: list[float] = []
-    for length, marked_at in trace.marks(TYPED_MARK):
-        picture = max(frame for frame in frames if frame.began <= marked_at)
+    for length, picture in trace.marks(TYPED_MARK):
         shown_at += [picture.shown] * (int(length) - len(shown_at))
     waits = [shown - pressed for pressed, shown in zip(pressed_at, shown_at, strict=True)]
     gaps = [later - earlier for earlier, later in pairwise(pressed_at)]

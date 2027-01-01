@@ -184,16 +184,17 @@ class Trace:
         marks = [event for event in self._events if event["name"] == name]
         if not marks:
             raise MeasurementError(f"The trace holds no mark {name}")
-        return self._frame_during(marks[0])
+        return self._frame_during(marks[0], self.frames())
 
-    def marks(self, prefix: str) -> list[tuple[str, float]]:
-        """What follows *prefix* in the names of the marks that begin with it, and their times, in their order."""
+    def marks(self, prefix: str) -> list[tuple[str, Shown]]:
+        """What follows *prefix* in the names of the marks that begin with it, each with its frame, in their order."""
+        frames = self.frames()
         marks = [event for event in self._events if event["name"].startswith(prefix)]
-        return [(event["name"].removeprefix(prefix), event["ts"] / 1000) for event in marks]
+        return [(event["name"].removeprefix(prefix), self._frame_during(event, frames)) for event in marks]
 
     def frame_of_last(self, kind: str) -> Shown:
         """The frame that shows the last input of *kind*, which may be a move: `inputs` holds none of those."""
-        return self._frame_during(self._dispatches(kind)[-1])
+        return self._frame_during(self._dispatches(kind)[-1], self.frames())
 
     def first_dispatch(self, kind: str) -> float:
         """When the page's script was first told of an input of *kind*."""
@@ -205,9 +206,10 @@ class Trace:
             raise MeasurementError(f"The page got no {kind}")
         return dispatches
 
-    def _frame_during(self, event: TraceEvent) -> Shown:
+    @staticmethod
+    def _frame_during(event: TraceEvent, frames: Sequence[Shown]) -> Shown:
         # The latest that had begun: an earlier one may only still wait for its picture
-        return max(frame for frame in self.frames() if frame.began <= event["ts"] / 1000)
+        return max(frame for frame in frames if frame.began <= event["ts"] / 1000)
 
     def _named(self, name: str, phase: str) -> list[TraceEvent]:
         return [event for event in self._events if event["name"] == name and event["ph"] == phase]
