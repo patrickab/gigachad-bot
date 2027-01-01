@@ -78,6 +78,7 @@ Facts:
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](../../features/pi/useThreadBrowser.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../../features/pi/useThreadPreview.tsx.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../../features/pi/useThreadTurnActions.ts.md)
+- [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../features/pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/pi/useWorkspacePreview.ts`](../../features/pi/useWorkspacePreview.ts.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../../features/schedules/TaskForm.tsx.md)
 - [`src/frontend/features/threads/PasskeyApproval.tsx`](../../features/threads/PasskeyApproval.tsx.md)
@@ -113,8 +114,8 @@ Facts:
 | [`ThreadItem`](#interface-ThreadItem) | type | ×19 | ×85 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×18 | ×44 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
 | [`ModelRef`](#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×10 | ×28 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
 | [`Harness`](#interface-Harness) | type | ×8 | ×10 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:47` |
 | [`OutgoingImage`](#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:247` |
 | [`ThreadId`](#interface-ThreadId) | type | ×8 | ×69 |  | `src/frontend/lib/domain/threads.ts:19` |
@@ -245,6 +246,16 @@ export type ModelRef
 
 The model a thread runs; `thinking` is null for the harness's own level.
 
+<a id="interface-ThreadWorkspace"></a>
+
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:257` · type · ×10 files · ×28 uses
+
+```ts
+export type ThreadWorkspace
+```
+
+The factory workspace a thread works in; `follow_up` is what the backend does next by itself.
+
 <a id="interface-TakenBackMessage"></a>
 
 **`TakenBackMessage`** · `src/frontend/lib/domain/threads.ts:71` · type · ×9 files · ×9 uses
@@ -254,16 +265,6 @@ export type TakenBackMessage
 ```
 
 A waiting message taken off the queue, to change and send again.
-
-<a id="interface-ThreadWorkspace"></a>
-
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:257` · type · ×9 files · ×26 uses
-
-```ts
-export type ThreadWorkspace
-```
-
-The factory workspace a thread works in; `follow_up` is what the backend does next by itself.
 
 <a id="interface-Harness"></a>
 

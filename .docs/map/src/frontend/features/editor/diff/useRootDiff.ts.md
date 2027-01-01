@@ -81,7 +81,7 @@ export type FilePatch
 **`useRootDiff`** · `src/frontend/features/editor/diff/useRootDiff.ts:28-127` · function · ×1 files · ×1 uses
 
 ```ts
-export function useRootDiff(root: string, revision: number): { changes: RootDiffFiles | null | undefined; patches: Record<string, FilePatch> }
+export function useRootDiff(root: string, revision: number, isInFront = true): { changes: RootDiffFiles | null | undefined; patches: Record<string, FilePatch> }
 ```
 
 The changed files of `root` and each file's patch.
@@ -89,4 +89,4 @@ The changed files of `root` and each file's patch.
 - `changes` is undefined while loading and null when the directory cannot be read
 - A list or patch that failed to load is asked for again every 2 s until it loads
 - `root` must stay constant for one mount: key the viewer by it
-- Reads only while the view shows; a `revision` change reads again
+- Reads only while the view shows and `isInFront`; a `revision` change reads again

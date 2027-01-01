@@ -53,6 +53,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx`](../features/editor/canvas/attachments/CanvasFrameView.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts`](../features/editor/canvas/attachments/useCanvasAttachments.ts.md)
+- [`src/frontend/features/editor/diff/DiffViewer.tsx`](../features/editor/diff/DiffViewer.tsx.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../features/editor/diff/diffTree.tsx.md)
 - [`src/frontend/features/editor/diff/useDiffNeovim.ts`](../features/editor/diff/useDiffNeovim.ts.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../features/editor/pdf/PdfAssistant.tsx.md)
@@ -131,7 +132,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×57 | ×92 |  | `src/frontend/lib/paths.ts:3-6` |
+| [`baseName`](#interface-baseName) | function | ×58 | ×93 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`isInside`](#interface-isInside) | function | ×17 | ×27 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:78-81` |
 | [`dirName`](#interface-dirName) | function | ×16 | ×23 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
 | [`kindOf`](#interface-kindOf) | function | ×13 | ×17 |  | `src/frontend/lib/paths.ts:53-59` |
@@ -140,7 +141,7 @@ Facts:
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | A relative path like `project/notes.md` is a stored key, not a file on disk. | `src/frontend/lib/paths.ts:67` |
 | [`appPath`](#interface-appPath) | function | ×7 | ×9 | `path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix. | `src/frontend/lib/paths.ts:29-31` |
 | [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. | `src/frontend/lib/paths.ts:47-51` |
-| [`trimSlash`](#interface-trimSlash) | function | ×7 | ×13 | Drops trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:73-75` |
+| [`trimSlash`](#interface-trimSlash) | function | ×7 | ×14 | Drops trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:73-75` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order: "file2" before "file10". | `src/frontend/lib/paths.ts:70` |
 | [`isNotebookPath`](#interface-isNotebookPath) | function | ×4 | ×4 | Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. | `src/frontend/lib/paths.ts:62-64` |
 | [`sessionKey`](#interface-sessionKey) | function | ×3 | ×3 | The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. | `src/frontend/lib/paths.ts:37-40` |
@@ -152,7 +153,7 @@ Facts:
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×57 files · ×92 uses
+**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×58 files · ×93 uses
 
 ```ts
 export function baseName(path: string): string
@@ -236,7 +237,7 @@ Lowercase extension without the dot, "" for none, also for dotfiles like `.env`.
 
 <a id="interface-trimSlash"></a>
 
-**`trimSlash`** · `src/frontend/lib/paths.ts:73-75` · function · ×7 files · ×13 uses
+**`trimSlash`** · `src/frontend/lib/paths.ts:73-75` · function · ×7 files · ×14 uses
 
 ```ts
 export function trimSlash(path: string): string

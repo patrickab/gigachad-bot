@@ -1,10 +1,22 @@
-// The review comments shown under a diff line, and the field to write one.
+// The review comments shown under a diff line, the field to write one, and the button that hands the review over.
 import { useState } from "react"
 import { Pencil, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import type { ReviewNote, ReviewSide } from "./review"
 import type { Draft, ReviewActions } from "./useReviewSession"
+
+/** Hands the comments of a diff over, from its top row. */
+export function ReviewButton({ label, count, isBusy, onClick }: { label: string; count: number; isBusy: boolean; onClick: () => void }) {
+  if (count === 0) return null
+  return <button
+    type="button"
+    aria-label={label}
+    disabled={isBusy}
+    onClick={onClick}
+    className="shrink-0 rounded-full border border-divider px-2.5 py-0.5 text-xs text-ink transition-colors hover:bg-hover disabled:opacity-40"
+  >{label} <span className="tabular-nums opacity-70">{count}</span></button>
+}
 
 const ICON_BUTTON = "shrink-0 rounded p-1 text-ink-faint hover:bg-hover hover:text-ink"
 

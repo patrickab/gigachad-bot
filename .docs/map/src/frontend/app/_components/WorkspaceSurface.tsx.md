@@ -42,10 +42,12 @@ Facts:
 ## Imports
 
 - [`src/frontend/app/_components/FloatViewButton.tsx`](FloatViewButton.tsx.md)
+- [`src/frontend/components/ui/CenterCard.tsx`](../../components/ui/CenterCard.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/PanelToggleButton.tsx`](../../components/ui/PanelToggleButton.tsx.md)
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](../../components/ui/SidebarTakeover.tsx.md)
+- [`src/frontend/components/ui/center.ts`](../../components/ui/center.ts.md)
 - [`src/frontend/components/ui/snap-view/TabView.tsx`](../../components/ui/snap-view/TabView.tsx.md)
 - [`src/frontend/components/ui/snap-view/content.ts`](../../components/ui/snap-view/content.ts.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
@@ -105,13 +107,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:65` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:166-500` |
-| [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface under the sidebar cards, over the whole width of the app and tab, by setting its `left` and `right`… | `src/frontend/app/_components/WorkspaceSurface.tsx:137-164` |
+| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:67` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:168-515` |
+| [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface under the sidebar cards, over the whole width of the app and tab, by setting its `left` and `right`… | `src/frontend/app/_components/WorkspaceSurface.tsx:139-166` |
 
 <a id="interface-ModelProps"></a>
 
-**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:65` · type · ×1 files · ×1 uses
+**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:67` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ModelProps
@@ -119,7 +121,7 @@ export type ModelProps
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:166-500` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:168-515` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps)
@@ -127,7 +129,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
 
 <a id="interface-useSidebarInsets"></a>
 
-**`useSidebarInsets`** · `src/frontend/app/_components/WorkspaceSurface.tsx:137-164` · function · ×0 files · ×0 uses
+**`useSidebarInsets`** · `src/frontend/app/_components/WorkspaceSurface.tsx:139-166` · function · ×0 files · ×0 uses
 
 ```tsx
 export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runsUnderSidebars: boolean)

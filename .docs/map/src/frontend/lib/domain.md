@@ -148,13 +148,13 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×11 | ×19 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
 | [`CanvasShape`](domain/canvasDocument.ts.md#interface-CanvasShape) | interface | ×10 | ×43 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
+| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×10 | ×28 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
 | [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×9 | ×22 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:137` |
 | [`Rect`](domain/edgeBend.ts.md#interface-Rect) | interface | ×9 | ×19 |  | `src/frontend/lib/domain/edgeBend.ts:6-9` |
 | [`Rect`](domain/edgeBend.ts.md#interface-Rect) | re-export | ×9 | ×19 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`RootDiffFiles`](domain/files.ts.md#interface-RootDiffFiles) | type | ×9 | ×13 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
-| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
 | [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×8 | ×8 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | type | ×8 | ×10 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:47` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:247` |
@@ -622,6 +622,14 @@ A project file; `name` is its display name, else its file name.
 A folder entry (`mime` "inode/directory", a promoted LaTeX project) carries its file tree in `children`, null for a file.
 A PDF's extraction, listed in a project, names the PDF's path in `extraction_of`.
 
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:257` · type · ×10 files · ×28 uses
+
+```ts
+export type ThreadWorkspace
+```
+
+The factory workspace a thread works in; `follow_up` is what the backend does next by itself.
+
 **`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×9 files · ×22 uses
 
 ```ts
@@ -661,14 +669,6 @@ export type TakenBackMessage
 ```
 
 A waiting message taken off the queue, to change and send again.
-
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:257` · type · ×9 files · ×26 uses
-
-```ts
-export type ThreadWorkspace
-```
-
-The factory workspace a thread works in; `follow_up` is what the backend does next by itself.
 
 **`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×8 files · ×8 uses
 

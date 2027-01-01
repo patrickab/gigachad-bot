@@ -23,16 +23,16 @@ const hasFailedPatch = (listing: RootDiffFiles, patches: Record<string, FilePatc
  * - `changes` is undefined while loading and null when the directory cannot be read
  * - A list or patch that failed to load is asked for again every 2 s until it loads
  * - `root` must stay constant for one mount: key the viewer by it
- * - Reads only while the view shows; a `revision` change reads again
+ * - Reads only while the view shows and `isInFront`; a `revision` change reads again
  */
-export function useRootDiff(root: string, revision: number): { changes: RootDiffFiles | null | undefined; patches: Record<string, FilePatch> } {
+export function useRootDiff(root: string, revision: number, isInFront = true): { changes: RootDiffFiles | null | undefined; patches: Record<string, FilePatch> } {
   const [changes, setChanges] = useState<RootDiffFiles | null | undefined>(undefined)
   const [patches, setPatches] = useState<Record<string, FilePatch>>({})
   const [hasListFailed, setHasListFailed] = useState(false)
   const [isUnwatched, setIsUnwatched] = useState(false)
   const isTabShown = useTabShown()
   const isPageVisible = usePageVisible()
-  const isShown = isTabShown && isPageVisible
+  const isShown = isInFront && isTabShown && isPageVisible
   const isShownRef = useRef(false)
   const patchesRef = useRef(patches)
   useEffect(() => { patchesRef.current = patches }, [patches])

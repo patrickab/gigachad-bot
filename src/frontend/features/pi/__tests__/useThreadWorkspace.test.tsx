@@ -10,8 +10,8 @@ import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
 // The shared request reads each of its threads through `readThreadWorkspace` too, whose calls thus count every read of a thread
-const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceChanges: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
-const fakes = vi.hoisted(() => ({ onOpen: vi.fn(), running: false, onChange: null as null | (() => void), onSaved: null as null | (() => void) }))
+const api = vi.hoisted(() => ({ fetchPiRepositories: vi.fn(async () => [{ name: "plain", path: "/repos/plain", worktrees_path: "/repos/worktrees/plain" }]), readThreadWorkspace: vi.fn(), readThreadWorkspaceChanges: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
+const fakes = vi.hoisted(() => ({ onOpen: vi.fn(), running: false, cwd: null as string | null, onChange: null as null | (() => void), onSaved: null as null | (() => void) }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/lib/client/streams/fileWatch", async (importOriginal) => ({
@@ -31,7 +31,12 @@ vi.mock("@/features/editor/FilePanel", () => ({
   PinnedPanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
 vi.mock("@/features/editor/diff/DiffSurface", () => ({ DiffSurface: ({ root, start, headerAction }: { root: string; headerAction?: ReactNode; start?: { onChange: (start: string) => void } }) => <><p>diff of {root}</p>{headerAction}{start && <button type="button" onClick={() => start.onChange("session")}>Session start</button>}</> }))
-vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => fakes.running }))
+vi.mock("@/features/editor/diff/DiffViewer", () => ({ DiffViewer: ({ root, onEditingChange }: { root: string; onEditingChange: (isEditing: boolean) => void }) => <>
+  <p>checkout diff of {root}</p>
+  <button type="button" onClick={() => onEditingChange(true)}>Edit</button>
+  <button type="button" onClick={() => onEditingChange(false)}>End edit</button>
+</> }))
+vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: (_id: string, select: (state: unknown) => unknown) => select({ summary: { status: fakes.running ? "running" : "idle", cwd: fakes.cwd } }) }))
 vi.mock("../ThreadWorkspaceControls", () => ({
   ThreadWorkspaceControls: ({ onToggleDiff }: { onToggleDiff: () => void }) => <button type="button" onClick={onToggleDiff}>Diff</button>,
 }))
@@ -326,9 +331,28 @@ describe("useThreadWorkspace", () => {
     expect(threadWorkspaceResource("versioned").get()).toEqual(state)
   })
 
-  it("hides the tab once the workspace ended", async () => {
+  it("shows the checkout's uncommitted changes once the workspace ended", async () => {
     const threadId = await openDiffTab(OPEN)
     act(() => threadWorkspaceResource(threadId).set({ workspace: { ...OPEN, state: "landed" }, preview: null }))
-    expect(screen.queryByRole("region", { name: "Diff" })).toBeNull()
+    expect(await screen.findByText(`checkout diff of ${OPEN.repo}`)).toBeVisible()
+    expect(screen.queryByText(`diff of ${OPEN.branch}`)).toBeNull()
+  })
+
+  it("keeps the checkout's diff while a file is edited in it, also when a worktree opens", async () => {
+    const landed: ThreadWorkspace = { ...OPEN, state: "landed" }
+    const threadId = await openDiffTab(landed)
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }))
+    act(() => threadWorkspaceResource(threadId).set({ workspace: OPEN, preview: null }))
+    expect(screen.getByText(`checkout diff of ${OPEN.repo}`)).toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "End edit" }))
+    expect(await screen.findByText(`diff of ${OPEN.branch}`)).toBeVisible()
+  })
+
+  it("shows the uncommitted changes of the whole checkout for a session in a subfolder without a workspace", async () => {
+    fakes.cwd = "/repos/plain/packages/a"
+    api.readThreadWorkspace.mockResolvedValue({ workspace: null, preview: null })
+    render(<Harness threadId="without-workspace" />)
+    fireEvent.click(screen.getByRole("button", { name: "Diff" }))
+    expect(await screen.findByText("checkout diff of /repos/plain")).toBeVisible()
   })
 })

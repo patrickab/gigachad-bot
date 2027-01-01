@@ -46,6 +46,14 @@ export function piSessionWorktree(session: { cwd: string }, repository: PiReposi
   return name === null || FACTORY_FOLDER_NAME.test(name) ? null : name
 }
 
+/** The top folder of the checkout or worktree a session works in, its cwd outside of any. */
+export function piSessionCheckout(session: { cwd: string }, repositories: readonly PiRepository[]): string {
+  const repository = piSessionRepository(session, repositories)
+  if (!repository) return session.cwd
+  const worktree = worktreeName(session.cwd, repository)
+  return worktree === null ? repository.path : `${trimSlash(repository.worktrees_path)}/${worktree}`
+}
+
 /** The folder a session is shown under: the main checkout for one in a worktree, else its cwd. */
 export function piSessionFolder(session: { cwd: string }, repositories: readonly PiRepository[]): string {
   const repository = piSessionRepository(session, repositories)

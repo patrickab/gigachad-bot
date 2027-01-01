@@ -28,8 +28,16 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`LazyDiffViewer`](#interface-LazyDiffViewer) | constant | ×2 | ×2 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` |
 | [`LazyBranchDiff`](#interface-LazyBranchDiff) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:11-14` |
-| [`LazyDiffViewer`](#interface-LazyDiffViewer) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` |
+
+<a id="interface-LazyDiffViewer"></a>
+
+**`LazyDiffViewer`** · `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` · constant · ×2 files · ×2 uses
+
+```ts
+export const LazyDiffViewer
+```
 
 <a id="interface-LazyBranchDiff"></a>
 
@@ -37,12 +45,4 @@ Invariants:
 
 ```ts
 export const LazyBranchDiff
-```
-
-<a id="interface-LazyDiffViewer"></a>
-
-**`LazyDiffViewer`** · `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` · constant · ×1 files · ×1 uses
-
-```ts
-export const LazyDiffViewer
 ```

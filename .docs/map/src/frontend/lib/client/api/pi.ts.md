@@ -35,7 +35,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiRepository`](#interface-PiRepository) | type | ×6 | ×21 |  | `src/frontend/lib/client/api/pi.ts:8` |
+| [`PiRepository`](#interface-PiRepository) | type | ×6 | ×22 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`PiFileScope`](#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder. | `src/frontend/lib/client/api/pi.ts:11` |
 | [`fetchPiRepositories`](#interface-fetchPiRepositories) | function | ×2 | ×2 | Git checkouts directly under `~/git` a Pi session may start in. | `src/frontend/lib/client/api/pi.ts:14-16` |
 | [`fetchAgents`](#interface-fetchAgents) | function | ×1 | ×1 | The agents a new thread can start with, the user's own first. | `src/frontend/lib/client/api/pi.ts:19-21` |
@@ -46,7 +46,7 @@ Facts:
 
 <a id="interface-PiRepository"></a>
 
-**`PiRepository`** · `src/frontend/lib/client/api/pi.ts:8` · type · ×6 files · ×21 uses
+**`PiRepository`** · `src/frontend/lib/client/api/pi.ts:8` · type · ×6 files · ×22 uses
 
 ```ts
 export type PiRepository

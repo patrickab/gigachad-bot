@@ -75,13 +75,14 @@ For the folder diff, `useRootDiff.ts` reads the changed files when the view beco
 | [`BranchDiffFile`](diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 |  | `src/frontend/features/editor/diff/branchPatch.ts:6-16` |
 | [`useBranchReview`](diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:113-118` |
 | [`useReviewNotes`](diff/review.ts.md#interface-useReviewNotes) | function | ×3 | ×3 | The pending notes of `root`, kept across reloads. | `src/frontend/features/editor/diff/review.ts:119-130` |
+| [`LazyDiffViewer`](diff/LazyDiffViewer.ts.md#interface-LazyDiffViewer) | constant | ×2 | ×2 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` |
 | [`useBranchDiff`](diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×2 | ×2 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:26-67` |
-| [`DiffSurface`](diff/DiffSurface.tsx.md#interface-DiffSurface) | function | ×1 | ×1 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:108-231` |
+| [`DiffSurface`](diff/DiffSurface.tsx.md#interface-DiffSurface) | function | ×1 | ×1 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:108-230` |
 | [`Draft`](diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | `noteId` is null for a new note. | `src/frontend/features/editor/diff/useReviewSession.ts:12` |
 | [`LazyBranchDiff`](diff/LazyDiffViewer.ts.md#interface-LazyBranchDiff) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:11-14` |
-| [`LazyDiffViewer`](diff/LazyDiffViewer.ts.md#interface-LazyDiffViewer) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` |
 | [`NO_NOTES`](diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:21` |
 | [`ReviewActions`](diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:14-19` |
+| [`ReviewButton`](diff/ReviewAnnotations.tsx.md#interface-ReviewButton) | function | ×1 | ×1 | Hands the comments of a diff over, from its top row. | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:10-19` |
 | [`ReviewNote`](diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:22-25` |
 | [`anchorAt`](diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/review.ts:31-42` |
 | [`locateNote`](diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | The index of the note's line in `lines`, null when it is gone or ambiguous. | `src/frontend/features/editor/diff/review.ts:45-79` |
@@ -110,6 +111,12 @@ export function useReviewNotes(root: string): StoredReviewNotes
 
 The pending notes of `root`, kept across reloads.
 
+**`LazyDiffViewer`** · `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` · constant · ×2 files · ×2 uses
+
+```ts
+export const LazyDiffViewer
+```
+
 **`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:26-67` · function · ×2 files · ×2 uses
 
 ```ts
@@ -121,18 +128,17 @@ The files of the diff `read` answers, undefined until the first answer.
 - Reads only while `isEnabled`, and again when `revision` changed; the files read last stay until the new ones arrive
 - `read` must keep its identity: a new one means another diff
 
-**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:108-231` · function · ×1 files · ×1 uses
+**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:108-230` · function · ×1 files · ×1 uses
 
 ```tsx
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start, heading, headerAction }: {
+export function DiffSurface({ files, root, review, unavailable, editing, renderAsk, onClose, isShown = true, start, heading, headerAction }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
   unavailable?: string
   editing?: DiffEditing
-  footer?: ReactNode
   renderAsk?: (props: AskProps) => ReactNode
-  /** Closes the diff when the user shuts the sidebar on its files; without it only the files hide. Keep it stable. */
+  /** Closes the diff: the button in its top row, or the user shuts the sidebar on its files. Without it, or while a file is edited, shutting the sidebar only hides the files. Keep it stable. */
   onClose?: () => void
   /** False while e.g. another panel tab hides it or its panel shuts: the sidebar is then given back. */
   isShown?: boolean
@@ -162,12 +168,6 @@ export type Draft
 export const LazyBranchDiff
 ```
 
-**`LazyDiffViewer`** · `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` · constant · ×1 files · ×1 uses
-
-```ts
-export const LazyDiffViewer
-```
-
 **`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:21` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -179,6 +179,14 @@ export const NO_NOTES: ReviewNote[]
 ```ts
 export type ReviewActions
 ```
+
+**`ReviewButton`** · `src/frontend/features/editor/diff/ReviewAnnotations.tsx:10-19` · function · ×1 files · ×1 uses
+
+```tsx
+export function ReviewButton({ label, count, isBusy, onClick }: { label: string; count: number; isBusy: boolean; onClick: () => void })
+```
+
+Hands the comments of a diff over, from its top row.
 
 **`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:22-25` · interface · ×1 files · ×4 uses
 

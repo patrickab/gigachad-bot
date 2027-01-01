@@ -343,7 +343,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](#interface-cn) | function | ×171 | ×470 |  | `src/frontend/lib/utils.ts:6-8` |
-| [`errorMessage`](#interface-errorMessage) | function | ×75 | ×100 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
+| [`errorMessage`](#interface-errorMessage) | function | ×75 | ×101 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×49 | ×67 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×19 | ×19 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
@@ -369,7 +369,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:26-28` · function · ×75 files · ×100 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:26-28` · function · ×75 files · ×101 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string

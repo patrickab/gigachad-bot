@@ -2,6 +2,15 @@
 
 # 2027-01-01
 
+## feat(ui): one diff view, also for sessions without a worktree
+
+*Interactive session*
+
+- **One diff view:** sessions and projects show their changes in the same view, without the model selector on top
+- **`d` in every session:** without an open worktree of its own, a session shows the uncommitted changes of the checkout it works in
+- **Closing:** a × in every diff's top row, and `Escape` closes a project's diff. Closing by key saves a file you are editing first
+- **Comments:** in a session they go to its agent, and each session keeps its own. Editing in Neovim and copying comments still work for a project
+
 ## test(architecture): find tree folders despite their trailing slash
 
 *Factory task*

@@ -4,10 +4,11 @@ import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { fetchRootDiffContent, loadFileViewerText, writeRootFile } from "@/lib/client"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
+import { useSavesOnMove } from "@/features/editor/openDocuments"
 import { useNeovimTerminal, type NeovimDocument } from "@/features/editor/NeovimEditor"
 
-/** `onReturn` runs when the editor closes. */
-export function useDiffNeovim(root: string, onReturn: () => void) {
+/** `saveOpenDocument(saveId)` saves the edited file. `onReturn` runs when the editor closes. */
+export function useDiffNeovim(root: string, saveId: string, onReturn: () => void) {
   const [editing, setEditing] = useState<NeovimDocument | null>(null)
   const [openingPath, setOpeningPath] = useState<string | null>(null)
   const [editError, setEditError] = useState("")
@@ -17,11 +18,24 @@ export function useDiffNeovim(root: string, onReturn: () => void) {
     if (!editing) throw new Error("No file selected")
     const stored = await writeRootFile(editing.path, text, base) ?? text
     diskText.current = stored
+    setEditError("")
     setEditing((current) => current?.key === editing.key ? { ...current, content: stored } : current)
     return stored
   }, () => {
     setEditing(null)
+    setEditError("")
     onReturn()
+  })
+
+  useSavesOnMove(saveId, async () => {
+    if (!editing) return true
+    try {
+      await session.saveUnsaved(editing.path)
+      return true
+    } catch (error) {
+      setEditError(errorMessage(error, "The text could not be saved, so the diff stays open"))
+      return false
+    }
   })
 
   const openEditor = useCallback(async (filePath: string) => {

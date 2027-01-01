@@ -1,6 +1,8 @@
 // The diff view of a checkout, from its files and patches to notes and editing; the API, Neovim and the file watch are faked.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
+import { sidebarTakeover, useOffersSidebar } from "@/components/ui/SidebarTakeover"
+import { saveOpenDocument } from "@/features/editor/openDocuments"
 import { DiffViewer } from "@/features/editor/diff/DiffViewer"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 
@@ -13,14 +15,14 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/lib/client/streams/fileWatch", () => ({ watchCheckouts: () => () => {} }))
-const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), document: null as { content: string } | null, save: async (_text: string, _path: string, _base: string): Promise<string> => "" }))
+const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), saveUnsaved: vi.fn(async (_path: string) => {}), document: null as { content: string } | null, save: async (_text: string, _path: string, _base: string): Promise<string> => "" }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => neovim }))
 vi.mock("@/features/editor/NeovimEditor", () => ({
   NeovimEditor: () => <div>neovim</div>,
   useNeovimTerminal: (document: { content: string } | null, save: (text: string, path: string, base: string) => Promise<string>) => {
     neovim.document = document
     neovim.save = save
-    return { unsaved: new Map(), saveUnsaved: async () => {}, terminal: null, status: "ready", restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }
+    return { unsaved: new Map(), saveUnsaved: neovim.saveUnsaved, terminal: null, status: "ready", restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }
   },
 }))
 // The real tree, counting its renders.
@@ -59,6 +61,7 @@ async function openComment(view: ReturnType<typeof render>, text = "new") {
 beforeEach(() => {
   neovim.enabled = false
   neovim.setContent.mockReset()
+  neovim.saveUnsaved.mockClear()
   follow.files = []
   api.fetchRootDiffFiles.mockReset().mockResolvedValue({ is_git_repository: true, files: [{ path: "a.txt", status: "modified", stamp: "1", added: 1, removed: 1 }, { path: "dir/b.png", status: "added", stamp: "1", added: null, removed: null }] })
   api.fetchRootFileDiff.mockReset().mockImplementation(async (_root, path) => path === "a.txt" ? { supported: true, status: "modified", patch: PATCH } : { supported: false })
@@ -67,10 +70,62 @@ beforeEach(() => {
 afterEach(() => { window.getSelection()?.removeAllRanges() })
 
 describe("DiffViewer", () => {
+  it("sends its own comments to the reviewer and then drops them, apart from those of another diff of the checkout", async () => {
+    const note = (id: string, comment: string) => JSON.stringify([{ id, path: "a.txt", side: "new", line: 2, lineText: "new", quote: ["+new"], comment }])
+    localStorage.setItem("diff-review:/repo", note("1", "Of the project"))
+    localStorage.setItem("diff-review:session", note("2", "Of the session"))
+    const send = vi.fn(async (_text: string) => {})
+    const view = render(<DiffViewer root="/repo" id="session" reviewer={{ canSend: true, send }} onClose={() => {}} />)
+    await within(view.getByLabelText("Diff")).findByText("new")
+
+    fireEvent.click(view.getByRole("button", { name: /Send review/ }))
+    await waitFor(() => expect(localStorage.getItem("diff-review:session")).toBeNull())
+    expect(send).toHaveBeenCalledOnce()
+    expect(send.mock.calls[0][0]).toContain("Of the session")
+    expect(send.mock.calls[0][0]).not.toContain("Of the project")
+    expect(localStorage.getItem("diff-review:/repo")).toContain("Of the project")
+    localStorage.clear()
+  })
+
+  it("saves the edited file before it is left, and says so when that failed", async () => {
+    neovim.enabled = true
+    api.fetchRootDiffContent.mockResolvedValue({ base_content: "old", content: "new" })
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
+    expect(await saveOpenDocument("/repo")).toBe(true)
+    expect(neovim.saveUnsaved).not.toHaveBeenCalled()
+
+    fireEvent.click(within(await view.findByLabelText("Diff for a.txt")).getByRole("button", { name: "Edit diff" }))
+    await view.findByText("neovim")
+    neovim.saveUnsaved.mockRejectedValueOnce(new Error("disk full"))
+    await act(async () => { expect(await saveOpenDocument("/repo")).toBe(false) })
+    expect(neovim.saveUnsaved).toHaveBeenCalledWith("/repo/a.txt")
+    expect(view.getByText("disk full")).toBeVisible()
+    await act(async () => { expect(await saveOpenDocument("/repo")).toBe(true) })
+  })
+
+  it("closes with the sidebar on its files, but not while a file is edited", async () => {
+    neovim.enabled = true
+    api.fetchRootDiffContent.mockResolvedValue({ base_content: "old", content: "new" })
+    const Sidebar = () => { useOffersSidebar(); return null }
+    const onClose = vi.fn()
+    const view = render(<><Sidebar /><DiffViewer root="/repo" onClose={onClose} /></>)
+    const shutSidebar = () => act(() => sidebarTakeover.get()!.show({ isOpen: false }))
+    const diff = within(await view.findByLabelText("Diff for a.txt"))
+    shutSidebar()
+    expect(onClose).toHaveBeenCalledOnce()
+
+    fireEvent.click(diff.getByRole("button", { name: "Edit diff" }))
+    await view.findByText("neovim")
+    shutSidebar()
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(sidebarTakeover.get()!.isOpen).toBe(false)
+    expect(view.getByText("neovim")).toBeVisible()
+  })
+
   it("does not report pending notes as gone from the diff of an unreadable folder", async () => {
     localStorage.setItem("diff-review:/repo", JSON.stringify([{ id: "1", path: "a.txt", side: "additions", line: 2, comment: "Rename this" }]))
     api.fetchRootDiffFiles.mockRejectedValue(new Error("gone"))
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
 
     await view.findByText("Could not read this directory")
     expect(view.queryByText(/no longer in diff/)).toBeNull()
@@ -79,7 +134,7 @@ describe("DiffViewer", () => {
   it("reads git once when its tab comes to the front, not before", async () => {
     vi.useFakeTimers()
     try {
-      const inTab = (isActive: boolean) => <TabContext.Provider value={{ isActive, tab: { id: "diff" } } as TabContextValue}><DiffViewer root="/repo" /></TabContext.Provider>
+      const inTab = (isActive: boolean) => <TabContext.Provider value={{ isActive, tab: { id: "diff" } } as TabContextValue}><DiffViewer root="/repo" onClose={() => {}} /></TabContext.Provider>
       const view = render(inTab(false))
       await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
       expect(api.fetchRootDiffFiles).toHaveBeenCalledTimes(0)
@@ -93,7 +148,7 @@ describe("DiffViewer", () => {
   })
 
   it("renders every file together, including files without a text diff", async () => {
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     const diff = within(view.getByLabelText("Diff"))
     expect(await diff.findByText("old")).toBeVisible()
     expect(diff.getByText("new")).toBeVisible()
@@ -115,7 +170,7 @@ describe("DiffViewer", () => {
       arrive.set(path, () => resolve({ supported: true, status: "modified", patch: PATCH.replace("+new", `+new ${path}`) }))
       return promise
     })
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     await waitFor(() => expect([...arrive.keys()]).toEqual(["a.txt", "dir/b.png"]))
     const sidebar = within(view.getByLabelText("Changed files"))
     const rendersBeforePatches = tree.renders
@@ -136,7 +191,7 @@ describe("DiffViewer", () => {
     neovim.enabled = true
     api.fetchRootDiffFiles.mockResolvedValue({ is_git_repository: true, files: [{ path: "a.txt", status: "modified", stamp: "1", added: 1, removed: 1 }, { path: "gone.txt", status: "deleted", stamp: "1", added: 0, removed: 1 }] })
     api.fetchRootDiffContent.mockResolvedValue({ base_content: "old", content: "new" })
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     const edited = within(await view.findByLabelText("Diff for a.txt"))
     expect(within(view.getByLabelText("Diff for gone.txt")).queryByRole("button", { name: "Edit diff" })).toBeNull()
 
@@ -152,7 +207,7 @@ describe("DiffViewer", () => {
   it("merges a change of the edited file on disk into its Neovim buffer, not text it already has", async () => {
     neovim.enabled = true
     api.fetchRootDiffContent.mockResolvedValue({ base_content: "old", content: "new" })
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     fireEvent.click(within(await view.findByLabelText("Diff for a.txt")).getByRole("button", { name: "Edit diff" }))
     await waitFor(() => expect(follow.files).toEqual(["/repo/a.txt"]))
 
@@ -169,7 +224,7 @@ describe("DiffViewer", () => {
     neovim.enabled = true
     neovim.setContent.mockReturnValue(false)
     api.fetchRootDiffContent.mockResolvedValue({ base_content: "old", content: "new" })
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     fireEvent.click(within(await view.findByLabelText("Diff for a.txt")).getByRole("button", { name: "Edit diff" }))
     await waitFor(() => expect(follow.files).toEqual(["/repo/a.txt"]))
 
@@ -182,7 +237,7 @@ describe("DiffViewer", () => {
     neovim.enabled = true
     api.fetchRootDiffContent.mockResolvedValue({ base_content: "old", content: "new" })
     api.writeRootFile.mockResolvedValue("theirs and mine")
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     fireEvent.click(within(await view.findByLabelText("Diff for a.txt")).getByRole("button", { name: "Edit diff" }))
     await waitFor(() => expect(follow.files).toEqual(["/repo/a.txt"]))
 
@@ -193,14 +248,14 @@ describe("DiffViewer", () => {
 
   it("merges folder chains without files into one sidebar row, branching folders stay separate", async () => {
     api.fetchRootDiffFiles.mockResolvedValue({ is_git_repository: true, files: [{ path: "src/ui/tree/a.ts", status: "modified", stamp: "1", added: null, removed: null }, { path: "src/ui/tree/b.ts", status: "modified", stamp: "1", added: null, removed: null }, { path: "src/lib/c.ts", status: "added", stamp: "1", added: null, removed: null }] })
-    const sidebar = within(render(<DiffViewer root="/repo" />).getByLabelText("Changed files"))
+    const sidebar = within(render(<DiffViewer root="/repo" onClose={() => {}} />).getByLabelText("Changed files"))
     expect(await sidebar.findByRole("button", { name: "ui/tree" })).toHaveAttribute("aria-expanded", "true")
     expect(sidebar.getByRole("button", { name: "src" })).toBeVisible()
     expect(sidebar.getByRole("button", { name: /^a\.ts/ })).toBeVisible()
   })
 
   it("lists a line note and marks its file", async () => {
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     await openComment(view)
     fireEvent.change(view.getByRole("textbox", { name: "Note on a.txt line 2" }), { target: { value: "say why" } })
     fireEvent.keyDown(view.getByRole("textbox"), { key: "Enter" })
@@ -209,14 +264,14 @@ describe("DiffViewer", () => {
   })
 
   it("keeps notes across remounts and shows a note whose line changed above the diff", async () => {
-    const first = render(<DiffViewer root="/repo" />)
+    const first = render(<DiffViewer root="/repo" onClose={() => {}} />)
     await openComment(first)
     fireEvent.change(first.getByRole("textbox"), { target: { value: "tighten" } })
     fireEvent.keyDown(first.getByRole("textbox"), { key: "Enter" })
     first.unmount()
 
     api.fetchRootFileDiff.mockResolvedValue({ supported: true, status: "modified", patch: PATCH.replace("+new", "+renewed") })
-    const second = render(<DiffViewer root="/repo" />)
+    const second = render(<DiffViewer root="/repo" onClose={() => {}} />)
     expect(await second.findByText("Line 2 changed since this note")).toBeVisible()
     expect(second.getByText("tighten")).toBeVisible()
   })
@@ -224,7 +279,7 @@ describe("DiffViewer", () => {
   it("copies refreshed line numbers rather than the stored anchor number", async () => {
     const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     await openComment(view)
     fireEvent.change(view.getByRole("textbox"), { target: { value: "explain this" } })
     fireEvent.keyDown(view.getByRole("textbox"), { key: "Enter" })
@@ -242,7 +297,7 @@ describe("DiffViewer", () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
     api.fetchRootFileDiff.mockImplementation(async (_root, path) => path === "a.txt" ? { supported: true, status: "modified", patch: PATCH.replace(" keep", " keep\n ") } : { supported: false })
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     const diff = within(view.getByLabelText("Diff"))
     const start = await diff.findByText("keep")
     const end = diff.getByText("new")
@@ -261,7 +316,7 @@ describe("DiffViewer", () => {
   })
 
   it("anchors to the last selected character, not an unselected next line", async () => {
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     const diff = within(view.getByLabelText("Diff"))
     const start = await diff.findByText("keep")
     selectCode(start, diff.getByText("new"), 0, 0)
@@ -270,7 +325,7 @@ describe("DiffViewer", () => {
   })
 
   it("keeps split-view selections on one side and dismisses the action when selection clears", async () => {
-    const view = render(<DiffViewer root="/repo" />)
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
     await view.findByText("new")
     fireEvent.click(view.getByRole("button", { name: "split" }))
     const diff = within(view.getByLabelText("Diff"))

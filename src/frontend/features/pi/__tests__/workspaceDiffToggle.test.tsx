@@ -1,17 +1,28 @@
 // The key `d` of a thread's workspace in the real file panel: it opens the diff, and pressed again it leaves the panel as it was.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { useEffect } from "react"
 import { Eye, FileText } from "lucide-react"
 import { openWorkspace } from "@/__tests__/threadFixtures"
 import { isSidebarBeside, rightPanel, uncoverCenter } from "@/components/ui/center"
 import { SIDE_CARD_INSET_PX } from "@/components/ui/SidePanel"
 import { DEVICE_SETTINGS, readDeviceSetting } from "@/lib/settings/deviceSettings"
+import { useSavesOnMove } from "@/features/editor/openDocuments"
 import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, usePanelTabShown, useRevealPanelTab } from "@/features/editor/FilePanel"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn() }))
+const saveEditedFile = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/features/editor/diff/DiffSurface", () => ({ DiffSurface: () => <p>the diff</p> }))
+// A checkout's diff with a file open in the editor
+vi.mock("@/features/editor/diff/DiffViewer", () => ({
+  DiffViewer: function EditedDiff({ id, onEditingChange }: { id: string; onEditingChange: (isEditing: boolean) => void }) {
+    useSavesOnMove(id, saveEditedFile)
+    useEffect(() => onEditingChange(true), []) // eslint-disable-line react-hooks/exhaustive-deps
+    return <p>the edited file</p>
+  },
+}))
 vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => false }))
 
 import { useThreadWorkspace } from "../useThreadWorkspace"
@@ -35,8 +46,8 @@ function Session({ threadId, tabs, hasLauncher }: { threadId: string; tabs: stri
   </>
 }
 
-async function openSession(threadId: string, tabs: string[], hasLauncher = false) {
-  api.readThreadWorkspace.mockResolvedValue({ workspace: OPEN, preview: null })
+async function openSession(threadId: string, tabs: string[], hasLauncher = false, workspace = OPEN) {
+  api.readThreadWorkspace.mockResolvedValue({ workspace, preview: null })
   api.readThreadWorkspaceDiff.mockResolvedValue({ base: "abc", diff: "", files: [] })
   render(<FilePanelProvider><main><Session threadId={threadId} tabs={tabs} hasLauncher={hasLauncher} /></main><FilePanelSlot /></FilePanelProvider>)
   await screen.findByRole("button", { name: /^Workspace ws\/session/ })
@@ -86,6 +97,30 @@ describe("the diff's key", () => {
     await waitFor(() => expect(shownTab()).toBe("diff"))
     pressDiffKey()
     await waitFor(() => expect(shownTab()).toBe("plan"))
+  })
+})
+
+describe("the diff's key while a file is edited in it", () => {
+  async function openEditedDiff(threadId: string) {
+    await openSession(threadId, [], false, { ...OPEN, state: "landed" })
+    pressDiffKey()
+    await screen.findByText("the edited file")
+  }
+
+  it("saves the file and closes", async () => {
+    saveEditedFile.mockResolvedValue(true)
+    await openEditedDiff("edit-saved")
+    pressDiffKey()
+    await waitFor(() => expect(shownTab()).toBe("none"))
+    expect(saveEditedFile).toHaveBeenCalledOnce()
+  })
+
+  it("stays open when the file cannot be saved", async () => {
+    saveEditedFile.mockResolvedValue(false)
+    await openEditedDiff("edit-unsaved")
+    await act(async () => { pressDiffKey() })
+    expect(saveEditedFile).toHaveBeenCalledOnce()
+    expect(shownTab()).toBe("diff")
   })
 })
 

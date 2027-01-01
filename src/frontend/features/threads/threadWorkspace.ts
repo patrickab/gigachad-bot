@@ -44,6 +44,11 @@ export async function unmergedWarning(threadId: string, title: string, action: "
   return `“${title}” has unmerged changes. They stay on ${branch ? `the branch ${branch}` : "its branch"}, but the session ${action === "archive" ? "leaves the inbox" : "cannot be restored"}.`
 }
 
+/** Landed or released: the session works in the repository's main checkout until its next change. */
+export function isWorkspaceEnded({ state }: ThreadWorkspace): boolean {
+  return state === "landed" || state === "released"
+}
+
 /** The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. */
 export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null {
   if (state === "reviewing") return "Reviewing"
