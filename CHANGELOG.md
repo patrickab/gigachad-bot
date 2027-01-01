@@ -2,6 +2,21 @@
 
 # 2027-01-01
 
+## docs(perf): report the factory round of 2027-01-01
+
+*Interactive session*
+
+- Two new reports on the agent factory are in `perf/reports/factory/`: what the round of 1 January measured, and what it changed
+- A factory task cost $2.37 instead of $2.81 since the last round, and a wave merged in about 62 minutes instead of 99
+- Since 30 December a task costs about a third more than just before, at equal wave sizes: the cause is unknown and the next round looks for it
+
+<details><summary>What changed</summary>
+
+- `2027-01-01-1400-analysis.md`: key figures against the last report, cost by wave size, tool calls, regressions and how each finding was sorted
+- `2027-01-01-1400-optimization.md`: per change the figure it should move, added lines and commit, the round's cost and the first wave on the new version
+
+</details>
+
 ## feat(gates): run quick repository-wide tests when a wave's task merges
 
 *Brainstorm plan factory-round-2027-01-01*
