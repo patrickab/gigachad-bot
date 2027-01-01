@@ -6,7 +6,7 @@ Consumes:
 - The speech input hook
 
 Provides:
-- Start and stop of dictation that appends to the given text on stop
+- Start and stop of dictation that appends on stop to the given text, or to what a given function answers at that moment
 - The shared style of composer icon buttons
 
 Facts:
@@ -50,8 +50,8 @@ export const COMPOSER_ICON_BUTTON
 **`ComposerMicButton`** · `src/frontend/components/ui/ComposerMicButton.tsx:14-44` · function · ×3 files · ×3 uses
 
 ```tsx
-export function ComposerMicButton({ value, onValueChange, disabled }: { value: string; onValueChange: (value: string) => void; disabled?: boolean })
+export function ComposerMicButton({ value, onValueChange, disabled }: { value: string | (() => string); onValueChange: (value: string) => void; disabled?: boolean })
 ```
 
 Starts and stops a dictation. The transcript streams in a panel above the nearest positioned ancestor and is appended
-to `value` on stop. `disabled` blocks starting only: a running recording can always be stopped.
+to `value` (or what it answers then) on stop. `disabled` blocks starting only: a running recording can always be stopped.

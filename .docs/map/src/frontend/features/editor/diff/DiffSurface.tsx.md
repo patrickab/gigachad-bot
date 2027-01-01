@@ -66,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:108-230` |
+| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:108-231` |
 | [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | While a file opens or is edited, no other file can be selected. | `src/frontend/features/editor/diff/DiffSurface.tsx:87-96` |
 | [`DiffReview`](#interface-DiffReview) | interface | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` |
 | [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×0 | ×0 | What a branch's current state is compared with. | `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` |
@@ -74,7 +74,7 @@ Facts:
 
 <a id="interface-DiffSurface"></a>
 
-**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:108-230` · function · ×2 files · ×2 uses
+**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:108-231` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DiffSurface({ files, root, review, unavailable, editing, renderAsk, onClose, isShown = true, start, heading, headerAction }: {

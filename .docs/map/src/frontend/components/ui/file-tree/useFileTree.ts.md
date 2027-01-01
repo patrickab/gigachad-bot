@@ -6,19 +6,22 @@ Consumes:
 - Browser storage under the caller's key; without a key the state lasts as long as the component
 
 Provides:
-- One controller interface with two behaviours: trees with branches open by default, and path trees that start collapsed
+- One controller interface with two behaviours: id trees, where a branch never toggled is open only if listed in `defaultExpanded`, and path trees that start collapsed
 - Mounted trees with the same key share their open branches
+- The id tree's controller keeps its identity between renders while its open branches, `defaultExpanded` array and storage key stay the same
 
 Invariants:
 - Path tree ids are slash-separated paths: toggling a folder shut closes everything below it by prefix, closing it through `set` leaves what is below open
 
 State:
-- Open branches in localStorage: a map of id to open or closed for default-open trees, a list of open paths for path trees
+- Open branches in localStorage: a map of id to open or closed for id trees, a list of open paths for path trees
 
 Facts:
-- The default-open tree writes from the last render's state, so two separate changes in one event lose the first: pass both to the combined setter
-- The path tree re-reads storage per change, so several changes in one event all land
-- An older saved format, a plain list of open ids, is still read by the default-open tree
+- The id tree's controller is stable only with a stable `defaultExpanded`: an omitted or inline array is new each render and so gives a new controller each render
+- The path tree's controller is a new object each render
+- The id tree writes from the last render's state, so two separate changes in one event lose the first: pass both to the combined setter
+- The path tree applies each change to the current state, so several changes in one event all land
+- An older saved format, a plain list of open ids, is still read by the id tree
 - Unreadable saved data counts as nothing saved
 
 ## Directory

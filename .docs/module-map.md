@@ -1012,15 +1012,16 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       └── tsconfig.json                         TypeScript type-check settings of the merge-queue package.
 ├── perf/                                         Records the app's timings, machine state, factory history and tool calls, and reports and benchmarks where time goes.
 │   ├── README.md                                 Explains the performance records and factory records: what is kept, where it lies, how to read, report and measure.
-│   ├── bench/                                    Commands that measure one user-visible wait or size each on demand, to compare commits and instances.
+│   ├── bench/                                    Commands that measure user-visible waits and sizes on demand, to compare commits and instances.
 │   │   ├── bundle_size.py                        Benchmark of how many script bytes each page of the built web frontend loads at first.
 │   │   ├── canvas.py                             Measures how long the drawing canvas keeps a user waiting: opening, drawing, editing and moving it, on desktop and…
 │   │   ├── common.py                             Shared base of the benchmarks: finds the backend to measure, times requests and records and prints results.
 │   │   ├── factory_views.py                      Measures the first read of what the factory's Plans view and its task board load for a repository.
 │   │   ├── open_session.py                       Benchmarks how long opening a long agent session takes and how many bytes it moves.
-│   │   ├── page.py                               Benchmark that drives the web app in a headless browser, on desktop and phone, to measure what users wait for.
+│   │   ├── page.py                               Benchmark that drives the web app in a headless browser and measures what users wait for, typing included.
 │   │   ├── search.py                             Benchmark of the search over all sessions, for words that many, few and no sessions hold.
-│   │   └── session_start.py                      Benchmarks how long a new agent session takes until it is ready, with and without a spare thread to take over.
+│   │   ├── session_start.py                      Benchmarks how long a new agent session takes until it is ready, with and without a spare thread to take over.
+│   │   └── static_builds.py                      What benchmarks of static frontend exports share: serving and naming the builds, and a browser's input and traces.
 │   ├── browser_report.py                         Reports what users felt in the web page: waits split by cause, traffic, smoothness, slow inputs and memory.
 │   ├── compact.py                                Turns finished days of raw performance records into Parquet with daily summaries and drops old detail.
 │   ├── factory_export.py                         Command that copies the agent factory's figures and reviews and the app's workspace reviews into lasting records.
@@ -1041,6 +1042,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── 2026-12-31-1712-optimization.md       ?
 │   │   ├── 2027-01-01-0251-canvas.md             ?
 │   │   ├── 2027-01-01-0836-analysis.md           ?
+│   │   ├── 2027-01-01-0836-diff-scroll.md        ?
+│   │   ├── 2027-01-01-0836-typing.md             ?
 │   │   ├── 2027-01-01-0916-factory-views.md      ?
 │   │   ├── 2027-01-01-1135-optimization.md       ?
 │   │   └── factory/                              Dated written reports on the agent factory: an analysis report and an optimization report.
@@ -1469,7 +1472,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       │   ├── liveMath.ts               Shows dollar-delimited formulas in the message draft rendered, and as source while the cursor touches them.
 │   │   │       │   ├── markdownDraft.ts          The markdown editing setup shared by the message box and the in-place editing of rendered text.
 │   │   │       │   ├── markdownEditing.ts        Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences.
-│   │   │       │   └── markdownLanguage.ts       The markdown language of the draft fields, which loads the grammar of a code fence or HTML tag only when one appears.
+│   │   │       │   ├── markdownLanguage.ts       The markdown language of the draft fields, which loads the grammar of a code fence or HTML tag only when one appears.
+│   │   │       │   └── typingBurst.ts            Joins keys that arrive faster than pictures, as a dictation program types them: each changes the editor's state and is…
 │   │   │       ├── controlClasses.ts             Style classes that give fields and buttons one look across the app.
 │   │   │       ├── file-tree/                    The shared tree widget for projects, files, sessions and diffs, with its open branches and in-place renaming.
 │   │   │       │   ├── FileTree.tsx              The app's shared tree of projects, files, sessions and diffs, with drag, rename, create and row menus.
@@ -1685,7 +1689,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── ReviewAnnotations.tsx     Shows review notes and the note editor below a diff line, with edit and delete
 │   │   │   │   │   ├── branchPatch.ts            Parses a branch's diff from the backend into files for the diff view
 │   │   │   │   │   ├── diffSelection.ts          Turns the browser's text selection in a diff into the anchor of a review note
-│   │   │   │   │   ├── diffTree.tsx              The changed-files tree of the diff views, with git status, line counts, note counts, a path filter and totals
+│   │   │   │   │   ├── diffTree.tsx              The changed-files tree of the diff views, with git status, counts, a path filter and totals, following the current file
 │   │   │   │   │   ├── review.ts                 Review notes on diff lines: anchoring, finding the line again after changes, storage and review text
 │   │   │   │   │   ├── useBranchDiff.ts          Loads a branch's diff for a view and runs the review comments on it.
 │   │   │   │   │   ├── useDiffLayout.ts          Decides whether a diff is shown unified or side by side, from the user's setting and the pane width.

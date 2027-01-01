@@ -871,6 +871,7 @@ const engine = await connectPi({
   - After a crash of the service, a turn whose session file already holds its result ends with that result: without a notice when it is `completed` or `interrupted`, with the notice when it is `failed`
   - Messages still waiting are lost with either, unread injected context only with the service: `pending.updated` announces the empty list, and the notice, where there is one, says so
 - Cursors stay valid across service restarts, or reject `cursor_expired`
+- `events({ session })` without a cursor first gets each item of the message still being written, whole as `item.updated`: `transcript` leaves these items out
 - `events({ session })` without a cursor also gets the session's still open dialogs after the live values, so another device or a reloaded page can answer them
 - `events({ all: true })` carries `session.updated`, `session.deleted`, `dialog.requested` and `dialog.ended` of every session, so one stream tells which sessions wait for a dialog. A service of protocol version 3 or lower sends no dialog event there
 - `events()` called without a cursor holds a subscription on the service from the call ("from now" is the call's now) until the stream is iterated and ended or the connection closes: a stream never iterated is held until `close()`
@@ -1035,7 +1036,9 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - A client meeting the older running service replaces it only once it runs no turn; until then the operations the old service lacks reject `outdated`, and `harnesses()` may answer that service's older capabilities
 
 **Streaming**
-- A streaming message grows in steps: at most one `item.updated` per 250 ms (a new item shows at once; the final items always)
+- A streaming message grows in steps: at most one update of an item per 250 ms (a new item shows at once; the final items always)
+  - Text that only grew arrives as `item.appended`, which holds what was added. Any other change arrives as `item.updated` with the whole item, among them a tool call's arguments, the longer the rarer
+  - Once the message ended, also by an interrupt or a crash of its Pi process, each item that had an `item.appended` arrives once more whole as `item.updated`: a consumer that ignores `item.appended` still ends with the right item. Only a crash of the service leaves that out
 - A streamed part that an interrupt cuts away from the final message stays visible in the live events until the transcript is read again
 
 **Reading a large session**

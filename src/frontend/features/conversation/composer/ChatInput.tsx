@@ -147,13 +147,14 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const drafts = useDraftAttachments(chatId, slug, draftKey)
   const { attachments, upload } = drafts
   const isUploading = drafts.pendingUploads.length > 0
-  const [text, setText] = useComposerDraft(draftKey)
+  const editorRef = useRef<ComposerEditorHandle>(null)
+  const showInEditor = useCallback((draft: string) => editorRef.current?.show(draft), [])
+  const { text, readText, setText, typeText } = useComposerDraft(draftKey, showInEditor)
   const chips = useComposerChips(draftKey)
   // No comment is ever kept for the empty recipient
   const commentsKey = draftKey ?? ""
   const hasComments = useComments(commentsKey).length > 0
   const [drawing, setDrawing] = useState<DrawingMode | null>(null)
-  const editorRef = useRef<ComposerEditorHandle>(null)
   const isBackendDown = useIsBackendDown()
 
   const completions = useCompletions(complete, editorRef, completionNote)
@@ -183,8 +184,19 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     focus: () => editorRef.current?.focus(),
   }), [drafts.add, attachments, isUploading, setText, takeFiles])
 
+  const handleTyping = (typed: string, caret: number) => {
+    onType?.()
+    if (picker) {
+      // The picker's next key acts on the rows this text leaves, so they cannot wait for the next frame
+      setText(typed)
+      return
+    }
+    typeText(typed)
+    completions.request(typed, caret)
+  }
+
   const submit = (key: SubmitKey) => {
-    const typed = text.trim()
+    const typed = readText().trim()
     if (drafts.extractionChoice || isUploading || (!typed && attachments.length === 0 && chips.chips.length === 0 && !hasComments)) return
     completions.close()
     const textWithoutComments = withChips(typed, chips.chips)
@@ -344,7 +356,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
           <ComposerEditor
             ref={editorRef}
             value={text}
-            onChange={(typed, caret) => { onType?.(); setText(typed); if (!picker) completions.request(typed, caret) }}
+            onChange={handleTyping}
             onSubmit={submitByKey}
             onKeyDown={handleKeyDown}
             onBlur={completions.close}
@@ -362,7 +374,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
             </div>
             <div className="flex items-center gap-0.5">
               {trailing}
-              <ComposerMicButton value={text} onValueChange={setText} disabled={disabled || isBackendDown} />
+              <ComposerMicButton value={readText} onValueChange={setText} disabled={disabled || isBackendDown} />
               <ComposerSendButton isStreaming={showStop} busy={extracting || isUploading} ready={canSend && !disabled && !isBackendDown} hasFollowUp={sendWhileStreaming} canOpenNext={canOpenNext} onStop={onCancel} onSend={() => submit("enter")} />
             </div>
           </div>

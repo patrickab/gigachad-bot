@@ -55,9 +55,9 @@ Facts:
 | [`isHidden`](#interface-isHidden) | function | ×2 | ×3 | Whether the app is out of sight; false when the platform cannot tell. | `src/frontend/lib/client/setup.ts:83-85` |
 | [`onOnline`](#interface-onOnline) | function | ×2 | ×3 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:68-70` |
 | [`reportStreamMessage`](#interface-reportStreamMessage) | function | ×2 | ×3 |  | `src/frontend/lib/client/setup.ts:53-55` |
+| [`scheduleFrame`](#interface-scheduleFrame) | function | ×2 | ×4 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:58-63` |
 | [`ClientPlatform`](#interface-ClientPlatform) | interface | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:11-31` |
 | [`onOffline`](#interface-onOffline) | function | ×1 | ×1 | `listener` on every network loss; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:73-75` |
-| [`scheduleFrame`](#interface-scheduleFrame) | function | ×1 | ×3 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:58-63` |
 | [`ClientStorage`](#interface-ClientStorage) | interface | ×0 | ×0 | Persistent key-value storage; best effort, never throws. | `src/frontend/lib/client/setup.ts:5-9` |
 
 <a id="interface-getApiBase"></a>
@@ -122,6 +122,16 @@ export function onOnline(listener: () => void): () => void
 export function reportStreamMessage(data: string | ArrayBuffer, type?: string): void
 ```
 
+<a id="interface-scheduleFrame"></a>
+
+**`scheduleFrame`** · `src/frontend/lib/client/setup.ts:58-63` · function · ×2 files · ×4 uses
+
+```ts
+export function scheduleFrame(callback: () => void): () => void
+```
+
+Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel.
+
 <a id="interface-ClientPlatform"></a>
 
 **`ClientPlatform`** · `src/frontend/lib/client/setup.ts:11-31` · interface · ×1 files · ×1 uses
@@ -139,16 +149,6 @@ export function onOffline(listener: () => void): () => void
 ```
 
 `listener` on every network loss; a no-op stop when the platform reports none.
-
-<a id="interface-scheduleFrame"></a>
-
-**`scheduleFrame`** · `src/frontend/lib/client/setup.ts:58-63` · function · ×1 files · ×3 uses
-
-```ts
-export function scheduleFrame(callback: () => void): () => void
-```
-
-Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel.
 
 <a id="interface-ClientStorage"></a>
 

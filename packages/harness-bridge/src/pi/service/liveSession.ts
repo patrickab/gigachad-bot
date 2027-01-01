@@ -108,6 +108,9 @@ export const PREVIEW_INTERVAL_MS = 250;
 /** Each preview repeats a tool call's arguments whole, so the longer they are, the rarer their previews. */
 const ARGUMENT_PREVIEW_CHARS_PER_MS = 40;
 
+/** `text` follows the first `offset` characters of an item's text. */
+type TextGrowth = { offset: number; text: string };
+
 type PiAssistantBlock = PiAssistantMessage["content"][number];
 
 /** The change of one content block that a `message_update` carries. */
@@ -145,6 +148,8 @@ export class LiveSession {
   private streamingMessage: PiAssistantMessage | null = null;
   /** The items of the streaming message by id, as last announced. */
   private readonly streamingItems = new Map<string, TranscriptItem>();
+  /** Those of the streaming message's items that are owed once more whole at its end, since a text was appended to them. */
+  private readonly appendedItemIds = new Set<string>();
   /** In ms since the epoch; 0 before the streaming message's first preview. */
   private lastPreviewAt = 0;
   private heldPreview: ReturnType<typeof setTimeout> | null = null;
@@ -417,6 +422,7 @@ export class LiveSession {
   }
 
   private async takeExit(): Promise<void> {
+    this.endStreamingMessage([]);
     for (const listener of this.exitListeners) await listener();
     const turn = this.activeTurn;
     // A turn may have its answer already, e.g. while Pi was pruning after it.
@@ -500,12 +506,21 @@ export class LiveSession {
   }
 
   private async takeMessage(message: PiMessage): Promise<void> {
+    this.endStreamingMessage(await this.feedEndedMessage(message));
+    if (message.role === "assistant") await this.takeModelRequest(message);
+  }
+
+  /** Announces `finalItems` and whole what the message's end cut away; afterwards no item is unfinished. */
+  private endStreamingMessage(finalItems: readonly TranscriptItem[]): void {
     this.streamingMessage = null;
     this.dropHeldPreview();
-    this.announceItems(await this.feedEndedMessage(message));
+    const finalIds = new Set(finalItems.map((item) => item.id));
+    const cutAwayItems = [...this.streamingItems.values()].filter((item) => !finalIds.has(item.id));
+    for (const item of [...finalItems, ...cutAwayItems]) this.announceWhole(item, this.appendedItemIds.has(item.id));
     this.streamingItems.clear();
+    this.appendedItemIds.clear();
     this.lastPreviewAt = 0;
-    if (message.role === "assistant") await this.takeModelRequest(message);
+    this.api.setUnfinishedItems(this.id, []);
   }
 
   private async takeModelRequest(message: PiAssistantMessage): Promise<void> {
@@ -569,7 +584,18 @@ export class LiveSession {
   private announcePreview(items: readonly TranscriptItem[]): void {
     this.dropHeldPreview();
     this.lastPreviewAt = Date.now();
-    this.announceItems(items);
+    for (const item of items) this.announceGrowth(item);
+    this.api.setUnfinishedItems(this.id, items);
+  }
+
+  /** Announces only the added text of an item whose text grew, any other new or changed item whole. */
+  private announceGrowth(item: TranscriptItem): void {
+    const announced = this.streamingItems.get(item.id);
+    const growth = announced === undefined ? null : textGrowth(announced, item);
+    if (growth === null) return this.announceWhole(item);
+    this.streamingItems.set(item.id, item);
+    this.appendedItemIds.add(item.id);
+    this.appendEvent({ type: "item.appended", itemId: item.id, ...growth });
   }
 
   /** Announces the streaming message after `delayMs`, unless a preview comes first. */
@@ -659,17 +685,21 @@ export class LiveSession {
 
   /** Announces each item that is new or changed since its preview. */
   private announceItems(items: readonly TranscriptItem[]): void {
-    for (const item of items) {
-      const announced = this.streamingItems.get(item.id);
-      if (announced !== undefined && isDeepStrictEqual(announced, item)) continue;
-      this.streamingItems.set(item.id, item);
-      this.appendEvent({ type: announced === undefined ? "item.added" : "item.updated", item });
-    }
+    for (const item of items) this.announceWhole(item);
+  }
+
+  /** Skips an item announced as it is, unless `isRepeatDue`. */
+  private announceWhole(item: TranscriptItem, isRepeatDue = false): void {
+    const announced = this.streamingItems.get(item.id);
+    if (!isRepeatDue && isDeepStrictEqual(announced, item)) return;
+    this.streamingItems.set(item.id, item);
+    this.appendEvent({ type: announced === undefined ? "item.added" : "item.updated", item });
   }
 
   private appendEvent(
     event:
       | { type: "item.added" | "item.updated"; item: TranscriptItem }
+      | ({ type: "item.appended"; itemId: TranscriptItem["id"] } & TextGrowth)
       | { type: "turn.started"; turn: TurnId }
       | { type: "turn.ended"; turn: TurnId; result: TurnResult }
       | { type: "model.request"; request: ModelRequest },
@@ -750,6 +780,21 @@ function blockAfter(block: PiAssistantBlock | undefined, event: PiAssistantMessa
   }
 }
 
+type TextItem = Extract<TranscriptItem, { type: "assistant" | "reasoning" }>;
+
+function isTextItem(item: TranscriptItem): item is TextItem {
+  return item.type === "assistant" || item.type === "reasoning";
+}
+
 function isEmptyTextItem(item: TranscriptItem): boolean {
-  return (item.type === "assistant" || item.type === "reasoning") && item.text === "";
+  return isTextItem(item) && item.text === "";
+}
+
+/** `null` unless `item` is `announced` with text added at its end. */
+function textGrowth(announced: TranscriptItem, item: TranscriptItem): TextGrowth | null {
+  if (!isTextItem(announced) || !isTextItem(item)) return null;
+  const offset = announced.text.length;
+  const hasGrown = item.text.length > offset && item.text.startsWith(announced.text);
+  const isOnlyTextChanged = isDeepStrictEqual({ ...announced, text: item.text }, item);
+  return hasGrown && isOnlyTextChanged ? { offset, text: item.text.slice(offset) } : null;
 }

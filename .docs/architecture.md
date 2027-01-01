@@ -147,7 +147,7 @@ A new setting goes into exactly one registry:
 | Scheduled tasks and their last runs | PostgreSQL `scheduled_tasks`, `scheduled_task_runs`, per user (`lib/threads/scheduled_tasks.py`) |
 | Factory state | The factory core (`~/.pi/agent/factory`). The backend keeps none |
 | User memory | memory-store files under `~/.pi/memory_store`, written only by genai-host. Its Pi extension `genai-host/extensions/user-memory.ts` reads them into a session's prompt |
-| Token usage | PostgreSQL `usage_*`, host-wide, rebuilt from the session files of Pi, OMP, Claude Code and Codex by `lib/model_access/usage_report.py`, with a copy of the other hosts' records kept by `lib/machine_sync/usage_sync.py` |
+| Token usage | PostgreSQL `usage_*`, host-wide, rebuilt from the session files of Pi, OMP, Claude Code and Codex by `lib/model_access/usage_report.py`, with a copy of the other hosts' records kept by `lib/machine_sync/usage_sync.py`. Empty and without the dashboard in a live preview: `.docs/agent-factory.md`, "Live preview" |
 | Project plugins | Disk, `~/.config/gigachad/plugins/<project>/<plugin>/`: one set per host, no user |
 | Overrules of decisions taken for the owner | PostgreSQL `decision_overrules`, host-wide: no user column |
 | Session reports of a removed feature | PostgreSQL `thread_log_entries`, `thread_decisions`, `thread_topics`: kept, nothing reads or writes them |

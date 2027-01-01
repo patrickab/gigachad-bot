@@ -1,14 +1,32 @@
 // A branch's diff: the layout it is drawn in, when the rest of a long one is drawn, jumps to what is not drawn yet,
-// and its notes sent as one review.
+// which file the list marks as current, how cheaply and how far the list follows it, and its notes sent as one review.
+import { createRef, type ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { isSidebarBeside } from "@/components/ui/center"
+import type { Collapse } from "@/components/ui/Collapse"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { sidebarTakeover, useOffersSidebar } from "@/components/ui/SidebarTakeover"
 import { DiffSurface, type DiffReview } from "@/features/editor/diff/DiffSurface"
+import { ChangedFiles } from "@/features/editor/diff/diffTree"
 import { useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { parsePatch } from "@/lib/diff"
+import { revealHit } from "@/lib/findInPage"
 import { useReviewNotes, type ReviewNote } from "@/features/editor/diff/review"
+
+// Every row of the file list renders one `Collapse`, named after the row
+const renderedRows = vi.hoisted((): string[] => [])
+vi.mock("@/components/ui/Collapse", async (importOriginal) => {
+  const actual = await importOriginal<{ Collapse: typeof Collapse }>()
+  return {
+    ...actual,
+    Collapse: (props: ComponentProps<typeof Collapse>) => {
+      const row = props["aria-label"]?.match(/^(.*) contents$/)?.[1]
+      if (row) renderedRows.push(row)
+      return <actual.Collapse {...props} />
+    },
+  }
+})
 
 const PATCH = parsePatch("@@ -1,1 +1,2 @@\n+first\n+second")
 const FILES = [{ path: "a.txt", status: "modified" as const, stamp: "1", added: 2, removed: 0, isTooLarge: false, patch: { lines: PATCH, failed: false, stamp: "1" } }]
@@ -159,6 +177,152 @@ describe("a branch's diff", () => {
       expect(view.getByText("about line 600")).toBeInTheDocument()
       expect(diff.scrollTop).toBeGreaterThan(0)
     })
+  })
+
+  describe("marks as current in the file list", () => {
+    const PANE_HEIGHT = 400
+    const DIFF_HEIGHT = 2100
+    /** Where the files start in the unscrolled diff; neither the first nor the last reaches the middle of the pane. */
+    const FILE_TOPS = { "first.txt": 0, "short.txt": 100, "long.txt": 150, "last.txt": 2000 }
+    const files = Object.keys(FILE_TOPS).map((path) => ({ ...FILES[0]!, path }))
+    const patches = Object.fromEntries(files.map((file) => [file.path, file.patch]))
+    const notesByPath = new Map([["long.txt", [{ ...note(1, "first"), path: "long.txt" }]]])
+    const NOTE_TOP = 900
+
+    function renderFiles() {
+      vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] })
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(PANE_HEIGHT)
+      vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(DIFF_HEIGHT)
+      vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+        const scrolled = document.querySelector('[aria-label="Diff"]')!.scrollTop
+        const fileTop = FILE_TOPS[this.ariaLabel?.replace("Diff for ", "") as keyof typeof FILE_TOPS]
+        const top = this.hasAttribute("data-review-note") ? NOTE_TOP : fileTop
+        return { top: top === undefined ? 0 : top - scrolled } as DOMRect
+      })
+      const view = render(<DiffSurface files={files} root="task" review={{ ...review, notesByPath, patches }} />)
+      const diff = view.getByRole("region", { name: "Diff" })
+      const list = within(view.getByRole("navigation", { name: "Changed files" }))
+      const nextFrame = () => act(() => { vi.advanceTimersToNextFrame() })
+      return {
+        diff,
+        nextFrame,
+        choose: (path: string) => fireEvent.click(list.getByRole("button", { name: new RegExp(`^${path}`) })),
+        scrollTo: (top: number) => {
+          diff.scrollTop = top
+          fireEvent.scroll(diff)
+          nextFrame()
+        },
+        current: () => list.getAllByRole("button").find((button) => button.getAttribute("aria-current") === "page")?.textContent,
+      }
+    }
+
+    it("the file at the middle of the pane, the first at the start and the last at the end", () => {
+      const { scrollTo, current } = renderFiles()
+      const end = DIFF_HEIGHT - PANE_HEIGHT
+      const expected = [[1, "long.txt"], [end - 2, "long.txt"], [end, "last.txt"], [end - 2, "long.txt"], [0, "first.txt"]] as const
+      for (const [top, path] of expected) {
+        scrollTo(top)
+        expect(current(), `scrolled to ${top}`).toContain(path)
+      }
+    })
+
+    it("a chosen short file, until the user scrolls", () => {
+      const { diff, choose, scrollTo, current } = renderFiles()
+      choose("short.txt")
+      expect(current()).toContain("short.txt")
+      scrollTo(diff.scrollTop)
+      expect(current()).toContain("short.txt")
+      // A click in the diff, then patches that load above
+      fireEvent.pointerDown(diff)
+      fireEvent.pointerUp(diff)
+      scrollTo(diff.scrollTop + 50)
+      expect(current()).toContain("short.txt")
+
+      fireEvent.wheel(diff, { deltaY: 50 })
+      scrollTo(diff.scrollTop + 50)
+      expect(current()).toContain("long.txt")
+    })
+
+    it("a chosen short file after a glide the user interrupts, until he scrolls", () => {
+      vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+      const { diff, nextFrame, choose, scrollTo, current } = renderFiles()
+      choose("short.txt")
+      for (let frame = 0; frame < 5; frame++) nextFrame()
+      const interruptedAt = diff.scrollTop
+      expect(interruptedAt).toBeGreaterThan(0)
+      expect(interruptedAt).toBeLessThan(FILE_TOPS["short.txt"])
+
+      fireEvent.pointerDown(diff)
+      scrollTo(interruptedAt)
+      expect(current()).toContain("short.txt")
+      scrollTo(interruptedAt + 50)
+      expect(current()).toContain("long.txt")
+    })
+
+    it("the file at the middle of the pane after the find bar reveals a hit", () => {
+      const { diff, nextFrame, choose, current } = renderFiles()
+      choose("short.txt")
+      diff.style.overflowY = "auto"
+      diff.scrollBy = () => {
+        diff.scrollTop += 50
+        fireEvent.scroll(diff)
+      }
+      const hit = document.createRange()
+      hit.selectNodeContents(within(diff).getByRole("region", { name: "Diff for long.txt" }))
+      hit.getBoundingClientRect = () => new DOMRect(0, -500, 10, 20)
+      revealHit(hit)
+      nextFrame()
+      expect(current()).toContain("long.txt")
+    })
+
+    it("the file at the middle of the pane after a jump to a note", () => {
+      const { diff, choose, scrollTo, current } = renderFiles()
+      choose("short.txt")
+      fireEvent.keyDown(diff, { key: "ArrowRight" })
+      scrollTo(diff.scrollTop)
+      expect(current()).toContain("long.txt")
+    })
+  })
+
+  it("renders only the former and the new current row of the file list, with their folders", () => {
+    const files = ["one/a.txt", "one/b.txt", "two/c.txt", "three/d.txt"].map((path) => ({ ...FILES[0]!, path }))
+    const patches = Object.fromEntries(files.map((file) => [file.path, file.patch]))
+    const view = render(<DiffSurface files={files} root="task" review={{ ...review, patches }} />)
+    const list = within(view.getByRole("navigation", { name: "Changed files" }))
+    renderedRows.length = 0
+
+    fireEvent.click(list.getByRole("button", { name: /^c\.txt/ }))
+    expect(new Set(renderedRows)).toEqual(new Set(["one", "a.txt", "two", "c.txt"]))
+  })
+
+  it("keeps the current file a quarter of the list's height from its edge, but not while the list is filtered", () => {
+    const ROW_HEIGHT = 24
+    const ROW_TOPS: Record<string, number> = { "5.txt": 900, "7.txt": 1500 }
+    const files = Array.from({ length: 8 }, (_, index) => ({ ...FILES[0]!, path: `${index}.txt` }))
+    const scroller = createRef<HTMLDivElement>()
+    const notesByPath = new Map<string, ReviewNote[]>()
+    const onSelect = () => {}
+    const list = (activePath: string) => <nav>
+      <div ref={scroller}>
+        <ChangedFiles files={files} activePath={activePath} onSelect={onSelect} root="task" notesByPath={notesByPath} scrollerRef={scroller} />
+      </div>
+    </nav>
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400)
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(2100)
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("aria-current") !== "page") return { top: 0 } as DOMRect
+      const top = (ROW_TOPS[this.textContent!.match(/^\d\.txt/)![0]] ?? 0) - scroller.current!.scrollTop
+      return { top, bottom: top + ROW_HEIGHT } as DOMRect
+    })
+    const view = render(list("0.txt"))
+
+    view.rerender(list("5.txt"))
+    const quarterAboveBottomEdge = ROW_TOPS["5.txt"]! + ROW_HEIGHT - 300
+    expect(scroller.current!.scrollTop).toBe(quarterAboveBottomEdge)
+
+    fireEvent.change(view.getByRole("textbox", { name: "Filter changed files" }), { target: { value: "txt" } })
+    view.rerender(list("7.txt"))
+    expect(scroller.current!.scrollTop).toBe(quarterAboveBottomEdge)
   })
 
   it("gives the sidebar back once it no longer shows, although still mounted", async () => {

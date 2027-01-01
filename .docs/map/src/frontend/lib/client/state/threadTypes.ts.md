@@ -43,13 +43,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Transcript`](#interface-Transcript) | interface | ×8 | ×11 |  | `src/frontend/lib/client/state/threadTypes.ts:16-23` |
-| [`ThreadState`](#interface-ThreadState) | interface | ×2 | ×23 | The transcript plus the call bookkeeping that merges tool calls with their results. | `src/frontend/lib/client/state/threadTypes.ts:34-57` |
+| [`ThreadState`](#interface-ThreadState) | interface | ×2 | ×25 | The transcript plus the call bookkeeping that merges tool calls with their results. | `src/frontend/lib/client/state/threadTypes.ts:34-57` |
 | [`ThreadSummary`](../../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×2 | ×12 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`Dialog`](#interface-Dialog) | type | ×1 | ×1 | An open request for the user's answer: an extension dialog (select, confirm, input). | `src/frontend/lib/client/state/threadTypes.ts:14` |
 | [`EarlierItems`](#interface-EarlierItems) | interface | ×1 | ×2 | What the loaded transcript leaves out at its start. | `src/frontend/lib/client/state/threadTypes.ts:26-31` |
 | [`Harness`](../../domain/threads.ts.md#interface-Harness) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:8` |
 | [`ThreadImage`](../../domain/threads.ts.md#interface-ThreadImage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
-| [`ThreadItem`](../../domain/threads.ts.md#interface-ThreadItem) | re-export | ×1 | ×20 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
+| [`ThreadItem`](../../domain/threads.ts.md#interface-ThreadItem) | re-export | ×1 | ×23 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`ThreadSearchResult`](../../domain/threads.ts.md#interface-ThreadSearchResult) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadUsage`](../../domain/threads.ts.md#interface-ThreadUsage) | re-export | ×1 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`TimedStatusText`](#interface-TimedStatusText) | interface | ×1 | ×2 |  | `src/frontend/lib/client/state/threadTypes.ts:59-62` |
@@ -91,7 +91,7 @@ export interface Transcript
 
 <a id="interface-ThreadState"></a>
 
-**`ThreadState`** · `src/frontend/lib/client/state/threadTypes.ts:34-57` · interface · ×2 files · ×23 uses
+**`ThreadState`** · `src/frontend/lib/client/state/threadTypes.ts:34-57` · interface · ×2 files · ×25 uses
 
 ```ts
 export interface ThreadState
@@ -139,7 +139,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#int
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/client/state/threadTypes.ts:9` · re-export · ×1 files · ×20 uses
+**`ThreadItem`** · `src/frontend/lib/client/state/threadTypes.ts:9` · re-export · ×1 files · ×23 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-ThreadItem)
 

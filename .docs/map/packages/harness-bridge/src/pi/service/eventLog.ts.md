@@ -2,10 +2,11 @@
 
 Keeps the engine's events on disk and delivers them to clients, replaying from where they left off.
 
-A client that reconnects passes the cursor of the last event it saw and gets everything logged after it, then new events as they come. A client that subscribes to a session without a cursor, such as another device or a reloaded page, gets no replay but the dialogs still waiting for an answer. Events reach subscribers at once and are written to disk in the background, so a disk that is slow to write does not hold up the service's clients. The log survives service restarts, though a session's long idle log can be removed at a service start; live events, which tell what a session does right now, are never stored.
+A client that reconnects passes the cursor of the last event it saw and gets everything logged after it, then new events as they come. A client that subscribes to a session without a cursor, such as another device or a reloaded page, gets no replay but the items of the message still being written and the dialogs still waiting for an answer. Events reach subscribers at once and are written to disk in the background, so a disk that is slow to write does not hold up the service's clients. The log survives service restarts, though a session's long idle log can be removed at a service start; live events, which tell what a session does right now, are never stored.
 
 Consumes:
 - Events appended, and live events published, by the service's session code
+- The items of each message still being written, handed over by the session code in the same step as the appends that announce them
 - A directory inside the service's state directory
 - The server's call at the service's start that removes idle session logs, and its wait for all writes at its stop
 
@@ -16,7 +17,7 @@ Provides:
 - A wait until the writes of everything appended so far are over
 - The cursor of now, from which a later subscription misses nothing appended after it was taken
 - The live values standing now, given to a session subscription right after its replay, also without a cursor
-- The open dialogs of a session, given to a session subscription without a cursor after the live values
+- The unfinished items of a session as `item.updated`, then after the live values its open dialogs, both only to a session subscription without a cursor
 - A distinction between a cursor that cannot be read or names another scope (invalid) and one of another log or from before a removal (expired)
 - Removal of session files not written to for 7 days
 
@@ -32,7 +33,7 @@ State:
 - In the events directory: the log's random id, the reserved sequence number, one file per session and one for all sessions
 - `removed-up-to`: the highest sequence removed
 - Per file, the lines being written and those waiting, in memory
-- Current subscribers, standing live values and open dialogs, in memory
+- Current subscribers, standing live values, unfinished items and open dialogs, in memory
 
 Facts:
 - A failed write is only logged: live subscribers had the events, later replays miss them
@@ -43,12 +44,12 @@ Facts:
 - An idle file that holds no record, as after a crash tore its first one, is removed too
 - Idleness is judged by the file's modification time
 - Item, turn and live events are not in the all-sessions scope
-- Open dialogs are not rebuilt from the files, so a service restart forgets them
+- Open dialogs and unfinished items are not rebuilt from the files, so a service restart forgets them
 - A subscription to the all-sessions scope gets no open dialogs
-- Replayed dialogs and live events carry the cursor of the last appended event
+- Unfinished items, open dialogs and live events given at a subscription carry the cursor of the last appended event
 - A torn record is skipped on reading, and the next write after a restart or a failed write starts on a fresh line
 - A deletion is stored only in the all-sessions file and removes the session's own file, so replaying a deleted session's scope gives nothing
-- Steps of a growing item are replayed one by one, not merged
+- Steps of a growing item, `item.appended` included, are replayed one by one, not merged
 - Replay reads the scope's file synchronously from its end in doubling blocks until one holds a record at or before the cursor; the cursor of the last event reads no file
 - A sequence file whose content is no whole number of at least 0 makes opening the log fail; an empty one counts as 0
 
@@ -69,13 +70,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:61-251` |
-| [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:35` |
-| [`FIRST_TAIL_BLOCK_BYTES`](#interface-FIRST_TAIL_BLOCK_BYTES) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:50` |
+| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:69-280` |
+| [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:42` |
+| [`FIRST_TAIL_BLOCK_BYTES`](#interface-FIRST_TAIL_BLOCK_BYTES) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:58` |
 
 <a id="interface-EventLog"></a>
 
-**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:61-251` · class · ×1 files · ×2 uses
+**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:69-280` · class · ×1 files · ×2 uses
 
 ```ts
 export class EventLog
@@ -83,7 +84,7 @@ export class EventLog
 
 <a id="interface-LoggedEvent"></a>
 
-**`LoggedEvent`** · `packages/harness-bridge/src/pi/service/eventLog.ts:35` · type · ×1 files · ×1 uses
+**`LoggedEvent`** · `packages/harness-bridge/src/pi/service/eventLog.ts:42` · type · ×1 files · ×1 uses
 
 ```ts
 export type LoggedEvent
@@ -91,7 +92,7 @@ export type LoggedEvent
 
 <a id="interface-FIRST_TAIL_BLOCK_BYTES"></a>
 
-**`FIRST_TAIL_BLOCK_BYTES`** · `packages/harness-bridge/src/pi/service/eventLog.ts:50` · constant · ×0 files · ×0 uses
+**`FIRST_TAIL_BLOCK_BYTES`** · `packages/harness-bridge/src/pi/service/eventLog.ts:58` · constant · ×0 files · ×0 uses
 
 ```ts
 export const FIRST_TAIL_BLOCK_BYTES

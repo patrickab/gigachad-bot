@@ -1,6 +1,6 @@
 // Typing aids for a markdown editor, all off inside code blocks: Shift+Enter and Tab edit lists, brackets and backticks
 // close themselves, a typed mark wraps the selection. Each aid is one undo step.
-import { EditorSelection, Prec, type EditorState, type Extension } from "@codemirror/state"
+import { EditorSelection, Prec, type EditorState, type Extension, type TransactionSpec } from "@codemirror/state"
 import { EditorView, keymap } from "@codemirror/view"
 import { syntaxTree } from "@codemirror/language"
 import { insertNewlineAndIndent } from "@codemirror/commands"
@@ -62,15 +62,24 @@ function handleTypedCharacter(view: EditorView, from: number, to: number, text: 
   const main = state.selection.main
   const isPlainTyping = !view.composing && !state.readOnly && text.length === 1
   if (!isPlainTyping || from !== main.from || to !== main.to) return false
-  if (isInCodeBlock(state, main.head)) return false
-  if (!main.empty) return wrapSelections(view, text)
-  return stepOver(view, text) || openFence(view, text) || insertPair(view, text)
+  const edit = typingAid(state, text)
+  if (!edit) return false
+  view.dispatch(edit)
+  return true
 }
 
-function wrapSelections(view: EditorView, opening: string): boolean {
+/** What typing `character` at the selection does instead of inserting it, if anything. */
+export function typingAid(state: EditorState, character: string): TransactionSpec | null {
+  const { main } = state.selection
+  if (isInCodeBlock(state, main.head)) return null
+  if (!main.empty) return wrapSelections(state, character)
+  return stepOver(state, character) ?? openFence(state, character) ?? insertPair(state, character)
+}
+
+function wrapSelections(state: EditorState, opening: string): TransactionSpec | null {
   const closing = WRAP_CLOSING_BY_OPENING[opening]
-  if (!closing) return false
-  const transaction = view.state.changeByRange(range => {
+  if (!closing) return null
+  const wrapping = state.changeByRange(range => {
     if (range.empty) {
       return { changes: { from: range.from, insert: opening }, range: EditorSelection.cursor(range.from + 1) }
     }
@@ -79,53 +88,48 @@ function wrapSelections(view: EditorView, opening: string): boolean {
       range: EditorSelection.range(range.anchor + 1, range.head + 1),
     }
   })
-  view.dispatch(transaction, { scrollIntoView: true, userEvent: "input.type" })
-  return true
+  return { ...wrapping, scrollIntoView: true, userEvent: "input.type" }
 }
 
-function stepOver(view: EditorView, character: string): boolean {
-  const cursor = view.state.selection.main.head
-  const nextCharacter = view.state.sliceDoc(cursor, cursor + 1)
-  if (!STEP_OVER_CHARACTERS.has(character) || nextCharacter !== character) return false
-  view.dispatch({ selection: { anchor: cursor + 1 }, scrollIntoView: true, userEvent: "select" })
-  return true
+function stepOver(state: EditorState, character: string): TransactionSpec | null {
+  const cursor = state.selection.main.head
+  const nextCharacter = state.sliceDoc(cursor, cursor + 1)
+  if (!STEP_OVER_CHARACTERS.has(character) || nextCharacter !== character) return null
+  return { selection: { anchor: cursor + 1 }, scrollIntoView: true, userEvent: "select" }
 }
 
 /** Completes the third backtick at the start of a line to a fenced block. */
-function openFence(view: EditorView, character: string): boolean {
-  if (character !== "`") return false
-  const cursor = view.state.selection.main.head
-  const line = view.state.doc.lineAt(cursor)
+function openFence(state: EditorState, character: string): TransactionSpec | null {
+  if (character !== "`") return null
+  const cursor = state.selection.main.head
+  const line = state.doc.lineAt(cursor)
   const textBeforeCursor = line.text.slice(0, cursor - line.from)
   const fenceStart = FENCE_START_PATTERN.exec(textBeforeCursor)
-  if (!fenceStart || cursor !== line.to) return false
+  if (!fenceStart || cursor !== line.to) return null
   const indentation = fenceStart[1]
-  view.dispatch({
+  return {
     changes: { from: cursor, insert: `\`\n${indentation}\`\`\`` },
     selection: { anchor: cursor + 1 },
     scrollIntoView: true,
     userEvent: "input.type",
-  })
-  return true
+  }
 }
 
 /** Inserts an opening character with its closing one, unless text follows that belongs inside. */
-function insertPair(view: EditorView, opening: string): boolean {
+function insertPair(state: EditorState, opening: string): TransactionSpec | null {
   const closing = CLOSING_BY_OPENING[opening]
-  if (!closing) return false
-  const { state } = view
+  if (!closing) return null
   const cursor = state.selection.main.head
   const nextCharacter = state.sliceDoc(cursor, cursor + 1)
   const previousCharacter = state.sliceDoc(cursor - 1, cursor)
   const isBacktickClosingCode = opening === "`" && (
     WORD_CHARACTER_PATTERN.test(previousCharacter) || previousCharacter === "`"
   )
-  if (!PAIRS_BEFORE_PATTERN.test(nextCharacter) || isBacktickClosingCode) return false
-  view.dispatch({
+  if (!PAIRS_BEFORE_PATTERN.test(nextCharacter) || isBacktickClosingCode) return null
+  return {
     changes: { from: cursor, insert: opening + closing },
     selection: { anchor: cursor + 1 },
     scrollIntoView: true,
     userEvent: "input.type",
-  })
-  return true
+  }
 }

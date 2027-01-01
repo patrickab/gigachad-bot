@@ -9,9 +9,9 @@ export const COMPOSER_ICON_BUTTON = "rounded-full p-1.5 text-ink-faint transitio
 
 /**
  * Starts and stops a dictation. The transcript streams in a panel above the nearest positioned ancestor and is appended
- * to `value` on stop. `disabled` blocks starting only: a running recording can always be stopped.
+ * to `value` (or what it answers then) on stop. `disabled` blocks starting only: a running recording can always be stopped.
  */
-export function ComposerMicButton({ value, onValueChange, disabled }: { value: string; onValueChange: (value: string) => void; disabled?: boolean }) {
+export function ComposerMicButton({ value, onValueChange, disabled }: { value: string | (() => string); onValueChange: (value: string) => void; disabled?: boolean }) {
   const { isListening, isTranscribing, preview, toggleListening } = useSpeechInput(value, onValueChange)
   return (
     <>

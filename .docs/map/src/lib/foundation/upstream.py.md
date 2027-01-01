@@ -36,7 +36,7 @@ Facts:
 
 ## Imported by
 
-- [`perf/bench/canvas.py`](../../../perf/bench/canvas.py.md)
+- [`perf/bench/static_builds.py`](../../../perf/bench/static_builds.py.md)
 - [`src/backend/jupyter_service.py`](../../backend/jupyter_service.py.md)
 - [`src/backend/preview_gate.py`](../../backend/preview_gate.py.md)
 - [`src/backend/reverse_proxy.py`](../../backend/reverse_proxy.py.md)

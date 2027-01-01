@@ -18,7 +18,14 @@ import {
 import { appendFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 
-import { EngineError, type Cursor, type EngineEvent, type LiveEvent, type SessionId } from "harness-bridge";
+import {
+  EngineError,
+  type Cursor,
+  type EngineEvent,
+  type LiveEvent,
+  type SessionId,
+  type TranscriptItem,
+} from "harness-bridge";
 
 import {
   fileStats,
@@ -36,6 +43,7 @@ export type LoggedEvent = Exclude<StampedEvent, LiveEvent>;
 type PublishedEvent = Extract<StampedEvent, LiveEvent>;
 
 type DialogRequestedEvent = Extract<LoggedEvent, { type: "dialog.requested" }>;
+type ItemUpdatedEvent = Extract<LoggedEvent, { type: "item.added" | "item.updated" }>;
 
 type EventRecord = { sequence: number; event: StampedEvent };
 type DecodedCursor =
@@ -64,6 +72,8 @@ export class EventLog {
   private readonly files = new Map<string, LogFile>();
   /** By session, each under its `liveKeyOf`. */
   private readonly standingLiveEvents = new Map<SessionId, Map<string, PublishedEvent>>();
+  /** Of each message still being written, as last announced. */
+  private readonly unfinishedItems = new Map<SessionId, readonly TranscriptItem[]>();
   /** By `requestId`, oldest first. */
   private readonly openDialogRequests = new Map<string, DialogRequestedEvent>();
   private lastSequence: number;
@@ -148,6 +158,15 @@ export class EventLog {
     for (const event of [...(this.standingLiveEvents.get(session)?.values() ?? [])]) this.publish(session, endOf(event));
   }
 
+  /**
+   * Replaces what later subscribers without a cursor get of the message still being written; `[]` once it ended. Call it
+   * in the same step as the appends that announce `items`, else such a subscriber misses or repeats one.
+   */
+  setUnfinishedItems(session: SessionId, items: readonly TranscriptItem[]): void {
+    if (items.length === 0) this.unfinishedItems.delete(session);
+    else this.unfinishedItems.set(session, items);
+  }
+
   /** Resuming from it delivers exactly the scope's events appended after this call. */
   currentCursor(scope: EventScope): Cursor {
     return this.cursorAt(this.lastSequence, scope);
@@ -155,7 +174,8 @@ export class EventLog {
 
   /**
    * Delivers the scope's events after `from`, then every new one, until the returned function is called. Without `from`
-   * nothing is replayed, but open dialogs are delivered. Throws `invalid_input` or `cursor_expired` for a bad cursor.
+   * nothing is replayed, but unfinished items and open dialogs are delivered. Throws `invalid_input` or
+   * `cursor_expired` for a bad cursor.
    */
   subscribe(scope: EventScope, from: Cursor | undefined, deliver: (event: EngineEvent) => void): () => void {
     // Synchronous from the replay to subscribing, so that no event is lost or delivered twice
@@ -167,12 +187,21 @@ export class EventLog {
     }
     if ("session" in scope) {
       const live = this.standingLiveEvents.get(scope.session)?.values() ?? [];
+      const items = from === undefined ? this.unfinishedItemsOf(scope.session) : [];
       const dialogs = from === undefined ? this.openDialogRequestsOf(scope.session) : [];
-      for (const event of [...live, ...dialogs]) deliver(this.withCursor({ sequence: this.lastSequence, event }, scope));
+      for (const event of [...items, ...live, ...dialogs]) {
+        deliver(this.withCursor({ sequence: this.lastSequence, event }, scope));
+      }
     }
     const subscriber: Subscriber = { scope, deliver };
     this.subscribers.add(subscriber);
     return () => this.subscribers.delete(subscriber);
+  }
+
+  private unfinishedItemsOf(session: SessionId): ItemUpdatedEvent[] {
+    const at = new Date().toISOString();
+    const items = this.unfinishedItems.get(session) ?? [];
+    return items.map((item) => ({ type: "item.updated", session, at, item }));
   }
 
   private openDialogRequestsOf(session: SessionId): DialogRequestedEvent[] {

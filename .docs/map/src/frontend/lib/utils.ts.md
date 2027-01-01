@@ -352,7 +352,7 @@ Facts:
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×12 | ×12 |  | `src/frontend/lib/utils.ts:30-34` |
 | [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×10 | ×11 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
-| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×9 | ×11 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
+| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×10 | ×12 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`formatCount`](#interface-formatCount) | function | ×8 | ×29 | `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. | `src/frontend/lib/utils.ts:60-66` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×6 | ×7 |  | `src/frontend/lib/utils.ts:46-48` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×5 | ×5 |  | `src/frontend/lib/utils.ts:88-95` |
@@ -428,7 +428,7 @@ True for key events typed into an element that takes every key while focused (`d
 
 <a id="interface-prefersReducedMotion"></a>
 
-**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×9 files · ×11 uses
+**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×10 files · ×12 uses
 
 ```ts
 export function prefersReducedMotion(): boolean

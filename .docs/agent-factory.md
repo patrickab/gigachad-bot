@@ -809,6 +809,14 @@ thread-workspaces).
     - The copying process logs to `database-copy.log` in `$XDG_STATE_HOME/gigachad-bot/factory-previews/live-<workspace id>/`
   - gigachad copies without `assets`, which takes `share_links` along: share links are gone and old uploaded files show
     as missing
+  - It also copies without the usage history (`usage_files`, which takes `usage_records` along, and `usage_daily`): that
+    was over half of the remaining copy (about 320 of 600 MB) and about 7 s of copying. The whole wait for a start gains
+    less, and without a frontend build cache nothing measurable
+    - No preview shows the sidebar's usage section, which holds the only way to the usage dashboard, with or without
+      these rows (`useIsUsageShown` in `src/frontend/features/navigation/ProviderUsage.tsx`)
+    - Figures come only from calling `GET /api/threads/usage/report?refresh=true` on the preview: it reads all of this
+      host's session files anew (about 45 s for 26,000 files, 10 GB). They cover this host only and go when the preview
+      stops
   - gigachad's live preview also signs in as the backend's OS user and, through
     `GIGACHAD_OWN_THREADS_FILE`, changes only threads it created; the owner's other threads are read-only there
   - **Only the database is a copy** (and the preview's data directory its own): mounted files and factory actions are

@@ -178,6 +178,63 @@ describe("live progress", () => {
   })
 })
 
+describe("an answer still being written", () => {
+  const prompt: TranscriptItem = { ...base, id: "u", type: "user", content: [{ type: "text", text: "go" }] }
+  const answer = (text: string): TranscriptItem => ({ ...base, id: "a", type: "assistant", text })
+  const appended = (offset: number, text: string, itemId = "a"): EngineEvent =>
+    ({ type: "item.appended", itemId, offset, text, cursor: "c", session: THREAD, at: base.at })
+  const writing = applyThreadEvents(loadThreadState(THREAD, [prompt], "running"), THREAD, [itemEvent("item.added", answer("Hello"))])
+
+  it("grows by appended text, once for an event applied twice", () => {
+    const more = appended(5, " world")
+
+    const grown = applyThreadEvents(writing, THREAD, [more])
+    const again = applyThreadEvents(grown, THREAD, [more])
+
+    expect(again.transcript.streaming).toMatchObject({ itemId: "a", text: "Hello world" })
+    expect(again.transcript.streaming).toBe(grown.transcript.streaming)
+  })
+
+  it.each([
+    ["beyond the known text", appended(9, "lost")],
+    ["for an unknown item", appended(0, "lost", "unknown")],
+  ])("ignores text %s until the next whole item repairs it", (_case, event) => {
+    const ignored = applyThreadEvents(writing, THREAD, [event])
+    const repaired = applyThreadEvents(ignored, THREAD, [itemEvent("item.updated", answer("Hello world, whole"))])
+
+    expect(ignored.transcript).toEqual(writing.transcript)
+    expect(repaired.transcript.streaming).toMatchObject({ text: "Hello world, whole" })
+  })
+
+  it("stays through a read that lacks it and keeps growing", () => {
+    const reread = withLiveProgress(loadThreadState(THREAD, [prompt], "running"), THREAD, writing)
+
+    const grown = applyThreadEvents(reread, THREAD, [appended(5, " again")])
+
+    expect(grown.transcript.items).toMatchObject([{ itemId: "u" }])
+    expect(grown.transcript.streaming).toMatchObject({ itemId: "a", turnId: "turn-1", text: "Hello again" })
+  })
+
+  it("stays behind its reasoning through a read that lacks both", () => {
+    const reasoning: TranscriptItem = { ...base, id: "r", type: "reasoning", text: "Think" }
+    const reasoned = applyThreadEvents(loadThreadState(THREAD, [prompt], "running"), THREAD, [
+      itemEvent("item.added", reasoning), itemEvent("item.added", answer("Hello")),
+    ])
+
+    const reread = withLiveProgress(loadThreadState(THREAD, [prompt], "running"), THREAD, reasoned)
+    const completed = applyThreadEvents(reread, THREAD, [itemEvent("item.updated", reasoning), itemEvent("item.updated", answer("Hello"))])
+
+    expect([...completed.transcript.items, completed.transcript.streaming]).toMatchObject([{ itemId: "u" }, { itemId: "r" }, { itemId: "a" }])
+  })
+
+  it("is shown once, as read, after a read that holds it", () => {
+    const reread = withLiveProgress(loadThreadState(THREAD, [prompt, answer("Hello, finished")], "running"), THREAD, writing)
+
+    const shown = [...reread.transcript.items, reread.transcript.streaming].filter((item) => item?.itemId === "a")
+    expect(shown).toMatchObject([{ text: "Hello, finished" }])
+  })
+})
+
 describe("nested calls of a codemode call", () => {
   const SCRIPT = "codemode-1"
   const scriptCall: TranscriptItem = { ...base, id: "turn-1/call:script", type: "tool_call", callId: SCRIPT, name: "codemode", input: { code: "await tools.read({ path: 'a' })" } }

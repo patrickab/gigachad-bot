@@ -1,7 +1,7 @@
 // What a conversation's composer holds unsent, by draft key: its text, and what moves or goes together with it (chips, attachments, comments).
 "use client"
 
-import { useCallback, useSyncExternalStore, type SetStateAction } from "react"
+import { useCallback, useLayoutEffect, useSyncExternalStore, type SetStateAction } from "react"
 import type { Attachment } from "@/lib/domain/types"
 import { clearComments, commentsFor, moveComments } from "@/components/content/passages/commentStore"
 import { commentsMessage } from "@/components/content/passages/passage"
@@ -16,6 +16,8 @@ const textStore = createDraftStore<string>({
   parse: (stored) => stored,
   serialize: (text) => text,
 })
+
+const isBlank = (text: string) => text.trim() === ""
 
 /** The draft key of a chat that has no history file yet, by its tab. */
 export function newChatDraftKey(tabId: string): string {
@@ -40,7 +42,7 @@ export function appendComposerDraft(draftKey: string, text: string): void {
 }
 
 /** Change the text of `draftKey` without following it, as `useComposerDraft` does. */
-function updateComposerDraft(draftKey: string, update: (draft: string) => string): void {
+export function updateComposerDraft(draftKey: string, update: (draft: string) => string): void {
   textStore.write(draftKey, update(textStore.read(draftKey)))
 }
 
@@ -62,14 +64,41 @@ export function composerDraftText(draftKey: string): string {
 
 /** Whether the composer of `draftKey` holds text; unlike `useComposerDraft` it does not render on every keystroke. */
 export function useHasDraftText(draftKey: string): boolean {
-  return useSyncExternalStore(textStore.subscribe, () => textStore.read(draftKey).trim() !== "", () => false)
+  return useSyncExternalStore(textStore.subscribe, () => !isBlank(textStore.read(draftKey)), () => false)
 }
 
-/** The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. */
-export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void] {
+export interface ComposerDraft {
+  /** For display: behind `readText` by what was typed since the last frame. */
+  text: string
+  /** With everything typed so far. */
+  readText: () => string
+  setText: (update: SetStateAction<string>) => void
+  /** `setText` for each typed change: `text` follows once per frame, at once when the draft turns blank or stops being so. */
+  typeText: (typed: string) => void
+}
+
+/**
+ * The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts.
+ *
+ * `showText` (a stable function) hands every change to the editor: `text` stays the same, and so says nothing, when a
+ * change takes back what was typed since the last frame.
+ */
+export function useComposerDraft(draftKey: string | null, showText: (text: string) => void): ComposerDraft {
   const { key, value: text } = useDraftValue(textStore, draftKey)
+  useLayoutEffect(() => {
+    const showDraft = () => showText(textStore.read(key))
+    // A draft moved to this key in the same render leaves `text` as it was, while the editor was emptied with the old key
+    showDraft()
+    return textStore.subscribe(showDraft)
+  }, [key, showText])
+  const readText = useCallback(() => textStore.read(key), [key])
   const setText = useCallback((update: SetStateAction<string>) => {
     updateComposerDraft(key, typeof update === "function" ? update : () => update)
   }, [key])
-  return [text, setText]
+  const typeText = useCallback((typed: string) => {
+    const changesSendability = isBlank(typed) !== isBlank(textStore.read(key))
+    if (changesSendability) textStore.write(key, typed)
+    else textStore.writeTyped(key, typed)
+  }, [key])
+  return { text, readText, setText, typeText }
 }

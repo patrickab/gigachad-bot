@@ -8,8 +8,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 
 ## Boundaries
 
-- Must not use React, DOM-only globals, Tauri or `lib/platform` (`index.ts`); platform features come through the installed adapter (`setup.ts`)
-- Of the app's code outside it, imports from `lib/domain`, `lib/factory-answers` and helper files directly in `lib/`, not from features, components or app pages
+- Must not use React, DOM-only globals, Tauri or `lib/platform` (`index.ts`, `src/frontend/eslint.config.mjs`); platform features come through the installed adapter (`setup.ts`)
+- Of the app's code outside it, may import only `lib/domain`, `lib/store` and `lib/paths`, not features, components or app pages; lint checks imports written with `@/`, not relative ones (`src/frontend/eslint.config.mjs`)
 - Features import `@/lib/client`, not the files behind it (`index.ts`)
 - Files inside import each other by relative path, never through `index.ts`, or import cycles arise (`index.ts`)
 
@@ -845,6 +845,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`savePrompt`](client/api/models.ts.md#interface-savePrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:9` |
 | [`savePromptOrder`](client/api/models.ts.md#interface-savePromptOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:63-65` |
 | [`savePromptOrder`](client/api/models.ts.md#interface-savePromptOrder) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:9` |
+| [`scheduleFrame`](client/setup.ts.md#interface-scheduleFrame) | re-export | ×1 | ×1 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:3` |
+| [`scheduleFrame`](client/setup.ts.md#interface-scheduleFrame) | function | ×1 | ×1 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:58-63` |
 | [`searchRootFiles`](client/api/fileroots.ts.md#interface-searchRootFiles) | function | ×1 | ×2 | The files that match `query` best, ranked on the host; only those in `folder` when given. A blank query prepares the… | `src/frontend/lib/client/api/fileroots.ts:15-18` |
 | [`searchRootFiles`](client/api/fileroots.ts.md#interface-searchRootFiles) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`selectThreadPreview`](client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | function | ×1 | ×2 | Start the preview of the thread's workspace because the user opens it; `hasFreshData` restarts it on a new copy of the… | `src/frontend/lib/client/api/threadWorkspace.ts:65-68` |
@@ -5117,6 +5119,18 @@ export async function savePromptOrder(order: string[]): Promise<void>
 **`savePromptOrder`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/models.ts`](client/api/models.ts.md#interface-savePromptOrder)
+
+**`scheduleFrame`** · `src/frontend/lib/client/index.ts:3` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/setup.ts`](client/setup.ts.md#interface-scheduleFrame)
+
+**`scheduleFrame`** · `src/frontend/lib/client/setup.ts:58-63` · function · ×1 files · ×1 uses
+
+```ts
+export function scheduleFrame(callback: () => void): () => void
+```
+
+Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel.
 
 **`searchRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:15-18` · function · ×1 files · ×2 uses
 

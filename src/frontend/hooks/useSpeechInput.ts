@@ -154,8 +154,8 @@ function words(text: string): string[] {
   return text.split(/\s+/).filter(Boolean)
 }
 
-/** Dictates until toggled off, then appends the transcript to `text`. Meanwhile `preview` streams it and `text` stays editable. */
-export function useSpeechInput(text: string, setText: (text: string) => void) {
+/** Dictates until toggled off, then appends the transcript to `text`, or to what it answers then. Meanwhile `preview` streams it and `text` stays editable. */
+export function useSpeechInput(text: string | (() => string), setText: (text: string) => void) {
   const [isListening, setIsListening] = useState(false)
   const [isTranscribing, setIsTranscribing] = useState(false)
   const [preview, setPreview] = useState<DictationPreview>({ settled: "", tentative: "" })
@@ -207,7 +207,8 @@ export function useSpeechInput(text: string, setText: (text: string) => void) {
     await Promise.all(recording.pending)
     const spoken = recording.segments.filter(Boolean).join(" ")
     if (spoken) {
-      const current = textRef.current.trim()
+      const latest = textRef.current
+      const current = (typeof latest === "function" ? latest() : latest).trim()
       setText(current ? `${current} ${spoken}` : spoken)
     }
     if (recording.failed) alert("Dictation failed for part of the recording: its preview text was kept.")

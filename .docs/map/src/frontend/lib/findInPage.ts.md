@@ -35,6 +35,7 @@ Facts:
 - [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
 - [`src/frontend/components/ui/FindBar.tsx`](../components/ui/FindBar.tsx.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
+- [`src/frontend/features/editor/diff/useDiffScroll.ts`](../features/editor/diff/useDiffScroll.ts.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/hooks/useCameraGestures.ts`](../hooks/useCameraGestures.ts.md)
 
@@ -44,13 +45,13 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`CAMERA_REVEAL_EVENT`](#interface-CAMERA_REVEAL_EVENT) | constant | ×2 | ×2 | Sent by `revealHit` to a box that clips a hit without scrolling. A surface with a camera calls `preventDefault` and… | `src/frontend/lib/findInPage.ts:13` |
 | [`MAIN_OPENED_EVENT`](#interface-MAIN_OPENED_EVENT) | constant | ×2 | ×2 | Sent on the window once the user opened something in a tab. | `src/frontend/lib/findInPage.ts:16` |
+| [`REVEAL_EVENT`](#interface-REVEAL_EVENT) | constant | ×2 | ×3 | Sent to a scroll container right before `revealHit` moves it: one that follows its end or holds a place has to let go. | `src/frontend/lib/findInPage.ts:7` |
 | [`Direction`](#interface-Direction) | type | ×1 | ×1 |  | `src/frontend/lib/findInPage.ts:89` |
 | [`FoldedHit`](#interface-FoldedHit) | interface | ×1 | ×3 | The `ordinal`-th hit in the text of a folded turn. | `src/frontend/lib/findInPage.ts:42-49` |
 | [`FoldingColumn`](#interface-FoldingColumn) | interface | ×1 | ×1 | A column of turns, each in an element with its key as `data-turn-key`. | `src/frontend/lib/findInPage.ts:33-39` |
 | [`Hit`](#interface-Hit) | type | ×1 | ×12 |  | `src/frontend/lib/findInPage.ts:51` |
 | [`MAX_HITS`](#interface-MAX_HITS) | constant | ×1 | ×2 |  | `src/frontend/lib/findInPage.ts:4` |
 | [`MODAL`](#interface-MODAL) | constant | ×1 | ×1 |  | `src/frontend/lib/findInPage.ts:68` |
-| [`REVEAL_EVENT`](#interface-REVEAL_EVENT) | constant | ×1 | ×1 | Sent to a scroll container right before `revealHit` moves it: one that follows its end has to stop doing so. | `src/frontend/lib/findInPage.ts:7` |
 | [`areaAt`](#interface-areaAt) | function | ×1 | ×1 | The innermost area around `target`, undefined for what floats over the page, e.g. a menu. | `src/frontend/lib/findInPage.ts:79-81` |
 | [`areaBox`](#interface-areaBox) | function | ×1 | ×1 | The box of an area, of the shown tab for the main one. | `src/frontend/lib/findInPage.ts:84-87` |
 | [`findAreas`](#interface-findAreas) | function | ×1 | ×4 | The areas searched on their own: the innermost open modal alone, else the body as the main area, then the marked ones. | `src/frontend/lib/findInPage.ts:72-76` |
@@ -85,6 +86,16 @@ export const MAIN_OPENED_EVENT
 ```
 
 Sent on the window once the user opened something in a tab.
+
+<a id="interface-REVEAL_EVENT"></a>
+
+**`REVEAL_EVENT`** · `src/frontend/lib/findInPage.ts:7` · constant · ×2 files · ×3 uses
+
+```ts
+export const REVEAL_EVENT
+```
+
+Sent to a scroll container right before `revealHit` moves it: one that follows its end or holds a place has to let go.
 
 <a id="interface-Direction"></a>
 
@@ -137,16 +148,6 @@ export const MAX_HITS
 ```ts
 export const MODAL
 ```
-
-<a id="interface-REVEAL_EVENT"></a>
-
-**`REVEAL_EVENT`** · `src/frontend/lib/findInPage.ts:7` · constant · ×1 files · ×1 uses
-
-```ts
-export const REVEAL_EVENT
-```
-
-Sent to a scroll container right before `revealHit` moves it: one that follows its end has to stop doing so.
 
 <a id="interface-areaAt"></a>
 

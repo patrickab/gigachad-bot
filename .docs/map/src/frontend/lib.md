@@ -217,6 +217,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`WorkNode`](lib/factory-answers/generated-answers.ts.md#interface-WorkNode) | re-export | ×9 | ×54 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`WorkNode`](lib/factory-answers/generated-answers.ts.md#interface-WorkNode) | type | ×9 | ×54 |  | `src/frontend/lib/factory-answers/generated-answers.ts:222-246` |
 | [`copyText`](packages/chat-ui/src/copyText.ts.md#interface-copyText) | re-export | ×9 | ×10 | from src/frontend/packages/chat-ui/src/copyText.ts | `src/frontend/lib/copyText.ts:2` |
+| [`prefersReducedMotion`](lib/utils.ts.md#interface-prefersReducedMotion) | function | ×9 | ×11 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`CanvasShape`](lib/domain/canvasDocument.ts.md#interface-CanvasShape) | interface | ×8 | ×33 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
 | [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×8 | ×14 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
 | [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×8 | ×14 |  | `src/frontend/lib/client/state/factoryViews.ts:40-71` |
@@ -224,7 +225,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`ProjectDocument`](lib/domain/projects.ts.md#interface-ProjectDocument) | type | ×8 | ×17 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
 | [`RootDiffFiles`](lib/domain/files.ts.md#interface-RootDiffFiles) | type | ×8 | ×12 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
 | [`isDiskPath`](lib/paths.ts.md#interface-isDiskPath) | constant | ×8 | ×12 | A relative path like `project/notes.md` is a stored key, not a file on disk. | `src/frontend/lib/paths.ts:67` |
-| [`prefersReducedMotion`](lib/utils.ts.md#interface-prefersReducedMotion) | function | ×8 | ×10 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`BrainstormRef`](lib/domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×7 | ×7 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`EdgeStyle`](lib/domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
 | [`FileTreeNode`](lib/domain/files.ts.md#interface-FileTreeNode) | type | ×7 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
@@ -562,6 +562,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`PiFileScope`](lib/client/api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder. | `src/frontend/lib/client/api/pi.ts:11` |
 | [`PiFileScope`](lib/client/api/pi.ts.md#interface-PiFileScope) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:9` |
 | [`PreparedEntry`](lib/repo-map/palette-lib.ts.md#interface-PreparedEntry) | interface | ×2 | ×4 | An entry with what every query compares, so that it is computed once. | `src/frontend/lib/repo-map/palette-lib.ts:31-41` |
+| [`REVEAL_EVENT`](lib/findInPage.ts.md#interface-REVEAL_EVENT) | constant | ×2 | ×3 | Sent to a scroll container right before `revealHit` moves it: one that follows its end or holds a place has to let go. | `src/frontend/lib/findInPage.ts:7` |
 | [`RoleSum`](lib/factory-answers/answers.ts.md#interface-RoleSum) | interface | ×2 | ×3 | Rows of one role summed: `figures` summed (`peakContext` the largest), null when no row has figures; `wallMs` and… | `src/frontend/lib/factory-answers/answers.ts:892-897` |
 | [`RootFile`](lib/domain/files.ts.md#interface-RootFile) | type | ×2 | ×4 |  | `src/frontend/lib/domain/files.ts:7` |
 | [`Routes`](lib/domain/edgeRouting.ts.md#interface-Routes) | type | ×2 | ×6 | Routes by connection id; a connection that cannot be routed is missing. | `src/frontend/lib/domain/edgeRouting.ts:51` |
@@ -945,7 +946,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`ProviderEventKind`](lib/factory-answers/answers.ts.md#interface-ProviderEventKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:987` |
 | [`ProviderUsageReport`](lib/domain/types.ts.md#interface-ProviderUsageReport) | type | ×1 | ×5 |  | `src/frontend/lib/domain/types.ts:150` |
 | [`RATE_LIMIT_WAIT_REASON`](lib/factory-answers/answers.ts.md#interface-RATE_LIMIT_WAIT_REASON) | constant | ×1 | ×1 | Starts the reason of a `running` task whose coder waits for the provider's rate limit; the time it goes on follows. | `src/frontend/lib/factory-answers/answers.ts:167` |
-| [`REVEAL_EVENT`](lib/findInPage.ts.md#interface-REVEAL_EVENT) | constant | ×1 | ×1 | Sent to a scroll container right before `revealHit` moves it: one that follows its end has to stop doing so. | `src/frontend/lib/findInPage.ts:7` |
 | [`RUNTIME_PARTS`](lib/factory-answers/answers.ts.md#interface-RUNTIME_PARTS) | constant | ×1 | ×1 | A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. | `src/frontend/lib/factory-answers/answers.ts:1005` |
 | [`RemoveTurnOptions`](lib/client/api/threads.ts.md#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:210-213` |
 | [`RemoveTurnOptions`](lib/client/api/threads.ts.md#interface-RemoveTurnOptions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:9` |
@@ -1489,6 +1489,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`savePrompt`](lib/client/api/models.ts.md#interface-savePrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:9` |
 | [`savePromptOrder`](lib/client/api/models.ts.md#interface-savePromptOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:63-65` |
 | [`savePromptOrder`](lib/client/api/models.ts.md#interface-savePromptOrder) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:9` |
+| [`scheduleFrame`](lib/client/setup.ts.md#interface-scheduleFrame) | re-export | ×1 | ×1 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:3` |
+| [`scheduleFrame`](lib/client/setup.ts.md#interface-scheduleFrame) | function | ×1 | ×1 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:58-63` |
 | [`scheduleOf`](lib/domain/schedules.ts.md#interface-scheduleOf) | function | ×1 | ×1 | The schedule a draft stands for, null while a field it needs is empty. | `src/frontend/lib/domain/schedules.ts:76-89` |
 | [`scrollForReader`](lib/readerScroll.ts.md#interface-scrollForReader) | function | ×1 | ×1 | Scroll `scroller` by a distance the reader asked for. | `src/frontend/lib/readerScroll.ts:15-18` |
 | [`searchRootFiles`](lib/client/api/fileroots.ts.md#interface-searchRootFiles) | function | ×1 | ×2 | The files that match `query` best, ranked on the host; only those in `folder` when given. A blank query prepares the… | `src/frontend/lib/client/api/fileroots.ts:15-18` |
@@ -1992,6 +1994,14 @@ export type WorkNode
 
 Defined in [`src/frontend/packages/chat-ui/src/copyText.ts`](packages/chat-ui/src/copyText.ts.md#interface-copyText)
 
+**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×9 files · ×11 uses
+
+```ts
+export function prefersReducedMotion(): boolean
+```
+
+Whether the system asks for reduced motion, read anew on each call.
+
 **`CanvasShape`** · `src/frontend/lib/domain/canvasDocument.ts:85-95` · interface · ×8 files · ×33 uses
 
 ```ts
@@ -2039,14 +2049,6 @@ export const isDiskPath
 ```
 
 A relative path like `project/notes.md` is a stored key, not a file on disk.
-
-**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×8 files · ×10 uses
-
-```ts
-export function prefersReducedMotion(): boolean
-```
-
-Whether the system asks for reduced motion, read anew on each call.
 
 **`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×7 files · ×7 uses
 
@@ -4273,6 +4275,14 @@ export interface PreparedEntry
 ```
 
 An entry with what every query compares, so that it is computed once.
+
+**`REVEAL_EVENT`** · `src/frontend/lib/findInPage.ts:7` · constant · ×2 files · ×3 uses
+
+```ts
+export const REVEAL_EVENT
+```
+
+Sent to a scroll container right before `revealHit` moves it: one that follows its end or holds a place has to let go.
 
 **`RoleSum`** · `src/frontend/lib/factory-answers/answers.ts:892-897` · interface · ×2 files · ×3 uses
 
@@ -6787,14 +6797,6 @@ export const RATE_LIMIT_WAIT_REASON
 ```
 
 Starts the reason of a `running` task whose coder waits for the provider's rate limit; the time it goes on follows.
-
-**`REVEAL_EVENT`** · `src/frontend/lib/findInPage.ts:7` · constant · ×1 files · ×1 uses
-
-```ts
-export const REVEAL_EVENT
-```
-
-Sent to a scroll container right before `revealHit` moves it: one that follows its end has to stop doing so.
 
 **`RUNTIME_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:1005` · constant · ×1 files · ×1 uses
 
@@ -10121,6 +10123,18 @@ export async function savePromptOrder(order: string[]): Promise<void>
 **`savePromptOrder`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/models.ts`](lib/client/api/models.ts.md#interface-savePromptOrder)
+
+**`scheduleFrame`** · `src/frontend/lib/client/index.ts:3` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/setup.ts`](lib/client/setup.ts.md#interface-scheduleFrame)
+
+**`scheduleFrame`** · `src/frontend/lib/client/setup.ts:58-63` · function · ×1 files · ×1 uses
+
+```ts
+export function scheduleFrame(callback: () => void): () => void
+```
+
+Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel.
 
 **`scheduleOf`** · `src/frontend/lib/domain/schedules.ts:76-89` · function · ×1 files · ×1 uses
 

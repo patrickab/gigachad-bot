@@ -36,26 +36,27 @@ Facts:
 - [`perf/bench/page.py`](page.py.md)
 - [`perf/bench/search.py`](search.py.md)
 - [`perf/bench/session_start.py`](session_start.py.md)
+- [`perf/bench/static_builds.py`](static_builds.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`backend_parser`](#interface-backend_parser) | function | ×6 | ×6 | The arguments every benchmark over HTTP takes; it adds its own and hands the parser to `measured_backend`. | `perf/bench/common.py:131-138` |
-| [`measured_backend`](#interface-measured_backend) | function | ×5 | ×5 | The backend *arguments* name, with recording started for it. | `perf/bench/common.py:141-145` |
-| [`Backend`](#interface-Backend) | class | ×4 | ×17 |  | `perf/bench/common.py:45-77` |
+| [`Backend`](#interface-Backend) | class | ×4 | ×20 |  | `perf/bench/common.py:45-77` |
 | [`Results`](#interface-Results) | class | ×4 | ×5 | The measurements of one benchmark: each is recorded at once, `print_table` shows them together. | `perf/bench/common.py:86-110` |
+| [`measured_backend`](#interface-measured_backend) | function | ×4 | ×4 | The backend *arguments* name, with recording started for it. | `perf/bench/common.py:141-145` |
 | [`Read`](#interface-Read) | class | ×3 | ×9 | A GET of the backend's API. | `perf/bench/common.py:29-33` |
 | [`main_checkout`](#interface-main_checkout) | function | ×3 | ×4 | This repository's main checkout, also when the benchmark runs in one of its worktrees. | `perf/bench/common.py:163-166` |
-| [`percentile`](#interface-percentile) | function | ×3 | ×4 | The value *percent* of *values* lie below, interpolated between the two nearest. | `perf/bench/common.py:113-117` |
+| [`percentile`](#interface-percentile) | function | ×3 | ×10 | The value *percent* of *values* lie below, interpolated between the two nearest. | `perf/bench/common.py:113-117` |
 | [`REPOSITORY`](#interface-REPOSITORY) | constant | ×2 | ×3 |  | `perf/bench/common.py:23` |
-| [`chosen_backend`](#interface-chosen_backend) | function | ×1 | ×1 | The backend *arguments* name; the caller decides under which commit its results are recorded. | `perf/bench/common.py:148-160` |
+| [`chosen_backend`](#interface-chosen_backend) | function | ×2 | ×2 | The backend *arguments* name; the caller decides under which commit its results are recorded. | `perf/bench/common.py:148-160` |
 | [`default_page_url`](#interface-default_page_url) | function | ×1 | ×1 |  | `perf/bench/common.py:169-171` |
 | [`milliseconds_since`](#interface-milliseconds_since) | function | ×1 | ×2 |  | `perf/bench/common.py:120-121` |
+| [`positive_integer`](#interface-positive_integer) | function | ×1 | ×2 |  | `perf/bench/common.py:124-128` |
 | [`ADDRESS_SECTIONS`](#interface-ADDRESS_SECTIONS) | constant | ×0 | ×0 |  | `perf/bench/common.py:24` |
 | [`REQUEST_TIMEOUT_SECONDS`](#interface-REQUEST_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `perf/bench/common.py:25` |
 | [`TimedAnswers`](#interface-TimedAnswers) | class | ×0 | ×0 | What reads sent at the same time took until the last one was answered, and their bytes as sent. | `perf/bench/common.py:37-42` |
-| [`positive_integer`](#interface-positive_integer) | function | ×0 | ×0 |  | `perf/bench/common.py:124-128` |
 
 <a id="interface-backend_parser"></a>
 
@@ -67,19 +68,9 @@ def backend_parser(description: str | None, *, runs: int) -> argparse.ArgumentPa
 
 The arguments every benchmark over HTTP takes; it adds its own and hands the parser to `measured_backend`.
 
-<a id="interface-measured_backend"></a>
-
-**`measured_backend`** · `perf/bench/common.py:141-145` · function · ×5 files · ×5 uses
-
-```python
-def measured_backend(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> Backend
-```
-
-The backend *arguments* name, with recording started for it.
-
 <a id="interface-Backend"></a>
 
-**`Backend`** · `perf/bench/common.py:45-77` · class · ×4 files · ×17 uses
+**`Backend`** · `perf/bench/common.py:45-77` · class · ×4 files · ×20 uses
 
 ```python
 class Backend
@@ -94,6 +85,16 @@ class Results
 ```
 
 The measurements of one benchmark: each is recorded at once, `print_table` shows them together.
+
+<a id="interface-measured_backend"></a>
+
+**`measured_backend`** · `perf/bench/common.py:141-145` · function · ×4 files · ×4 uses
+
+```python
+def measured_backend(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> Backend
+```
+
+The backend *arguments* name, with recording started for it.
 
 <a id="interface-Read"></a>
 
@@ -117,7 +118,7 @@ This repository's main checkout, also when the benchmark runs in one of its work
 
 <a id="interface-percentile"></a>
 
-**`percentile`** · `perf/bench/common.py:113-117` · function · ×3 files · ×4 uses
+**`percentile`** · `perf/bench/common.py:113-117` · function · ×3 files · ×10 uses
 
 ```python
 def percentile(values: Sequence[float], percent: int) -> float
@@ -135,7 +136,7 @@ REPOSITORY
 
 <a id="interface-chosen_backend"></a>
 
-**`chosen_backend`** · `perf/bench/common.py:148-160` · function · ×1 files · ×1 uses
+**`chosen_backend`** · `perf/bench/common.py:148-160` · function · ×2 files · ×2 uses
 
 ```python
 def chosen_backend(parser: argparse.ArgumentParser, arguments: argparse.Namespace) -> Backend
@@ -157,6 +158,14 @@ def default_page_url(instance: Instance) -> str
 
 ```python
 def milliseconds_since(started: float) -> float
+```
+
+<a id="interface-positive_integer"></a>
+
+**`positive_integer`** · `perf/bench/common.py:124-128` · function · ×1 files · ×2 uses
+
+```python
+def positive_integer(text: str) -> int
 ```
 
 <a id="interface-ADDRESS_SECTIONS"></a>
@@ -184,11 +193,3 @@ class TimedAnswers
 ```
 
 What reads sent at the same time took until the last one was answered, and their bytes as sent.
-
-<a id="interface-positive_integer"></a>
-
-**`positive_integer`** · `perf/bench/common.py:124-128` · function · ×0 files · ×0 uses
-
-```python
-def positive_integer(text: str) -> int
-```

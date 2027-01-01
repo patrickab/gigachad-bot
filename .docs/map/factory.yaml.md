@@ -33,7 +33,7 @@ Facts:
 - The after_land hook names ~/git/gigachad-bot literally
 - after_merge installs in place under `.git/packages.lock` and avoids `npm ci`, since dev servers can run from that checkout; the existence of that lock file also makes the factory run installs in each prepared slot folder
 - Never run `uv sync` in a worktree: it turns the overlay environment into a full one
-- A live preview works on a copy of the development database without uploaded files and what references them, such as share links
+- A live preview works on a copy of the development database without uploaded files (and what references them, such as share links) and without the usage history: `without_rows` names `assets`, `usage_files` and `usage_daily`, and `usage_records` rows go with `usage_files`
 - A live preview runs on the machine's shared Pi engine and the owner's real worktrees, and changes only threads it created itself
 - `bun --watch` needs the absolute working directory in the live preview
 

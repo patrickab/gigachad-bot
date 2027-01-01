@@ -115,7 +115,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×21 | ×49 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×19 | ×85 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×19 | ×88 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
 | [`ModelRef`](#interface-ModelRef) | type | ×12 | ×22 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×10 | ×30 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:257` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
@@ -231,7 +231,7 @@ A thread as lists and headers show it.
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×19 files · ×85 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×19 files · ×88 uses
 
 ```ts
 export type ThreadItem

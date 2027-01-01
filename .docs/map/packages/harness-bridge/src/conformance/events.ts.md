@@ -8,13 +8,14 @@ Consumes:
 - The subject's `slowReply`, `reasoning` and `toolCall` scenarios; the slow reply must stream in several steps
 
 Provides:
-- Proof that replacing items by id over the item events yields the transcript's items
+- Proof that merging the item events, added text (`item.appended`) included, yields the transcript's items
+- Proof that a streamed assistant item ends with a whole `item.updated` equal to the stored item
 - Proof that a session's cursor resumes on another connection, and that a cursor of the other scope kind rejects `invalid_input`
 - Proof that a first turn announces the harness's own session id in both scopes
 - Proof that closing the engine ends an open iteration instead of failing it
 
 Invariants:
-- Item events carry whole items, never deltas
+- A growing item may arrive as `item.updated` (whole) or `item.appended` (only the added text): the tests accept both
 - A stream opened without a cursor yields no stored event from before the call; live values standing at that moment do come first
 - Each stored event of a session has a cursor of its own; a live event carries the cursor of the last stored event, which with the Pi engine may be another session's
 
@@ -40,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/events.ts:66-285` |
+| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/events.ts:70-297` |
 
 <a id="interface-registerEventSuite"></a>
 
-**`registerEventSuite`** · `packages/harness-bridge/src/conformance/events.ts:66-285` · function · ×1 files · ×1 uses
+**`registerEventSuite`** · `packages/harness-bridge/src/conformance/events.ts:70-297` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerEventSuite(subject: ConformanceSubject): void

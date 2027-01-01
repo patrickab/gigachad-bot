@@ -1,7 +1,9 @@
-// How speech input cuts sound into segments, which words two passes agree on, and the wait for the microphone.
+// How speech input cuts sound into segments, which words two passes agree on, the wait for the microphone and where the transcript goes.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { agree, Segmenter, useSpeechInput } from "../useSpeechInput"
+
+vi.mock("@/lib/client", () => ({ transcribeDictation: () => Promise.resolve("spoken words") }))
 
 const block = (level: number) => new Float32Array(2048).fill(level)
 const feed = (segmenter: Segmenter, levels: number[]) => levels.map((level) => segmenter.push(block(level))).filter(Boolean)
@@ -46,12 +48,15 @@ describe("waiting for the microphone", () => {
     close() { return Promise.resolve() }
   }
 
+  let microphonePort: { onmessage?: (message: { data: Float32Array }) => void }
+
   class FakeAudioWorkletNode {
-    port = {}
+    port = microphonePort
     connect() {}
   }
 
   beforeEach(() => {
+    microphonePort = {}
     const stream = { getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream
     const microphone = Promise.withResolvers<MediaStream>()
     getUserMedia.mockReturnValue(microphone.promise)
@@ -78,6 +83,24 @@ describe("waiting for the microphone", () => {
 
     expect(getUserMedia).toHaveBeenCalledOnce()
     expect(result.current.isListening).toBe(true)
+    unmount()
+  })
+
+  it("appends the transcript to the text as it is when dictation stops", async () => {
+    let draft = "drawn"
+    const setText = vi.fn()
+    const { result, unmount } = renderHook(() => useSpeechInput(() => draft, setText))
+    await act(async () => {
+      const toggle = result.current.toggleListening()
+      grantMicrophone()
+      await toggle
+    })
+    for (const level of [0.001, 0.2, 0.2, 0.2]) microphonePort.onmessage!({ data: block(level) })
+
+    draft = "drawn and typed"
+    await act(() => result.current.toggleListening())
+
+    expect(setText).toHaveBeenCalledExactlyOnceWith("drawn and typed spoken words")
     unmount()
   })
 

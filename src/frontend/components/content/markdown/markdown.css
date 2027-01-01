@@ -444,9 +444,9 @@ th[aria-sort="descending"] > .gc-markdown-sort::after { content: "↓" / ""; }
   list-style: none;
 }
 
-/* Two ticks per line of text at any zoom, one title per line once open */
-.gc-markdown-outline li { flex: none; height: 0.5lh; margin: 0; padding: 0; }
-.gc-markdown-outline ul:is(:hover, :has(:focus-visible)) li { height: 1lh; }
+/* Two ticks per line of text at any zoom, one title per line once open.
+   Open by variables: with a selector from `:has()` down to `span`, each element added to a text restyles all spans of its formulas and code */
+.gc-markdown-outline li { flex: none; height: var(--outline-row-height, 0.5lh); margin: 0; padding: 0; }
 .gc-markdown-outline li::before { display: none; }
 
 .gc-markdown-outline li a {
@@ -484,7 +484,7 @@ th[aria-sort="descending"] > .gc-markdown-sort::after { content: "↓" / ""; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  visibility: hidden;
+  visibility: var(--outline-title-visibility, hidden);
 }
 
 .gc-markdown-outline [data-level="1"] a::after { width: 0.5rem; }
@@ -493,12 +493,13 @@ th[aria-sort="descending"] > .gc-markdown-sort::after { content: "↓" / ""; }
 .gc-markdown-outline :is([data-level="2"], [data-level="3"]) span { padding-left: 1.5rem; }
 
 .gc-markdown-outline ul:is(:hover, :has(:focus-visible)) {
+  --outline-row-height: 1lh;
+  --outline-title-visibility: visible;
   background: var(--surface-elevated);
   box-shadow: 0 0 0 1px var(--divider), 0 4px 16px rgb(0 0 0 / 0.15);
   pointer-events: auto;
 }
 
-.gc-markdown-outline ul:is(:hover, :has(:focus-visible)) span { visibility: visible; }
 .gc-markdown-outline li a:is(:hover, :focus-visible)::after { background: var(--ink); }
 
 /* Toggles (`<details>`): a chevron that turns, the content indented under the summary */

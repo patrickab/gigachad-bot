@@ -39,6 +39,7 @@ Facts:
 
 - [`src/frontend/components/ui/composerEditor/composerHighlighting.ts`](composerEditor/composerHighlighting.ts.md)
 - [`src/frontend/components/ui/composerEditor/markdownDraft.ts`](composerEditor/markdownDraft.ts.md)
+- [`src/frontend/components/ui/composerEditor/typingBurst.ts`](composerEditor/typingBurst.ts.md)
 
 ## Imported by
 
@@ -50,13 +51,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ComposerEditor`](#interface-ComposerEditor) | constant | ×2 | ×2 | A markdown editor for a composer's draft that grows with its text. Changed props keep caret and undo history. | `src/frontend/components/ui/ComposerEditor.tsx:62-147` |
-| [`ComposerEditorHandle`](#interface-ComposerEditorHandle) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ComposerEditor.tsx:32-37` |
-| [`SubmitKey`](#interface-SubmitKey) | type | ×1 | ×2 | The key that submitted the draft. | `src/frontend/components/ui/ComposerEditor.tsx:40` |
+| [`ComposerEditor`](#interface-ComposerEditor) | constant | ×2 | ×2 | A markdown editor for a composer's draft that grows with its text. Changed props keep caret and undo history. | `src/frontend/components/ui/ComposerEditor.tsx:77-166` |
+| [`ComposerEditorHandle`](#interface-ComposerEditorHandle) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ComposerEditor.tsx:33-40` |
+| [`SubmitKey`](#interface-SubmitKey) | type | ×1 | ×2 | The key that submitted the draft. | `src/frontend/components/ui/ComposerEditor.tsx:43` |
 
 <a id="interface-ComposerEditor"></a>
 
-**`ComposerEditor`** · `src/frontend/components/ui/ComposerEditor.tsx:62-147` · constant · ×2 files · ×2 uses
+**`ComposerEditor`** · `src/frontend/components/ui/ComposerEditor.tsx:77-166` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ComposerEditor
@@ -66,7 +67,7 @@ A markdown editor for a composer's draft that grows with its text. Changed props
 
 <a id="interface-ComposerEditorHandle"></a>
 
-**`ComposerEditorHandle`** · `src/frontend/components/ui/ComposerEditor.tsx:32-37` · interface · ×2 files · ×2 uses
+**`ComposerEditorHandle`** · `src/frontend/components/ui/ComposerEditor.tsx:33-40` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface ComposerEditorHandle
@@ -74,7 +75,7 @@ export interface ComposerEditorHandle
 
 <a id="interface-SubmitKey"></a>
 
-**`SubmitKey`** · `src/frontend/components/ui/ComposerEditor.tsx:40` · type · ×1 files · ×2 uses
+**`SubmitKey`** · `src/frontend/components/ui/ComposerEditor.tsx:43` · type · ×1 files · ×2 uses
 
 ```tsx
 export type SubmitKey

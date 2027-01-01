@@ -20,5 +20,7 @@ A report records what one round or one comparison measured and found, so that a 
 | [`2026-12-31-1712-optimization.md`](reports/2026-12-31-1712-optimization.md.md)   | ? |
 | [`2027-01-01-0251-canvas.md`](reports/2027-01-01-0251-canvas.md.md)               | ? |
 | [`2027-01-01-0836-analysis.md`](reports/2027-01-01-0836-analysis.md.md)           | ? |
+| [`2027-01-01-0836-diff-scroll.md`](reports/2027-01-01-0836-diff-scroll.md.md)     | ? |
+| [`2027-01-01-0836-typing.md`](reports/2027-01-01-0836-typing.md.md)               | ? |
 | [`2027-01-01-0916-factory-views.md`](reports/2027-01-01-0916-factory-views.md.md) | ? |
 | [`2027-01-01-1135-optimization.md`](reports/2027-01-01-1135-optimization.md.md)   | ? |
