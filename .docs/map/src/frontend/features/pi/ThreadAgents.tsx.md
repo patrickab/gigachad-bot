@@ -30,8 +30,8 @@ The agents working for a thread, its subagents and its factory agents, as one li
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentList`](#interface-AgentList) | function | ×1 | ×1 | Newest first per kind; the finished ones in one fold, which is open once nothing else is listed. | `src/frontend/features/pi/ThreadAgents.tsx:209-244` |
-| [`AgentsBehindCost`](#interface-AgentsBehindCost) | function | ×1 | ×2 | The composer's cost (`children`, read out as `label`): a press lists the thread's agents, if it has any. | `src/frontend/features/pi/ThreadAgents.tsx:169-188` |
+| [`AgentList`](#interface-AgentList) | function | ×1 | ×1 | Newest first per kind; the finished ones in one fold, which is open once nothing else is listed. | `src/frontend/features/pi/ThreadAgents.tsx:210-245` |
+| [`AgentsBehindCost`](#interface-AgentsBehindCost) | function | ×1 | ×2 | The composer's cost (`children`, read out as `label`): a press lists the thread's agents, if it has any. | `src/frontend/features/pi/ThreadAgents.tsx:169-189` |
 | [`AgentsPopover`](#interface-AgentsPopover) | function | ×1 | ×2 | How many agents work; a press lists all of the thread's. Nothing while none works, unless the list is open. | `src/frontend/features/pi/ThreadAgents.tsx:143-166` |
 | [`FactoryAgents`](#interface-FactoryAgents) | type | ×1 | ×2 | What the list needs of a thread's factory work. | `src/frontend/features/pi/ThreadAgents.tsx:61` |
 | [`listedSubagents`](#interface-listedSubagents) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadAgents.tsx:65-76` |
@@ -40,7 +40,7 @@ The agents working for a thread, its subagents and its factory agents, as one li
 
 <a id="interface-AgentList"></a>
 
-**`AgentList`** · `src/frontend/features/pi/ThreadAgents.tsx:209-244` · function · ×1 files · ×1 uses
+**`AgentList`** · `src/frontend/features/pi/ThreadAgents.tsx:210-245` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AgentList({ agents, onOpenFactoryAgent }: { agents: readonly ListedAgent[]; onOpenFactoryAgent?: ((id: string) => void) | null })
@@ -50,7 +50,7 @@ Newest first per kind; the finished ones in one fold, which is open once nothing
 
 <a id="interface-AgentsBehindCost"></a>
 
-**`AgentsBehindCost`** · `src/frontend/features/pi/ThreadAgents.tsx:169-188` · function · ×1 files · ×2 uses
+**`AgentsBehindCost`** · `src/frontend/features/pi/ThreadAgents.tsx:169-189` · function · ×1 files · ×2 uses
 
 ```tsx
 export function AgentsBehindCost({ threadId, factory = NO_FACTORY, label, children }: ThreadAgentsProps & { label: string; children: ReactNode })

@@ -71,17 +71,17 @@ const PANEL_GAP = 8
  * Where the panel renders, and which edge of the trigger it lines up with (default "start").
  *
  * - No `portal`: beside the trigger in the DOM
- * - "trigger": in `document.body`, placed at the trigger; `--panel-space` holds the height free there, for a `max-h` of a long panel
+ * - "trigger": in `document.body`, placed at the trigger, or at the element around it that matches `anchor`; `--panel-space` holds the height free there, for a `max-h` of a long panel
  * - "docked": in `document.body`, placed by `panelClassName` alone
  */
 type PanelPlacement =
-  | { portal?: undefined; align?: "start" | "end" }
-  | { portal: "trigger"; align?: "start" | "end" | "center" }
-  | { portal: "docked"; align?: undefined }
+  | { portal?: undefined; align?: "start" | "end"; anchor?: undefined }
+  | { portal: "trigger"; align?: "start" | "end" | "center"; anchor?: string }
+  | { portal: "docked"; align?: undefined; anchor?: undefined }
 
 /** Pill trigger toggling an animated panel above or below it, `children` fill the panel. */
 export function PillPopover({
-  popover, triggerLabel, triggerContent, triggerClassName, disabled, label, placement = "above", align = "start", panelClassName, onKeyDown, portal, children,
+  popover, triggerLabel, triggerContent, triggerClassName, disabled, label, placement = "above", align = "start", panelClassName, onKeyDown, portal, anchor: anchorSelector, children,
 }: PanelPlacement & {
   popover: PillPopoverState
   /** Accessible name of the trigger, `label` that of the panel. */
@@ -101,8 +101,10 @@ export function PillPopover({
   const hidden = { opacity: 0, y: placement === "below" ? -4 : 4, scale: 0.98 }
   const [anchor, setAnchor] = useState<PanelAnchor | null>(null)
   const placeAnchor = useCallback(() => {
-    const box = triggerRef.current?.getBoundingClientRect()
-    if (!box) return
+    const trigger = triggerRef.current
+    if (!trigger) return
+    const anchorElement = (anchorSelector && trigger.closest(anchorSelector)) || trigger
+    const box = anchorElement.getBoundingClientRect()
     const panelWidth = panelRef.current?.offsetWidth ?? 0
     const edge = align === "end" ? { right: window.innerWidth - box.right }
       : align === "center" ? { left: centredPanelLeft(box.left + box.width / 2, panelWidth, window.innerWidth) }
@@ -110,7 +112,7 @@ export function PillPopover({
     const space = (placement === "below" ? window.innerHeight - box.bottom : box.top) - 2 * PANEL_GAP
     const place = placement === "below" ? { top: box.bottom + PANEL_GAP } : { bottom: window.innerHeight - box.top + PANEL_GAP }
     setAnchor({ ...edge, ...place, "--panel-space": `${space}px` })
-  }, [placement, align, triggerRef, panelRef])
+  }, [placement, align, anchorSelector, triggerRef, panelRef])
   const atTrigger = portal === "trigger"
   useLayoutEffect(() => { if (atTrigger && open) placeAnchor() }, [atTrigger, open, placeAnchor])
   // A centred panel is placed by its width: again once it has mounted, and whenever its content changes it

@@ -47,7 +47,7 @@ Invariants:
 | [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×3 | ×3 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:19-26` |
 | [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×3 | ×3 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:36-49` |
 | [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×3 | ×3 | The chat linked to `key`, a new thread gets `lead(cwd)`. `place` tells where it can be away. | `src/frontend/features/workbench/WorkbenchChat.tsx:115-149` |
-| [`ShownThread`](#interface-ShownThread) | interface | ×1 | ×2 | A thread as a workbench shows it, and the lines its next message starts with. | `src/frontend/features/workbench/WorkbenchChat.tsx:29-34` |
+| [`ShownThread`](#interface-ShownThread) | interface | ×1 | ×3 | A thread as a workbench shows it, and the lines its next message starts with. | `src/frontend/features/workbench/WorkbenchChat.tsx:29-34` |
 | [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×1 | ×1 | The chat as the tab's main view, its controls in the top bar. | `src/frontend/features/workbench/WorkbenchChat.tsx:152-178` |
 | [`ChatPlace`](#interface-ChatPlace) | interface | ×0 | ×0 | Where a document keeps its chat. `open` brings it into view and answers whether it came. | `src/frontend/features/workbench/WorkbenchChat.tsx:52-55` |
 
@@ -79,7 +79,7 @@ The chat linked to `key`, a new thread gets `lead(cwd)`. `place` tells where it 
 
 <a id="interface-ShownThread"></a>
 
-**`ShownThread`** · `src/frontend/features/workbench/WorkbenchChat.tsx:29-34` · interface · ×1 files · ×2 uses
+**`ShownThread`** · `src/frontend/features/workbench/WorkbenchChat.tsx:29-34` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface ShownThread

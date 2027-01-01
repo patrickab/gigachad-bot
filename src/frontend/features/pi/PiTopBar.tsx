@@ -177,13 +177,14 @@ export function PiUsage({ stats, context, harnessSessionId }: {
   )
 }
 
-/** An agent thread's cost and cached share, with `subCost` (its factory agents') in brackets; a press lists its agents. Nothing until its usage is read. */
+/** An agent thread's cost and cached share, with `subCost` (its factory agents') in brackets; a press lists its agents. Nothing until it used something. */
 export function ThreadComposerUsage({ threadId, subCost = null, factory }: { threadId: string; subCost?: number | null; factory?: FactoryAgents }) {
   const { usage, cacheHitRate } = useThreadUsage(threadId)
   if (!usage) return null
   const ownCost = usage.costUsd
   const cost = ownCost === null ? null : subCost === null ? formatDollars(ownCost) : formatSessionCost(ownCost, subCost)
   const cached = formatCached(cacheHitRate)
+  if (!cost && !cached) return null
   return (
     <AgentsBehindCost threadId={threadId} factory={factory} label={[cost, cached].filter(Boolean).join(", ")}>
       <span className="flex h-8 shrink-0 items-center whitespace-nowrap text-xs tabular-nums text-ink-muted">

@@ -1,17 +1,18 @@
 // The chat panel of a workbench or viewed file: the file's thread below the model controls and the menu of its threads.
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { History, Plus, Trash2 } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { FilePanel } from "@/features/editor/FilePanel"
 import type { PiInsertion } from "@/features/pi/PiComposer"
-import { PiPanelBar, type PiCatalogProps } from "@/features/pi/PiTopBar"
+import { PiPanelBar, ThreadComposerUsage, type PiCatalogProps, type PiPanelHeader } from "@/features/pi/PiTopBar"
 import type { OutgoingText } from "@/hooks/useOutgoing"
 import { ThreadView, type ThreadHeaderProps } from "@/features/pi/ThreadView"
 import { OtherSessions } from "@/features/pi/OtherSessions"
+import { useThreadWork } from "@/features/pi/useThreadWork"
 import { useUnmergedConfirmation } from "@/features/pi/useUnmergedConfirmation"
 import { archiveThread, fetchWorkbenchChats } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
@@ -129,11 +130,35 @@ export function threadOf({ opened, pending, lead, onLeadSent }: DocumentChatStat
   return opened && !pending ? { threadId: opened.thread.threadId, cwd: opened.thread.cwd, lead, onLeadSent } : null
 }
 
+type DocumentHeader = ThreadHeaderProps & Pick<PiPanelHeader, "factory">
+
+type ShownThreadViewProps = Pick<DocumentThreadProps, "insertion" | "onInserted" | "outgoing"> & {
+  thread: ShownThread
+  renderHeader: (header: DocumentHeader) => ReactNode
+}
+
+/** A thread with its cost at the composer and its factory agents beside its subagents. */
+function ShownThreadView({ thread, renderHeader, ...composer }: ShownThreadViewProps) {
+  const { threadId, cwd, lead, onLeadSent } = thread
+  const factory = useThreadWork(threadId)
+  return (
+    <ThreadView
+      threadId={threadId}
+      cwd={cwd}
+      renderHeader={(header) => renderHeader({ ...header, factory })}
+      composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} factory={factory} />}
+      lead={lead}
+      onLeadSent={onLeadSent}
+      {...composer}
+    />
+  )
+}
+
 /** A file's thread, its controls drawn into `bar`. A new thread starts on the shown thread's model. */
 function DocumentThread({ chat, visited, bar, modelProps, insertion, onInserted, outgoing }: DocumentThreadProps & { bar: HTMLElement | null }) {
   const { opened, error, pending } = chat
   const thread = visited ?? threadOf(chat)
-  const inBar = (header: ThreadHeaderProps | null) => bar && createPortal(
+  const inBar = (header: DocumentHeader | null) => bar && createPortal(
     <PiPanelBar header={header} modelProps={modelProps} actions={<SessionMenu chat={chat} onNew={() => chat.reset(header?.summary?.model ?? null)} />} />,
     bar,
   )
@@ -142,16 +167,13 @@ function DocumentThread({ chat, visited, bar, modelProps, insertion, onInserted,
     {opened && error && <ErrorText className="px-4 pt-2">{error}</ErrorText>}
     {opened?.pdfText?.state === "failed" && <ErrorText className="px-4 pt-2">The PDF&apos;s text could not be extracted</ErrorText>}
     {thread ? (
-      <ThreadView
+      <ShownThreadView
         key={thread.threadId}
-        threadId={thread.threadId}
-        cwd={thread.cwd}
+        thread={thread}
         renderHeader={inBar}
         insertion={insertion}
         onInserted={onInserted}
         outgoing={outgoing}
-        lead={thread.lead}
-        onLeadSent={thread.onLeadSent}
       />
     ) : <>
       {inBar(null)}

@@ -31,6 +31,7 @@ Facts:
 - [`src/frontend/features/pi/PiComposer.tsx`](../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
+- [`src/frontend/features/pi/useThreadWork.ts`](../pi/useThreadWork.ts.md)
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](../pi/useUnmergedConfirmation.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](WorkbenchChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchNotes.tsx`](WorkbenchNotes.tsx.md)
@@ -51,13 +52,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentChat`](#interface-DocumentChat) | function | ×2 | ×2 | One file's chat in the tab's file panel. | `src/frontend/features/workbench/DocumentChat.tsx:166-173` |
-| [`SessionMenu`](#interface-SessionMenu) | function | ×1 | ×1 | The menu of the file's threads and of other sessions to go on with, and a New session button. Archiving the shown… | `src/frontend/features/workbench/DocumentChat.tsx:31-115` |
-| [`threadOf`](#interface-threadOf) | function | ×1 | ×1 | The open thread of `chat`, null while it opens or may not be sent anything yet. | `src/frontend/features/workbench/DocumentChat.tsx:128-130` |
+| [`DocumentChat`](#interface-DocumentChat) | function | ×2 | ×2 | One file's chat in the tab's file panel. | `src/frontend/features/workbench/DocumentChat.tsx:188-195` |
+| [`SessionMenu`](#interface-SessionMenu) | function | ×1 | ×1 | The menu of the file's threads and of other sessions to go on with, and a New session button. Archiving the shown… | `src/frontend/features/workbench/DocumentChat.tsx:32-116` |
+| [`threadOf`](#interface-threadOf) | function | ×1 | ×1 | The open thread of `chat`, null while it opens or may not be sent anything yet. | `src/frontend/features/workbench/DocumentChat.tsx:129-131` |
 
 <a id="interface-DocumentChat"></a>
 
-**`DocumentChat`** · `src/frontend/features/workbench/DocumentChat.tsx:166-173` · function · ×2 files · ×2 uses
+**`DocumentChat`** · `src/frontend/features/workbench/DocumentChat.tsx:188-195` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DocumentChat({ width, onClose, ...thread }: DocumentThreadProps & { width?: number; onClose: () => void })
@@ -67,7 +68,7 @@ One file's chat in the tab's file panel.
 
 <a id="interface-SessionMenu"></a>
 
-**`SessionMenu`** · `src/frontend/features/workbench/DocumentChat.tsx:31-115` · function · ×1 files · ×1 uses
+**`SessionMenu`** · `src/frontend/features/workbench/DocumentChat.tsx:32-116` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => void })
@@ -77,7 +78,7 @@ The menu of the file's threads and of other sessions to go on with, and a New se
 
 <a id="interface-threadOf"></a>
 
-**`threadOf`** · `src/frontend/features/workbench/DocumentChat.tsx:128-130` · function · ×1 files · ×1 uses
+**`threadOf`** · `src/frontend/features/workbench/DocumentChat.tsx:129-131` · function · ×1 files · ×1 uses
 
 ```tsx
 export function threadOf({ opened, pending, lead, onLeadSent }: DocumentChatState): ShownThread | null

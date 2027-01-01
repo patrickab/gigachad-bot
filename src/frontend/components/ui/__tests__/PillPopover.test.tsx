@@ -60,3 +60,19 @@ describe("centredPanelLeft", () => {
     expect(centredPanelLeft(anchorCenter, panelWidth, viewportWidth, 8)).toBe(left)
   })
 })
+
+describe("a panel anchored around its trigger", () => {
+  function Anchored() {
+    return <PillPopover popover={usePillPopover()} triggerLabel="Cost" triggerContent="Cost" label="Agents" portal="trigger" align="center" anchor="[data-box]">content</PillPopover>
+  }
+
+  it("lies centred above the matching element, not the trigger", () => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.hasAttribute("data-box") ? new DOMRect(200, 500, 400, 100) : new DOMRect(560, 560, 40, 20)
+    })
+    render(<div data-box><Anchored /></div>)
+    fireEvent.click(screen.getByRole("button", { name: "Cost" }))
+    // jsdom lays nothing out: a panel without width starts at the anchor's centre
+    expect(screen.getByRole("dialog", { name: "Agents" })).toHaveStyle({ left: "400px", bottom: `${window.innerHeight - 500 + 8}px` })
+  })
+})

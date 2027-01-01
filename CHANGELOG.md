@@ -2,6 +2,23 @@
 
 # 2027-01-01
 
+## feat(pi): center the agents list and show it in document chats
+
+*Interactive session*
+
+- The list of agents behind the cost opens centered, right above the composer
+- LaTeX and notebook chats show the session's cost too, and a click on it opens the same list
+- The top bar of LaTeX and notebook chats also counts running factory agents
+
+<details><summary>What changed</summary>
+
+- `PillPopover` can be anchored to an element around its trigger
+- The agents list is never taller than the space above the composer
+- Document chats read the session's factory work with the same hook as the normal chat
+- The cost button is left out while a session has no cost yet
+
+</details>
+
 ## feat(pi): show agents in the top bar only while some work
 
 *Interactive session*

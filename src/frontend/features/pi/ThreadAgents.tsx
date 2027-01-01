@@ -137,7 +137,7 @@ interface ThreadAgentsProps {
   factory?: FactoryAgents
 }
 
-const PANEL_CLASS = "w-max max-w-[min(40rem,calc(100vw-1rem))] max-h-[min(70vh,40rem)] overflow-y-auto p-1.5"
+const PANEL_CLASS = "w-max max-w-[min(40rem,calc(100vw-1rem))] max-h-[min(70vh,40rem,var(--panel-space))] overflow-y-auto p-1.5"
 
 /** How many agents work; a press lists all of the thread's. Nothing while none works, unless the list is open. */
 export function AgentsPopover({ threadId, factory = NO_FACTORY }: ThreadAgentsProps) {
@@ -178,8 +178,9 @@ export function AgentsBehindCost({ threadId, factory = NO_FACTORY, label, childr
       triggerContent={children}
       triggerClassName="-mx-2 h-8 px-2"
       label="Agents"
-      align="end"
+      align="center"
       portal="trigger"
+      anchor="[data-composer]"
       panelClassName={PANEL_CLASS}
     >
       <AgentsPanel threadId={threadId} factory={factory} onLeave={popover.close} />
