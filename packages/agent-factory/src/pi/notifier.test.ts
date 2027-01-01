@@ -423,7 +423,7 @@ describe("what starts a look", () => {
   /** A task at work: a stand-in for its runner holds its lock until the test ends. */
   async function workingTask(n: number, origin: string): Promise<string> {
     const file = await taskOf(n, origin, "running");
-    const runner = await runnerHolding(taskLockPath(ID(n)), sessionIdOf(n), { ...process.env, FAKE_RUNNER_END: join(scratch, "runner-end") });
+    const runner = await runnerHolding(taskLockPath(ID(n)), sessionIdOf(n), { ...process.env, FACTORY_FAKE_RUNNER_END: join(scratch, "runner-end") });
     stops.push(() => runner.kill("SIGKILL"));
     return file;
   }

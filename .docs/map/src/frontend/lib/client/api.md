@@ -54,7 +54,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`shareLinks.ts`](api/shareLinks.ts.md)           | Backend calls to create, check, revoke and open share links for documents and canvases. |
 | [`system.ts`](api/system.ts.md)                   | Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy. |
 | [`threadWorkspace.ts`](api/threadWorkspace.ts.md) | Backend calls for a thread's code workspace and preview, its subagents, and the lists of threads with such work. |
-| [`threads.ts`](api/threads.ts.md)                 | Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests. |
+| [`threads.ts`](api/threads.ts.md)                 | Backend calls for agent threads: start, send, interrupt, remove turns, read transcripts and answer requests. |
 | [`uploads.ts`](api/uploads.ts.md)                 | Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again. |
 | [`vaultAccess.ts`](api/vaultAccess.ts.md)         | What agents may use of the owner's password managers, for logins with host access. Only references travel, never a… |
 | [`workbench.ts`](api/workbench.ts.md)             | Backend calls that prepare a file for the workbench editor and open the agent chat attached to it. |

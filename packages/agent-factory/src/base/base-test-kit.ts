@@ -39,7 +39,7 @@ for (const [name, path] of [["factory home", factoryHome()], ["memory-store root
   }
 }
 
-const FAKE_SYSTEMD_DIR = join(process.env.TEST_RUN_FOLDER ?? "", "bin");
+const FAKE_SYSTEMD_DIR = join(process.env.FACTORY_TEST_RUN_FOLDER ?? "", "bin");
 
 /** `path` (a PATH) without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */
 export const withoutFakeSystemd = (path: string): string => path.split(":").filter((dir) => dir !== FAKE_SYSTEMD_DIR).join(":");
@@ -183,9 +183,9 @@ export async function expectError(promise: Promise<unknown>, code: FactoryError[
 /** Part of every fixed id and session id of the tests: a concurrent test run (another worktree) never matches these runners. */
 export const RUN = randomBytes(2).toString("hex");
 
-/** What the played agents and stand-in runners of this test noted of `kind` (`$FAKE_PI_LOG`), oldest first. */
+/** What the played agents and stand-in runners of this test noted of `kind` (`$FACTORY_FAKE_PI_LOG`), oldest first. */
 export function noted<T = unknown>(kind: string): T[] {
-  const log = process.env.FAKE_PI_LOG as string;
+  const log = process.env.FACTORY_FAKE_PI_LOG as string;
   if (!existsSync(log)) return [];
   return readFileSync(log, "utf8")
     .split("\n")

@@ -18,6 +18,8 @@ import {
 import { buildSessionAgentDir } from "./agentDir";
 import { resolvePiDefinition, type ResolvedPiDefinition } from "./definition";
 import { readFileUnlessMissing } from "../files";
+import { isHandedOn } from "../handedOnEnvironment";
+import { WITHHELD_NAMES_VARIABLE } from "./shellDescriptionExtension";
 import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
 import type { ToolGate } from "./wire/operations";
 import { errorText } from "../values";
@@ -138,21 +140,29 @@ export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
   const sessionArguments = ["--mode", "rpc", "--session", input.sessionFile];
   const setup =
     input.setup === undefined
-      ? { args: ["--agent-dir", input.userAgentDir], slice: undefined }
+      ? { args: ["--agent-dir", input.userAgentDir], slice: undefined, withholdsSecrets: false }
       : await preparedSetup(input, input.setup);
   const gateExtensions = input.toolGate === undefined ? [] : [engineExtensionPaths(input.stateDir).toolHook];
   const extensionArguments = [...input.extensions, ...gateExtensions].flatMap((extension) => ["--extension", extension]);
-  const environment = definedValues(process.env);
+  // An inherited list would withhold from a session that does not ask for it.
+  const { [WITHHELD_NAMES_VARIABLE]: _inherited, ...environment } = definedValues(process.env);
   const gateEnvironment: Record<string, string> =
     input.toolGate === undefined ? {} : { [ALSO_TOOLS_VARIABLE]: JSON.stringify(input.toolGate.alsoTools) };
+  const env = { ...environment, ...gateEnvironment };
   const launch: PiLaunch = {
     command,
     args: [...commandArguments, ...sessionArguments, ...modelArguments(input), ...setup.args, ...extensionArguments],
-    env: { ...environment, ...gateEnvironment },
+    env: setup.withholdsSecrets ? withWithheldNames(env) : env,
     cwd: input.workspace,
     slice: setup.slice,
   };
   return input.isReadOnly === true ? withReadOnlyWorkspace(launch) : launch;
+}
+
+/** `environment` plus the list of its variables that the session's shell commands must not find. */
+function withWithheldNames(environment: Record<string, string>): Record<string, string> {
+  const withheldNames = Object.keys(environment).filter((name) => !isHandedOn(name));
+  return { ...environment, [WITHHELD_NAMES_VARIABLE]: JSON.stringify(withheldNames) };
 }
 
 /** `launch` with its `cwd` mounted read-only; rejects `unavailable` when bubblewrap cannot do that here. */
@@ -193,7 +203,10 @@ export function providerAndModelId(model: ModelId): { provider: string; modelId:
 }
 
 /** Builds the session's launch files and answers what of `setup` the launch passes on. */
-async function preparedSetup(input: PiLaunchInput, setup: AgentDefinition): Promise<{ args: string[]; slice?: string }> {
+async function preparedSetup(
+  input: PiLaunchInput,
+  setup: AgentDefinition,
+): Promise<{ args: string[]; slice?: string; withholdsSecrets: boolean }> {
   const resolved = await resolvePiDefinition(setup);
   const definition = { ...resolved, mcpServers: await reachableServers(resolved.mcpServers, input) };
   const paths = sessionLaunchPaths(input.stateDir, input.sessionId);
@@ -215,7 +228,7 @@ async function preparedSetup(input: PiLaunchInput, setup: AgentDefinition): Prom
     ...definitionExtensions(definition).flatMap((extension) => ["--extension", extension]),
     ...toolArguments(definition),
   ];
-  return { args, slice: definition.slice };
+  return { args, slice: definition.slice, withholdsSecrets: definition.withholdsSecrets };
 }
 
 function reachableServers(servers: McpServer[], { connectSignedInServer }: PiLaunchInput): Promise<McpServer[]> {

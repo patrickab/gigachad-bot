@@ -79,7 +79,7 @@ async function reviewEnded(workspace: WorkspaceView): Promise<WorkspaceView> {
 test(
   "a review whose reviewer rejects, then one whose reviewer approves, ends done with its findings typed and as lines, the worktree unchanged and its cost counted",
   async () => {
-    process.env.FAKE_VERDICT_wave = "reject approve";
+    process.env.FACTORY_FAKE_VERDICT_wave = "reject approve";
     const workspace = await workspaceWithOpenWork();
     const before = worktreeState(workspace.path!);
 
@@ -125,7 +125,7 @@ test(
 test(
   "each review of a workspace leaves a log line with its own session, tree, findings, cost and patch, and its tree stays in git",
   async () => {
-    process.env.FAKE_VERDICT_wave = "reject approve";
+    process.env.FACTORY_FAKE_VERDICT_wave = "reject approve";
     const workspace = await workspaceWithOpenWork();
     await reviewed(workspace);
     writeFileSync(join(workspace.path!, "new.txt"), "second\n");
@@ -315,7 +315,7 @@ test("the card of a failed review shows its reason, not the finding line that re
 test(
   "a failed reviewer run ends done with verdict changes and one finding saying so",
   async () => {
-    process.env.FAKE_PI_EXIT = "1";
+    process.env.FACTORY_FAKE_PI_EXIT = "1";
     const workspace = await workspaceWithOpenWork();
 
     const view = await reviewed(workspace);

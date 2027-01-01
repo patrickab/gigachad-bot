@@ -58,7 +58,7 @@ export function useWaveFixture(): ReturnType<typeof caseTests> {
   return caseTests(() => {
     caseDir = join(scratch, `case-${caseSerial()}`);
     mkdirSync(caseDir);
-    Object.assign(process.env, { HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), FAKE_PI_LOG: join(caseDir, "fake-pi.log"), ...GIT_ENV });
+    Object.assign(process.env, { HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), FACTORY_FAKE_PI_LOG: join(caseDir, "fake-pi.log"), ...GIT_ENV });
   });
 }
 
@@ -214,7 +214,7 @@ export function setState(key: string, state: string, round = 1): void {
 export async function keepTaskRunners(): Promise<void> {
   const { fold } = await readWave(WAVE());
   for (const { id, sessionId } of fold.tasks.filter((task) => task.started)) {
-    await runnerHolding(taskLockPath(id), sessionId as string, { ...process.env, FAKE_RUNNER_END: join(caseDir, `runner-end-${id}`) });
+    await runnerHolding(taskLockPath(id), sessionId as string, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, `runner-end-${id}`) });
   }
 }
 
@@ -359,7 +359,7 @@ export async function writeStartedTask(record: TaskRecord, key: string, entries:
 export async function liveWaveRunner(id: string): Promise<() => Promise<void>> {
   // Beside the lock, so it goes with the test's home; a name of its own, so an ended runner's file ends no later one.
   const end = `${waveLockPath(id)}.end-${crypto.randomUUID()}`;
-  const child = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: end });
+  const child = await runnerHolding(waveLockPath(id), id, { ...process.env, FACTORY_FAKE_RUNNER_END: end });
   await until(async () => (await liveWaveRunners(id)).length === 1);
   return async () => {
     writeFileSync(end, "");

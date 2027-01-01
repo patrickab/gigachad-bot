@@ -287,7 +287,7 @@ describe("the pool messages of a building wave's orchestrator", () => {
   test("an answer to a question without a pool message that comes while a turn runs starts the next turn", async () => {
     await waveOfPlan();
     const gate = join(caseDir, "turn-released");
-    process.env.FAKE_REVIEW_GATE = gate;
+    process.env.FACTORY_FAKE_REVIEW_GATE = gate;
     await noteToSupervisor(WAVE(), "OLD-QUESTION", null, "orchestrator");
     await messageClient.postMessage({ kind: "question", pool: OWN_POOL(), from: SUPERVISOR(), to: ORCHESTRATOR(), text: "FIRST", default: "d" });
     await pokeWave(WAVE());
@@ -469,7 +469,7 @@ describe("a coder's messages to its orchestrator", () => {
   /** One turn, held while `act` runs. */
   async function duringTurn(act: () => Promise<unknown>): Promise<void> {
     const gate = join(caseDir, "turn-gate");
-    process.env.FAKE_REVIEW_GATE = gate;
+    process.env.FACTORY_FAKE_REVIEW_GATE = gate;
     await pokeWave(WAVE());
     await until(() => noted("reviewing").length === 1, 20_000);
     await act();
@@ -561,7 +561,7 @@ describe("an orchestrator turn running in the background", () => {
     // a's handoff is untold: a relay turn, held until the gate opens.
     appendFileSync(sessionPath("a"), `${JSON.stringify(handOverEntry({ open_points: ["b needs x"] }))}\n`);
     const gate = join(caseDir, "turn-gate");
-    Object.assign(process.env, { FAKE_REVIEW_GATE: gate, FAKE_PI_START_END: "done" });
+    Object.assign(process.env, { FACTORY_FAKE_REVIEW_GATE: gate, FACTORY_FAKE_PI_START_END: "done" });
     // b rests reviewing with its approval recorded; c may start.
     const b = taskRecord(repo, "b", 2);
     git(repo, "branch", b.branch, BRANCH);
@@ -591,7 +591,7 @@ describe("task reviews running in the background", () => {
     setState("b", "running");
     // Every review holds until the gate opens.
     const gate = join(caseDir, "review-gate");
-    process.env.FAKE_REVIEW_GATE = gate;
+    process.env.FACTORY_FAKE_REVIEW_GATE = gate;
     const taskReviewsStarted = () => noted<string>("reviewing").filter((key) => key !== "wave");
     const look = async () => {
       await pokeWave(WAVE());
@@ -1059,7 +1059,7 @@ describe("a task stacked on a cancelled one", () => {
   test("on a blocked one keeps its state and raises no note", async () => {
     await stackedWave("blocked");
     // The review holds until the test's end.
-    process.env.FAKE_REVIEW_GATE = join(caseDir, "never");
+    process.env.FACTORY_FAKE_REVIEW_GATE = join(caseDir, "never");
     expect(await pokeWave(WAVE())).toBe(true);
     // The step reached the review: it passed where stranded tasks are stopped.
     await until(() => noted("reviewing").length > 0);
@@ -1148,7 +1148,7 @@ describe("an orchestrator that adds no task", () => {
     const base = git(repo, "rev-parse", "main");
     const stores = join(caseDir, "stores");
     writeStore(stores, "plan-goal", { memories: {}, docs: {}, dirs: ["run"] });
-    Object.assign(process.env, { MEMORY_STORE_ROOT: stores, FAKE_ORCHESTRATION: summary });
+    Object.assign(process.env, { MEMORY_STORE_ROOT: stores, FACTORY_FAKE_ORCHESTRATION: summary });
     await createWave(declaration(WAVE(), { repo, plan: "plan-goal", goal: "GOAL", base, origin: null }));
     await appendWaveEvent(WAVE(), { kind: "start", base });
   }

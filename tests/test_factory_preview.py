@@ -29,7 +29,7 @@ from lib.foundation.addresses import address, tailnet_port
 from lib.previews import factory_preview, preview_plans, preview_runtime
 from lib.previews.factory_preview import get_preview, start_preview
 from lib.previews.preview_runtime import Preview, PreviewError, PreviewNotConfigured, stop_preview
-from tests.shell import fake_command
+from tests.shell import REPOSITORY, fake_command, run_script
 from tests.support.database import database_exists, database_url_fixture  # noqa: F401
 from tests.support.git import git
 from tests.support.processes import file_server, free_ports, is_running, requires_proc, still_running
@@ -875,3 +875,25 @@ def test_a_preview_whose_backend_does_not_use_the_stand_in_keeps_nothing_it_was_
         preview_plans.feed_preview(state.url, owner.repository)
 
     assert _files(Path(state.data_dir)) == {}
+
+
+def test_the_preview_script_hands_on_only_the_development_database_password(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".secrets").write_text(
+        "export POSTGRES_PASSWORD_DEV=made-up-development\n"
+        "export POSTGRES_PASSWORD_PROD=made-up-production\n"
+        "export MADE_UP_API_KEY=made-up-key\n"
+    )
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    # `findings` starts `bun`: this one reports the names of the variables it finds.
+    fake_command(commands, "bun", "compgen -e\n")
+    environment = {"HOME": str(home), "PATH": f"{commands}{os.pathsep}{os.environ['PATH']}"}
+
+    result = run_script(REPOSITORY / "factory/preview.sh", environment, "findings", "http://127.0.0.1:1")
+
+    assert result.returncode == 0, result.stderr
+    names = set(result.stdout.split())
+    assert {"PGPASSWORD", "GIGACHAD_DATABASE_URL"} <= names
+    assert names.isdisjoint({"POSTGRES_PASSWORD_DEV", "POSTGRES_PASSWORD_PROD", "MADE_UP_API_KEY"})

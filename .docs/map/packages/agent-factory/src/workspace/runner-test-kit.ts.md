@@ -6,8 +6,8 @@ Booting a detached runner (the background process behind a landing, a review, a 
 
 Consumes:
 - The factory starting its background work through the shared runner-start and detached-spawn functions, which the kit replaces per test
-- `FAKE_PI_LOG`, the tests' note log, to which a stand-in task run adds its prompt
-- `FAKE_PI_START_END`: the state a started task ends in, `blocked` when unset
+- `FACTORY_FAKE_PI_LOG`, the tests' note log, to which a stand-in task run adds its prompt
+- `FACTORY_FAKE_PI_START_END`: the state a started task ends in, `blocked` when unset
 
 Provides:
 - Real work of a workspace's landing (its full run included) and review, a wave's run, a plan's architect job, a gate proof and the sync after a target moved

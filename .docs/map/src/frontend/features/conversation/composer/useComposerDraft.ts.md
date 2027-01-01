@@ -9,6 +9,8 @@ Consumes:
 
 Provides:
 - The draft keys of new and saved chats
+- The unsent text of a draft to read and change, and appending to it
+- Whether a draft holds text other than spaces, without rendering on every keystroke
 - Forgetting or moving a draft covers text, chips, attachments and comments; moved content goes behind what the target holds
 - The message text a composer would send now, chips and comments included, attachments not
 

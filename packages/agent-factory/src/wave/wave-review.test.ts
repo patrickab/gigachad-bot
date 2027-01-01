@@ -270,7 +270,7 @@ describe("the wave runner", () => {
         test(name, async () => {
           await orchestratedWave();
           await appendWaveEvent(WAVE(), { kind: "orchestrated", goal: "deliver b and c", ...earlier });
-          if (orchestration !== undefined) process.env.FAKE_ORCHESTRATION = orchestration;
+          if (orchestration !== undefined) process.env.FACTORY_FAKE_ORCHESTRATION = orchestration;
           await runWave(WAVE());
           expect((await rulings()).map((event) => event.key)).toEqual([null]);
           expect(await lastClosing()).toEqual(expected);
@@ -331,7 +331,7 @@ describe("the wave runner", () => {
       });
     standInFinalReview(REJECTED, approveNext);
     standInLanding();
-    process.env.FAKE_PI_START_END = "done";
+    process.env.FACTORY_FAKE_PI_START_END = "done";
     await waveRepo();
     await runWave(WAVE());
     expect([(await getWave()).stage, wasFirstUpdateRunning, updateCount]).toEqual(["merged", true, 2]);
@@ -339,7 +339,7 @@ describe("the wave runner", () => {
 
   test("a final review that still rejects once the fix tasks are used up blocks it with reason rejected; its target does not move", async () => {
     standInFinalReview(REJECTED);
-    process.env.FAKE_PI_START_END = "done";
+    process.env.FACTORY_FAKE_PI_START_END = "done";
     const repo = await waveRepo();
     await runWave(WAVE());
     const wave = await getWave();
@@ -396,7 +396,7 @@ describe("the wave runner", () => {
       const repo = await waveRepo(undefined, "done", {}, plan, "deliver b and c");
       await review(repo, 1);
       appendFileSync(sessionPath("b"), `${JSON.stringify(handOverEntry({ findings: [ANSWER] }))}\n`);
-      process.env.FAKE_VERDICT_wave = "keep";
+      process.env.FACTORY_FAKE_VERDICT_wave = "keep";
       return repo;
     }
     const reviewerRuns = () => noted<{ role: string }>("reviewed").filter(({ role }) => role === "reviewer").length;
@@ -419,7 +419,7 @@ describe("the wave runner", () => {
     for (const [name, prepare, expected] of starts) {
       test(`waived ${name}: no fix task, the wave goes on to its suite and merges`, async () => {
         await prepare(await disputedWave());
-        process.env.FAKE_RULING = "waive";
+        process.env.FACTORY_FAKE_RULING = "waive";
 
         await runWave(WAVE());
 
@@ -432,7 +432,7 @@ describe("the wave runner", () => {
 
     test("upheld: the fix task holds the ruling's reason, and the next review is told it", async () => {
       await recordDispute(await disputedWave());
-      Object.assign(process.env, { FAKE_RULING: "uphold", FAKE_VERDICT_wave: "approve", FAKE_PI_START_END: "done" });
+      Object.assign(process.env, { FACTORY_FAKE_RULING: "uphold", FACTORY_FAKE_VERDICT_wave: "approve", FACTORY_FAKE_PI_START_END: "done" });
 
       await runWave(WAVE());
 
@@ -502,7 +502,7 @@ describe("the wave runner", () => {
   });
 
   const withoutVerdict: [string, () => void][] = [
-    ["whose reviewer never answers", () => Object.assign(process.env, { FAKE_RATE_LIMIT: "99", FACTORY_RATE_LIMIT_WAIT_MS: "1" })],
+    ["whose reviewer never answers", () => Object.assign(process.env, { FACTORY_FAKE_RATE_LIMIT: "99", FACTORY_RATE_LIMIT_WAIT_MS: "1" })],
     ["whose reviewer edited its folder", () => standInFinalReview({ verdict: "failed", status: "failed", edited: ["edit.txt"] })],
   ];
   for (const [name, prepareReviewer] of withoutVerdict) {
@@ -617,14 +617,14 @@ describe("the message of the commit a wave leaves", () => {
 
   test("holds a wave with a goal back while it is missing; the wave lands after waves.retry", async () => {
     const repo = await mergingGoalWave();
-    process.env.FAKE_ORCHESTRATION = "[null]";
+    process.env.FACTORY_FAKE_ORCHESTRATION = "[null]";
     await runWave(WAVE());
     const blocked = await getWave();
     expect([blocked.stage, blocked.detail]).toEqual(["blocked", expect.stringContaining("waves.retry")]);
     expect(git(repo, "log", "--format=%s", "main")).toBe("init");
     await expect(waveCommitMessage((await readWave(WAVE())).fold)).rejects.toMatchObject({ code: "refused" });
 
-    process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "", commit: COMMIT });
+    process.env.FACTORY_FAKE_ORCHESTRATION = JSON.stringify({ entry: "", commit: COMMIT });
     await callAction("waves.retry", { id: WAVE() });
     // The retry starts the runner: a second one beside it would collide on the review folder.
     await runners.ended();
@@ -726,7 +726,7 @@ describe("the closing minors task of a plan's last wave", () => {
   }, 60_000);
 
   test("a wave whose plan's other wave ends during its suite still builds the closing task", async () => {
-    process.env.FAKE_PI_START_END = "done";
+    process.env.FACTORY_FAKE_PI_START_END = "done";
     standInFinalReview();
     standInLanding();
     const [started, go] = [join(caseDir, "suite-started"), join(caseDir, "suite-go")];
@@ -761,7 +761,7 @@ describe("the closing minors task of a plan's last wave", () => {
   }, 30_000);
 
   test("the closing task holds the medium finding of the final review that approved", async () => {
-    process.env.FAKE_PI_START_END = "done";
+    process.env.FACTORY_FAKE_PI_START_END = "done";
     const nit: Finding = { id: "f1", file: "x.txt", line: 2, severity: "medium", claim: "a medium nit", failing_scenario: null, fix: null };
     standInFinalReview({ findings: [nit] });
     standInLanding();
@@ -805,7 +805,7 @@ describe("the review folder is a pi-slot", () => {
 
   test("none is held on the wave's central branch while the reviewer runs; the suite then runs in one, on the branch at the reviewed commit", async () => {
     const reviewGate = join(caseDir, "review-gate");
-    process.env.FAKE_REVIEW_GATE = reviewGate;
+    process.env.FACTORY_FAKE_REVIEW_GATE = reviewGate;
     const repo = await reviewingWave();
     const run = runWave(WAVE());
     await until(() => noted("reviewing").length > 0);

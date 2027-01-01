@@ -30,10 +30,11 @@ Invariants:
 
 State:
 - Module variables hold the running file's scratch dir, case dir and PATH, and for the whole process the folders of the repositories it copies
-- The log of notes lies in the case dir and is named by `FAKE_PI_LOG`
+- The log of notes lies in the case dir and is named by `FACTORY_FAKE_PI_LOG`
 - The test's machine file is named by `GIGACHAD_MACHINE_FILE` in the process environment
 
 Facts:
+- The variables that steer stand-ins start with `FACTORY_`: a runner inherits only allow-listed variables, so one without such a prefix would not reach it
 - The played settlements are read from the prompt's section headed `## Earlier findings to settle`, so a changed heading or finding line there makes a played verdict settle nothing
 - `stopToolServer` reads the lock's holder at each look and signals it, because a starter hands the lock to its server and a runner still at work starts the next one; while the test's own process holds the lock it waits and signals nothing
 - The originals of copied repositories lie in the run's temp folder, not in a file's scratch dir: without `--parallel` or `--isolate` bun keeps this module for all files of a run, and each file removes its scratch dir
@@ -111,7 +112,7 @@ Facts:
 | [`hangingThread`](#interface-hangingThread) | function | ×0 | ×0 | Gives `session` a thread on the configured engine whose turn ran one tool and then hangs; answers the time of its last… | `packages/agent-factory/src/task/core-test-kit.ts:115-127` |
 | [`messagesTaken`](#interface-messagesTaken) | function | ×0 | ×0 | The messages the task's coder took, as its session records them, oldest first. | `packages/agent-factory/src/task/core-test-kit.ts:170-173` |
 | [`recordById`](#interface-recordById) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:265-269` |
-| [`reviewGate`](#interface-reviewGate) | constant | ×0 | ×0 | The fake orchestrator's marker file: each turn holds until it exists (`FAKE_REVIEW_GATE`). | `packages/agent-factory/src/task/core-test-kit.ts:277` |
+| [`reviewGate`](#interface-reviewGate) | constant | ×0 | ×0 | The fake orchestrator's marker file: each turn holds until it exists (`FACTORY_FAKE_REVIEW_GATE`). | `packages/agent-factory/src/task/core-test-kit.ts:277` |
 | [`runnerEnded`](#interface-runnerEnded) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:167` |
 | [`spec`](#interface-spec) | constant | ×0 | ×0 | A wave task as `waves.start` and `waves.add` take it. | `packages/agent-factory/src/task/core-test-kit.ts:260` |
 | [`startCommandOf`](#interface-startCommandOf) | function | ×0 | ×0 | The start command of the fake task `id`, for a case that has it read (`writeTaskStart`). | `packages/agent-factory/src/task/core-test-kit.ts:222-224` |
@@ -226,7 +227,7 @@ export async function runnerHolding(lock: string, id: string, env: Record<string
 ```
 
 Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:
-`liveWaveRunners` or `liveRunners` finds it. It ends once `$FAKE_RUNNER_END` exists, sending nothing but giving the lock
+`liveWaveRunners` or `liveRunners` finds it. It ends once `$FACTORY_FAKE_RUNNER_END` exists, sending nothing but giving the lock
 up (a killed one leaves it behind), or runs the given `script` (`bun -e`) instead.
 
 <a id="interface-scratch"></a>
@@ -391,7 +392,7 @@ export const recordById
 export const reviewGate
 ```
 
-The fake orchestrator's marker file: each turn holds until it exists (`FAKE_REVIEW_GATE`).
+The fake orchestrator's marker file: each turn holds until it exists (`FACTORY_FAKE_REVIEW_GATE`).
 
 <a id="interface-runnerEnded"></a>
 

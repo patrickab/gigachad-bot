@@ -6,7 +6,7 @@ It plays a reviewer, an orchestrator and an architect. A real engine and tool se
 
 Consumes:
 - harness-bridge's Engine interface, as far as a read-only role child and the thread views call it
-- The knobs and the note log of the core test kit
+- The knobs (environment variables starting with `FACTORY_FAKE_`) and the note log of the core test kit
 - The real effect of contract_write, which needs a plan store
 - The real hand-over tools (such as `submit_verdict`, `rule_on_findings`, `orchestration_done`, `architect_done`), run as the played thread
 - The `graph.get` and `graph.apply` actions, for the changes a played architect makes
@@ -21,7 +21,7 @@ Provides:
 
 Facts:
 - A played verdict settles every earlier finding of its prompt, except the verdict `keep`, which finds nothing new and leaves them all open
-- A played orchestrator turn on disputed findings waives or upholds each as `$FAKE_RULING` says and hands over nothing without it
+- A played orchestrator turn on disputed findings waives or upholds each as `$FACTORY_FAKE_RULING` says and hands over nothing without it
 - An isolated test's end stops the runners before the tool server: a runner still at work would start a new tool server while the old one stops
 - Detached runners have no stand-in: without isolated() they fail to start their agent
 - The stand-in refuses every role but reviewer, orchestrator and architect: use isolated() for the others
@@ -30,11 +30,11 @@ Facts:
 - A played reviewer and architect answer with the final text `done`: only their tool calls hand anything over
 - A played architect's graph changes go through `callAction` with the process's assignment file pointed at its thread record, so the whole test process reads as that agent meanwhile
 - The stand-in gives no answer outside a conversation: its `handoff` always fails
-- A played orchestrator turn without `$FAKE_ORCHESTRATION` hands nothing over, except a changelog turn, which hands over an empty entry and a played commit message
+- A played orchestrator turn without `$FACTORY_FAKE_ORCHESTRATION` hands nothing over, except a changelog turn, which hands over an empty entry and a played commit message
 - A changelog turn is told apart from other orchestrator turns by the words `end the turn with wave_changelog` in its prompt: rewording the factory's prompt breaks the stand-in
 - A played architect's `done` without its own `commit` hands over a played one
 - No wave is poked for a message that arrives in the in-process pools, as the tool server does: a test pokes it itself
-- A played closing says that the plan is not complete unless `FAKE_ORCHESTRATION` says otherwise
+- A played closing says that the plan is not complete unless `FACTORY_FAKE_ORCHESTRATION` says otherwise
 
 ## Directory
 

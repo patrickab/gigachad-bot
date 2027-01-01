@@ -69,7 +69,7 @@ test("promote is refused while a task runs", async () => {
   const id = "00000000-0000-0000-0000-000000000001";
   const record = fakeRecord(id, repo);
   await writeTask(record);
-  const runner = await runnerHolding(taskLockPath(id), record.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+  const runner = await runnerHolding(taskLockPath(id), record.sessionId, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, "runner-end") });
   try {
     expect(await status(repo)).toMatchObject({ behind: true, running: { tasks: 1, waves: 0 }, canPromote: false });
     expect((await failure(promote(repo))).code).toBe("refused");

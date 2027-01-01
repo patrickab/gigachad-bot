@@ -590,7 +590,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── workspace-review.ts           Starts the review of a workspace's changes by the factory's reviewer agent.
 │   │   │       ├── workspace-sync.ts             Merges new commits of the target branch into a workspace's worktree without disturbing a running agent.
 │   │   │       ├── workspace-turns.ts            Marks which agent sessions work in a workspace right now, so no sync, landing or release interferes with them.
-│   │   │       └── workspaces.ts                 Stores, opens, renames and releases workspaces: long-lived worktrees for agents outside the factory.
+│   │   │       └── workspaces.ts                 Opens, views, renames and releases workspaces: long-lived worktrees for agents outside the factory.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking the agent factory's source, its scripts and the code in the root's `agents/`.
 │   ├── completion-bridge/                        Package that runs the app's chat completions, model list and provider quota through Pi's model library and logins.
 │   │   ├── README.md                             Guide to the completion-bridge package: its entries and how to call a bridge.
@@ -620,7 +620,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── bunfig.toml                           Gives this package's test runs a temporary folder of their own, removed when the run ends.
 │   │   ├── docs/                                 Background reading on harness-bridge's Pi engine: why it is built as it is and which Pi behaviour it depends on.
 │   │   │   └── pi-engine-audit.md                Audit of the Pi engine against Pi 1.11.0: why it runs Pi as child processes and which Pi behaviour it relies on.
-│   │   ├── package.json                          Package manifest of harness-bridge: its seven public entries, check scripts and dependencies.
+│   │   ├── package.json                          Package manifest of harness-bridge: its nine public entries, check scripts and dependencies.
 │   │   ├── src/                                  Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
 │   │   │   ├── agents/                           Defines who an agent thread is: reads agents and their optional settings and turns them into settings for a thread.
 │   │   │   │   ├── agentRole.ts                  Makes a role that runs one agent without a base role below it.
@@ -667,6 +667,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── serverSignIn.ts               Asks a remote MCP server who it is and whether a client without a login is refused.
 │   │   │   ├── contract.ts                       Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions.
 │   │   │   ├── files.ts                          File helpers of harness-bridge: replace-by-rename writes, reads that accept a missing file, and change detection.
+│   │   │   ├── handedOnEnvironment.ts            The allow-list of environment variables that reach agents' shell commands and the factory's detached runners. A…
 │   │   │   ├── index.ts                          Main entry of harness-bridge: what apps import to describe, configure and run agents, without any engine.
 │   │   │   ├── library/                          Keeps the agents, skills and connectors the owner installed, in every version, and offers them to agent threads.
 │   │   │   │   ├── claudeAgentFile.ts            Reads Claude's agent file as a general agent, as leniently as Claude reads its frontmatter.
@@ -748,7 +749,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── waitingAsks.ts            Holds the questions a Pi process waits on for one kind of run hook until a client decides them.
 │   │   │   │   │   └── writerLock.ts             Makes those who write a session file under its lock take turns and refuses sessions open in another Pi.
 │   │   │   │   ├── sessionFile.ts                Parses a Pi session file into its header and entries and picks out the conversation branch that is active.
-│   │   │   │   ├── shellDescriptionExtension.ts  Adds a short description input to the shell tool of engine sessions, so clients can title each command.
+│   │   │   │   ├── shellDescriptionExtension.ts  Replaces the shell tool of engine sessions: commands get a title input and can be kept from seeing secret variables.
 │   │   │   │   ├── structuredOutput.ts           Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer.
 │   │   │   │   ├── toolHookExtension.ts          Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook.
 │   │   │   │   ├── transcriptItems.ts            Turns a Pi conversation into turns, transcript items and model requests, alike for stored files and live streaming.
@@ -2195,7 +2196,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── shareLinks.ts             Backend calls to create, check, revoke and open share links for documents and canvases.
 │   │   │   │   │   ├── system.ts                 Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy.
 │   │   │   │   │   ├── threadWorkspace.ts        Backend calls for a thread's code workspace and preview, its subagents, and the lists of threads with such work.
-│   │   │   │   │   ├── threads.ts                Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests.
+│   │   │   │   │   ├── threads.ts                Backend calls for agent threads: start, send, interrupt, remove turns, read transcripts and answer requests.
 │   │   │   │   │   ├── uploads.ts                Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again.
 │   │   │   │   │   ├── vaultAccess.ts            What agents may use of the owner's password managers, for logins with host access. Only references travel, never a…
 │   │   │   │   │   ├── workbench.ts              Backend calls that prepare a file for the workbench editor and open the agent chat attached to it.

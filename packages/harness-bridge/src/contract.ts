@@ -110,6 +110,11 @@ export type PiExtras = {
   /** Turns Pi's built-in codemode tool on for the session. Default: off. */
   codemode?: boolean;
   /**
+   * Runs the session's shell commands without the launch environment's variables that `handedOnEnvironment` withholds.
+   * The Pi process keeps them, so this is no sandbox. Default: off.
+   */
+  withholdsSecrets?: boolean;
+  /**
    * systemd user slice (`a-b.slice`) the session's Pi process runs in, with all it starts; ignored where the engine
    * starts no scope for a process. Default: the slice of the engine's service.
    */

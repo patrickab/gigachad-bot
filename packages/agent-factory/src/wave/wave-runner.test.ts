@@ -35,7 +35,7 @@ const test = useWaveFixture();
 // Reviews wait for a file, not on a sleep: an agent's process may keep the environment it started with, so a later
 // review would still see a sleep the test has since removed.
 const reviewGate = () => join(caseDir, "review-gate");
-const holdReviews = () => (process.env.FAKE_REVIEW_GATE = reviewGate());
+const holdReviews = () => (process.env.FACTORY_FAKE_REVIEW_GATE = reviewGate());
 const openReviews = () => writeFileSync(reviewGate(), "");
 
 describe("the wave runner", () => {
@@ -267,7 +267,7 @@ describe("the wave's view", () => {
     writeFileSync(join(waveReviewsDir(WAVE()), "0_reviewer.jsonl"), "{}\n");
     await seedAgentRecord(`reviewer:${WAVE()}`, "reviewer", { kind: "wave", id: WAVE() }, { dir: waveReviewsDir(WAVE()), id: "reviewer" });
     const end = join(caseDir, "runner-end");
-    const runner = await runnerHolding(waveLockPath(WAVE()), WAVE(), { ...process.env, FAKE_RUNNER_END: end });
+    const runner = await runnerHolding(waveLockPath(WAVE()), WAVE(), { ...process.env, FACTORY_FAKE_RUNNER_END: end });
     try {
       await until(async () => (await liveWaveRunners(WAVE())).length === 1);
       const wave = await getWave();

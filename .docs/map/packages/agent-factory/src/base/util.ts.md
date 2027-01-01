@@ -7,6 +7,7 @@ Consumes:
 
 Provides:
 - The factory's error with one of five codes, which clients see
+- Waiting for steps that run at once: a failure is thrown only when all have ended, of several the one listed first, so no step still writes while the caller cleans up
 - Undo or clean-up steps whose failure is collected as a named leftover instead of thrown, and added to the message of the original error, which keeps its class and code
 - A read that answers null when what it names was removed (the `not_found` error), any other failure passing through
 - Lookup by an id's beginning, refusing an empty or ambiguous one

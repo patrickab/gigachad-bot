@@ -148,7 +148,7 @@ test("a wave that appears under the watched tag during the wait ends it", async 
 test("the fallback finds a wave whose runner was killed", async () => {
   const wave = waveId(1, 1);
   await createWave(declaration(wave, { plan: null }));
-  const runner = await runnerHolding(waveLockPath(wave), wave, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+  const runner = await runnerHolding(waveLockPath(wave), wave, { ...process.env, FACTORY_FAKE_RUNNER_END: join(caseDir, "runner-end") });
   const looks = workspaceReader({ current: "open" });
   const waiting = waitForTasks(watchedWave(wave), UNHEARD_TIMEOUT_MS, undefined, looks, 100);
   await until(() => looks.reads === 1);

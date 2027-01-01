@@ -41,7 +41,7 @@ Apart from workspaces, the directory holds the setup form of a repository's `fac
 | [`workspace-review.ts`](workspace/workspace-review.ts.md)               | Starts the review of a workspace's changes by the factory's reviewer agent. |
 | [`workspace-sync.ts`](workspace/workspace-sync.ts.md)                   | Merges new commits of the target branch into a workspace's worktree without disturbing a running agent. |
 | [`workspace-turns.ts`](workspace/workspace-turns.ts.md)                 | Marks which agent sessions work in a workspace right now, so no sync, landing or release interferes with them. |
-| [`workspaces.ts`](workspace/workspaces.ts.md)                           | Stores, opens, renames and releases workspaces: long-lived worktrees for agents outside the factory. |
+| [`workspaces.ts`](workspace/workspaces.ts.md)                           | Opens, views, renames and releases workspaces: long-lived worktrees for agents outside the factory. |
 
 ## Entry points
 

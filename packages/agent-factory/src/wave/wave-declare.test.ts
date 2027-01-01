@@ -76,7 +76,7 @@ describe("waves", () => {
 
   test("a task added while the wave orchestrates starts at once, the wave still orchestrating", async () => {
     mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_REVIEW_GATE: reviewGate() });
+    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FACTORY_FAKE_REVIEW_GATE: reviewGate() });
     const repo = await registeredRepo();
     const { plan: store } = await startPlanStore(repo);
     const wave = await startWave(repo, undefined, { goal: "deliver a thing", plan: store });

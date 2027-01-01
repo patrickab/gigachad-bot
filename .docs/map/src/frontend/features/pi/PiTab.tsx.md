@@ -15,6 +15,7 @@ Provides:
 - The harness choice an empty chat uses to start an agent instead of a chat
 - A failed start shows its reason and keeps the draft
 - In a repository whose factory is not set up, the first message asks the setup question before the thread is created, unless a branch was picked or the question was put off; closing it refuses the send
+- While the launcher's first message is typed, the announcement of the thread about to be started, so the backend prepares it
 - The start of the `new_session` performance record at the launcher's send, after any setup question; the thread view ends it once it is ready for the first message
 
 Invariants:
@@ -22,6 +23,7 @@ Invariants:
 - The launcher sends a model only when it was picked, kept as launch model, came from the chat or is the last used one
 - The last used model is not sent when the project or the picked agent sets a model
 - The first message is kept across the switch from launcher to thread and sent once the thread is read
+- The announced and the created thread come from the same function, so that the prepared one fits the one started
 
 State:
 - The first message of a thread just created
@@ -29,6 +31,7 @@ State:
 - The picked launch harness, in a per-user setting
 
 Facts:
+- A start is announced only once the box holds text, the branches were read, the harness catalog lists something and a model is picked or the defaults are read
 - The thread view is keyed by thread id, so showing another thread in a tab remounts it and every panel hook
 - A thread tab is wrapped in `ReadsAfterFirstPaint`: reads under it that ask `useAreReadsDue`, the polling hooks among them, wait for its first paint, so what that paint shows must be read by one that does not
 - After a shown setup question a prompt's `send` performance record is started again, before `new_session`, so the wait for the answer is not counted and the creation keeps that trace
