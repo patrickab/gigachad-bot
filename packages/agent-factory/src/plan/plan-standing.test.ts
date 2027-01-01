@@ -11,6 +11,7 @@ import type { WaveStage, WorkCause, WorkLink, WorkState } from "../answers.ts";
 import { lockFile } from "../base/lock.ts";
 import { git } from "../base/base-test-kit.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, listWaves, removeWave, UnreadableWave, wavesDir } from "../wave/wave-store.ts";
+import { isOpenWave } from "../wave/wave-record.ts";
 import { declaration, makeUnreadable, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
@@ -181,13 +182,8 @@ async function expectListedWaves(storeWaves: Awaited<ReturnType<World["storeWave
     expect(waves.map((wave) => wave.fold.id)).toEqual(listed.map((wave) => wave.fold.id));
     for (const [index, wave] of waves.entries()) {
       const { declaration, fold } = listed[index]!;
-      if (!("hasGoal" in wave.fold)) {
-        expect(wave).toEqual({ declaration, fold });
-        continue;
-      }
-      const { hasGoal, ...keptFold } = wave.fold;
-      expect(hasGoal).toBe(fold.goal !== undefined);
-      expect({ declaration, fold }).toMatchObject({ declaration: wave.declaration, fold: keptFold });
+      if (isOpenWave(wave)) expect(wave).toEqual({ declaration, fold });
+      else expect({ declaration, fold }).toMatchObject(wave);
     }
   }
 }

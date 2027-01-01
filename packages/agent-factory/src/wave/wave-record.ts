@@ -41,8 +41,7 @@ export type WaveTaskEntry = { key: string; title: string; after: string[]; model
  * `keepsReview`: entering it does not begin the review; `tasksMerged`: all its tasks are merged into its central branch
  * (whether a wave after it may start is `WaveFold.isBuilt`).
  */
-type StageRules = { rests: boolean; final?: true; attention?: true; closed?: true; keepsReview?: true; tasksMerged?: true };
-const WAVE_STAGES = {
+const WAVE_STAGES: Record<WaveStage, { rests: boolean; final?: true; attention?: true; closed?: true; keepsReview?: true; tasksMerged?: true }> = {
   queued: { rests: true, keepsReview: true },
   orchestrating: { rests: false, keepsReview: true },
   building: { rests: false, keepsReview: true },
@@ -51,11 +50,8 @@ const WAVE_STAGES = {
   merged: { rests: true, final: true, closed: true, tasksMerged: true },
   blocked: { rests: true, attention: true, keepsReview: true },
   cancelled: { rests: true, final: true, closed: true, keepsReview: true },
-} satisfies Record<WaveStage, StageRules>;
-/** The stages with `final`. */
-type FinalStage = { [Stage in WaveStage]: (typeof WAVE_STAGES)[Stage] extends { final: true } ? Stage : never }[WaveStage];
-const stageRules = (stage: WaveStage): StageRules => WAVE_STAGES[stage];
-export const waveRests = (stage: WaveStage): boolean => stageRules(stage).rests;
+};
+export const waveRests = (stage: WaveStage): boolean => WAVE_STAGES[stage].rests;
 
 /** Blocked by a failed gate proof of its base or a failed suite: a green target tip may cure it (`retryOnGreenTarget`). */
 export const isBlockedByGates = (fold: Pick<WaveFold, "stage" | "reason">): boolean => fold.stage === "blocked" && fold.reason === "gates";
@@ -79,11 +75,11 @@ const ACTIVE_STAGES: [name: string, isActive: (facts: StageFacts) => boolean][] 
 export function activeStages(facts: StageFacts): string[] {
   return ACTIVE_STAGES.filter(([, isActive]) => isActive(facts)).map(([name]) => name);
 }
-export const waveFinal = (stage: WaveStage): stage is FinalStage => stageRules(stage).final === true;
-export const waveAttention = (stage: WaveStage): boolean => stageRules(stage).attention === true;
-export const waveClosed = (stage: WaveStage): boolean => stageRules(stage).closed === true;
+export const waveFinal = (stage: WaveStage): boolean => WAVE_STAGES[stage].final === true;
+export const waveAttention = (stage: WaveStage): boolean => WAVE_STAGES[stage].attention === true;
+export const waveClosed = (stage: WaveStage): boolean => WAVE_STAGES[stage].closed === true;
 /** A wave past building: its tasks are all merged into its central branch and no message or handoff wakes its orchestrator. */
-export const waveTasksMerged = (stage: WaveStage): boolean => stageRules(stage).tasksMerged === true;
+export const waveTasksMerged = (stage: WaveStage): boolean => WAVE_STAGES[stage].tasksMerged === true;
 
 /** A milestone's tag prefix: the tag up to and including its last `/`; a one-segment tag: "". */
 export function tagPrefix(tag: string): string {
@@ -289,15 +285,10 @@ export interface FoldedWave {
   fold: WaveFold;
 }
 
-/**
- * What is kept of an ended wave for the readers of a plan's waves, so that none of them parses its whole fold.
- * `hasGoal`: whether its fold has a `goal`. A change of it or of `openOrEndedWaveOf` raises `ENDED_WAVE_VERSION` in `wave-store.ts`.
- */
-export interface EndedWave {
+/** What the readers of a plan's waves need of each: an open wave has its whole fold too (`isOpenWave`), an ended one only this. */
+export interface WaveDigest {
   declaration: Pick<WaveDeclaration, "id" | "createdAt">;
-  fold: Pick<WaveFold, "id" | "repo" | "tag" | "plan" | "title" | "createdAt" | "branch" | "after" | "specifications" | "contracts" | "dependencies" | "started" | "isBuilt"> & {
-    stage: FinalStage;
-    hasGoal: boolean;
+  fold: Pick<WaveFold, "id" | "repo" | "tag" | "plan" | "title" | "goal" | "createdAt" | "branch" | "after" | "specifications" | "contracts" | "dependencies" | "stage" | "started" | "isBuilt"> & {
     spent: Pick<WaveFold["spent"], "since">;
     merge: Pick<WaveMerge, "to" | "ref"> | null;
     conflicts: Pick<WaveConflict, "key" | "onto" | "from">[];
@@ -305,24 +296,19 @@ export interface EndedWave {
   };
 }
 
-/** A wave as `listWavesByStore` answers it: an open one with its whole fold. */
-export type OpenOrEndedWave = FoldedWave | EndedWave;
+export const isOpenWave = (wave: WaveDigest): wave is FoldedWave => !waveFinal(wave.fold.stage);
 
-export const isOpenWave = (wave: OpenOrEndedWave): wave is FoldedWave => !waveFinal(wave.fold.stage);
-
-/** An ended wave reduced to what is kept of it, an open one as it is. */
-export function openOrEndedWaveOf(wave: FoldedWave): OpenOrEndedWave {
-  const { id, repo, tag, plan, title, createdAt, branch, after, specifications, contracts, dependencies, started, isBuilt, stage, goal, spent, merge, conflicts, tasks } = wave.fold;
-  if (!waveFinal(stage)) return wave;
+/** An ended wave reduced to a `WaveDigest`; a change of it raises `ENDED_WAVE_VERSION` in `wave-store.ts`. */
+export function waveDigest({ fold }: FoldedWave): WaveDigest {
+  const { id, repo, tag, plan, title, goal, createdAt, branch, after, specifications, contracts, dependencies, stage, started, isBuilt } = fold;
   return {
     declaration: { id, createdAt },
     fold: {
-      id, repo, tag, plan, title, createdAt, branch, after, specifications, contracts, dependencies, started, isBuilt, stage,
-      hasGoal: goal !== undefined,
-      spent: { since: spent.since },
-      merge: merge && { to: merge.to, ref: merge.ref },
-      conflicts: conflicts.map(({ key, onto, from }) => ({ key, onto, from })),
-      tasks: tasks.map(({ id, key, started }) => ({ id, key, started })),
+      id, repo, tag, plan, title, goal, createdAt, branch, after, specifications, contracts, dependencies, stage, started, isBuilt,
+      spent: { since: fold.spent.since },
+      merge: fold.merge && { to: fold.merge.to, ref: fold.merge.ref },
+      conflicts: fold.conflicts.map(({ key, onto, from }) => ({ key, onto, from })),
+      tasks: fold.tasks.map(({ id, key, started }) => ({ id, key, started })),
     },
   };
 }
@@ -539,7 +525,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
       fold.reason = event.stage === "blocked" ? event.reason : null;
       fold.detail = event.detail ?? null;
       if (event.stage === "building" || event.stage === "orchestrating") fold.reviewBegan = false;
-      else if (!stageRules(event.stage).keepsReview) fold.reviewBegan = true;
+      else if (!WAVE_STAGES[event.stage].keepsReview) fold.reviewBegan = true;
       // A launch the runner did not record ended with it (failed, stopped): the task is plainly pending again.
       for (const task of fold.tasks) delete task.launching;
       break;

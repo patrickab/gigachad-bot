@@ -1,7 +1,6 @@
 // Reads a repository's brainstorm in parts, as the whole answer takes megabytes: a slim answer first, and what hangs under
 // an ended plan once a view asks for it.
 import { callFactory } from "../api"
-import { ApiError } from "../http/request"
 import type { Brainstorm, BrainstormDetails, BrainstormPlanPart } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer, type FactoryAnswers } from "@/lib/domain/factoryAnswers"
 
@@ -76,12 +75,6 @@ function joinedById<T extends { id: string }>(live: readonly T[], loaded: readon
   return [...live, ...loaded.filter(({ id }) => !liveIds.has(id))]
 }
 
-/** `live`, each item that `loaded` holds too replaced by it, whole: its texts go with its own `seq`, the base of an edit. */
-function replacedById<T extends { id: string }>(live: readonly T[], loaded: readonly T[]): T[] {
-  const loadedById = new Map(loaded.map((item) => [item.id, item]))
-  return live.map((item) => loadedById.get(item.id) ?? item)
-}
-
 /** `brainstorm` with what hangs under its loaded plans. */
 function withParts(brainstorm: Brainstorm, parts: readonly BrainstormPlanPart[]): Brainstorm {
   const { logs, graph, work } = brainstorm
@@ -89,10 +82,6 @@ function withParts(brainstorm: Brainstorm, parts: readonly BrainstormPlanPart[])
     ...brainstorm,
     logs: {
       ...logs,
-      specification: {
-        ...logs.specification,
-        items: replacedById(logs.specification.items, parts.flatMap((part) => part.specifications ?? [])),
-      },
       point: { ...logs.point, items: joinedById(logs.point.items, parts.flatMap((part) => part.points)) },
       feedback: { ...logs.feedback, items: joinedById(logs.feedback.items, parts.flatMap((part) => part.feedback)) },
     },
@@ -129,19 +118,8 @@ export function createBrainstormReader(
     return { ...withParts(answered, heldParts), settledPlans: Object.fromEntries(unloadedPlans) }
   }
 
-  const fetchSlim = async () => {
-    const slimParams = { ...params, foldEnded: true }
-    try {
-      return await callFactory<unknown>("brainstorm.get", { ...slimParams, foldSpecificationTexts: true })
-    } catch (error) {
-      // A factory release before `foldSpecificationTexts` refuses the unknown param
-      if (!(error instanceof ApiError && error.code === "invalid")) throw error
-      return callFactory<unknown>("brainstorm.get", slimParams)
-    }
-  }
-
   const read = async () => {
-    const answered = await fetchSlim()
+    const answered = await callFactory<unknown>("brainstorm.get", { ...params, foldEnded: true })
     const text = JSON.stringify(answered)
     if (brainstorm !== null && answer?.text === text) return brainstorm
     const value = checked("brainstorm.get", answered)

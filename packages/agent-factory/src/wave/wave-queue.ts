@@ -29,7 +29,7 @@ import { isLost, servesGoals, upstreamsHolding } from "../wave-graph/upstreams.t
 import { lostUpstreamText, waveWaitText } from "../wave-graph/waiting.ts";
 import { isMergedWithHistory, wavesLinkedTo, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { proveBase, redBaseBlock } from "./wave-proof-gate.ts";
-import { waveCentral, type NewWaveEvent, type OpenOrEndedWave, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { waveCentral, type NewWaveEvent, type WaveDigest, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, listReadableWaves, listWaves, liveWaveRunners, pokeWave, readWave } from "./wave-store.ts";
 
 /**
@@ -180,7 +180,7 @@ export async function waveSources(fold: WaveFold, upstreams?: readonly WaveUpstr
 }
 
 /** The ref by which `upstream`'s commits come in, null when they come through the target or not at all. */
-async function sourceRef({ repo, branch, stage, isBuilt, merge }: OpenOrEndedWave["fold"]): Promise<string | null> {
+async function sourceRef({ repo, branch, stage, isBuilt, merge }: WaveDigest["fold"]): Promise<string | null> {
   if (!isBuilt || stage === "cancelled") return null;
   if (stage !== "merged") {
     const ref = `refs/heads/${branch}`;

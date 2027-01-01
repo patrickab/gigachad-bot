@@ -57,25 +57,8 @@ function recordTitle(name: BrainstormRecordName, item: Item): string {
 /** A wave's title, alike in the relation graph and the work graph (`work-graph.ts`). */
 export const waveTitle = ({ tag, title }: { tag: string; title: string }): string => `${tag}: ${title}`;
 
-function appendTo<Key>(lists: Map<Key, string[]>, key: Key, value: string): void {
-  const list = lists.get(key);
-  if (list === undefined) lists.set(key, [value]);
-  else list.push(value);
-}
-
-/** `compute`, run once per id. */
-function oncePerId<Value>(compute: (id: string) => Value): (id: string) => Value {
-  const values = new Map<string, Value>();
-  return (id) => {
-    if (!values.has(id)) values.set(id, compute(id));
-    return values.get(id)!;
-  };
-}
-
 export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
-  const planRecordIdsByName = new Map<unknown, string[]>();
-  for (const item of input.logs.plan.items) appendTo(planRecordIdsByName, item.plan_name, item.id);
-  const planRecordIds = (planName: string): string[] => planRecordIdsByName.get(planName) ?? [];
+  const planRecordIds = (planName: string) => input.logs.plan.items.filter((item) => item.plan_name === planName).map((item) => item.id);
   const recordParents = (name: BrainstormRecordName, item: Item): string[] => {
     const from = idsOf(item.from);
     if (name !== "specification") return from;
@@ -135,9 +118,10 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
     node.cost = usage?.cost ?? null;
     node.tokens = usage === null ? null : { input: usage.input, output: usage.output, cacheWrite: usage.cacheWrite, cacheRead: usage.cacheRead };
   };
-  const specificationWaveIds = new Map<string, string[]>();
-  for (const wave of input.waves) if (wave.specifications.length > 0) appendTo(specificationWaveIds, wave.planName, wave.id);
-  const planAgentParents = (planName: string): string[] => specificationWaveIds.get(planName) ?? planRecordIds(planName);
+  const planAgentParents = (planName: string): string[] => {
+    const specificationWaves = input.waves.filter((wave) => wave.planName === planName && wave.specifications.length > 0);
+    return specificationWaves.length > 0 ? specificationWaves.map((wave) => wave.id) : planRecordIds(planName);
+  };
   const agentsByStart = input.agents.toSorted((a, b) => a.run.started.localeCompare(b.run.started));
   for (const { run, lastFact, ...parent } of agentsByStart) {
     const isUntitled = run.type === "orchestrator" || run.type === "reviewer";
@@ -159,8 +143,8 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
   }
 
   const children = new Map<string, string[]>();
-  for (const { node } of draft) for (const parent of node.from) appendTo(children, parent, node.id);
-  const descendantsOf = oncePerId((id): Set<string> => {
+  for (const { node } of draft) for (const parent of node.from) children.set(parent, [...(children.get(parent) ?? []), node.id]);
+  const descendantsOf = (id: string): Set<string> => {
     const visited = new Set<string>();
     const pending = [...(children.get(id) ?? [])];
     while (pending.length > 0) {
@@ -170,11 +154,11 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
       pending.push(...(children.get(next) ?? []));
     }
     return visited;
-  });
+  };
 
   const nodeById = new Map(draft.map(({ node }) => [node.id, node]));
   const sumsAgents = (node: GraphNode) => node.kind === "plan" || node.kind === "wave" || node.kind === "task";
-  const agentsBelow = oncePerId((id) => [...descendantsOf(id)].filter((member) => runs.has(member)));
+  const agentsBelow = (id: string) => [...descendantsOf(id)].filter((member) => runs.has(member));
   for (const { node } of draft.filter(({ node }) => sumsAgents(node))) usageOf(node, agentsBelow(node.id));
 
   const workNodes = new Set(draft.flatMap(({ node, work }) => (work === null ? [] : [node.id])));

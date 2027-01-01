@@ -57,11 +57,10 @@ export type Brainstorm = Omit<BrainstormAnswer, "logs"> & {
   /** The ended plans whose part is not loaded, by plan id; a loaded plan is not in it. Absent from a whole answer. */
   settledPlans?: Record<string, BrainstormSettledPlan>
 }
-/** What hangs under one ended plan; `specifications` are whole items, absent from an older factory's answer. */
-export type BrainstormPlanPart = Omit<FactoryBrainstormPlanPart, "points" | "feedback" | "specifications"> & {
+/** What hangs under one ended plan. */
+export type BrainstormPlanPart = Omit<FactoryBrainstormPlanPart, "points" | "feedback"> & {
   points: BrainstormPoint[]
   feedback: BrainstormFeedback[]
-  specifications?: BrainstormSpecification[]
 }
 /** The `brainstorm.details` answer: loads the parts that `settledPlans` names. */
 export type BrainstormDetails = Omit<FactoryBrainstormDetails, "plans"> & { plans: Record<string, { key: string; part: BrainstormPlanPart }> }

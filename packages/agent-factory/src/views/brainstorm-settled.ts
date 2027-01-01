@@ -3,12 +3,9 @@
  * plan, which together hold exactly the whole answer's items and nodes.
  * - A plan's part is its waves, their tasks, the agents of these and of the plan, its points and its feedback; the
  *   records themselves (idea, question, decision, plan, specification) stay in the slim answer
- * - Its specifications stand whole in the part and in the slim answer, there without their long texts only when asked to;
- *   where several ended plans share a name each part holds them, where a plan that has not ended shares it they stay whole
- *   in the slim answer alone
  * - An agent or item that names several ended plans belongs to the first it names
  * - A settled wave or task that a node outside its plan's part waits for stands in the slim `work` and in the part
- * - `key` changes with any change of the part, a purge included
+ * - `key` is the hash of the part, so any change of it, a purge included, changes the key
  * Pure. Consumes `brainstormAnswer`'s answer, provides `slimAnswer` and `planDetails` for `actions/actions-brainstorm.ts`.
  */
 import { createHash } from "node:crypto";
@@ -39,31 +36,18 @@ function planOfSettledIds({ logs, graph, work }: BrainstormAnswer, endedPlans: r
   return planOf;
 }
 
-type PlanPart = Required<BrainstormPlanPart>;
-
 interface Settlement {
-  parts: Map<string, PlanPart>;
+  parts: Map<string, BrainstormPlanPart>;
   /** The ended plan whose part holds the id; undefined for what stays. */
   partOf: (id: string) => string | undefined;
-}
-
-/** Gives each ended plan's part the specifications that name the plan, unless a plan that has not ended has that name too. */
-function distributeSpecifications({ logs }: BrainstormAnswer, parts: Settlement["parts"]): void {
-  const plansByName = Map.groupBy(logs.plan.items, (plan) => plan.plan_name);
-  for (const specification of logs.specification.items) {
-    const plans = plansByName.get(specification.plan_name) ?? [];
-    const planParts = plans.flatMap(({ id }) => parts.get(id) ?? []);
-    const haveAllEnded = planParts.length === plans.length;
-    if (haveAllEnded) planParts.forEach((part) => part.specifications.push(specification));
-  }
 }
 
 function settlementOf(answer: BrainstormAnswer): Settlement {
   const endedPlans = endedPlanIds(answer);
   const planOf = planOfSettledIds(answer, endedPlans);
-  const parts = new Map(endedPlans.map((id): [string, PlanPart] => [id, { graphNodes: [], workNodes: [], points: [], feedback: [], specifications: [] }]));
+  const parts = new Map(endedPlans.map((id): [string, BrainstormPlanPart] => [id, { graphNodes: [], workNodes: [], points: [], feedback: [] }]));
   const partOf = (id: string) => (parts.has(id) ? undefined : planOf.get(id));
-  const distribute = <T extends { id: string }>(entries: readonly T[], listOf: (part: PlanPart) => T[]) => {
+  const distribute = <T extends { id: string }>(entries: readonly T[], listOf: (part: BrainstormPlanPart) => T[]) => {
     for (const entry of entries) {
       const plan = partOf(entry.id);
       if (plan !== undefined) listOf(parts.get(plan)!).push(entry);
@@ -73,16 +57,10 @@ function settlementOf(answer: BrainstormAnswer): Settlement {
   distribute<WorkNode>(answer.work.nodes, (part) => part.workNodes);
   distribute<BrainstormItem>(answer.logs.point.items, (part) => part.points);
   distribute<BrainstormItem>(answer.logs.feedback.items, (part) => part.feedback);
-  distributeSpecifications(answer, parts);
   return { parts, partOf };
 }
 
-/** Hashes a record as its `id` and `seq`: the log gives every edit a new `seq`, and the record texts are long. */
-function partKey(part: PlanPart): string {
-  const versionsOf = (records: readonly BrainstormItem[]) => records.map(({ id, seq }) => [id, seq]);
-  const hashed = { ...part, points: versionsOf(part.points), feedback: versionsOf(part.feedback), specifications: versionsOf(part.specifications) };
-  return createHash("sha256").update(JSON.stringify(hashed)).digest("base64url");
-}
+const partKey = (part: BrainstormPlanPart): string => createHash("sha256").update(JSON.stringify(part)).digest("base64url");
 
 /** `end` null while any of `nodes` has none. */
 function spanOver(nodes: readonly GraphNode[]): GraphSpan | null {
@@ -107,7 +85,7 @@ const addTokens = (sum: GraphTokens, tokens: GraphTokens): GraphTokens => ({
   cacheRead: sum.cacheRead + tokens.cacheRead,
 });
 
-function settledPlan(part: PlanPart): BrainstormSettledPlan {
+function settledPlan(part: BrainstormPlanPart): BrainstormSettledPlan {
   const tasks = part.graphNodes.filter(({ kind }) => kind === "task");
   const agents = part.graphNodes.filter(({ kind }) => kind === "agent");
   const uniqueAgents = [...new Map(agents.map((node) => [node.agent?.handle ?? node.id, node])).values()];
@@ -138,21 +116,14 @@ function awaitedFromOutside(nodes: readonly WorkNode[], partOf: Settlement["part
   return awaited;
 }
 
-function withoutTexts(specification: BrainstormItem): BrainstormItem {
-  const { today, requirements, constraints, ...rest } = specification;
-  return rest;
-}
-
-/** The answer of `brainstorm.get` with `foldEnded`; `foldSpecificationTexts` leaves out the texts of the parts' specifications. */
-export function slimAnswer(answer: BrainstormAnswer, { foldSpecificationTexts = false } = {}): BrainstormSlimAnswer {
+/** The answer of `brainstorm.get` with `foldEnded`. */
+export function slimAnswer(answer: BrainstormAnswer): BrainstormSlimAnswer {
   const { parts, partOf } = settlementOf(answer);
   const isLive = ({ id }: { id: string }) => partOf(id) === undefined;
   const awaited = awaitedFromOutside(answer.work.nodes, partOf);
-  const foldedSpecifications = new Set(foldSpecificationTexts ? [...parts.values()].flatMap((part) => part.specifications) : []);
-  const slimItem = (item: BrainstormItem) => (foldedSpecifications.has(item) ? withoutTexts(item) : item);
   const slimLog = (name: BrainstormRecordName): BrainstormLog => {
     const log = answer.logs[name];
-    return { ...log, items: log.items.filter(isLive).map(slimItem) };
+    return { ...log, items: log.items.filter(isLive) };
   };
   return {
     ...answer,

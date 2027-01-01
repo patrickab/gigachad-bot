@@ -5,7 +5,6 @@ import type { Brainstorm } from "@/lib/domain/brainstorm"
 
 const callFactory = vi.hoisted(() => vi.fn())
 vi.mock("../../api", () => ({ callFactory }))
-import { ApiError } from "../../http/request"
 import { createBrainstormReader } from "../brainstormReader"
 
 const PLAN_ID = "plan-1"
@@ -47,37 +46,6 @@ it("holds everything of a plan's part beside the slim answer once it is loaded",
   expect(sortedIds(shown?.work?.nodes ?? [])).toEqual(sortedIds([...slim.work.nodes, ...part.workNodes]))
   expect(shown?.logs.point.items).toEqual(part.points)
   expect(shown?.logs.feedback.items).toEqual(part.feedback)
-})
-
-it("holds the part's specification whole in the slim item's place, once", async () => {
-  const [whole] = details.plans[PLAN_ID].part.specifications!
-  const slimItems = slim.logs.specification.items
-  slimItems.find(({ id }) => id === whole.id)!.seq = whole.seq + 1
-  const reader = createReader()
-  await reader.read()
-  await reader.loadPlan(PLAN_ID)
-  expect(shown?.logs.specification.items).toEqual(slimItems.map((item) => (item.id === whole.id ? whole : item)))
-})
-
-it("keeps the specifications of an older factory, whose parts hold none", async () => {
-  slim.logs.specification.items = structuredClone(ANSWER_SAMPLES["brainstorm.get"].logs.specification.items)
-  delete details.plans[PLAN_ID].part.specifications
-  const reader = createReader()
-  await reader.read()
-  await reader.loadPlan(PLAN_ID)
-  expect(shown?.settledPlans).toEqual({})
-  expect(shown?.logs.specification.items).toEqual(slim.logs.specification.items)
-})
-
-it("reads every specification text from a factory that refuses to leave them out", async () => {
-  const { items } = ANSWER_SAMPLES["brainstorm.get"].logs.specification
-  slim.logs.specification.items = structuredClone(items)
-  callFactory.mockImplementation(async (action: string, params: Record<string, unknown>) => {
-    if ("foldSpecificationTexts" in params) throw new ApiError("unknown parameter", 400, "invalid")
-    return answerAsFactory(action, params)
-  })
-  const brainstorm = await createReader().read()
-  expect(brainstorm.logs.specification.items).toEqual(items)
 })
 
 it("holds a node once that the slim answer and a loaded part both carry", async () => {

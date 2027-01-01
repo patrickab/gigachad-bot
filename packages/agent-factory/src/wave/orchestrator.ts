@@ -92,7 +92,7 @@ import { contractNames, contractNote, contractsByStability, readContract, readWa
 import { isActingCall, ORCHESTRATOR_TURN_LOCK, orchestratorHome, turnsSince, usageOutsideSince } from "./orchestrator-session.ts";
 import { addUsage, errorText, FactoryError, short } from "../base/util.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
-import { untoldContractChanges, untoldHandoffs, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type OpenOrEndedWave, type WaveEvent, type WaveFinalReview, type WaveFold, type WaveTaskReview } from "./wave-record.ts";
+import { untoldContractChanges, untoldHandoffs, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveDigest, type WaveEvent, type WaveFinalReview, type WaveFold, type WaveTaskReview } from "./wave-record.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { isMapUpdateScout } from "./wave-map-update.ts";
 import { toldMessageIds, untoldAnswerCount } from "./wave-questions.ts";
@@ -168,12 +168,12 @@ async function decisionKeysLine(fold: WaveFold & { plan: string }): Promise<stri
 }
 
 /** The waves of the upstreams, without those cancelled. */
-function standingWaves(upstreams: readonly WaveUpstream[]): OpenOrEndedWave["fold"][] {
+function standingWaves(upstreams: readonly WaveUpstream[]): WaveDigest["fold"][] {
   return upstreams.flatMap(({ wave }) => (wave === null || wave.stage === "cancelled" ? [] : [wave]));
 }
 
 /** What its branch holds of the waves it comes after not merged yet: the commits of those built. */
-function upstreamLines(fold: WaveFold, earlierWaves: readonly OpenOrEndedWave["fold"][]): string[] {
+function upstreamLines(fold: WaveFold, earlierWaves: readonly WaveDigest["fold"][]): string[] {
   const held = earlierWaves.filter((earlier) => earlier.repo === fold.repo && earlier.stage !== "merged" && earlier.isBuilt);
   if (held.length === 0) return [];
   const tags = held.map((earlier) => earlier.tag).join(", ");

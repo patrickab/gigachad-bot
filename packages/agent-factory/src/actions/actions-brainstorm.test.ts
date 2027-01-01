@@ -110,27 +110,6 @@ test("brainstorm.get with foldEnded keeps the long texts, and brainstorm.details
   expect(await callAction("brainstorm.details", { repo, plans: ["plan-99"] })).toEqual({ version: ANSWER_VERSIONS["brainstorm.details"], plans: {} });
 });
 
-test("brainstorm.get leaves out an ended plan's specification texts only for a caller that asks for it", async () => {
-  const repo = await approvalRepo("ended-texts");
-  const brainstorm = await openBrainstorm(repo);
-  const texts = { today: ["now"], requirements: ["then"], constraints: ["never"] };
-  await brainstorm.logs.specification.add(specification("p", "feat: a", texts), "user");
-  await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
-  await startApprovedPlan(repo, "p", {});
-  const [wave] = await planWaves(repo, `${basename(repo)}/p`);
-  await callAction("waves.cancel", { id: wave!.id }, { cwd: repo });
-  const specificationOf = async (params: object) => {
-    const answer = (await callAction("brainstorm.get", { repo, foldEnded: true, ...params })) as BrainstormSlimAnswer;
-    expect(Object.keys(answer.settledPlans)).toEqual(["plan-1"]);
-    return answer.logs.specification.items[0]!;
-  };
-
-  expect(await specificationOf({})).toMatchObject(texts);
-  const folded = await specificationOf({ foldSpecificationTexts: true });
-  expect(folded.title).toBe("feat: a");
-  for (const field of Object.keys(texts)) expect(folded).not.toHaveProperty(field);
-});
-
 test("brainstorm.get without a store is not_found, and brainstorm.call refuses ops the user lacks and stale edits", async () => {
   await expectError(callAction("brainstorm.get", { repo: makeRepo(true, "bare") }), "not_found");
 

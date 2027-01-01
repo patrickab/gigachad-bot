@@ -18,20 +18,15 @@ const agentNode = (id: string, from: string[], handle = id): GraphNode =>
  * - The wave of `new` waits for `older-wave`
  * - `shared` served both ended plans, `old-reviewer` two of `old`'s nodes, each as a node of its own
  */
-function wholeAnswer(): BrainstormAnswer {
-  const texts = { today: ["a"], requirements: ["b"], constraints: ["c"] };
-  const point = (plan: string) => item(`point-${plan}`, [plan], { state: "open", text: "t" });
+function wholeAnswer(oldPointText = "t"): BrainstormAnswer {
+  const point = (plan: string, text: string) => item(`point-${plan}`, [plan], { state: "open", text });
   const logs = {
     idea: [item("idea-1", [], { title: "i", text: "long idea" })],
     question: [item("question-1", ["idea-1"], { title: "q", text: "shown at once" })],
     decision: [item("decision-1", ["question-1"], { title: "d", text: "long decision" })],
     plan: ["old", "older", "new", "empty"].map((id) => item(id, ["decision-1"], { plan_name: id })),
-    specification: [
-      item("specification-1", [], { title: "s", ...texts }),
-      item("specification-old", [], { title: "s", plan_name: "old", ...texts }),
-      item("specification-new", [], { title: "s", plan_name: "new", ...texts }),
-    ],
-    point: [point("new"), point("old"), item("point-closed", ["old", "older"], { state: "closed" })],
+    specification: [item("specification-1", [], { title: "s", today: ["a"], requirements: ["b"], constraints: ["c"] })],
+    point: [point("new", "t"), point("old", oldPointText), item("point-closed", ["old", "older"], { state: "closed" })],
     feedback: [item("feedback-old", ["old"], { what: "w" })],
   };
   const graphRecords = BRAINSTORM_RECORDS.flatMap((name) => logs[name].map(({ id, from }) => graphNode(name, id, from as string[])));
@@ -60,7 +55,6 @@ function wholeAnswer(): BrainstormAnswer {
 }
 
 const ENDED_PLANS = ["old", "older", "empty"];
-const foldedAnswer = (whole: BrainstormAnswer) => slimAnswer(whole, { foldSpecificationTexts: true });
 const byId = <T extends { id: string }>(entries: readonly T[]) => Object.fromEntries(entries.map((entry) => [entry.id, entry]));
 const ids = (entries: readonly { id: string }[]) => entries.map(({ id }) => id).sort();
 
@@ -72,13 +66,11 @@ const contentsOf = ({ logs, graph, work, ...rest }: BrainstormAnswer) => ({
 
 test("the slim answer and every plan part together are the whole answer", () => {
   const whole = wholeAnswer();
-  const { settledPlans, ...slim } = foldedAnswer(whole);
+  const { settledPlans, ...slim } = slimAnswer(whole);
   const parts = Object.values(planDetails(whole, Object.keys(settledPlans))).map(({ part }) => part);
   const logs = structuredClone(slim.logs);
   logs.point.items.push(...parts.flatMap((part) => part.points));
   logs.feedback.items.push(...parts.flatMap((part) => part.feedback));
-  const specificationById = byId(parts.flatMap((part) => part.specifications ?? []));
-  logs.specification.items = logs.specification.items.map((slimItem) => specificationById[slimItem.id] ?? slimItem);
   const graph = { ...slim.graph, nodes: [...slim.graph.nodes, ...parts.flatMap((part) => part.graphNodes)] };
   const work = { nodes: [...slim.work.nodes, ...parts.flatMap((part) => part.workNodes)] };
 
@@ -89,28 +81,12 @@ test("the slim answer and every plan part together are the whole answer", () => 
   expect(work.nodes).toHaveLength(whole.work.nodes.length + 1);
 });
 
-test("the slim answer lacks what hangs under ended plans and keeps the other records' texts", () => {
+test("the slim answer lacks what hangs under ended plans and keeps every text", () => {
   const whole = wholeAnswer();
   const { logs, graph } = slimAnswer(whole);
-  for (const name of ["idea", "question", "decision", "plan"] as const) expect(logs[name]).toEqual(whole.logs[name]);
+  for (const name of ["idea", "question", "decision", "specification"] as const) expect(logs[name]).toEqual(whole.logs[name]);
   expect([ids(logs.point.items), ids(logs.feedback.items)]).toEqual([["point-new"], []]);
   expect(ids(graph.nodes.filter(({ kind }) => ["wave", "task", "agent"].includes(kind)))).toEqual(["new-coder", "new-task", "new-wave"]);
-});
-
-test("a specification lacks its texts in the slim answer once its plan ended, and is whole in the plan's part", () => {
-  const whole = wholeAnswer();
-  const [unplanned, ofEnded, ofLive] = whole.logs.specification.items;
-  const { today, requirements, constraints, ...ofEndedWithoutTexts } = ofEnded!;
-  expect(foldedAnswer(whole).logs.specification.items).toEqual([unplanned!, ofEndedWithoutTexts as BrainstormItem, ofLive!]);
-  const parts = planDetails(whole, ENDED_PLANS);
-  expect([parts.old, parts.older, parts.empty].map((plan) => plan!.part.specifications)).toEqual([[ofEnded!], [], []]);
-});
-
-test("a specification whose plan name a live plan shares keeps its texts", () => {
-  const whole = wholeAnswer();
-  whole.logs.plan.items.find(({ id }) => id === "new")!.plan_name = "old";
-  expect(foldedAnswer(whole).logs.specification).toEqual(whole.logs.specification);
-  expect(planDetails(whole, ["old"]).old!.part.specifications).toEqual([]);
 });
 
 test("a settled wave that a live node waits for stays in work alone, and its plan's part holds it too", () => {
@@ -134,26 +110,14 @@ test("what names several ended plans belongs to the first it names", () => {
   expect(ids(older!.part.graphNodes)).toEqual(["older-task", "older-wave"]);
 });
 
-/** As the log does it: an edit stamps the record with a new `seq`. */
-const editRecord = (items: BrainstormItem[], id: string) => Object.assign(items.find((entry) => entry.id === id)!, { seq: 2 });
-const removeRecord = (items: BrainstormItem[], id: string) => items.splice(items.findIndex((entry) => entry.id === id), 1);
-
-test.each<[string, (answer: BrainstormAnswer) => void]>([
-  ["an edited specification", ({ logs }) => editRecord(logs.specification.items, "specification-old")],
-  ["a removed specification", ({ logs }) => removeRecord(logs.specification.items, "specification-old")],
-  ["an edited point", ({ logs }) => editRecord(logs.point.items, "point-old")],
-  ["a removed point", ({ logs }) => removeRecord(logs.point.items, "point-old")],
-  ["an edited feedback record", ({ logs }) => editRecord(logs.feedback.items, "feedback-old")],
-  ["a removed feedback record", ({ logs }) => removeRecord(logs.feedback.items, "feedback-old")],
-  ["a changed graph node", ({ graph }) => Object.assign(graph.nodes.find(({ id }) => id === "old-task")!, { title: "renamed" })],
-])("%s changes its plan's key only, alike in the slim answer and the details", (_, change) => {
+test("a plan's key changes with its part only, alike in the slim answer and the details", () => {
   const keysOf = ({ settledPlans }: BrainstormSlimAnswer) => Object.fromEntries(Object.entries(settledPlans).map(([id, { key }]) => [id, key]));
-  const before = keysOf(foldedAnswer(wholeAnswer()));
-  const changed = wholeAnswer();
-  change(changed);
-  const after = keysOf(foldedAnswer(changed));
-  expect(ENDED_PLANS.filter((plan) => after[plan] !== before[plan])).toEqual(["old"]);
-  expect(planDetails(changed, ["old"]).old!.key).toBe(after.old!);
+  const before = keysOf(slimAnswer(wholeAnswer()));
+  const edited = wholeAnswer("edited");
+  const after = keysOf(slimAnswer(edited));
+  const changedPlans = ENDED_PLANS.filter((plan) => after[plan] !== before[plan]);
+  expect(changedPlans).toEqual(["old"]);
+  expect(planDetails(edited, ["old"]).old!.key).toBe(after.old!);
 });
 
 test("the figures of a settled plan count a shared agent once", () => {

@@ -35,7 +35,7 @@ import { currentWave, distinctUpstreams, upstreamsHolding } from "../wave-graph/
 import { judgeHeldPlan, rootUpstreams, stuckBy, unheld, type PlanJudgement } from "../wave-graph/waiting.ts";
 import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { openOrchestratorQuestion } from "../wave/wave-questions.ts";
-import { awaitsWaveRuling, isOpenWave, type FoldedWave, type OpenOrEndedWave } from "../wave/wave-record.ts";
+import { awaitsWaveRuling, isOpenWave, type FoldedWave, type WaveDigest } from "../wave/wave-record.ts";
 import { listWavesByStore, readWave } from "../wave/wave-store.ts";
 import { isOpenTask, standstillOf } from "../wave/wave-tasks.ts";
 import { lookWave, waveTaskViews } from "../wave/wave-views.ts";
@@ -51,7 +51,7 @@ import { isConflictWaveOpen, isLandedWith, isPlanWorkCancelled, lastEndedWave, m
  * `waitsFor`: the waves it waits for, also those of stores no plan record of the brainstorm names.
  */
 export type PlanStanding = PlanJudgement & { after: WorkLink[]; isStarted: boolean };
-type WavesOfStore = ReadonlyMap<string, OpenOrEndedWave[]>;
+type WavesOfStore = ReadonlyMap<string, WaveDigest[]>;
 /** A plan with the stores its record names and its specifications in every repository. */
 type PlanParts = { planName: string; stores: readonly string[]; specifications: readonly Item[] };
 
@@ -61,7 +61,7 @@ type PlanGoal = { id: string; store: string; hasWave: boolean; upstreams: GoalUp
 const planParts = (plan: Item, specifications: readonly Item[]): PlanParts => ({ planName: String(plan.plan_name), stores: storesOfPlan(plan), specifications });
 
 /** The waves of every store the plan records of `look` name, whatever their age or stage, by store; their events are not read, an ended one holds only what is kept of it. */
-export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, OpenOrEndedWave[]>> {
+export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveDigest[]>> {
   return listWavesByStore(new Set(look.logs.plan.items.flatMap(storesOfPlan)));
 }
 
@@ -135,13 +135,13 @@ export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wave
 }
 
 /** The failed landing no later wave end made obsolete; undefined when there is none. */
-export function standingLandingFailure(states: readonly (PlanState | null)[], waves: OpenOrEndedWave[]): PlanState["landingFailure"] | undefined {
+export function standingLandingFailure(states: readonly (PlanState | null)[], waves: WaveDigest[]): PlanState["landingFailure"] | undefined {
   const lastEndedAt = lastEndedWave(waves)?.fold.spent.since ?? "";
   return states.map((state) => state?.landingFailure ?? null).find((failure) => failure !== null && failure.at >= lastEndedAt);
 }
 
 /** The specifications that have waves, none of them merged. */
-function unmergedSpecifications(waves: OpenOrEndedWave[], specificationIds: readonly string[]): string[] {
+function unmergedSpecifications(waves: WaveDigest[], specificationIds: readonly string[]): string[] {
   const folds = waves.map((wave) => wave.fold);
   const idsWithWave = new Set(folds.flatMap((fold) => fold.specifications ?? []));
   const mergedIds = mergedGoals(folds);
@@ -224,7 +224,7 @@ type WaveHold = { holding: WaveUpstream[]; standstill: { waveId: string; text: s
 const AT_WORK: WaveHold = { holding: [], standstill: null };
 const isAtWork = ({ holding, standstill }: WaveHold): boolean => holding.length === 0 && standstill === null;
 
-async function waveHold({ fold }: FoldedWave, waves: readonly OpenOrEndedWave[]): Promise<WaveHold> {
+async function waveHold({ fold }: FoldedWave, waves: readonly WaveDigest[]): Promise<WaveHold> {
   const { stage, tag } = fold;
   const standingStill = (text: string): WaveHold => ({ ...AT_WORK, standstill: { waveId: fold.id, text } });
   if (stage === "queued") return { ...AT_WORK, holding: upstreamsHolding("start", await waveUpstreams(fold, waves)) };

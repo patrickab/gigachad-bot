@@ -19,9 +19,8 @@ import {
   TaskLineView, recordOf, type OverviewActions, type RecordEntry,
 } from "./BrainstormRecords"
 import {
-  OVERVIEW_TAB, areTextsLoaded, documentHeadings, resolvedTab, specificationHeadings,
-  type BrainstormDocument as BrainstormDocumentModel, type BuiltOnLine, type DocumentHeading, type DocumentSectionKey, type DocumentTab, type IdeaDocument,
-  type PlanDocument,
+  documentHeadings,
+  type BrainstormDocument as BrainstormDocumentModel, type BuiltOnLine, type DocumentHeading, type DocumentSectionKey, type IdeaDocument, type PlanDocument,
 } from "./brainstormDocument"
 import type { CardReference, IdeaCard, PlanCard, QuestionLine, SpecificationLine } from "./brainstormOverview"
 import { NodeRow } from "./FactoryTree"
@@ -88,7 +87,6 @@ function DocumentLinks({ references, actions }: { references: readonly CardRefer
 /** A link to the goal's page; its texts here when its plan is unknown. */
 function BuiltOnEntry({ line, actions }: { line: BuiltOnLine; actions: OverviewActions }) {
   const { specification, planId } = line
-  const areTextsShown = planId === null && areTextsLoaded(specification)
   const entry: RecordEntry = { record: "specification", item: specification }
   return (
     <div className="min-w-0">
@@ -98,7 +96,7 @@ function BuiltOnEntry({ line, actions }: { line: BuiltOnLine; actions: OverviewA
           : <ItemLink id={specification.id} title={specification.title ?? ""} actions={actions} />}
         <span className={FAINT_CLASS}>{specification.plan_name ?? ""}</span>
       </RecordRow>
-      {areTextsShown && <div className="pl-3"><RecordTexts entry={entry} actions={actions} /></div>}
+      {planId === null && <div className="pl-3"><RecordTexts entry={entry} actions={actions} /></div>}
     </div>
   )
 }

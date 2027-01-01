@@ -38,7 +38,7 @@ describe("useBrainstorm", () => {
     act(() => changes.listeners[0]())
     await waitFor(() => expect(result.current.readError).toBe("down"))
     expect(brainstormReads()).toHaveLength(2)
-    expect(brainstormReads()[1][1]).toEqual({ repo: REF.repo, foldEnded: true, foldSpecificationTexts: true })
+    expect(brainstormReads()[1][1]).toEqual({ repo: REF.repo, foldEnded: true })
     expect(result.current.brainstorm).toEqual(BRAINSTORM)
 
     const refusal = new Error("stale edit")
@@ -63,7 +63,7 @@ describe("useBrainstorm", () => {
     const data = { title: "Yes", text: "", from: ["question-1", IDEA.id] }
 
     await act(() => result.current.add("decision", data, reason))
-    expect(api.callFactory).toHaveBeenLastCalledWith("brainstorm.get", { repo: REF.repo, foldEnded: true, foldSpecificationTexts: true })
+    expect(api.callFactory).toHaveBeenLastCalledWith("brainstorm.get", { repo: REF.repo, foldEnded: true })
     expect(api.callFactory).toHaveBeenCalledWith("brainstorm.call", { repo: REF.repo, record: "decision", op: "add", data, ...sentReason }, { origin: "session-1" })
 
     const refusal = new Error("refused")
