@@ -144,6 +144,20 @@ export async function itemEventsUntilEnded(events: AsyncIterator<EngineEvent>, t
   return seen.flatMap((event) => (event.type === "item.added" || event.type === "item.updated" ? [event.item] : []));
 }
 
+/** The items as a client holds them after merging `events` in order, by first sight; unknown items' additions are ignored. */
+export function mergedItemsOf(events: readonly EngineEvent[]): TranscriptItem[] {
+  const itemsById = new Map<string, TranscriptItem>();
+  for (const event of events) {
+    if (event.type === "item.added" || event.type === "item.updated") itemsById.set(event.item.id, event.item);
+    if (event.type !== "item.appended") continue;
+    const known = itemsById.get(event.itemId);
+    const isStreamedText = known?.type === "assistant" || known?.type === "reasoning";
+    if (!isStreamedText || event.offset > known.text.length) continue;
+    itemsById.set(known.id, { ...known, text: known.text.slice(0, event.offset) + event.text });
+  }
+  return [...itemsById.values()];
+}
+
 /** The result the `turn.ended` event of `turn` carries. */
 export async function endedResultOf(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TurnResult> {
   return (await readEvents({ [Symbol.asyncIterator]: () => events }).until(isEndOf(turn))).result;

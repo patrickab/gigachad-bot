@@ -108,6 +108,29 @@ describe("LaTeXMarkdown drawing of formulas", () => {
 })
 
 describe("LaTeXMarkdown end of a stream", () => {
+  const STREAMED_CHARS = 5
+  /** The HTML without what nobody sees: space between blocks, and the empty attribute a removed style leaves. */
+  const shownHtml = (root: HTMLElement) => root.innerHTML.replaceAll(">\n<", "><").replaceAll(' style=""', "")
+
+  it.each([
+    ["a code fence left open", "Run\n\n```python\nx = 1\n\n# costs $5\ny = 2", "pre, code"],
+    ["a list that continues after a blank line", "- one\n- two\n\n- three\n  - nested\n\n  more of three", "li li"],
+    ["a table", "Values\n\n| a | b |\n|---|---|\n| 1 | $x$ |\n| 2 | **y** |\n\nAfter", "td .katex"],
+    ["a formula over several lines", "So\n\n$$\n\\begin{aligned}\na &= b \\\\\n\n&= c\n\\end{aligned}\n$$\n\nAnd\n\n\\[\nd\n\\]\n\ntoo", ".katex-display"],
+    ["a link defined further down", "See [the docs][docs].\n\n- an item\n\n[docs]: https://example.com/docs\n\nEnd", "a[href='https://example.com/docs']"],
+    ["a price beside a formula", "It costs $5 and $10, while $x^2$ grows.\n\nThen \\(y\\) for $3.", ".katex"],
+  ])("shows %s like a text drawn at once", async (_, content, drawn) => {
+    const fresh = await renderMarkdown(content)
+    const { container, rerender } = render(<LaTeXMarkdown content="" streaming />)
+    for (let end = STREAMED_CHARS; end < content.length; end += STREAMED_CHARS) {
+      rerender(<LaTeXMarkdown content={content.slice(0, end)} streaming />)
+    }
+    rerender(<LaTeXMarkdown content={content} streaming />)
+    rerender(<LaTeXMarkdown content={content} />)
+
+    expect(fresh.querySelector(drawn)).not.toBeNull()
+    expect(shownHtml(container)).toBe(shownHtml(fresh))
+  })
   it("keeps the mounted nodes and renders unbalanced markdown like a text that never streamed", async () => {
     const content = "# Title\n\n- one\n- $x$ and **two"
     const fresh = await renderMarkdown(content)
@@ -119,8 +142,7 @@ describe("LaTeXMarkdown end of a stream", () => {
     rerender(<LaTeXMarkdown content={content} />)
     expect(container.contains(heading)).toBe(true)
     expect(container.contains(item)).toBe(true)
-    const withoutSpaceBetweenBlocks = (root: HTMLElement) => root.innerHTML.replaceAll(">\n<", "><")
-    expect(withoutSpaceBetweenBlocks(container)).toBe(withoutSpaceBetweenBlocks(fresh))
+    expect(shownHtml(container)).toBe(shownHtml(fresh))
   })
   it("keeps the mounted code block, also where the table becomes editable then", async () => {
     const content = "```python\nx = 1\n```\n\n| a |\n|---|\n| 1 |"

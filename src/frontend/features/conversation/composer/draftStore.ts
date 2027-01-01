@@ -2,6 +2,7 @@
 "use client"
 
 import { useEffect, useId, useSyncExternalStore } from "react"
+import { scheduleFrame } from "@/lib/client"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 
 const IN_MEMORY_PREFIX = "\0memory:"
@@ -22,6 +23,8 @@ export interface DraftStore<Value> {
   read: (key: string) => Value
   /** An empty value removes the stored one. */
   write: (key: string, value: Value) => void
+  /** `write` for typing: `read` answers the value at once, subscribers hear of it with the next frame, once for all keys typed until then. */
+  writeTyped: (key: string, value: Value) => void
   subscribe: (listener: () => void) => () => void
 }
 
@@ -43,7 +46,19 @@ export function createDraftStore<Value>({ storagePrefix, empty, isEmpty, parse, 
     return value
   }
 
-  const write = (key: string, value: Value) => {
+  const notify = () => {
+    for (const listener of listeners) listener()
+  }
+
+  let cancelFrame: (() => void) | null = null
+  const notifyWithNextFrame = () => {
+    cancelFrame ??= scheduleFrame(() => {
+      cancelFrame = null
+      notify()
+    })
+  }
+
+  const store = (key: string, value: Value) => {
     const isRemoval = isEmpty(value)
     if (isInMemory(key)) {
       if (isRemoval) inMemory.delete(key)
@@ -52,7 +67,16 @@ export function createDraftStore<Value>({ storagePrefix, empty, isEmpty, parse, 
       writeStorageOrMemory(storagePrefix + key, isRemoval ? null : serialize(value))
       if (isRemoval) lastParsed.delete(key)
     }
-    for (const listener of listeners) listener()
+  }
+
+  const write = (key: string, value: Value) => {
+    store(key, value)
+    notify()
+  }
+
+  const writeTyped = (key: string, value: Value) => {
+    store(key, value)
+    notifyWithNextFrame()
   }
 
   const subscribe = (listener: () => void) => {
@@ -60,11 +84,15 @@ export function createDraftStore<Value>({ storagePrefix, empty, isEmpty, parse, 
     window.addEventListener("storage", listener)
     return () => {
       listeners.delete(listener)
+      if (listeners.size === 0) {
+        cancelFrame?.()
+        cancelFrame = null
+      }
       window.removeEventListener("storage", listener)
     }
   }
 
-  return { empty, read, write, subscribe }
+  return { empty, read, write, writeTyped, subscribe }
 }
 
 /** The value of `draftKey` in `store` and the key to write it under; null keeps it in memory until the composer unmounts. */

@@ -8,6 +8,7 @@ import { Annotation, Compartment, EditorState, Prec, Transaction } from "@codemi
 import { EditorView, keymap, placeholder as placeholderExtension } from "@codemirror/view"
 import { composerCommandNames } from "./composerEditor/composerHighlighting"
 import { MARKDOWN_DRAFT } from "./composerEditor/markdownDraft"
+import { reportedTyping, TypingBurst } from "./composerEditor/typingBurst"
 
 const MAX_HEIGHT_PX = 200
 const NO_COMMAND_NAMES: readonly string[] = []
@@ -34,6 +35,8 @@ export interface ComposerEditorHandle {
   blur: () => void
   /** Replaces `from`-`to` as if typed: `onChange` follows and undo takes it back. */
   replace: (from: number, to: number, insert: string, caret: number) => void
+  /** Shows `text` at once, as a new `value` would. For an owner whose `value` lags behind fast typing. */
+  show: (text: string) => void
 }
 
 /** The key that submitted the draft. */
@@ -46,7 +49,7 @@ interface ComposerEditorProps {
   onChange: (value: string, caret: number) => void
   /** Enter, Ctrl+Enter or Alt+Enter outside an IME composition. They never insert a line, Shift+Enter does. */
   onSubmit: (key: SubmitKey) => void
-  /** Runs before the editor's own keys, `true` takes the key, e.g. an open completion menu's arrows. */
+  /** Runs before the editor's own keys, `true` takes the key, e.g. an open completion menu's arrows. Not for the characters of a burst. */
   onKeyDown?: (event: KeyboardEvent) => boolean
   /** Runs before the editor's own paste, preventing it takes the paste over. */
   onPaste?: (event: ClipboardEvent<HTMLDivElement>) => void
@@ -58,13 +61,25 @@ interface ComposerEditorProps {
   commandNames?: readonly string[]
 }
 
+/** Replaces another text than `text`, with the caret at the end and no undo step. */
+function showOutsideValue(burst: TypingBurst, text: string) {
+  if (burst.state.doc.toString() === text) return
+  burst.draw()
+  const { view } = burst
+  view.dispatch({
+    changes: { from: 0, to: view.state.doc.length, insert: text },
+    selection: { anchor: text.length },
+    annotations: [outsideValue.of(true), Transaction.addToHistory.of(false)],
+  })
+}
+
 /** A markdown editor for a composer's draft that grows with its text. Changed props keep caret and undo history. */
 export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorProps>(function ComposerEditor(
   { value, onChange, onSubmit, onKeyDown, onPaste, onBlur, label, placeholder, disabled = false, commandNames = NO_COMMAND_NAMES },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null)
-  const viewRef = useRef<EditorView | null>(null)
+  const burstRef = useRef<TypingBurst | null>(null)
   const callbacks = useRef({ onChange, onSubmit, onKeyDown })
   useLayoutEffect(() => { callbacks.current = { onChange, onSubmit, onKeyDown } })
 
@@ -75,8 +90,10 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       callbacks.current.onSubmit(key)
       return true
     }
+    const drawBurst = () => burst.draw()
     const composerKeys = Prec.highest([
-      EditorView.domEventHandlers({ keydown: (event) => callbacks.current.onKeyDown?.(event) ?? false }),
+      EditorView.domEventObservers({ beforeinput: drawBurst, mousedown: drawBurst, paste: drawBurst, drop: drawBurst }),
+      EditorView.domEventHandlers({ keydown: (event) => burst.takeKey(event) || (callbacks.current.onKeyDown?.(event) ?? false) }),
       keymap.of([
         { key: "Enter", run: submitBy("enter") },
         { key: "Ctrl-Enter", run: submitBy("ctrlEnter") },
@@ -84,9 +101,10 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
         { key: "Escape", run: (view) => { view.contentDOM.blur(); return true } },
       ]),
     ])
+    const report = (state: EditorState) => callbacks.current.onChange(state.doc.toString(), state.selection.main.head)
     const reportTyping = EditorView.updateListener.of((update) => {
-      const isTyped = update.docChanged && !update.transactions.some((transaction) => transaction.annotation(outsideValue))
-      if (isTyped) callbacks.current.onChange(update.state.doc.toString(), update.state.selection.main.head)
+      const isKnownToOwner = update.transactions.some((transaction) => transaction.annotation(outsideValue) || transaction.annotation(reportedTyping))
+      if (update.docChanged && !isKnownToOwner) report(update.state)
     })
     const view = new EditorView({
       parent: hostRef.current!,
@@ -103,25 +121,22 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
         ],
       }),
     })
-    viewRef.current = view
+    const burst = new TypingBurst(view, report)
+    burstRef.current = burst
     return () => {
+      burst.cancelFrame()
       view.destroy()
-      viewRef.current = null
+      burstRef.current = null
     }
   }, [])
 
   useLayoutEffect(() => {
-    const view = viewRef.current
-    if (!view || view.state.doc.toString() === value) return
-    view.dispatch({
-      changes: { from: 0, to: view.state.doc.length, insert: value },
-      selection: { anchor: value.length },
-      annotations: [outsideValue.of(true), Transaction.addToHistory.of(false)],
-    })
+    if (burstRef.current) showOutsideValue(burstRef.current, value)
   }, [value])
 
   useLayoutEffect(() => {
-    viewRef.current?.dispatch({
+    burstRef.current?.draw()
+    burstRef.current?.view.dispatch({
       effects: [
         PLACEHOLDER.reconfigure(placeholder ? placeholderExtension(placeholder) : []),
         LABEL.reconfigure(label ? EditorView.contentAttributes.of({ "aria-label": label }) : []),
@@ -136,10 +151,14 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
   }, [placeholder, label, disabled, commandNames])
 
   useImperativeHandle(ref, () => ({
-    focus: () => viewRef.current?.focus(),
-    blur: () => viewRef.current?.contentDOM.blur(),
+    focus: () => burstRef.current?.view.focus(),
+    blur: () => burstRef.current?.view.contentDOM.blur(),
     replace: (from, to, insert, caret) => {
-      viewRef.current?.dispatch({ changes: { from, to, insert }, selection: { anchor: caret }, userEvent: "input.complete" })
+      burstRef.current?.draw()
+      burstRef.current?.view.dispatch({ changes: { from, to, insert }, selection: { anchor: caret }, userEvent: "input.complete" })
+    },
+    show: (text) => {
+      if (burstRef.current) showOutsideValue(burstRef.current, text)
     },
   }), [])
 
