@@ -97,7 +97,7 @@ export type WaveUpstream
 **`waveUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:184-191` · function · ×9 files · ×12 uses
 
 ```ts
-export async function waveUpstreams(fold: WaveFold, waves?: readonly FoldedWave[]): Promise<WaveUpstream[]>
+export async function waveUpstreams(fold: WaveFold, waves?: readonly WaveDigest[]): Promise<WaveUpstream[]>
 ```
 
 The upstreams of the wave, in stored order. `waves`: the waves a view read already; a missing one is read.
@@ -107,7 +107,7 @@ The upstreams of the wave, in stored order. `waves`: the waves a view read alrea
 **`wavesLinkedTo`** · `packages/agent-factory/src/wave/wave-links.ts:212-221` · function · ×5 files · ×5 uses
 
 ```ts
-export async function wavesLinkedTo(fold: WaveFold, waves: readonly FoldedWave[]): Promise<WaveFold[]>
+export async function wavesLinkedTo(fold: WaveFold, waves: readonly WaveDigest[]): Promise<WaveFold[]>
 ```
 
 The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read.
@@ -127,7 +127,7 @@ The upstreams of every goal the plan has in the repository of its store, each go
 **`namedUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:194-196` · function · ×2 files · ×4 uses
 
 ```ts
-export async function namedUpstreams(fold: WaveFold, waves?: readonly FoldedWave[]): Promise<Pick<WaveUpstream, "link" | "wave">[]>
+export async function namedUpstreams(fold: WaveDigest["fold"], waves?: readonly WaveDigest[]): Promise<Pick<WaveUpstream, "link" | "wave">[]>
 ```
 
 `waveUpstreams` without their states, which run git to judge.
@@ -137,7 +137,7 @@ export async function namedUpstreams(fold: WaveFold, waves?: readonly FoldedWave
 **`removalBlockers`** · `packages/agent-factory/src/wave/wave-links.ts:255-263` · function · ×2 files · ×2 uses
 
 ```ts
-export async function removalBlockers(fold: WaveFold, waves: readonly FoldedWave[]): Promise<string[]>
+export async function removalBlockers(fold: WaveFold, waves: readonly WaveDigest[]): Promise<string[]>
 ```
 
 What keeps the wave from being removed, each as a person reads it; empty: it may go. `waves`: every open wave the caller read.
@@ -157,7 +157,7 @@ Whether a wave serving `goalIds` has upstreams, so is declared queued.
 **`isMergedWithHistory`** · `packages/agent-factory/src/wave/wave-links.ts:147-150` · function · ×1 files · ×1 uses
 
 ```ts
-export async function isMergedWithHistory(repo: string, merge: WaveMerge | null): Promise<boolean>
+export async function isMergedWithHistory(repo: string, merge: Pick<WaveMerge, "to" | "ref"> | null): Promise<boolean>
 ```
 
 Whether the factory's git takes the wave's own commits for merged by its merge; not known without its ref, so no.

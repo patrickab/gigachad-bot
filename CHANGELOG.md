@@ -2,6 +2,24 @@
 
 # 2027-01-01
 
+## perf(app): speed up Plans view, diffs, previews and session starts
+
+*Interactive session*
+
+- The factory's Plans view gets its data about 25 % sooner
+- Long diffs are complete sooner with the sidebar closed, and a folder's changes show their first lines sooner with it open
+- A new session is prepared while you type its first message, also in folders you have not used for a day
+- A stopped preview without a build cache opens in about 15 s instead of 21 s
+
+<details><summary>What changed</summary>
+
+- The factory keeps a small file of ended waves instead of reading every full record
+- Reused workspace folders open in fewer steps, and a Pi process loads fewer files
+- A preview compiles its page while the database is copied
+- Performance reports of 1 January 2027 added; the later ones note what was simplified before landing
+
+</details>
+
 ## feat(pi): show subagents and factory agents in one list
 
 *Interactive session*

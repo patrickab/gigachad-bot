@@ -100,27 +100,27 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | [`TaskRecord`](src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:28-59` |
 | [`TimeWindow`](src/base/run-facts.ts.md#interface-TimeWindow) | type | ×1 | ×10 | ISO times; `from` belongs to it, `to` does not. | `packages/agent-factory/src/base/run-facts.ts:137` |
 | [`Usage`](src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:218` |
-| [`WaveFile`](src/wave/wave-record.ts.md#interface-WaveFile) | interface | ×1 | ×7 |  | `packages/agent-factory/src/wave/wave-record.ts:288-290` |
+| [`WaveFile`](src/wave/wave-record.ts.md#interface-WaveFile) | interface | ×1 | ×7 |  | `packages/agent-factory/src/wave/wave-record.ts:316-318` |
 | [`WaveReview`](src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:494-512` |
 | [`WaveTaskEntry`](src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:35` |
 | [`agentEngine`](src/base/engine.ts.md#interface-agentEngine) | function | ×1 | ×1 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:42-52` |
 | [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:998-1014` |
 | [`appendPlanEvent`](src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
-| [`appendWaveEvents`](src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:277-292` |
+| [`appendWaveEvents`](src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:289-304` |
 | [`closeEngine`](src/base/engine.ts.md#interface-closeEngine) | function | ×1 | ×1 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:94-101` |
 | [`cost`](src/agents/metrics.ts.md#interface-cost) | function | ×1 | ×1 | The runs' known costs summed; null when none is known. A run of unknown usage is never summed as 0: `unknownRuns` names… | `packages/agent-factory/src/agents/metrics.ts:78-80` |
 | [`create`](src/base/store.ts.md#interface-create) | function | ×1 | ×1 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
-| [`createWave`](src/wave/wave-store.ts.md#interface-createWave) | function | ×1 | ×1 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:249-260` |
+| [`createWave`](src/wave/wave-store.ts.md#interface-createWave) | function | ×1 | ×1 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:261-272` |
 | [`fiveNumbers`](src/agents/metrics.ts.md#interface-fiveNumbers) | function | ×1 | ×1 | Min, quartiles (`quantile`) and max of `values`; null for none. | `packages/agent-factory/src/agents/metrics.ts:188-192` |
 | [`handLockFile`](src/base/lock.ts.md#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`handOversOf`](src/stats/insights-hand-overs.ts.md#interface-handOversOf) | function | ×1 | ×1 | The counts of the scope's turns; a turn of an agent that works for no wave belongs to the scope of all waves alone. | `packages/agent-factory/src/stats/insights-hand-overs.ts:6-11` |
 | [`ifMissing`](src/base/util.ts.md#interface-ifMissing) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`insightWaveOf`](src/stats/insights.ts.md#interface-insightWaveOf) | function | ×1 | ×1 | The wave from its kept record, else computed now from `look` (read here when the caller has none). | `packages/agent-factory/src/stats/insights.ts:178-199` |
 | [`known`](src/agents/metrics.ts.md#interface-known) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/metrics.ts:183-185` |
-| [`listWaves`](src/wave/wave-store.ts.md#interface-listWaves) | function | ×1 | ×1 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:334-336` |
+| [`listWaves`](src/wave/wave-store.ts.md#interface-listWaves) | function | ×1 | ×1 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:346-348` |
 | [`lockFile`](src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`openBrainstorm`](src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:500-505` |
-| [`readJsonl`](src/base/util.ts.md#interface-readJsonl) | function | ×1 | ×1 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:191-193` |
+| [`readJsonl`](src/base/util.ts.md#interface-readJsonl) | function | ×1 | ×1 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:200-202` |
 | [`readRunFacts`](src/base/run-facts.ts.md#interface-readRunFacts) | function | ×1 | ×1 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:379-395` |
 | [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:1050-1058` |
 | [`registerRepo`](src/base/home.ts.md#interface-registerRepo) | function | ×1 | ×1 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
@@ -137,7 +137,7 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | [`unknownRuns`](src/agents/metrics.ts.md#interface-unknownRuns) | function | ×1 | ×1 | The runs whose usage is unknown, named. | `packages/agent-factory/src/agents/metrics.ts:83-85` |
 | [`waveFinal`](src/wave/wave-record.ts.md#interface-waveFinal) | constant | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-record.ts:78` |
 | [`waveLockPath`](src/base/home.ts.md#interface-waveLockPath) | function | ×1 | ×1 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:64-66` |
-| [`waveLockPath`](src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
+| [`waveLockPath`](src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:54` |
 | [`writeTask`](src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:159-161` |
 
 **`factoryHome`** · `packages/agent-factory/src/base/home.ts:21-24` · function · ×2 files · ×2 uses
@@ -296,7 +296,7 @@ export type Usage
 
 Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:288-290` · interface · ×1 files · ×7 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:316-318` · interface · ×1 files · ×7 uses
 
 ```ts
 export interface WaveFile extends FoldedWave
@@ -345,7 +345,7 @@ export async function appendPlanEvent(store: string, event: NewPlanEvent | ((sta
 Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the
 current state (a compare-and-append): null appends nothing. Answers the state after it.
 
-**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:277-292` · function · ×1 files · ×1 uses
+**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:289-304` · function · ×1 files · ×1 uses
 
 ```ts
 export async function appendWaveEvents(id: string, events: NewWaveEvent[] | ChooseWaveEvents): Promise<WaveEvent[] | null>
@@ -381,7 +381,7 @@ export async function create(store: string, dirs: readonly string[]): Promise<vo
 
 Creates `store` when missing and declares `dirs` in it; idempotent.
 
-**`createWave`** · `packages/agent-factory/src/wave/wave-store.ts:249-260` · function · ×1 files · ×1 uses
+**`createWave`** · `packages/agent-factory/src/wave/wave-store.ts:261-272` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createWave(declaration: WaveDeclaration): Promise<void>
@@ -423,7 +423,7 @@ The wave from its kept record, else computed now from `look` (read here when the
 export function known(values: readonly (number | null)[]): number[]
 ```
 
-**`listWaves`** · `packages/agent-factory/src/wave/wave-store.ts:334-336` · function · ×1 files · ×1 uses
+**`listWaves`** · `packages/agent-factory/src/wave/wave-store.ts:346-348` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]>
@@ -443,7 +443,7 @@ export async function openBrainstorm(repo: string, origin?: string): Promise<Bra
 
 The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as that session's.
 
-**`readJsonl`** · `packages/agent-factory/src/base/util.ts:191-193` · function · ×1 files · ×1 uses
+**`readJsonl`** · `packages/agent-factory/src/base/util.ts:200-202` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readJsonl<T = Record<string, unknown>>(path: string): Promise<T[]>
@@ -584,7 +584,7 @@ export function waveLockPath(id: string): string
 
 The wave runner's lock: whoever holds it is the wave's one runner.
 
-**`waveLockPath`** · `packages/agent-factory/src/wave/wave-store.ts:52` · re-export · ×1 files · ×1 uses
+**`waveLockPath`** · `packages/agent-factory/src/wave/wave-store.ts:54` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/agent-factory/src/base/home.ts`](src/base/home.ts.md#interface-waveLockPath)
 

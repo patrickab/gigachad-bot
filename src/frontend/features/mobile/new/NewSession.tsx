@@ -14,11 +14,12 @@ import { SignInButton } from "@/features/sign-in/SignInControl"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { useSessionRows } from "@/features/threads/threadSessions"
+import { AnnouncedThread, newThreadOf } from "@/features/threads/threadStart"
 import { startBranchOf, useThreadBranches } from "@/features/threads/useThreadBranches"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { agentsResource, createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, hostKey, hostsResource, modelsResource, projectsResource, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
-import type { AgentChoice, AgentIssue, Harness, ThreadDefaults } from "@/lib/domain/threads"
+import type { AgentChoice, AgentIssue, Harness, ThreadBranches, ThreadDefaults } from "@/lib/domain/threads"
 import { CODING_AGENT_NAME, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { handoffUrl, readHostHandoff, takeHostHandoff } from "@/lib/hostHandoff"
 import { handOutTrace, startInteraction } from "@/lib/perf"
@@ -31,7 +32,7 @@ import { ChatModelPicker } from "../chat/ChatModelPicker"
 import { beginChat, chatTitleOf } from "../chat/newChat"
 import { isImageFile, oneByOne, outgoingImages, scaledPhoto } from "../composerFiles"
 import { useFactoryRepo } from "../factory/FactoryHome"
-import { readDraft, seedDraft, useDraft } from "../drafts"
+import { readDraft, seedDraft, useDraftPart, type Draft } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
 import { chatHref, FACTORY_HREF, newSessionHref, SESSIONS_HREF, threadHref, type NewSessionKind } from "../routes"
@@ -42,6 +43,9 @@ import { ChoiceSheet, Segments, useShownSurface, type Choice, type RowIssue } fr
 /** One draft for all kinds: switching the kind keeps what was typed. */
 const DRAFT_KEY = "new"
 const FOLDER_KEY = "mobile-new-folder"
+
+const isOnItsWay = ({ outgoing }: Draft) => outgoing !== null
+const holdsText = ({ text }: Draft) => text.trim() !== ""
 
 const KINDS: { value: NewSessionKind; label: string }[] = [
   { value: "agent", label: "Agent" },
@@ -69,7 +73,7 @@ export function NewSession({ kind: firstKind, repo, text }: NewSessionProps) {
     if (firstText) seedDraft(DRAFT_KEY, firstText)
     return handoff?.repo ?? null
   })
-  const isStarting = useDraft(DRAFT_KEY).outgoing !== null
+  const isStarting = useDraftPart(DRAFT_KEY, isOnItsWay)
   // The text is in the draft now: a reload must not bring it back over the user's edit
   useEffect(() => {
     if (takeHostHandoff()) noteRewrittenAddress()
@@ -119,7 +123,7 @@ function ChoicePill({ label, icon: Icon, choices, value, isIconOnly = false, dis
 function HostPill({ kind, project }: { kind: NewSessionKind; project: string | null }) {
   const { value: hosts } = useResourceOnMount(hostsResource)
   // Leaving the page now could lose the message on its way
-  const isStarting = useDraft(DRAFT_KEY).outgoing !== null
+  const isStarting = useDraftPart(DRAFT_KEY, isOnItsWay)
   const current = hosts?.find((host) => host.is_current)
   if (!hosts || !current || hosts.length < 2) return null
   const open = (key: string) => {
@@ -191,6 +195,11 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
   }
   const ownModel = ownModelFor(defaults, harnesses)
   const shownModel = ownModel ?? (defaults ? { harness: defaults.harness, model: defaults.model, thinking: defaults.thinking } : null)
+  const threadToStart = (cwd: string, offered: ThreadBranches | null, read: ThreadDefaults | null | undefined, catalog: readonly Harness[]) =>
+    newThreadOf({ cwd, agent, model: ownModelFor(read, catalog), branch: startBranchOf(offered, pickedBranch) })
+  const hasText = useDraftPart(DRAFT_KEY, holdsText)
+  const isModelKnown = pickedModel !== null || (defaults !== undefined && harnesses.length > 0)
+  const announced = hasText && folder && branches !== undefined && isModelKnown ? threadToStart(folder, branches, defaults, harnesses) : null
   /** Created, but its first message was refused. */
   const created = useRef<{ setup: string; threadId: string } | null>(null)
 
@@ -207,15 +216,14 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
       // Unread it would hide the user's last model
       pickedModel || (isCatalogRead && harnesses.length > 0) ? harnesses : harnessesResource.load(),
     ])
-    const model = ownModelFor(folderDefaults, catalog)
-    const branch = startBranchOf(offered, pickedBranch)
-    const setup = JSON.stringify([agent, folder, branch, model])
+    const thread = threadToStart(folder, offered, folderDefaults, catalog)
+    const setup = JSON.stringify(thread)
     if (created.current?.setup !== setup) {
-      const thread = await createThread({ cwd: folder, ...(agent && { agent }), ...(model && { model }), ...(branch && { branch }) }).catch((reason: unknown) => {
+      const { threadId } = await createThread(thread).catch((reason: unknown) => {
         readBranchesAgain()
         throw reason
       })
-      created.current = { setup, threadId: thread.threadId }
+      created.current = { setup, threadId }
     }
     const { threadId } = created.current
     // The creation carried the trace of `new_session`: the message carries that of `send`
@@ -226,6 +234,7 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
   }
 
   return <>
+    <AnnouncedThread thread={announced} />
     <div className="flex shrink-0 gap-2 overflow-x-auto px-3 [scrollbar-width:none]">
       <ChoicePill label="Agent" icon={Bot} value={agent} choices={agentChoicesOf(agents ?? [], readAgentsAgain)} onChange={setAgent} />
       <ChoicePill label="Project" icon={Folder} value={folder} choices={choices.map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))}

@@ -21,6 +21,9 @@ CONNECT_TIMEOUT_SECONDS = 10
 # Kept free beside the copy: restoring writes up to `max_wal_size` (1 GiB by default) of log as well.
 RESERVE_BYTES = 2 * 1024**3
 ERROR_TAIL_BYTES = 1500
+# The restore commits every statement by itself: waiting for the disk each time slows it, above all beside other writers.
+# A server crash in the second after a copy can lose its end, which is acceptable for a copy.
+RESTORE_SERVER_OPTIONS = "-c synchronous_commit=off"
 # A named table is `schema.table`, or `table` where the search path finds it. The names come back quoted as SQL needs.
 NAMED_TABLE = """
 SELECT pg_class.oid
@@ -154,7 +157,8 @@ def _dump_into_restore(source: str, target: str, left_out_tables: list[str]) -> 
             # Only the restore may hold the pipe's reading end, else a dump whose restore died would block forever.
             with dump.stdout:
                 restore = subprocess.Popen(
-                    restore_argv, env=environment, stdin=dump.stdout, stdout=subprocess.DEVNULL, stderr=restore_errors,
+                    restore_argv, env={**environment, "PGOPTIONS": RESTORE_SERVER_OPTIONS}, stdin=dump.stdout,
+                    stdout=subprocess.DEVNULL, stderr=restore_errors,
                 )
             tools.append(restore)
             restore.wait()

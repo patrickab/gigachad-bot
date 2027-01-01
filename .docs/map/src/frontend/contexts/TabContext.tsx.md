@@ -118,6 +118,7 @@ Facts:
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../features/pi/useThreadPreview.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
+- [`src/frontend/features/threads/threadStart.tsx`](../features/threads/threadStart.tsx.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../features/threads/threadWorkspace.ts.md)
 - [`src/frontend/features/workbench/DocumentFrame.tsx`](../features/workbench/DocumentFrame.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
@@ -147,11 +148,11 @@ Facts:
 | [`TabContextValue`](#interface-TabContextValue) | interface | ×3 | ×3 |  | `src/frontend/contexts/TabContext.tsx:137-141` |
 | [`itemOf`](#interface-itemOf) | function | ×3 | ×6 |  | `src/frontend/contexts/TabContext.tsx:106-109` |
 | [`showingItem`](#interface-showingItem) | function | ×3 | ×13 |  | `src/frontend/contexts/TabContext.tsx:116-118` |
+| [`useIsInFront`](#interface-useIsInFront) | function | ×3 | ×3 | Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows. | `src/frontend/contexts/TabContext.tsx:206-209` |
 | [`CloseTabContext`](#interface-CloseTabContext) | constant | ×2 | ×3 | Close a tab. Stable, unlike the tab strip's value: reading it renders nothing when the tabs change. | `src/frontend/contexts/TabContext.tsx:225` |
 | [`ShowTabContext`](#interface-ShowTabContext) | constant | ×2 | ×3 | Brings tab `id` to the front. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:222` |
 | [`chatProjectOf`](#interface-chatProjectOf) | function | ×2 | ×3 | The project of the tab's chat: a saved chat's is the one its file is in. | `src/frontend/contexts/TabContext.tsx:121-123` |
 | [`tabSurface`](#interface-tabSurface) | function | ×2 | ×2 |  | `src/frontend/contexts/TabContext.tsx:101-104` |
-| [`useIsInFront`](#interface-useIsInFront) | function | ×2 | ×2 | Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows. | `src/frontend/contexts/TabContext.tsx:206-209` |
 | [`useSteadyTab`](#interface-useSteadyTab) | function | ×2 | ×2 | Like `useTabValue`, for a reader that does not show whether the tab is in front. | `src/frontend/contexts/TabContext.tsx:169-175` |
 | [`ChromeTabContext`](#interface-ChromeTabContext) | constant | ×1 | ×2 | Separate from `TabContext`: React schedules every consumer under an outer provider of the same context, so sharing one… | `src/frontend/contexts/TabContext.tsx:147` |
 | [`ContentShownContext`](#interface-ContentShownContext) | constant | ×1 | ×2 | Whether a view's content, which lies outside every tab, can be seen; true for everything else. | `src/frontend/contexts/TabContext.tsx:203` |
@@ -311,6 +312,16 @@ export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (Wor
 export function showingItem(item: WorkspaceItem): Pick<Tab, "workspaceItem" | "projectSlug" | "itemHidden">
 ```
 
+<a id="interface-useIsInFront"></a>
+
+**`useIsInFront`** · `src/frontend/contexts/TabContext.tsx:206-209` · function · ×3 files · ×3 uses
+
+```tsx
+export function useIsInFront(): boolean
+```
+
+Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows.
+
 <a id="interface-CloseTabContext"></a>
 
 **`CloseTabContext`** · `src/frontend/contexts/TabContext.tsx:225` · constant · ×2 files · ×3 uses
@@ -348,16 +359,6 @@ The project of the tab's chat: a saved chat's is the one its file is in.
 ```tsx
 export function tabSurface(tab: Tab): AppSurface
 ```
-
-<a id="interface-useIsInFront"></a>
-
-**`useIsInFront`** · `src/frontend/contexts/TabContext.tsx:206-209` · function · ×2 files · ×2 uses
-
-```tsx
-export function useIsInFront(): boolean
-```
-
-Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows.
 
 <a id="interface-useSteadyTab"></a>
 

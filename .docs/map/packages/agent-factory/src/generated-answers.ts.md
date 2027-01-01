@@ -34,14 +34,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceView`](#interface-WorkspaceView) | type | ×8 | ×26 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `packages/agent-factory/src/generated-answers.ts:123-160` |
+| [`WorkspaceView`](#interface-WorkspaceView) | type | ×9 | ×26 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `packages/agent-factory/src/generated-answers.ts:123-160` |
 | [`WorkNode`](#interface-WorkNode) | type | ×6 | ×20 |  | `packages/agent-factory/src/generated-answers.ts:221-245` |
 | [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×4 | ×5 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `packages/agent-factory/src/generated-answers.ts:163-166` |
 | [`WorkCause`](#interface-WorkCause) | type | ×3 | ×6 | Why a node waits or is stuck. The set grows: for a cause a reader does not know, and for `other`, `why` says it.… | `packages/agent-factory/src/generated-answers.ts:200` |
 | [`WorkGraph`](#interface-WorkGraph) | type | ×3 | ×3 |  | `packages/agent-factory/src/generated-answers.ts:247-249` |
 | [`WorkLink`](#interface-WorkLink) | type | ×3 | ×8 | `fulfilled`: the dependency no longer holds the node back; for a wave, no longer its next step (its start, then its… | `packages/agent-factory/src/generated-answers.ts:206-210` |
+| [`WorkspaceState`](#interface-WorkspaceState) | type | ×3 | ×5 |  | `packages/agent-factory/src/generated-answers.ts:55` |
 | [`Severity`](#interface-Severity) | type | ×2 | ×5 | critical: breaks the task or the build. high: a real bug or a missed requirement. Only these reject. medium: everything… | `packages/agent-factory/src/generated-answers.ts:6` |
-| [`WorkspaceState`](#interface-WorkspaceState) | type | ×2 | ×5 |  | `packages/agent-factory/src/generated-answers.ts:55` |
 | [`WorkspaceSync`](#interface-WorkspaceSync) | type | ×2 | ×4 | The answer of `workspaces.sync`. | `packages/agent-factory/src/generated-answers.ts:169-175` |
 | [`COMMIT_TITLE_MAX_CHARS`](#interface-COMMIT_TITLE_MAX_CHARS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/generated-answers.ts:3` |
 | [`EarlierFinding`](#interface-EarlierFinding) | type | ×1 | ×1 |  | `packages/agent-factory/src/generated-answers.ts:27-34` |
@@ -64,7 +64,7 @@ Facts:
 
 <a id="interface-WorkspaceView"></a>
 
-**`WorkspaceView`** · `packages/agent-factory/src/generated-answers.ts:123-160` · type · ×8 files · ×26 uses
+**`WorkspaceView`** · `packages/agent-factory/src/generated-answers.ts:123-160` · type · ×9 files · ×26 uses
 
 ```ts
 export type WorkspaceView
@@ -126,6 +126,14 @@ export type WorkLink
 `fulfilled`: the dependency no longer holds the node back; for a wave, no longer its next step (its start, then its merge).
 `reason`: the text stored with the link between the goals; null without one and for tasks.
 
+<a id="interface-WorkspaceState"></a>
+
+**`WorkspaceState`** · `packages/agent-factory/src/generated-answers.ts:55` · type · ×3 files · ×5 uses
+
+```ts
+export type WorkspaceState
+```
+
 <a id="interface-Severity"></a>
 
 **`Severity`** · `packages/agent-factory/src/generated-answers.ts:6` · type · ×2 files · ×5 uses
@@ -135,14 +143,6 @@ export type Severity
 ```
 
 critical: breaks the task or the build. high: a real bug or a missed requirement. Only these reject. medium: everything else; stored, it never rejects
-
-<a id="interface-WorkspaceState"></a>
-
-**`WorkspaceState`** · `packages/agent-factory/src/generated-answers.ts:55` · type · ×2 files · ×5 uses
-
-```ts
-export type WorkspaceState
-```
 
 <a id="interface-WorkspaceSync"></a>
 

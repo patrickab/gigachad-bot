@@ -111,15 +111,15 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TaskRecord`](#interface-TaskRecord) | interface | ×30 | ×110 |  | `packages/agent-factory/src/task/tasks.ts:28-59` |
-| [`tasksWithIds`](#interface-tasksWithIds) | function | ×13 | ×14 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:219-221` |
+| [`tasksWithIds`](#interface-tasksWithIds) | function | ×14 | ×15 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:219-221` |
 | [`readTask`](#interface-readTask) | function | ×12 | ×18 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:164-174` |
-| [`listTasks`](#interface-listTasks) | function | ×8 | ×10 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:213-216` |
+| [`listTasks`](#interface-listTasks) | function | ×7 | ×9 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:213-216` |
 | [`writeTask`](#interface-writeTask) | function | ×6 | ×11 |  | `packages/agent-factory/src/task/tasks.ts:159-161` |
 | [`readStoredTask`](#interface-readStoredTask) | function | ×5 | ×8 | The task's record; null only when none is stored. Any other failure throws as `readTask`. | `packages/agent-factory/src/task/tasks.ts:177-185` |
 | [`taskLockPath`](#interface-taskLockPath) | function | ×5 | ×10 |  | `packages/agent-factory/src/task/tasks.ts:111-113` |
+| [`indexedTasks`](#interface-indexedTasks) | function | ×4 | ×5 | Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is… | `packages/agent-factory/src/task/tasks.ts:224-234` |
 | [`tagInGroup`](#interface-tagInGroup) | function | ×4 | ×4 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:76-78` |
 | [`tasksDir`](#interface-tasksDir) | function | ×4 | ×6 |  | `packages/agent-factory/src/task/tasks.ts:90-92` |
-| [`indexedTasks`](#interface-indexedTasks) | function | ×3 | ×4 | Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is… | `packages/agent-factory/src/task/tasks.ts:224-234` |
 | [`isCancelRequested`](#interface-isCancelRequested) | function | ×3 | ×5 |  | `packages/agent-factory/src/task/tasks.ts:151-153` |
 | [`isHeldByPi`](#interface-isHeldByPi) | function | ×3 | ×4 | Whether a user's Pi session holds the task's lock (`lockTaskInPi`): it works the task, and there is no runner. The mark… | `packages/agent-factory/src/task/tasks.ts:299-301` |
 | [`lockTask`](#interface-lockTask) | function | ×3 | ×4 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:266-268` |
@@ -152,7 +152,7 @@ export interface TaskRecord
 
 <a id="interface-tasksWithIds"></a>
 
-**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:219-221` · function · ×13 files · ×14 uses
+**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:219-221` · function · ×14 files · ×15 uses
 
 ```ts
 export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>>
@@ -172,7 +172,7 @@ The record in `<id>.json`. Throws an `Error` naming the file when `id` is no tas
 
 <a id="interface-listTasks"></a>
 
-**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:213-216` · function · ×8 files · ×10 uses
+**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:213-216` · function · ×7 files · ×9 uses
 
 ```ts
 export async function listTasks(repo?: string): Promise<TaskRecord[]>
@@ -206,6 +206,16 @@ The task's record; null only when none is stored. Any other failure throws as `r
 export function taskLockPath(id: string): string
 ```
 
+<a id="interface-indexedTasks"></a>
+
+**`indexedTasks`** · `packages/agent-factory/src/task/tasks.ts:224-234` · function · ×4 files · ×5 uses
+
+```ts
+export async function indexedTasks(): Promise<IndexedTask[]>
+```
+
+Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is left out.
+
 <a id="interface-tagInGroup"></a>
 
 **`tagInGroup`** · `packages/agent-factory/src/task/tasks.ts:76-78` · function · ×4 files · ×4 uses
@@ -223,16 +233,6 @@ Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`.
 ```ts
 export function tasksDir(): string
 ```
-
-<a id="interface-indexedTasks"></a>
-
-**`indexedTasks`** · `packages/agent-factory/src/task/tasks.ts:224-234` · function · ×3 files · ×4 uses
-
-```ts
-export async function indexedTasks(): Promise<IndexedTask[]>
-```
-
-Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is left out.
 
 <a id="interface-isCancelRequested"></a>
 

@@ -30,10 +30,10 @@ import { planLook } from "../plan/plan-views.ts";
 import { isFinal, SNAPSHOT_VERSION } from "../task/state.ts";
 import { taskLastFacts, taskLook, taskSpan, trackSummaryReads } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
-import { listTasks } from "../task/tasks.ts";
+import { indexedTasks, tasksWithIds } from "../task/tasks.ts";
 import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { proofGate } from "../wave/wave-proof-gate.ts";
-import { waveFinal, type FoldedWave } from "../wave/wave-record.ts";
+import { isOpenWave, type FoldedWave, type WaveDigest } from "../wave/wave-record.ts";
 import { listReadableWaves, wavePath } from "../wave/wave-store.ts";
 import { startsTasks } from "../wave/wave-tasks.ts";
 import { lookWave, taskWave, type WaveLook } from "../wave/wave-views.ts";
@@ -104,8 +104,9 @@ function isAtRest({ view, taskLooks, agents }: WaveLook): boolean {
 }
 
 /** The wave's input, a final wave's from the cache while its key holds. `recordedTasks`: the ids of all tasks with a record, read before. */
-async function waveInput({ fold }: FoldedWave, openWaves: readonly FoldedWave[], recordedTasks: ReadonlySet<string>): Promise<WaveInput> {
-  if (!waveFinal(fold.stage)) return waveInputOf(await lookWave(fold.id, openWaves), fold.isBuilt);
+async function waveInput(wave: WaveDigest, openWaves: readonly FoldedWave[], recordedTasks: ReadonlySet<string>): Promise<WaveInput> {
+  const { fold } = wave;
+  if (isOpenWave(wave)) return waveInputOf(await lookWave(fold.id, openWaves), fold.isBuilt);
   const cachePath = join(factoryHome(), "cache", "brainstorm-waves", `${fold.id}.json`);
   const removedTasks = fold.tasks.filter((task) => task.started && !recordedTasks.has(task.id)).map((task) => task.id);
   // Before the look: an entry appended or a task removed during it makes the kept key stale.
@@ -121,8 +122,8 @@ async function waveInput({ fold }: FoldedWave, openWaves: readonly FoldedWave[],
 }
 
 /** The upstreams of each of `files` that is not final, by wave id; `known`: every wave read already. */
-async function openWaveUpstreams(files: readonly FoldedWave[], known: readonly FoldedWave[]): Promise<Map<string, WaveUpstream[]>> {
-  const openFiles = files.filter(({ fold }) => !waveFinal(fold.stage));
+async function openWaveUpstreams(files: readonly WaveDigest[], known: readonly WaveDigest[]): Promise<Map<string, WaveUpstream[]>> {
+  const openFiles = files.filter(isOpenWave);
   return new Map(await Promise.all(openFiles.map(async ({ fold }) => [fold.id, await waveUpstreams(fold, known)] as const)));
 }
 
@@ -136,8 +137,8 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   const planWaveFiles = [...storesOf].flatMap(([planName, stores]) => stores.flatMap((store) => wavesOfStore.get(store)!.map((file) => ({ planName, file }))));
   const waveFiles = planWaveFiles.sort((a, b) => a.file.declaration.createdAt.localeCompare(b.file.declaration.createdAt));
   const { waves: openWaves } = await listReadableWaves();
-  const taskRecords = await listTasks();
-  const recordedTasks = new Set(taskRecords.map((record) => record.id));
+  const taskIndex = await indexedTasks();
+  const recordedTasks = new Set(taskIndex.map((task) => task.id));
   const waveInputs = await Promise.all(waveFiles.map(async ({ planName, file }) => {
     const input = await waveInput(file, openWaves, recordedTasks);
     return { ...input, planName, specifications: servedSpecifications(file.fold.specifications, specificationsOf(planName)) };
@@ -147,7 +148,8 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
     const plan = { planName, stores, specifications: specificationsOf(planName) };
     return { planName, status: await planStatusOf(brainstorm, plan, wavesOfStore) };
   }));
-  const standalone = taskRecords.filter((record) => record.repo === look.repo && record.wave === null && (record.from?.length ?? 0) > 0);
+  const outsideWaves = await tasksWithIds(taskIndex.filter((task) => task.repo === look.repo && task.wave === null).map((task) => task.id));
+  const standalone = [...outsideWaves.values()].filter((record) => (record.from?.length ?? 0) > 0);
   const standaloneLooks = await Promise.all(standalone.map(async (record) => ({ record, look: await taskLook(record, await taskWave(record)) })));
   const standaloneInputs = standaloneLooks.map(({ record, look }) => ({ task: startedTaskInput(look.view), from: record.from ?? [] }));
   const planWaves = waveFiles.map(({ file }) => file);

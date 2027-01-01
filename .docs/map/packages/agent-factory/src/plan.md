@@ -121,7 +121,7 @@ Who is in the message pools is worked out at each call (`message-kinds.ts`, `cod
 | [`planPoints`](plan/plan-points.ts.md#interface-planPoints) | function | ×2 | ×2 | The plan's list: every point of its waves but the dropped ones, oldest first. | `packages/agent-factory/src/plan/plan-points.ts:136-140` |
 | [`planRecordOf`](plan/plan-store.ts.md#interface-planRecordOf) | function | ×2 | ×2 | The plan record of `plan` in the brainstorm of `plan.brainstormRepo`. | `packages/agent-factory/src/plan/plan-store.ts:50-56` |
 | [`planSpecifications`](plan/plan-store.ts.md#interface-planSpecifications) | function | ×2 | ×2 | The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan… | `packages/agent-factory/src/plan/plan-store.ts:90-96` |
-| [`planStandings`](plan/plan-standing.ts.md#interface-planStandings) | function | ×2 | ×2 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:305-358` |
+| [`planStandings`](plan/plan-standing.ts.md#interface-planStandings) | function | ×2 | ×2 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:304-357` |
 | [`planStoreWaves`](plan/plan-standing.ts.md#interface-planStoreWaves) | function | ×2 | ×2 | The waves of every store the plan records of `look` name, whatever their age or stage, by store; their events are not… | `packages/agent-factory/src/plan/plan-standing.ts:64-66` |
 | [`readArchitectLog`](plan/architect.ts.md#interface-readArchitectLog) | unknown | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts` |
 | [`recordDataSchema`](plan/brainstorm.ts.md#interface-recordDataSchema) | function | ×2 | ×2 | The schema of a write's `data`: the plan record's choices named by value, every other field left to its log. | `packages/agent-factory/src/plan/brainstorm.ts:418-427` |
@@ -161,7 +161,7 @@ Who is in the message pools is worked out at each call (`message-kinds.ts`, `cod
 | [`closePoints`](plan/plan-points.ts.md#interface-closePoints) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-points.ts:303-312` |
 | [`closingMinorsTask`](plan/plan-points.ts.md#interface-closingMinorsTask) | function | ×1 | ×1 | The closing minors task of `fold`, its plan's last wave about to merge (contract minors-carry): every open minor point… | `packages/agent-factory/src/plan/plan-points.ts:283-298` |
 | [`createPlanStore`](plan/plan-store.ts.md#interface-createPlanStore) | function | ×1 | ×1 | The plan store `&lt;basename(repo)>/&lt;planName>` with its central branch `planName` off `target`, by default the branch… | `packages/agent-factory/src/plan/plan-store.ts:142-156` |
-| [`dependenciesByHand`](plan/plan-startable.ts.md#interface-dependenciesByHand) | function | ×1 | ×1 | `waveDependencies` of a wave `waves.start` declares by hand for the goals `goalIds`; refused while an upstream in… | `packages/agent-factory/src/plan/plan-startable.ts:146-157` |
+| [`dependenciesByHand`](plan/plan-startable.ts.md#interface-dependenciesByHand) | function | ×1 | ×1 | `waveDependencies` of a wave `waves.start` declares by hand for the goals `goalIds`; refused while an upstream in… | `packages/agent-factory/src/plan/plan-startable.ts:147-158` |
 | [`findingPointId`](plan/plan-points.ts.md#interface-findingPointId) | function | ×1 | ×1 | The id the medium `finding` has on the plan's list; `task`: the key of the task its review judged, null: the wave's own… | `packages/agent-factory/src/plan/plan-points.ts:66-68` |
 | [`finishPlan`](plan/plan-landing.ts.md#interface-finishPlan) | function | ×1 | ×1 | Lands the central branch on the plan's target with `landCentral`: its tip proven green first (`proveCentral`). A… | `packages/agent-factory/src/plan/plan-landing.ts:100-114` |
 | [`fromParam`](plan/brainstorm.ts.md#interface-fromParam) | function | ×1 | ×1 | The checked `from` ids: each a live idea or decision of the brainstorm the caller's session has open (else the task… | `packages/agent-factory/src/plan/brainstorm.ts:587-599` |
@@ -382,7 +382,7 @@ export async function planSpecifications(plan: string): Promise<PlanSpecificatio
 
 The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan record.
 
-**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:305-358` · function · ×2 files · ×2 uses
+**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:304-357` · function · ×2 files · ×2 uses
 
 ```ts
 export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook, wavesOfStore: WavesOfStore): Promise<Map<string, PlanStanding>>
@@ -394,10 +394,10 @@ every store the records name (`planStoreWaves`).
 **`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:64-66` · function · ×2 files · ×2 uses
 
 ```ts
-export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, FoldedWave[]>>
+export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveDigest[]>>
 ```
 
-The waves of every store the plan records of `look` name, whatever their age or stage, by store; their events are not read.
+The waves of every store the plan records of `look` name, whatever their age or stage, by store; their events are not read, an ended one holds only what is kept of it.
 
 **`readArchitectLog`** · `packages/agent-factory/src/plan/architect.ts` · unknown · ×2 files · ×2 uses
 
@@ -673,7 +673,7 @@ The plan store `<basename(repo)>/<planName>` with its central branch `planName` 
 branch checked out in `repo`, its worktree and plan log. Replaces what a creation that was cut off left, `refused` when work
 lies in it; the caller holds the claim on the store.
 
-**`dependenciesByHand`** · `packages/agent-factory/src/plan/plan-startable.ts:146-157` · function · ×1 files · ×1 uses
+**`dependenciesByHand`** · `packages/agent-factory/src/plan/plan-startable.ts:147-158` · function · ×1 files · ×1 uses
 
 ```ts
 export async function dependenciesByHand(store: string, goalIds: readonly string[]): Promise<WaveDependency[] | undefined>

@@ -3193,6 +3193,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Expected Thread
+         * @description Announce that the user is about to start such a thread, so that it is prepared; nothing tells if that fails.
+         */
+        post: operations["post_expected_thread_api_threads_expected_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/defaults": {
         parameters: {
             query?: never;
@@ -6145,6 +6165,23 @@ export interface components {
             spend: components["schemas"]["DaySpend"][];
             finding?: components["schemas"]["Finding"] | null;
         };
+        /**
+         * ExpectedThreadBody
+         * @description What a new thread is asked for.
+         *
+         *     `model` None is the coding role's configured default. `agent` is an `AgentChoice`'s id.
+         *
+         *     `branch`: where a workspace of the thread's own starts and merges into, None for the repository's default branch.
+         */
+        ExpectedThreadBody: {
+            /** Cwd */
+            cwd: string;
+            /** Branch */
+            branch?: string | null;
+            model?: components["schemas"]["ModelRef-Input"] | null;
+            /** Agent */
+            agent?: string | null;
+        };
         /** Explanation */
         Explanation: {
             /** Problem */
@@ -7142,12 +7179,7 @@ export interface components {
              */
             content: string;
         };
-        /**
-         * NewThreadBody
-         * @description `model` None is the coding role's configured default. `agent` is an `AgentChoice`'s id.
-         *
-         *     `branch`: where a workspace of the thread's own starts and merges into, None for the repository's default branch.
-         */
+        /** NewThreadBody */
         NewThreadBody: {
             /** Cwd */
             cwd: string;
@@ -16577,6 +16609,41 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ThreadSummary"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_expected_thread_api_threads_expected_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpectedThreadBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

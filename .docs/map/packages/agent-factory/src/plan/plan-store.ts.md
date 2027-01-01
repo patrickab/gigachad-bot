@@ -148,7 +148,7 @@ Facts:
 **`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:289-293` · function · ×6 files · ×7 uses
 
 ```ts
-export function lastEndedWave<Wave extends FoldedWave>(waves: Wave[]): Wave | undefined
+export function lastEndedWave<Wave extends WaveDigest>(waves: Wave[]): Wave | undefined
 ```
 
 The wave whose final stage came last; undefined for no wave.
@@ -260,7 +260,7 @@ The lock a landing of the plan store holds: one at a time, across processes.
 **`planConflictOf`** · `packages/agent-factory/src/plan/plan-store.ts:252-255` · function · ×3 files · ×3 uses
 
 ```ts
-export function planConflictOf({ goal, tasks, conflicts }: WaveFold): WaveConflict | null
+export function planConflictOf({ goal, tasks, conflicts }: WaveDigest["fold"]): Pick<WaveConflict, "key" | "onto" | "from"> | null
 ```
 
 The conflict of the plan's central branch with its target that the wave was declared to resolve; null for any other wave.
@@ -313,7 +313,7 @@ lies in it; the caller holds the claim on the store.
 **`isConflictWaveOpen`** · `packages/agent-factory/src/plan/plan-store.ts:257-259` · function · ×2 files · ×2 uses
 
 ```ts
-export function isConflictWaveOpen({ fold }: FoldedWave): boolean
+export function isConflictWaveOpen(wave: WaveDigest): boolean
 ```
 
 <a id="interface-isLandedWith"></a>
@@ -321,7 +321,7 @@ export function isConflictWaveOpen({ fold }: FoldedWave): boolean
 **`isLandedWith`** · `packages/agent-factory/src/plan/plan-store.ts:301-303` · function · ×2 files · ×3 uses
 
 ```ts
-export function isLandedWith(plan: PlanState | null, waves: readonly FoldedWave[]): boolean
+export function isLandedWith(plan: PlanState | null, waves: readonly WaveDigest[]): boolean
 ```
 
 Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a store without a plan.
@@ -331,7 +331,7 @@ Whether `plan` landed and its landing covers all of `waves`, all of its store (a
 **`isPlanBuilt`** · `packages/agent-factory/src/plan/plan-store.ts:281-286` · function · ×2 files · ×2 uses
 
 ```ts
-export function isPlanBuilt(waves: readonly FoldedWave[], specificationIds: readonly string[]): boolean
+export function isPlanBuilt(waves: readonly WaveDigest[], specificationIds: readonly string[]): boolean
 ```
 
 Whether the plan with `waves` in all its stores is built: every wave final, one merged, and a merged one for each of `specificationIds`.
@@ -341,7 +341,7 @@ Whether the plan with `waves` in all its stores is built: every wave final, one 
 **`isPlanWorkCancelled`** · `packages/agent-factory/src/plan/plan-store.ts:262-264` · function · ×2 files · ×2 uses
 
 ```ts
-export function isPlanWorkCancelled(waves: readonly FoldedWave[]): boolean
+export function isPlanWorkCancelled(waves: readonly WaveDigest[]): boolean
 ```
 
 Whether every wave of the plan's own work among `waves` was cancelled; a fix wave for a conflict with the target is none of it.
@@ -404,7 +404,7 @@ branches as the factory's do, else they would conflict on landed goals.
 **`newlyCoveredWaves`** · `packages/agent-factory/src/plan/plan-store.ts:296-298` · function · ×1 files · ×2 uses
 
 ```ts
-export function newlyCoveredWaves<Wave extends FoldedWave>(plan: PlanState, waves: readonly Wave[]): Wave[]
+export function newlyCoveredWaves<Wave extends WaveDigest>(plan: PlanState, waves: readonly Wave[]): Wave[]
 ```
 
 The `waves` of `plan` its last landing does not cover (`lastLandingCovers`).

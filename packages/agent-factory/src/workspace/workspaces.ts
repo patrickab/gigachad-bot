@@ -2,9 +2,9 @@
  * Workspaces (contract `workspaces`): the record of an outside agent's long-lived worktree, its store and its open
  * and release. A workspace is set up as a task outside a wave is: its branch forked from the repository's default
  * branch, its folder a pi-slot prepared by the pool and pinned to `{kind: "workspace", id}`, no `.deps` links.
- * - One JSON record per workspace under `<factory home>/workspaces/`, written only under its lock (`withWorkspace`,
- *   `updateWorkspace`); a step that must not meet a land or review starting (a release, a sync) holds the lock all along.
- *   A released one stays on disk, so a second release answers the same
+ * - The record (`workspace-records.ts`) is written only under its lock (`withWorkspace`, `updateWorkspace`); a step that
+ *   must not meet a land or review starting (a release, a sync) holds the lock all along. A released one stays
+ *   on disk, so a second release answers the same
  * - Every release first commits the worktree's open work onto the branch (a snapshot commit: also mid rebase nothing is
  *   lost), after a landing what was edited meanwhile, then unpins the slot; the branch goes only when the target holds it
  *   all. A landed one's `lastLand.detail` names a branch that stays and what failed after the landing, written with
@@ -22,99 +22,39 @@
  * - Only a landing or `workspaces.release` ends a workspace, never the factory by its age: its host decides when it is idle
  * - A released workspace is gone on with by a new one opened `from` it, on the same branch
  */
-import type { FindingToSettle } from "agent-definitions/contracts";
-import { mkdir, readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { defaultBranch } from "harness-bridge";
 import type { Static } from "harness-bridge/schema";
 import type { workspaceTargetsSchema } from "../answer-schemas.ts";
 import { WORKSPACE_ACTIONS, type WorkspaceActionName, type WorkspaceState, type WorkspaceView } from "../answers.ts";
-import { git, sharedCommit } from "../base/git.ts";
-import { lockHeld, withLock } from "../base/lock.ts";
-import { loadTaskFiles } from "../base/config.ts";
+import { CONFIG_PATH, git, sharedCommit } from "../base/git.ts";
+import { lockHeld } from "../base/lock.ts";
+import { readFactoryYaml } from "../base/config.ts";
 import { type Exec, runCommand } from "../base/run.ts";
-import { factoryHome, registeredRepos, repoDirName } from "../base/home.ts";
-import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
+import { registeredRepos, repoDirName } from "../base/home.ts";
+import { allEnded, byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central-worktree/central.ts";
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
+import { type FullRun, readAllRecords, readRecord, recordPath, turnLockPath, turnsDir, updateWorkspace, withRecordLock, withWorkspace, type WorkspaceRecord, workspacesDir } from "./workspace-records.ts";
 
-export type FullRun = NonNullable<WorkspaceView["fullRun"]>;
-
-export interface WorkspaceRecord {
-  id: string;
-  /** The primary checkout. */
-  repo: string;
-  title: string;
-  owner: string | null;
-  branch: string;
-  target: string;
-  path: string | null;
-  state: WorkspaceState;
-  conflict: WorkspaceView["conflict"];
-  /** Every file the set conflict held so far, resolved ones included. */
-  conflictFiles?: string[];
-  lastLand: WorkspaceView["lastLand"];
-  review: WorkspaceView["review"];
-  /** What `review` judges: the worktree's tree, open work included, the target's commit and their merge base; absent in a record of an older release. */
-  reviewed?: { tree: string; target: string; base: string };
-  /** The earlier findings the running review is given, kept for its resume; absent without any and once it ended. */
-  earlierFindings?: FindingToSettle[];
-  commitMessage?: WorkspaceView["commitMessage"];
-  /** The changelog entry the workspace's agent wrote for its landing (`workspaces.changelog`). */
-  changelog?: string;
-  /** The engine thread that did the work: its landing asks it for the commit message (`workspaces.changelog`). */
-  thread?: string;
-  /** The last landing started runs no gates (`workspaces.land`); absent before one and in a record of an older release. */
-  skipsGates?: boolean;
-  /** Set from the start of a landing on; absent before and in a record of an older release. */
-  fullRun?: FullRun | null;
-  /** Its agents hold a lock while a turn runs (`workspace-turns.ts`); absent: nobody can tell, so only they sync it. */
-  announcesTurns?: true;
-  /** The commit the branch started on, taken over from the workspace it goes on with; absent in a record of an older release. */
-  startCommit?: string;
-  /** The branch's tip at the release: where its work is found once the branch was renamed; absent before. */
-  releasedTip?: string;
-  createdAt: string;
-  /** What each agent the workspace caused cost, USD: `thread` for its answer to the landing's question; a record of an older release may name `committer`. */
-  costs: { role: "thread" | "reviewer" | "committer"; usd: number; at: string }[];
-}
+export { type FullRun, readRecord, updateWorkspace, withWorkspace, type WorkspaceRecord, workspacesDir } from "./workspace-records.ts";
 
 const COMMIT_MAX_CHARS = 100;
 const OPEN_WORK_MESSAGE = "chore: the workspace's open work at its release";
 /** States whose workspace holds no worktree any more. */
 const ENDED_STATES: readonly WorkspaceState[] = ["landed", "released"];
 
-export const workspacesDir = (): string => join(factoryHome(), "workspaces");
-const recordPath = (id: string): string => join(workspacesDir(), `${id}.json`);
-const lockPath = (id: string): string => join(workspacesDir(), `${id}.lock`);
 /** Held by the runner that follows the workspace's full run. */
 export const fullRunLockPath = (id: string): string => join(workspacesDir(), `${id}.full-run.lock`);
 /** Held while a full run of `repo` looks for its unfinished fix task or starts one. */
 export const fixTaskLockPath = (repo: string): string => join(workspacesDir(), `${repoDirName(repo)}.fix-task.lock`);
-/** Holds one lock per session whose turn runs in the workspace. */
-export const turnsDir = (id: string): string => join(workspacesDir(), `${id}.turns`);
-export const turnLockPath = (id: string, session: string): string => join(turnsDir(id), `${encodeURIComponent(session)}.lock`);
 const isEnded = (record: WorkspaceRecord): boolean => ENDED_STATES.includes(record.state);
 
 /** The workspace's central branch as the shared code of `central-worktree/` takes it. */
 export const workspaceCentral = ({ id, repo, branch, target, path }: WorkspaceRecord): CentralBranch => ({ kind: "chat", id, repo, branch, target, worktree: path, rules: RULES.chat, sources: [] });
-
-/** The record `id` (exact) as it is now. */
-export async function readRecord(id: string): Promise<WorkspaceRecord> {
-  return JSON.parse(await readFile(recordPath(id), "utf8")) as WorkspaceRecord;
-}
-
-async function withRecordLock<T>(id: string, act: () => Promise<T>): Promise<T> {
-  await mkdir(workspacesDir(), { recursive: true });
-  return withLock(lockPath(id), `workspace ${short(id)} is busy`, Infinity, act);
-}
-
-async function readAllRecords(): Promise<WorkspaceRecord[]> {
-  const names = (await ifMissing(readdir(workspacesDir()), [])).filter((name) => name.endsWith(".json"));
-  return Promise.all(names.map((name) => readRecord(name.slice(0, -".json".length))));
-}
 
 /** Whether a session other than `session` (null: any) is in a turn; read under the record's lock. */
 export async function isTurnRunning(id: string, session: string | null): Promise<boolean> {
@@ -180,28 +120,6 @@ export async function listWorkspaces(filter: { repo?: string; owner?: string } =
   return records.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** The workspaces whose folder is not freed: the listed ones and a landed one until its release. */
-export async function listFolderHolders(): Promise<WorkspaceRecord[]> {
-  return (await readAllRecords()).filter((record) => record.path !== null);
-}
-
-/** `act` on the record `id` (exact), read under its lock that is held until `act` ends; `save` writes a changed record. */
-export async function withWorkspace<T>(
-  id: string,
-  act: (record: WorkspaceRecord, save: (changed: WorkspaceRecord) => Promise<WorkspaceRecord>) => Promise<T>,
-): Promise<T> {
-  const save = async (changed: WorkspaceRecord): Promise<WorkspaceRecord> => {
-    await writeAtomic(recordPath(id), JSON.stringify(changed));
-    return changed;
-  };
-  return withRecordLock(id, async () => act(await readRecord(id), save));
-}
-
-/** `change` applied to the record `id` (exact) under its lock, and written. */
-export function updateWorkspace(id: string, change: (record: WorkspaceRecord) => WorkspaceRecord): Promise<WorkspaceRecord> {
-  return withWorkspace(id, (record, save) => save(change(record)));
-}
-
 /** The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it. */
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView> {
   const { costs, announcesTurns: _, conflictFiles: __, reviewed: ___, releasedTip: ____, earlierFindings: _____, ...fields } = record;
@@ -227,13 +145,20 @@ async function fullRunView({ id, state, fullRun }: WorkspaceRecord): Promise<Ful
  * either, but the branch is behind by all of it: its host then syncs it and passes on to the agent why that is refused (`requireSharedHistory`).
  */
 async function branchPosition({ repo, branch, target }: WorkspaceRecord): Promise<{ base: string; behind: number }> {
-  // The tip read once: a release may delete the branch between two reads.
-  const tip = await runCommand(["git", "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: repo, maxStdoutChars: COMMIT_MAX_CHARS });
-  if (tip.exitCode !== 0 || !(await localBranchExists(repo, target))) return { base: "", behind: 0 };
-  const commit = tip.stdout.trim();
-  const base = await sharedCommit(runCommand, repo, commit, `refs/heads/${target}`);
-  const behind = Number(await git(runCommand, repo, ["rev-list", "--count", `${base ?? commit}..refs/heads/${target}`]));
+  // The tips read once: a release may delete the branch between two reads.
+  const [tip, targetTip] = await Promise.all([branchTip(repo, branch), branchTip(repo, target)]);
+  if (tip === null || targetTip === null) return { base: "", behind: 0 };
+  // As a workspace just opened has it.
+  if (tip === targetTip) return { base: tip, behind: 0 };
+  const base = await sharedCommit(runCommand, repo, tip, targetTip);
+  const behind = Number(await git(runCommand, repo, ["rev-list", "--count", `${base ?? tip}..${targetTip}`]));
   return { base: base ?? "", behind };
+}
+
+/** The last commit of the local branch; null when it does not exist. */
+async function branchTip(repo: string, branch: string): Promise<string | null> {
+  const tip = await runCommand(["git", "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: repo, maxStdoutChars: COMMIT_MAX_CHARS });
+  return tip.exitCode === 0 ? tip.stdout.trim() : null;
 }
 
 export type WorkspaceTargets = Static<typeof workspaceTargetsSchema>;
@@ -261,7 +186,7 @@ export async function workspaceTargets(repo: string): Promise<WorkspaceTargets> 
 }
 
 async function wantsWorktree(repo: string, branch: string): Promise<boolean> {
-  return (await loadTaskFiles(runCommand, repo, `refs/heads/${branch}`)).config.worktree;
+  return readFactoryYaml(await git(runCommand, repo, ["show", `refs/heads/${branch}:${CONFIG_PATH}`])).worktree;
 }
 
 /** Those of `branches` whose tip holds the file `factory.yaml`, in their order: one git process for all of them. */
@@ -302,9 +227,13 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
   await requireRegistered(repo);
   const target = input.target ?? (await defaultBranch(repo))?.branch;
   if (target === undefined) throw new FactoryError("refused", `${repo} has no default branch to fork a workspace from`, { noWorktree: "unconfigured" });
-  await requireTarget(repo, target);
-  // Work that already has a workspace goes on in one
-  if (input.from === undefined && !(await wantsWorktree(repo, target))) {
+  const [, isWorktreeWanted, targetTip] = await allEnded([
+    requireTarget(repo, target),
+    // Work that already has a workspace goes on in one
+    input.from !== undefined || wantsWorktree(repo, target),
+    git(runCommand, repo, ["rev-parse", `refs/heads/${target}`]),
+  ]);
+  if (!isWorktreeWanted) {
     throw new FactoryError("refused", `${repo}: factory.yaml on ${target} says worktree: false, its sessions work in the main checkout`, { noWorktree: "off" });
   }
   const ended = input.from === undefined ? null : await endedWorkspace(input.from, repo);
@@ -314,8 +243,9 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
   const fresh = { branch: `workspace-${short(id)}`, start: `refs/heads/${target}` };
   const { branch, start } = await continuedBranch(earlier, fresh);
   // A commit, not the ref: the target may move before the branch exists.
-  const startCommit = start === fresh.start ? await git(runCommand, repo, ["rev-parse", fresh.start]) : earlier?.startCommit;
-  return forkCentral({ kind: "chat", id, repo, branch, target, base: start === fresh.start ? startCommit! : start, rules: RULES.chat }, async ({ worktree }) => {
+  const isFromTarget = start === fresh.start;
+  const startCommit = isFromTarget ? targetTip : earlier?.startCommit;
+  return forkCentral({ kind: "chat", id, repo, branch, target, base: isFromTarget ? targetTip : start, rules: RULES.chat }, async ({ worktree }) => {
     const record: WorkspaceRecord = {
       id,
       repo,

@@ -50,20 +50,25 @@ function fileOf({ path, added, removed }: BranchChanges["files"][number], sectio
   return { path, status, added, removed, isTooLarge: omittedStatus !== undefined, stamp, patch: { lines, failed: false, stamp } }
 }
 
-/** The answer's files in its order. A file unchanged since `previous` is that same object, so it is not rendered again. */
+/**
+ * The answer's files in its order. What is unchanged since `previous` is not rendered again:
+ * a file stays that same object, and `previous` itself is returned if the whole list is unchanged.
+ */
 // The backend takes the diff without renames, so one path names one section
-export function parseBranchDiff({ diff, files, omitted = [] }: Pick<BranchChanges, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[] {
+export function parseBranchDiff({ diff, files, omitted = [] }: Pick<BranchChanges, "diff" | "files" | "omitted">, previous: BranchDiffFile[] = []): BranchDiffFile[] {
   const sections = new Map(diff
     .split(/^(?=diff --git )/m)
     .filter((section) => section.startsWith(FILE_HEADER))
     .map((section) => [sectionPath(section), section]))
   const omittedStatuses = new Map(omitted.map(({ path, status }) => [path, status]))
   const known = new Map(previous.map((file) => [file.path, file]))
-  return files.map((file) => {
+  const next = files.map((file) => {
     const section = sections.get(file.path)
     const shown = known.get(file.path)
     const omittedStatus = omittedStatuses.get(file.path)
     const same = shown && shown.stamp === stampOf(section, omittedStatus) && shown.added === file.added && shown.removed === file.removed
     return same ? shown : fileOf(file, section, omittedStatus)
   })
+  const isSameList = next.length === previous.length && next.every((file, index) => file === previous[index])
+  return isSameList ? previous : next
 }

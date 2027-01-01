@@ -95,7 +95,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×14 | ×21 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:365-375` |
+| [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×13 | ×20 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:365-375` |
 | [`FactoryConfig`](#interface-FactoryConfig) | interface | ×11 | ×26 |  | `packages/agent-factory/src/base/config.ts:35-83` |
 | [`loadSettings`](#interface-loadSettings) | function | ×7 | ×7 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/config.ts:412-414` |
 | [`hookTimeoutMs`](#interface-hookTimeoutMs) | function | ×3 | ×5 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:103-105` |
@@ -110,16 +110,16 @@ Facts:
 | [`TaskFiles`](#interface-TaskFiles) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/config.ts:356-360` |
 | [`committedFindingCategories`](#interface-committedFindingCategories) | function | ×1 | ×1 | The `categories_findings` of the committed `factory.yaml` (`committedConfig`); undefined when not set. | `packages/agent-factory/src/base/config.ts:407-409` |
 | [`committedSettings`](#interface-committedSettings) | function | ×1 | ×1 | The `settings` section of the committed `factory.yaml` (`committedConfig`); `{}` without the file or the section. | `packages/agent-factory/src/base/config.ts:398-404` |
+| [`readFactoryYaml`](#interface-readFactoryYaml) | function | ×1 | ×1 | Committed `factory.yaml` text as `readFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:335-337` |
 | [`CommittedSettings`](#interface-CommittedSettings) | type | ×0 | ×0 | A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. | `packages/agent-factory/src/base/config.ts:378` |
 | [`DEFAULT_PROTECTED`](#interface-DEFAULT_PROTECTED) | constant | ×0 | ×0 |  | `packages/agent-factory/src/base/config.ts:100` |
 | [`parseFactoryConfig`](#interface-parseFactoryConfig) | function | ×0 | ×0 | `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates. | `packages/agent-factory/src/base/config.ts:259-272` |
 | [`readFactoryConfig`](#interface-readFactoryConfig) | function | ×0 | ×0 | A committed `factory.yaml` as this process acts on it: checked as by `parseFactoryConfig`, except that a process which… | `packages/agent-factory/src/base/config.ts:323-332` |
-| [`readFactoryYaml`](#interface-readFactoryYaml) | function | ×0 | ×0 | Committed `factory.yaml` text as `readFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:335-337` |
 | [`rolePromptText`](#interface-rolePromptText) | function | ×0 | ×0 | A role file's prompt: its text without a leading YAML frontmatter block. | `packages/agent-factory/src/base/config.ts:352-354` |
 
 <a id="interface-loadTaskFiles"></a>
 
-**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:365-375` · function · ×14 files · ×21 uses
+**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:365-375` · function · ×13 files · ×20 uses
 
 ```ts
 export async function loadTaskFiles(exec: Exec, root: string, base: string): Promise<TaskFiles>
@@ -262,6 +262,16 @@ export async function committedSettings(repo: string): Promise<CommittedSettings
 
 The `settings` section of the committed `factory.yaml` (`committedConfig`); `{}` without the file or the section.
 
+<a id="interface-readFactoryYaml"></a>
+
+**`readFactoryYaml`** · `packages/agent-factory/src/base/config.ts:335-337` · function · ×1 files · ×1 uses
+
+```ts
+export function readFactoryYaml(text: string): FactoryConfig
+```
+
+Committed `factory.yaml` text as `readFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`.
+
 <a id="interface-CommittedSettings"></a>
 
 **`CommittedSettings`** · `packages/agent-factory/src/base/config.ts:378` · type · ×0 files · ×0 uses
@@ -300,16 +310,6 @@ export function readFactoryConfig(raw: unknown): { document: unknown; config: Fa
 
 A committed `factory.yaml` as this process acts on it: checked as by `parseFactoryConfig`, except that a process which
 reports ignored keys and whose release is not the current one sets aside those it does not know. `document`: `raw` without them.
-
-<a id="interface-readFactoryYaml"></a>
-
-**`readFactoryYaml`** · `packages/agent-factory/src/base/config.ts:335-337` · function · ×0 files · ×0 uses
-
-```ts
-export function readFactoryYaml(text: string): FactoryConfig
-```
-
-Committed `factory.yaml` text as `readFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`.
 
 <a id="interface-rolePromptText"></a>
 

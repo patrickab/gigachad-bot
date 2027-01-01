@@ -96,6 +96,25 @@ describe("parseBranchDiff", () => {
     expect(after[1]).not.toBe(before[1])
     expect(after[1].patch.lines!.at(-1)!.text).toBe("more")
   })
+
+  it("keeps the list itself for an equal answer", () => {
+    const answer = { diff: MODIFIED + ADDED, files: [A, NEW] }
+    const before = parseBranchDiff(answer)
+
+    expect(parseBranchDiff(answer, before)).toBe(before)
+  })
+
+  it.each([
+    ["changed", MODIFIED + ADDED.replace("+text", "+more"), [A, NEW], ["src/a.ts"]],
+    ["removed", MODIFIED, [A], ["src/a.ts"]],
+    ["reordered", MODIFIED + ADDED, [NEW, A], ["docs/new file.md", "src/a.ts"]],
+  ])("gives a new list with the unchanged files' objects when a file is %s", (_, text, changedFiles, unchangedPaths) => {
+    const before = parseBranchDiff({ diff: MODIFIED + ADDED, files: [A, NEW] })
+    const after = parseBranchDiff({ diff: text, files: changedFiles }, before)
+
+    expect(after).not.toBe(before)
+    expect(after.filter((file) => before.includes(file)).map((file) => file.path)).toEqual(unchangedPaths)
+  })
 })
 
 /** An answer with one file per section of `text`. */

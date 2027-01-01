@@ -216,6 +216,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-wait.ts`](wave/wave-wait.ts.md)
 - [`packages/agent-factory/src/workspace/config-form.ts`](workspace/config-form.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](workspace/workspace-land.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-records.ts`](workspace/workspace-records.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-log.ts`](workspace/workspace-review-log.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](workspace/workspace-review-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-sync.ts`](workspace/workspace-sync.ts.md)
@@ -236,20 +237,20 @@ Facts:
 | [`AgentCaller`](#interface-AgentCaller) | type | ×11 | ×25 | Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for `planner`,… | `packages/agent-factory/src/answers.ts:260` |
 | [`TaskRole`](#interface-TaskRole) | type | ×11 | ×18 |  | `packages/agent-factory/src/answers.ts:202` |
 | [`Tier`](#interface-Tier) | type | ×11 | ×21 |  | `packages/agent-factory/src/answers.ts:205` |
-| [`WaveDeclaration`](#interface-WaveDeclaration) | interface | ×11 | ×25 | Line 1 of a wave's file. `base`: the commit the wave branched from; `origin`: the declaring Pi session's id. `after`:… | `packages/agent-factory/src/answers.ts:453-485` |
+| [`WaveDeclaration`](#interface-WaveDeclaration) | interface | ×11 | ×26 | Line 1 of a wave's file. `base`: the commit the wave branched from; `origin`: the declaring Pi session's id. `after`:… | `packages/agent-factory/src/answers.ts:453-485` |
 | [`BrainstormLook`](#interface-BrainstormLook) | type | ×10 | ×21 |  | `packages/agent-factory/src/answers.ts:759` |
 | [`ANSWER_VERSIONS`](#interface-ANSWER_VERSIONS) | constant | ×9 | ×18 | The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. | `packages/agent-factory/src/answers.ts:18` |
 | [`StoredSettings`](#interface-StoredSettings) | type | ×9 | ×16 | Settings as stored or given: every key optional. | `packages/agent-factory/src/answers.ts:211` |
 | [`TASK_ROLES`](#interface-TASK_ROLES) | constant | ×9 | ×13 | Which system prompt a task's agent starts with; absent: coder. | `packages/agent-factory/src/answers.ts:201` |
 | [`DecisionAsk`](#interface-DecisionAsk) | type | ×8 | ×9 | The structured fields of an ask to the supervisor. `default`: the label of the option taken when nobody answers. | `packages/agent-factory/src/answers.ts:305` |
 | [`MachineUsage`](#interface-MachineUsage) | type | ×8 | ×22 | Every figure is null when it could not be measured. | `packages/agent-factory/src/answers.ts:1072-1079` |
+| [`WorkspaceView`](generated-answers.ts.md#interface-WorkspaceView) | re-export | ×8 | ×25 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:15` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×7 | ×32 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `packages/agent-factory/src/answers.ts:1356-1372` |
 | [`CommandFact`](#interface-CommandFact) | type | ×7 | ×18 | One measured command. | `packages/agent-factory/src/answers.ts:1087-1102` |
 | [`Insights`](#interface-Insights) | interface | ×7 | ×13 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `packages/agent-factory/src/answers.ts:1303-1348` |
 | [`Unknown`](#interface-Unknown) | interface | ×7 | ×15 | Data a derivation could not know; `why`: one line. | `packages/agent-factory/src/answers.ts:1350-1354` |
 | [`WaveReview`](#interface-WaveReview) | type | ×7 | ×9 |  | `packages/agent-factory/src/answers.ts:494-512` |
 | [`WaveTableRow`](#interface-WaveTableRow) | interface | ×7 | ×18 | One agent of a wave. | `packages/agent-factory/src/answers.ts:869-889` |
-| [`WorkspaceView`](generated-answers.ts.md#interface-WorkspaceView) | re-export | ×7 | ×25 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:15` |
 | [`AgentRun`](#interface-AgentRun) | interface | ×6 | ×19 | One agent, wherever it ran (contract `metrics`). | `packages/agent-factory/src/answers.ts:920-941` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×6 | ×13 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `packages/agent-factory/src/answers.ts:1396` |
 | [`GateData`](#interface-GateData) | type | ×6 | ×11 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `packages/agent-factory/src/answers.ts:142` |
@@ -314,11 +315,12 @@ Facts:
 | [`UsageSum`](#interface-UsageSum) | type | ×3 | ×3 | `MachineUsage` of several launches or commands: CPU fields summed over the known, peaks the highest known, each null… | `packages/agent-factory/src/answers.ts:1138` |
 | [`WORKSPACE_ACTIONS`](#interface-WORKSPACE_ACTIONS) | constant | ×3 | ×4 | The actions whose acceptance depends on the workspace's state. | `packages/agent-factory/src/answers.ts:1648` |
 | [`WakeReason`](#interface-WakeReason) | type | ×3 | ×6 |  | `packages/agent-factory/src/answers.ts:245` |
-| [`WaveMerge`](#interface-WaveMerge) | type | ×3 | ×4 | The commit range that reached the target: `to`, the wave's commit on the target (of a plan's wave a merge commit, else… | `packages/agent-factory/src/answers.ts:522` |
+| [`WaveMerge`](#interface-WaveMerge) | type | ×3 | ×5 | The commit range that reached the target: `to`, the wave's commit on the target (of a plan's wave a merge commit, else… | `packages/agent-factory/src/answers.ts:522` |
 | [`WaveOverrides`](#interface-WaveOverrides) | type | ×3 | ×4 | The settings `waves.start` got, stored with the wave. Its tasks start with `models` and `maxRounds` from them, `branch`… | `packages/agent-factory/src/answers.ts:441` |
 | [`Window`](#interface-Window) | type | ×3 | ×5 | Which plans the per-task numbers span: `all` and `listed` every plan given (`listed`: a listing's window of `ms`),… | `packages/agent-factory/src/answers.ts:1463` |
 | [`WorkCause`](generated-answers.ts.md#interface-WorkCause) | re-export | ×3 | ×6 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:15` |
 | [`WorkLink`](generated-answers.ts.md#interface-WorkLink) | re-export | ×3 | ×8 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:15` |
+| [`WorkspaceState`](generated-answers.ts.md#interface-WorkspaceState) | re-export | ×3 | ×5 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:15` |
 | [`ArchitectView`](#interface-ArchitectView) | interface | ×2 | ×3 | The plan's architect: its turns' sessions, cost in dollars. `usage` null: a turn that ran wrote no session file; `time`… | `packages/agent-factory/src/answers.ts:662-672` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×2 | ×6 | A brainstorm record's item as memory-store stores it: its record's fields beside these. | `packages/agent-factory/src/answers.ts:20` |
 | [`BrainstormLog`](#interface-BrainstormLog) | type | ×2 | ×3 |  | `packages/agent-factory/src/answers.ts:758` |
@@ -372,7 +374,6 @@ Facts:
 | [`WaveUpdate`](#interface-WaveUpdate) | type | ×2 | ×2 | One `update` event as `waves.get` shows it: the task's `key` (null: the wave's own) and the fields it changed. | `packages/agent-factory/src/answers.ts:524` |
 | [`WavesListPartsAnswer`](#interface-WavesListPartsAnswer) | type | ×2 | ×3 | The answer of `waves.list` with `parts`: `version` and the parts named, any other absent. | `packages/agent-factory/src/answers.ts:1451` |
 | [`WorkGraph`](generated-answers.ts.md#interface-WorkGraph) | re-export | ×2 | ×2 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:15` |
-| [`WorkspaceState`](generated-answers.ts.md#interface-WorkspaceState) | re-export | ×2 | ×5 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:15` |
 | [`WorkspaceSync`](generated-answers.ts.md#interface-WorkspaceSync) | re-export | ×2 | ×4 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:15` |
 | [`commitTitleFaults`](#interface-commitTitleFaults) | function | ×2 | ×4 | Every fault of a commit title, [] for none. | `packages/agent-factory/src/answers.ts:753-757` |
 | [`ArchitectTurnView`](#interface-ArchitectTurnView) | type | ×1 | ×1 | What a done turn handed over, else empty lists: `specifications`: the contracts per specification; `proposals`: what… | `packages/agent-factory/src/answers.ts:677-686` |
@@ -572,7 +573,7 @@ export type Tier
 
 <a id="interface-WaveDeclaration"></a>
 
-**`WaveDeclaration`** · `packages/agent-factory/src/answers.ts:453-485` · interface · ×11 files · ×25 uses
+**`WaveDeclaration`** · `packages/agent-factory/src/answers.ts:453-485` · interface · ×11 files · ×26 uses
 
 ```ts
 export interface WaveDeclaration
@@ -641,6 +642,12 @@ export type MachineUsage
 
 Every figure is null when it could not be measured.
 
+<a id="interface-WorkspaceView"></a>
+
+**`WorkspaceView`** · `packages/agent-factory/src/answers.ts:15` · re-export · ×8 files · ×25 uses
+
+Defined in [`packages/agent-factory/src/generated-answers.ts`](generated-answers.ts.md#interface-WorkspaceView)
+
 <a id="interface-AgentRow"></a>
 
 **`AgentRow`** · `packages/agent-factory/src/answers.ts:1356-1372` · interface · ×7 files · ×32 uses
@@ -698,12 +705,6 @@ export interface WaveTableRow
 ```
 
 One agent of a wave.
-
-<a id="interface-WorkspaceView"></a>
-
-**`WorkspaceView`** · `packages/agent-factory/src/answers.ts:15` · re-export · ×7 files · ×25 uses
-
-Defined in [`packages/agent-factory/src/generated-answers.ts`](generated-answers.ts.md#interface-WorkspaceView)
 
 <a id="interface-AgentRun"></a>
 
@@ -1305,7 +1306,7 @@ export type WakeReason
 
 <a id="interface-WaveMerge"></a>
 
-**`WaveMerge`** · `packages/agent-factory/src/answers.ts:522` · type · ×3 files · ×4 uses
+**`WaveMerge`** · `packages/agent-factory/src/answers.ts:522` · type · ×3 files · ×5 uses
 
 ```ts
 export type WaveMerge
@@ -1347,6 +1348,12 @@ Defined in [`packages/agent-factory/src/generated-answers.ts`](generated-answers
 **`WorkLink`** · `packages/agent-factory/src/answers.ts:15` · re-export · ×3 files · ×8 uses
 
 Defined in [`packages/agent-factory/src/generated-answers.ts`](generated-answers.ts.md#interface-WorkLink)
+
+<a id="interface-WorkspaceState"></a>
+
+**`WorkspaceState`** · `packages/agent-factory/src/answers.ts:15` · re-export · ×3 files · ×5 uses
+
+Defined in [`packages/agent-factory/src/generated-answers.ts`](generated-answers.ts.md#interface-WorkspaceState)
 
 <a id="interface-ArchitectView"></a>
 
@@ -1860,12 +1867,6 @@ The answer of `waves.list` with `parts`: `version` and the parts named, any othe
 **`WorkGraph`** · `packages/agent-factory/src/answers.ts:15` · re-export · ×2 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/generated-answers.ts`](generated-answers.ts.md#interface-WorkGraph)
-
-<a id="interface-WorkspaceState"></a>
-
-**`WorkspaceState`** · `packages/agent-factory/src/answers.ts:15` · re-export · ×2 files · ×5 uses
-
-Defined in [`packages/agent-factory/src/generated-answers.ts`](generated-answers.ts.md#interface-WorkspaceState)
 
 <a id="interface-WorkspaceSync"></a>
 

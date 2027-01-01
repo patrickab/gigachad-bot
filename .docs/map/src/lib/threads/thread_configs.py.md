@@ -44,7 +44,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Deviations`](#interface-Deviations) | class | ×6 | ×10 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:36-59` |
 | [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×5 | ×14 | The configuration record of every thread; callers check ownership. | `src/lib/threads/thread_configs.py:96-163` |
-| [`AgentRef`](#interface-AgentRef) | class | ×4 | ×8 | An agent in one version; None stands for whatever version is current. | `src/lib/threads/thread_configs.py:62-72` |
+| [`AgentRef`](#interface-AgentRef) | class | ×4 | ×9 | An agent in one version; None stands for whatever version is current. | `src/lib/threads/thread_configs.py:62-72` |
 | [`ThreadConfig`](#interface-ThreadConfig) | class | ×4 | ×10 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:90-93` |
 | [`ThreadAgent`](#interface-ThreadAgent) | class | ×1 | ×3 | The agent of a thread; `name` as it was at the thread's start. | `src/lib/threads/thread_configs.py:75-78` |
 | [`ThreadIdentity`](#interface-ThreadIdentity) | class | ×1 | ×1 | What a thread's summary shows of its record: its role and its agent, None for the role alone. | `src/lib/threads/thread_configs.py:81-87` |
@@ -74,7 +74,7 @@ The configuration record of every thread; callers check ownership.
 
 <a id="interface-AgentRef"></a>
 
-**`AgentRef`** · `src/lib/threads/thread_configs.py:62-72` · class · ×4 files · ×8 uses
+**`AgentRef`** · `src/lib/threads/thread_configs.py:62-72` · class · ×4 files · ×9 uses
 
 ```python
 class AgentRef(BaseModel)

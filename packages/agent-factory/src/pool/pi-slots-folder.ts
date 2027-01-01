@@ -15,6 +15,8 @@
  * - npm takes most of a second to find nothing to do, so its install is skipped while `npmInstallStamp` is what the last
  *   one left in the folder, or what one found complete in an earlier clone of the primary (`<repo>/.git/pi-slot.npm-stamps.json`:
  *   a clone keeps the times the stamp reads); bun's is quick and always runs
+ * - The overlay `.venv` is made while the files and packages are; a failure is thrown only when both have ended.
+ *   `hooks.after_create` waits for both, as it may use the `.venv`
  * - A package directory leaves the record before it is cloned: a clone, install or hook that fails is done anew next time
  * - Preparing and refreshing look at the same package directories, the record's and the primary's current ones: a
  *   `node_modules` the primary no longer has is dropped from the slot folder too
@@ -35,7 +37,7 @@ import { runAfterCreate } from "../base/config.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import { type CommandResult, runCommand } from "../base/run.ts";
 import { onPath } from "../base/spawn.ts";
-import { errorText, FactoryError, outputTail, writeAtomic } from "../base/util.ts";
+import { allEnded, errorText, FactoryError, outputTail, writeAtomic } from "../base/util.ts";
 
 export type SlotCheckout = { branch: string } | { commit: string };
 /** The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). */
@@ -86,33 +88,41 @@ type PackagesRecord = PerPackageDir;
 type PackagesOccasion = "new folder" | "reused folder" | "refresh";
 
 export async function prepareSlotFolder(repo: string, dir: string, checkout: SlotCheckout, dependencies?: SlotDependencies): Promise<void> {
-  const isNewFolder = await checkOutFolder(repo, dir, checkout, INSTALLED_PATHS);
-  await step("remove .venv", () => rm(join(dir, ".venv"), { recursive: true, force: true }));
-  await step("agent-venv", () => createOverlayVenv(repo, dir));
-  await step("packages", () => preparePackages(repo, dir, isNewFolder ? "new folder" : "reused folder"));
+  const isNewFolder = await createMissingFolder(repo, dir, checkout);
+  const prepareFiles = async (): Promise<PackagesUpdate> => {
+    const [, folder] = await allEnded([
+      isNewFolder || resetFolder(repo, dir, checkout, INSTALLED_PATHS),
+      step("packages", () => locatePackages(repo, dir)),
+    ]);
+    return step("packages", () => updatePackages(folder, isNewFolder ? "new folder" : "reused folder"));
+  };
+  const [packages] = await allEnded([prepareFiles(), step("agent-venv", () => renewOverlayVenv(repo, dir))]);
+  await step("packages", () => finishPackages(packages));
   await linkSlotDependencies(dir, dependencies);
 }
 
 /** `prepareSlotFolder` for a folder that is only read: the checkout and the dependency links, nothing installed. */
 export async function prepareBareFolder(repo: string, dir: string, checkout: SlotCheckout, dependencies?: SlotDependencies): Promise<void> {
-  await checkOutFolder(repo, dir, checkout, []);
+  const isNewFolder = await createMissingFolder(repo, dir, checkout);
+  if (!isNewFolder) await resetFolder(repo, dir, checkout, []);
   await linkSlotDependencies(dir, dependencies);
 }
 
-/** Creates the folder at `checkout`, or resets it there but for `keptPaths` (`git clean` patterns): whether it is new. */
-async function checkOutFolder(repo: string, dir: string, checkout: SlotCheckout, keptPaths: readonly string[]): Promise<boolean> {
-  await assertCheckoutExists(repo, checkout);
-  const isNewFolder = !(await isRegisteredWorktree(repo, dir));
-  if (isNewFolder) {
-    // Also git's note of a folder that is gone, which would refuse the `worktree add`.
-    await step("remove leftover directory", () => removeWorktree(runCommand, repo, dir));
-    await step("git worktree add", () => git(runCommand, repo, [...PARALLEL_CHECKOUT, "worktree", "add", "--quiet", ...checkoutArgs(checkout), dir, checkoutRef(checkout)]));
-    await step("copy submodule files", () => copySubmoduleFiles(repo, dir));
-  } else {
-    await step("abort leftover rebase", () => retryWhileIndexLocked(() => abortLeftoverRebase(runCommand, dir)));
-    await step("reset to checkout", () => retryWhileIndexLocked(() => resetToCheckout(repo, dir, checkout, keptPaths)));
-  }
-  return isNewFolder;
+/** Creates the folder at `checkout` unless it is a worktree of `repo` already: whether it is new. */
+async function createMissingFolder(repo: string, dir: string, checkout: SlotCheckout): Promise<boolean> {
+  const [, isExisting] = await allEnded([assertCheckoutExists(repo, checkout), isRegisteredWorktree(repo, dir)]);
+  if (isExisting) return false;
+  // Also git's note of a folder that is gone, which would refuse the `worktree add`.
+  await step("remove leftover directory", () => removeWorktree(runCommand, repo, dir));
+  await step("git worktree add", () => git(runCommand, repo, [...PARALLEL_CHECKOUT, "worktree", "add", "--quiet", ...checkoutArgs(checkout), dir, checkoutRef(checkout)]));
+  await step("copy submodule files", () => copySubmoduleFiles(repo, dir));
+  return true;
+}
+
+/** Brings a reused folder to `checkout`; of what git does not track only `keptPaths` (`git clean` patterns) stay. */
+async function resetFolder(repo: string, dir: string, checkout: SlotCheckout, keptPaths: readonly string[]): Promise<void> {
+  await step("abort leftover rebase", () => retryWhileIndexLocked(() => abortLeftoverRebase(runCommand, dir)));
+  await step("reset to checkout", () => retryWhileIndexLocked(() => resetToCheckout(repo, dir, checkout, keptPaths)));
 }
 
 async function linkSlotDependencies(dir: string, dependencies?: SlotDependencies): Promise<void> {
@@ -123,7 +133,11 @@ async function linkSlotDependencies(dir: string, dependencies?: SlotDependencies
 export async function refreshSlotPackages(dir: string): Promise<string[]> {
   const folder = await slotPackagesFolder(dir);
   if (folder === null) return [];
-  return step("packages", () => refreshPackages(folder, "refresh"));
+  return step("packages", async () => {
+    const packages = await updatePackages(folder, "refresh");
+    await finishPackages(packages);
+    return packages.cloned;
+  });
 }
 
 export async function removeSlotFolder(repo: string, dir: string): Promise<void> {
@@ -159,8 +173,8 @@ async function retryWhileIndexLocked(action: () => Promise<void>): Promise<void>
   }
 }
 
-async function run(argv: string[], cwd: string): Promise<void> {
-  assertSucceeded(argv, await runCommand(argv, { cwd }));
+async function run(argv: string[], cwd: string, env?: Record<string, string>): Promise<void> {
+  assertSucceeded(argv, await runCommand(argv, { cwd, env }));
 }
 
 function assertSucceeded(argv: string[], result: CommandResult): void {
@@ -184,16 +198,20 @@ export async function isRegisteredWorktree(repo: string, dir: string): Promise<b
 }
 
 async function resetToCheckout(repo: string, dir: string, checkout: SlotCheckout, keptPaths: readonly string[]): Promise<void> {
-  await git(runCommand, dir, ["reset", "--quiet", "--hard"]);
-  const excluded = ["/.deps", ...keptPaths, ...(await submodulePaths(repo)).map((path) => `/${path}`)];
+  // The submodules are read from the primary's index, the reset writes the folder's own.
+  const [submodules] = await allEnded([submodulePaths(repo), git(runCommand, dir, ["reset", "--quiet", "--hard"])]);
+  const excluded = ["/.deps", ...keptPaths, ...submodules.map((path) => `/${path}`)];
   await git(runCommand, dir, ["clean", "-ffdxq", ...excluded.flatMap((path) => ["-e", path])]);
   const target = "branch" in checkout ? [checkout.branch] : ["--detach", checkout.commit];
   await git(runCommand, dir, [...PARALLEL_CHECKOUT, "checkout", "--quiet", "--force", ...target]);
 }
 
-async function createOverlayVenv(repo: string, dir: string): Promise<void> {
+/** Replaces the folder's `.venv`, which may hold what its former user installed, by a fresh overlay; none without `agent-venv` or a primary `.venv`. */
+async function renewOverlayVenv(repo: string, dir: string): Promise<void> {
+  await rm(join(dir, ".venv"), { recursive: true, force: true });
   if (onPath("agent-venv") === null || !isExecutable(join(repo, ".venv", "bin", "python"))) return;
-  await run(["agent-venv"], dir);
+  // uv would read `uv.toml` and `pyproject.toml`, which the checkout may be writing at that moment.
+  await run(["agent-venv"], dir, { UV_NO_CONFIG: "1" });
 }
 
 function isExecutable(path: string): boolean {
@@ -205,18 +223,16 @@ function isExecutable(path: string): boolean {
   }
 }
 
-/** Whether the index holds a submodule entry: `git submodule foreach` walks those alone. */
-async function hasSubmodules(repo: string): Promise<boolean> {
-  const modes = await git(runCommand, repo, ["ls-files", "--format=%(objectmode)"]);
-  return modes.split("\n").includes(SUBMODULE_MODE);
-}
-
-/** The paths of the initialised submodules, nested ones too. */
+/**
+ * The paths of the initialised submodules, nested ones too. Read from the index, as `git submodule` is a shell script of
+ * about eight processes, run for every folder prepared.
+ */
 async function submodulePaths(repo: string): Promise<string[]> {
-  // `git submodule` is a shell script of about eight processes, run for every folder prepared.
-  if (!(await hasSubmodules(repo))) return [];
-  const listing = await git(runCommand, repo, ["submodule", "foreach", "--quiet", "--recursive", 'printf "%s\\0" "$displaypath"']);
-  return nulList(listing);
+  const entries = nulList(await git(runCommand, repo, ["ls-files", "-z", "--format=%(objectmode) %(path)"]));
+  const submodules = entries.filter((entry) => entry.startsWith(SUBMODULE_MODE)).map((entry) => entry.slice(SUBMODULE_MODE.length + 1));
+  const initialised = submodules.filter((path) => existsSync(join(repo, path, ".git")));
+  const withNested = initialised.map(async (path) => [path, ...(await submodulePaths(join(repo, path))).map((nested) => join(path, nested))]);
+  return (await allEnded(withNested)).flat();
 }
 
 /** The files of every initialised submodule of the primary, without `.git`, into its still empty directory. */
@@ -266,11 +282,12 @@ async function npmInstallStamp(packageDir: string): Promise<string | null> {
   return hash.digest("hex");
 }
 
-/** A slot folder's primary checkout `repo`, the folder `dir` and where its packages record lives. */
+/** A slot folder's primary checkout `repo`, the folder `dir`, where its packages record lives and the package directories to look at. */
 interface PackagesFolder {
   repo: string;
   dir: string;
   recordPath: string;
+  packageDirs: string[];
 }
 
 /** `dir` as a slot folder: the top of a linked worktree whose git dir holds the packages record; null else. */
@@ -283,29 +300,44 @@ async function slotPackagesFolder(dir: string): Promise<PackagesFolder | null> {
   const recordPath = join(gitDir, PACKAGES_RECORD);
   // A directory inside a slot folder shares its git dir: only the folder itself is refreshed
   const isSlotFolder = resolve(topLevel) === realpathSync(dir) && existsSync(recordPath);
-  return isSlotFolder ? { repo: dirname(commonDir), dir, recordPath } : null;
+  if (!isSlotFolder) return null;
+  const repo = dirname(commonDir);
+  return { repo, dir, recordPath, packageDirs: await packageDirsOf(repo, recordPath) };
 }
 
 async function readPerPackageDir(recordPath: string): Promise<PerPackageDir> {
   return existsSync(recordPath) ? JSON.parse(await readFile(recordPath, "utf8")) : {};
 }
 
-async function preparePackages(repo: string, dir: string, occasion: PackagesOccasion): Promise<void> {
+/** `slotPackagesFolder` for a folder that is being prepared; reads nothing its checkout changes. */
+async function locatePackages(repo: string, dir: string): Promise<PackagesFolder> {
   const recordPath = join(await git(runCommand, dir, ["rev-parse", "--absolute-git-dir"]), PACKAGES_RECORD);
-  await refreshPackages({ repo, dir, recordPath }, occasion);
+  return { repo, dir, recordPath, packageDirs: await packageDirsOf(repo, recordPath) };
 }
 
 /** The package directories to look at: the record's plus the primary's current ones, so also those the primary gained or lost since; none without `agent-subvol`. */
-async function packageDirsOf(repo: string, record: PackagesRecord): Promise<string[]> {
+async function packageDirsOf(repo: string, recordPath: string): Promise<string[]> {
   if (onPath("agent-subvol") === null) return [];
+  const record = await readPerPackageDir(recordPath);
   return [...new Set([...Object.keys(record), ...(await primaryPackageDirs(repo))])];
 }
 
-/** Clones anew each package directory's `node_modules` that the record says no longer matches its lockfile and drops those the primary no longer has; the directories cloned. */
-async function refreshPackages(folder: PackagesFolder, occasion: PackagesOccasion): Promise<string[]> {
-  const { repo, dir, recordPath } = folder;
+/** What `updatePackages` leaves to `finishPackages`. */
+interface PackagesUpdate {
+  folder: PackagesFolder;
+  /** The record as it is once the hook ran, but for `mismatched`. */
+  record: PackagesRecord;
+  /** The package directories cloned anew. */
+  cloned: string[];
+  /** Those whose `node_modules` only the hook can bring to their lockfile. */
+  mismatched: string[];
+  isHookDue: boolean;
+}
+
+/** Clones anew each package directory's `node_modules` that the record says no longer matches its lockfile, drops those the primary no longer has and installs what is missing. */
+async function updatePackages(folder: PackagesFolder, occasion: PackagesOccasion): Promise<PackagesUpdate> {
+  const { repo, dir, recordPath, packageDirs } = folder;
   const record = await readPerPackageDir(recordPath);
-  const packageDirs = await packageDirsOf(repo, record);
   const present: string[] = [];
   const cloned: string[] = [];
   let dropped = false;
@@ -346,12 +378,16 @@ async function refreshPackages(folder: PackagesFolder, occasion: PackagesOccasio
   const isNothingCloned = Object.keys(record).length === 0;
   // A snapshot cloned from another directory depth keeps its relative `link:` symlinks broken: the hook must repair them
   const isHookDue = cloned.length > 0 || dropped || mismatched.length > 0 || (occasion === "new folder" && isNothingCloned);
+  return { folder, record, cloned, mismatched, isHookDue };
+}
+
+/** Runs `hooks.after_create` when it is due, then writes the record. */
+async function finishPackages({ folder: { dir, recordPath }, record, mismatched, isHookDue }: PackagesUpdate): Promise<void> {
   if (isHookDue) {
     await runAfterCreate(runCommand, dir);
     for (const packageDir of mismatched) record[packageDir] = await lockfileHash(join(dir, packageDir));
   }
   if (isHookDue || !existsSync(recordPath)) await writeFile(recordPath, JSON.stringify(record));
-  return cloned;
 }
 
 /** Installs what the package directory lacks of its lockfile, unless npm is known to find nothing; false when no install knows its lockfile. */
@@ -388,12 +424,10 @@ const packagesLock = (repo: string): string => join(repo, ".git", "packages.lock
 
 /**
  * Clones the `node_modules` of every one of `packageDirs`, at once: each btrfs snapshot waits for the disk, together they wait
- * about once. A failure is thrown only when all have ended, since the caller then removes the folder.
+ * about once.
  */
 async function cloneAllModules({ repo, dir }: PackagesFolder, packageDirs: string[]): Promise<void> {
-  const clones = packageDirs.map((packageDir) => cloneModules(repo, packageDir, join(dir, packageDir, "node_modules")));
-  const failure = (await Promise.allSettled(clones)).find((clone) => clone.status === "rejected");
-  if (failure !== undefined) throw failure.reason;
+  await allEnded(packageDirs.map((packageDir) => cloneModules(repo, packageDir, join(dir, packageDir, "node_modules"))));
 }
 
 /** Drops `modules` (a snapshot, or the plain directory `agent-subvol drop` leaves) and clones the primary's anew. */

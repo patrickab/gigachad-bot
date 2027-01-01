@@ -40,6 +40,42 @@ How to judge it:
 - The factory's orchestrators prune too: a change of their cost since that time is not the work of `factory-lean` alone
 - What to adjust: `PRUNE_NOTICE_FIRST_TOKENS` (10k) and `PRUNE_NOTICE_STEP_TOKENS` (5k) in `src/reminder.ts` of that repository
 
+## How often does a user's start of a session still find no spare?
+
+- State: open
+- Count: the query below, over the `session` records of instance `production`: user starts per `detail.spare` with p50 and p95, and `agent_ready`
+- Baseline: 29 Dec 22:52 UTC to 1 Jan, 16 user starts: 12 with a spare (p50 194, p95 486 ms), 4 without (218, 396, 588 and 8994 ms). `agent_ready`, 5 days: 3512 process starts, p50 619, p95 1778 ms ([report](../../perf/reports/2027-01-01-1135-optimization.md))
+- Answerable from: seven days of normal use once the app's release is deployed and the factory release with the faster workspace opening and Pi start is promoted
+- Result:
+
+The two releases act separately: the announced start with the app's, the other two changes with the factory's. Count from the later of the two and name both dates.
+
+```python
+from datetime import UTC, date, datetime
+
+import polars as pl
+
+from perf.store import scan_records
+
+since = datetime(2027, 1, 2, tzinfo=UTC)  # to judge: when both releases were out
+records = scan_records(since.date(), date.today()).filter(
+    pl.col("instance") == "production", pl.col("area") == "session", pl.col("at") >= since)
+starts = records.filter(pl.col("name") == "start").with_columns(spare=pl.col("detail").str.json_path_match("$.spare"))
+per_spare = starts.group_by("spare", "outcome").agg(
+    starts=pl.len(), p50=pl.col("ms").median(), p95=pl.col("ms").quantile(0.95))
+process_starts = records.filter(pl.col("name") == "agent_ready").select(
+    starts=pl.len(), p50=pl.col("ms").median(), p95=pl.col("ms").quantile(0.95))
+with pl.Config(tbl_rows=-1):
+    print(per_spare.sort("spare").collect(), process_starts.collect())
+```
+
+How to judge it:
+
+- `titled` starts are no user starts: leave them out. `preview` does not occur in production
+- Leave the first start after a deploy or a factory promotion out, or list it apart
+- The announcement works: clearly fewer than 4 of 16 starts have `none`
+- `none`: no place counted, the preparation was not done when the message was sent, or the spare did not fit the model
+
 ## What is the baseline of the key wait Alt+A?
 
 - State: open

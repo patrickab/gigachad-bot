@@ -1,5 +1,5 @@
 // One file of a diff, unified or split, with its review comments under their lines.
-import { Fragment, memo, useMemo, type CSSProperties } from "react"
+import { memo, useMemo, type CSSProperties } from "react"
 import { toSplitRows, type PatchLine } from "@/lib/diff"
 import { cn } from "@/lib/utils"
 import { LineCountLabel } from "./diffTree"
@@ -47,10 +47,6 @@ export function offScreenStyle({ lineCount, split, hasNotes }: { lineCount: numb
   return { contentVisibility: "auto", containIntrinsicBlockSize: `${height}rem` }
 }
 
-function LineNumbers({ numbers }: { numbers: (number | null)[] }) {
-  return <>{numbers.map((number, column) => <span key={column} className={NUMBER_CLASS}>{number}</span>)}</>
-}
-
 function placeNotes(notes: ReviewNote[], draft: Draft | null, lines: PatchLine[]): PlacedNotes {
   const byIndex = new Map<number, ReviewNote[]>()
   const outdated: ReviewNote[] = []
@@ -68,44 +64,49 @@ type PatchViewProps = { path: string; lines: PatchLine[]; rowLimit: number; spli
 // Memoized: a patch keeps its `lines` array until its file changes, so polls and scrolling skip the large line lists
 const PatchView = memo(function PatchView({ path, lines, rowLimit, split, placed, draft, actions }: PatchViewProps) {
   const rows = useMemo(() => split ? toSplitRows(lines).slice(0, rowLimit) : null, [split, lines, rowLimit])
-  const annotations = (index: number | null, className: string) => index !== null && <Annotations
-    notes={placed.byIndex.get(index) ?? NO_NOTES} draft={draft} showNewDraft={placed.draftIndex === index}
-    outdated={false} actions={actions} className={className}
-  />
+  // Runs for every line, so a line without notes gets no element of its own for them
+  const annotations = (index: number | null, className: string) => {
+    if (index === null || (!placed.byIndex.has(index) && placed.draftIndex !== index)) return null
+    return <Annotations
+      key={`notes-${index}`} notes={placed.byIndex.get(index) ?? NO_NOTES} draft={draft} showNewDraft={placed.draftIndex === index}
+      outdated={false} actions={actions} className={className}
+    />
+  }
 
   if (rows) {
     const cell = (index: number | null, side: ReviewSide) => {
       const line = index === null ? null : lines[index]!
       if (!line) return <div className="bg-surface/40" />
       const number = side === "old" ? line.oldNumber : line.newNumber
-      return <div className={cn("flex min-w-0", LINE_CLASS[line.kind])}>
-        <LineNumbers numbers={[number]} />
+      return <div className={`flex min-w-0 ${LINE_CLASS[line.kind]}`}>
+        <span className={NUMBER_CLASS}>{number}</span>
         <span className="w-4 shrink-0 select-none text-center text-ink-faint">{SIGN[line.kind]}</span>
         <span data-diff-code data-path={path} data-index={index} data-side={side} data-column={side} className="min-w-0 whitespace-pre-wrap break-all pr-4">{line.text}</span>
       </div>
     }
     return <div className="font-mono text-xs" style={LINE_LIST_STYLE}>
-      {rows.map((row, position) => "full" in row
-        ? <div key={position} className={cn("pl-16", LINE_CLASS[lines[row.full]!.kind])}>{lines[row.full]!.text}</div>
-        : <Fragment key={position}>
-          <div className="grid grid-cols-2">{cell(row.old, "old")}{cell(row.new, "new")}</div>
-          {annotations(row.old, "pl-16")}
-          {row.new !== row.old && annotations(row.new, "pl-16")}
-        </Fragment>)}
+      {rows.flatMap((row, position) => "full" in row
+        ? <div key={position} className={`pl-16 ${LINE_CLASS[lines[row.full]!.kind]}`}>{lines[row.full]!.text}</div>
+        : [
+          <div key={position} className="grid grid-cols-2">{cell(row.old, "old")}{cell(row.new, "new")}</div>,
+          annotations(row.old, "pl-16"),
+          row.new !== row.old && annotations(row.new, "pl-16"),
+        ])}
     </div>
   }
 
   return <div className="w-max min-w-full font-mono text-xs" style={LINE_LIST_STYLE}>
-    {lines.slice(0, rowLimit).map((line, index) => {
+    {lines.slice(0, rowLimit).flatMap((line, index) => {
       const side: ReviewSide = line.kind === "removed" ? "old" : "new"
-      return <Fragment key={index}>
-        <div className={cn("flex", LINE_CLASS[line.kind])}>
-          <LineNumbers numbers={[line.oldNumber, line.newNumber]} />
+      return [
+        <div key={index} className={`flex ${LINE_CLASS[line.kind]}`}>
+          <span className={NUMBER_CLASS}>{line.oldNumber}</span>
+          <span className={NUMBER_CLASS}>{line.newNumber}</span>
           <span className="w-4 shrink-0 select-none text-center text-ink-faint">{SIGN[line.kind]}</span>
           <span data-diff-code data-path={path} data-index={index} data-side={side} data-column="unified" className="whitespace-pre pr-4">{line.text}</span>
-        </div>
-        {annotations(index, "sticky left-0 w-[min(44rem,100cqw)] pl-28")}
-      </Fragment>
+        </div>,
+        annotations(index, "sticky left-0 w-[min(44rem,100cqw)] pl-28"),
+      ]
     })}
   </div>
 })

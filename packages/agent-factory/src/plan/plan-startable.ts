@@ -23,7 +23,6 @@ import { localBranchExists, requireTarget } from "../task/launch.ts";
 import { firstLoop, linksByGoal, type GoalLink } from "../wave-graph/goal-links.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { planUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
-import type { WaveFold } from "../wave/wave-record.ts";
 import { storeDependencies } from "../wave/wave-store.ts";
 import { lookBrainstorm, requireBrainstorm, stoppedStores, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
 import { recordGraph } from "./brainstorm-graph.ts";
@@ -110,9 +109,11 @@ export function holdingDeclaration({ elsewhere }: GoalUpstreams): WaveUpstream[]
   return upstreamsHolding("start", elsewhere);
 }
 
+type UpstreamWithWave = WaveUpstream & { wave: NonNullable<WaveUpstream["wave"]> };
+
 /** The upstreams in other repositories that have a wave, with that wave. */
-export function elsewhereWithWave(upstreams: readonly WaveUpstream[]): (WaveUpstream & { wave: WaveFold })[] {
-  return upstreams.filter((upstream): upstream is WaveUpstream & { wave: WaveFold } => !upstream.isSameRepository && upstream.wave !== null);
+export function elsewhereWithWave(upstreams: readonly WaveUpstream[]): UpstreamWithWave[] {
+  return upstreams.filter((upstream): upstream is UpstreamWithWave => !upstream.isSameRepository && upstream.wave !== null);
 }
 
 /** The newer of two commits of `repo`: the one the other is an ancestor of; throws when they diverged. */

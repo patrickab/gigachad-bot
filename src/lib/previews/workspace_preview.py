@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import signal
 import sys
+from threading import Thread
 import time
 from typing import Literal
 from urllib.parse import urlsplit
@@ -43,6 +44,7 @@ from lib.previews.preview_runtime import (
     read_log_tail,
     read_preview_config,
     reap_children,
+    responds,
     shared_lock,
     spawn_process,
     start_processes,
@@ -223,13 +225,13 @@ def status(workspace_id: str, is_probed: bool = False) -> WorkspacePreview | Non
 
 
 def _checked_state(key: str) -> LiveState | None:
-    """The preview's state, a crashed one restarted and one whose copy was interrupted failed."""
+    """The preview's state, a crashed one restarted and one that lost a process during its copy failed."""
     reap_children()
     state = _read(key)
     if state is not None and _crash_error(state) is not None:
         state = _restarted_after_crash(key)
-    if state is not None and _is_copy_interrupted(state):
-        state = _failed_after_interrupted_copy(key)
+    if state is not None and _copying_error(state) is not None:
+        state = _failed_during_copy(key)
     return state
 
 
@@ -413,24 +415,28 @@ def _restarted_after_crash(key: str) -> LiveState | None:
 
 
 def _copy_process(state: LiveState) -> ProcessState | None:
-    """The process that copies the database of *state* and then starts the preview, None once it is done."""
+    """The process that copies the database of *state* and starts its processes, None once it is done."""
     return next((process for process in state.processes if process.name == COPY_PROCESS), None)
 
 
-def _is_copy_interrupted(state: LiveState) -> bool:
-    """Whether the copying process ended (a kill, a reboot) without recording how its work went."""
-    return _copy_process(state) is not None and ended_process(state) is not None
+def _copying_error(state: LiveState) -> str | None:
+    """The error of a process that ended before the copy was done, None when none did."""
+    ended = ended_process(state)
+    if _copy_process(state) is None or ended is None:
+        return None
+    if ended.name == COPY_PROCESS:  # a kill, a reboot: it did not record how its work went
+        return f"The copy of the database was interrupted, select the preview again{read_log_tail(ended.log)}"
+    return ended_error(ended)
 
 
-def _failed_after_interrupted_copy(key: str) -> LiveState | None:
-    """The preview failed after its copying process died, unless it finished or was started again meanwhile."""
+def _failed_during_copy(key: str) -> LiveState | None:
+    """The preview failed after a process died during its copy, unless that is done or was started again meanwhile."""
     with preview_lock(key):
         reap_children()
         state = _read(key)
-        copy_process = None if state is None else _copy_process(state)
-        if state is not None and copy_process is not None and _is_copy_interrupted(state):
-            log_tail = read_log_tail(copy_process.log)
-            _fail(state, f"The copy of the database was interrupted, select the preview again{log_tail}")
+        error = None if state is None else _copying_error(state)
+        if state is not None and error is not None:
+            _fail(state, error)
     return state
 
 
@@ -496,7 +502,7 @@ def _fail(state: LiveState, error: str) -> None:
 
 
 def _start_copy(state: LiveState, without_rows: list[str]) -> None:
-    """Start the process that copies the database and then runs the preview."""
+    """Start the process that copies the database and starts the preview's processes."""
     state.database = database_name(state.task_id)
     state.is_database_copied = True
     argv = [sys.executable, "-m", "lib.previews.workspace_preview", state.task_id, *without_rows]
@@ -509,11 +515,21 @@ def _start_copy(state: LiveState, without_rows: list[str]) -> None:
 
 
 def _run_on_copy(key: str, without_rows: list[str]) -> None:
-    """In the copying process: make the preview's database a fresh copy, then start the preview's processes on it."""
+    """In the copying process: make the preview's database a fresh copy and start the preview's processes.
+
+    Those with `keeps_running` start before the copy, as they hold no data, all others once it is complete.
+    """
     with preview_lock(key):  # waits until the start that spawned this process has recorded it
         state = _read(key)
         if state is None or not _is_copied_here(state):
             return
+        try:
+            config = _applied_section(state)
+            _start_part(state, config, keeps_running=True)
+        except (PreviewError, PreviewNotConfigured) as exc:
+            _fail(state, str(exc))
+            return
+    Thread(target=_compile_page, args=(state.url,), daemon=True).start()
     failure = _copy_failure(state.database, without_rows)
     with preview_lock(key):
         state = _read(key)
@@ -524,13 +540,28 @@ def _run_on_copy(key: str, without_rows: list[str]) -> None:
             return
         state.started_at = time.time()  # `ready_timeout_s` counts from here
         try:
-            config = _applied_section(state)
-            start_processes(state, config, Path(state.worktree), _paths(state), with_review_gate=True)
-        except (PreviewError, PreviewNotConfigured) as exc:
+            _start_part(state, config.model_copy(update={"setup": []}), keeps_running=False)
+        except PreviewError as exc:
             _fail(state, str(exc))
             return
         _leave_processes(state)
         write_state(state)
+
+
+def _start_part(state: LiveState, config: PreviewConfig, keeps_running: bool) -> None:
+    """Run *config*'s setup, then start only its processes whose `keeps_running` is as given. Hold the preview's lock."""
+    gate = config.review_gate
+    part = config.model_copy(update={
+        "processes": [process for process in config.processes if process.keeps_running is keeps_running],
+        "review_gate": gate if gate is not None and gate.keeps_running is keeps_running else None,
+    })
+    start_processes(state, part, Path(state.worktree), _paths(state), with_review_gate=True)
+
+
+def _compile_page(url: str) -> None:
+    """Request the page until it answers: a development server compiles it only when it is first asked for it."""
+    while not responds(url):
+        time.sleep(OPEN_POLL_SECONDS)
 
 
 def _is_copied_here(state: LiveState) -> bool:

@@ -1,6 +1,7 @@
 // How much of a diff is drawn: first what a pane shows, then by itself the rest, or all at once on request.
 import { useCallback, useEffect, useState, type RefObject } from "react"
 import { flushSync } from "react-dom"
+import { centerGrowth, isSidebarBeside } from "@/components/ui/center"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import type { FilePatch } from "./useRootDiff"
 
@@ -25,7 +26,10 @@ function firstRowLimits(files: RootDiffFiles["files"], patches: Record<string, F
   return limits
 }
 
-/** Calls `onSettled` after a paint, once `element` kept its width for some frames. Returns what stops it. */
+/** The left sidebar stands open and has arrived: it no longer moves the pane's edge. */
+const isSidebarAtRest = () => isSidebarBeside.get() && centerGrowth.get()() === 0
+
+/** Calls `onSettled` after a paint, once `element` kept its width: one frame beside a sidebar at rest, else some. Returns what stops it. */
 function whenWidthSettled(element: HTMLElement, onSettled: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
   let width = element.getBoundingClientRect().width
@@ -34,7 +38,7 @@ function whenWidthSettled(element: HTMLElement, onSettled: () => void): () => vo
     const newWidth = element.getBoundingClientRect().width
     settledFrames = newWidth === width ? settledFrames + 1 : 0
     width = newWidth
-    if (settledFrames < SETTLED_FRAMES) frame = requestAnimationFrame(check)
+    if (settledFrames < (isSidebarAtRest() ? 1 : SETTLED_FRAMES)) frame = requestAnimationFrame(check)
     else timer = setTimeout(onSettled)
   }
   let frame = requestAnimationFrame(check)
@@ -48,7 +52,7 @@ function whenWidthSettled(element: HTMLElement, onSettled: () => void): () => vo
  * How many rows of a file are drawn: Infinity for all, 0 for a file that is not there yet.
  *
  * - Files and rows are only appended, without a stand-in for those to come: a guessed height would move what is on screen
- * - The rest waits until `container` keeps its width: while a sidebar opens beside it, each width would lay out all lines anew
+ * - The rest waits for the patches of the first files, then until `container` keeps its width: while a sidebar opens beside it, each width would lay out all lines anew
  * - Once all is drawn, later changes of the files are drawn at once; without `files` it starts over
  */
 export function useDrawnRows(container: RefObject<HTMLElement | null>, files: RootDiffFiles["files"] | undefined, patches: Record<string, FilePatch>) {
@@ -59,7 +63,8 @@ export function useDrawnRows(container: RefObject<HTMLElement | null>, files: Ro
   const isComplete = firstLimits === null || (firstLimits.length === files?.length && firstLimits.every((limit) => limit === Infinity))
   const rowLimitOf = (index: number) => firstLimits === null ? Infinity : firstLimits[index] ?? 0
 
-  const isRestWaiting = files !== undefined && !isAllAsked
+  const areFirstRowsRead = files?.slice(0, firstLimits?.length).every((file) => patches[file.path]) ?? false
+  const isRestWaiting = areFirstRowsRead && !isAllAsked
   useEffect(() => {
     if (isRestWaiting && container.current) return whenWidthSettled(container.current, () => setAllAsked(true))
   }, [isRestWaiting, container])

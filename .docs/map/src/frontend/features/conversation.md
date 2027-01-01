@@ -138,7 +138,8 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`stageChip`](conversation/composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×1 | Stage a chip after those already waiting in the composer of `draftKey`, which need not be open. | `src/frontend/features/conversation/composer/composerChips.ts:41-43` |
 | [`stagedChips`](conversation/composer/composerChips.ts.md#interface-stagedChips) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/composerChips.ts:45-47` |
 | [`toolBaseName`](conversation/tools/format.ts.md#interface-toolBaseName) | function | ×1 | ×1 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:11-13` |
-| [`useComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×1 | ×1 | The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. | `src/frontend/features/conversation/composer/useComposerDraft.ts:64-70` |
+| [`useComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×1 | ×1 | The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. | `src/frontend/features/conversation/composer/useComposerDraft.ts:69-75` |
+| [`useHasDraftText`](conversation/composer/useComposerDraft.ts.md#interface-useHasDraftText) | function | ×1 | ×1 | Whether the composer of `draftKey` holds text; unlike `useComposerDraft` it does not render on every keystroke. | `src/frontend/features/conversation/composer/useComposerDraft.ts:64-66` |
 
 **`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` · interface · ×7 files · ×9 uses
 
@@ -652,10 +653,18 @@ export function toolBaseName(name: string): string
 
 The tool's own name: an MCP tool's (`mcp__<server>__<tool>`) without its server.
 
-**`useComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:64-70` · function · ×1 files · ×1 uses
+**`useComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:69-75` · function · ×1 files · ×1 uses
 
 ```ts
 export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void]
 ```
 
 The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts.
+
+**`useHasDraftText`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:64-66` · function · ×1 files · ×1 uses
+
+```ts
+export function useHasDraftText(draftKey: string): boolean
+```
+
+Whether the composer of `draftKey` holds text; unlike `useComposerDraft` it does not render on every keystroke.

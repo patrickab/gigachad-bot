@@ -5,7 +5,7 @@ import type { Harness } from "@/lib/domain/threads"
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }))
 const backend = vi.hoisted(() => ({
-  createThread: vi.fn(), startTask: vi.fn(), sendToThread: vi.fn(), fetchThreadDefaults: vi.fn(), fetchThreadBranches: vi.fn(), saveChat: vi.fn(),
+  announceThread: vi.fn(), createThread: vi.fn(), startTask: vi.fn(), sendToThread: vi.fn(), fetchThreadDefaults: vi.fn(), fetchThreadBranches: vi.fn(), saveChat: vi.fn(),
   uploadFactoryImage: vi.fn(),
 }))
 const REPOSITORIES = vi.hoisted(() => [{ path: "/w/repo", name: "repo", worktrees_path: "/w/worktrees/repo" }])
@@ -87,6 +87,7 @@ describe("NewSession", () => {
     vi.clearAllMocks()
     fetchHosts.mockResolvedValue([HERE])
     catalog.isRead = true
+    backend.announceThread.mockResolvedValue(undefined)
     backend.createThread.mockResolvedValue({ threadId: "t1" })
     backend.sendToThread.mockResolvedValue(undefined)
     backend.saveChat.mockResolvedValue(undefined)
@@ -131,6 +132,29 @@ describe("NewSession", () => {
     expect(backend.createThread).toHaveBeenCalledTimes(1)
     expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo", branch: "main", model: expect.objectContaining({ harness: "pi-bare", model: "openai/gpt" }) })
     expect(backend.sendToThread).toHaveBeenLastCalledWith("t1", "build it", [], "prompt")
+  })
+
+  it("announces the agent session it will create once per choice, and neither a chat nor a factory task", async () => {
+    backend.announceThread.mockRejectedValue(new Error("backend is away"))
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    fireEvent.click(screen.getByText("Chat"))
+    type("b")
+    fireEvent.click(screen.getByText("Factory task"))
+    type("bu")
+    await act(async () => {})
+    expect(backend.announceThread).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByText("Agent"))
+    await waitFor(() => expect(backend.announceThread).toHaveBeenCalledTimes(1))
+    type("build it")
+    await pickReviewer()
+    await waitFor(() => expect(backend.announceThread).toHaveBeenCalledTimes(2))
+    press("Send")
+    await waitFor(() => expect(backend.createThread).toHaveBeenCalledTimes(1))
+    expect(backend.announceThread).toHaveBeenCalledTimes(2)
+    expect(backend.createThread).toHaveBeenCalledWith(backend.announceThread.mock.lastCall![0])
+    expect(screen.queryByText(/backend is away/)).toBeNull()
   })
 
   it("starts with the picked agent, whose own model the last used one does not override, also when sent before it was read", async () => {

@@ -348,7 +348,7 @@ agent -> MCP tools -> /api/internal -/
 ### Workspaces
 
 - Role `coding` asks for its own worktree. In a repository registered with the factory, each thread works in its own factory workspace, forks and side questions in their opener's.
-  - A new session usually takes over a spare: a hidden thread with its worktree and a running process, kept per place used in the last 24 hours (`lib/threads/spare_threads.py`). Whatever a new thread gets at its start, a spare must get too or be replaced for.
+  - A new session usually takes over a spare: a hidden thread with its worktree and a running process, kept per place used in the last 24 hours (`lib/threads/spare_threads.py`). A place whose start the browser announces while the message is typed (`POST /api/threads/expected`) counts as used, so that the upkeep prepares one at once. Whatever a new thread gets at its start, a spare must get too or be replaced for.
 - A new thread starts from the branch picked in the composer, by default the one the checkout is on (`workspaces.targets`), and merges back into it. Only a landing on the repository's default branch is pushed and deployed; one on any other branch stays local.
 - A worktree's session belongs to its repository: its file lies in the repository's session folder, so `pi -r` there lists it, while the header's `cwd` names the folder it runs in: its worktree, or the main checkout while it reads ("Reading sessions" below). `moveSession` changes it.
 - What the backend still has to do for a workspace (pending review or merge, worktree request, review rounds) is stored only by `lib/threads/workspace_follow_up_store.py`, which also has the locks and decides nothing.

@@ -38,18 +38,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cleanUpCentral`](#interface-cleanUpCentral) | function | ×5 | ×4 | Frees the central worktree and deletes the branch, unless the target lacks commits of it (`isBranchKept`). | `packages/agent-factory/src/central-worktree/fork.ts:121-140` |
+| [`cleanUpCentral`](#interface-cleanUpCentral) | function | ×5 | ×4 | Frees the central worktree and deletes the branch, unless the target lacks commits of it (`isBranchKept`). | `packages/agent-factory/src/central-worktree/fork.ts:120-139` |
 | [`forkCentral`](#interface-forkCentral) | function | ×5 | ×4 | Creates the branch at `base`, with its worktree, and runs `record` on it; answers what `record` does. | `packages/agent-factory/src/central-worktree/fork.ts:58-71` |
-| [`removeLeftover`](#interface-removeLeftover) | function | ×3 | ×2 | Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target… | `packages/agent-factory/src/central-worktree/fork.ts:150-154` |
-| [`detachOrphanedBranch`](#interface-detachOrphanedBranch) | function | ×2 | ×1 | Detaches HEAD in the pi-slot folder that has `branch` checked out while no live process holds its lease (a wave runner… | `packages/agent-factory/src/central-worktree/fork.ts:206-218` |
-| [`isHeldByTarget`](#interface-isHeldByTarget) | function | ×2 | ×1 | Whether the target holds `commit` and every commit before it; a deleted target holds none. | `packages/agent-factory/src/central-worktree/fork.ts:157-159` |
+| [`removeLeftover`](#interface-removeLeftover) | function | ×3 | ×2 | Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target… | `packages/agent-factory/src/central-worktree/fork.ts:149-153` |
+| [`detachOrphanedBranch`](#interface-detachOrphanedBranch) | function | ×2 | ×1 | Detaches HEAD in the pi-slot folder that has `branch` checked out while no live process holds its lease (a wave runner… | `packages/agent-factory/src/central-worktree/fork.ts:205-217` |
+| [`isHeldByTarget`](#interface-isHeldByTarget) | function | ×2 | ×1 | Whether the target holds `commit` and every commit before it; a deleted target holds none. | `packages/agent-factory/src/central-worktree/fork.ts:156-158` |
 | [`CentralFork`](#interface-CentralFork) | interface | ×1 | ×2 | The central branch to create; whether it gets a worktree says `rules.checkout`. | `packages/agent-factory/src/central-worktree/fork.ts:28-34` |
 | [`CentralCleanUp`](#interface-CentralCleanUp) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/fork.ts:36-41` |
 | [`CleanUpOptions`](#interface-CleanUpOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/fork.ts:43-48` |
 
 <a id="interface-cleanUpCentral"></a>
 
-**`cleanUpCentral`** · `packages/agent-factory/src/central-worktree/fork.ts:121-140` · function · ×5 files · ×4 uses
+**`cleanUpCentral`** · `packages/agent-factory/src/central-worktree/fork.ts:120-139` · function · ×5 files · ×4 uses
 
 ```ts
 export async function cleanUpCentral(central: CentralBranch, options: CleanUpOptions = {}): Promise<CentralCleanUp>
@@ -75,7 +75,7 @@ Creates the branch at `base`, with its worktree, and runs `record` on it; answer
 
 <a id="interface-removeLeftover"></a>
 
-**`removeLeftover`** · `packages/agent-factory/src/central-worktree/fork.ts:150-154` · function · ×3 files · ×2 uses
+**`removeLeftover`** · `packages/agent-factory/src/central-worktree/fork.ts:149-153` · function · ×3 files · ×2 uses
 
 ```ts
 export async function removeLeftover(leftover: Omit<CentralBranch, "sources">): Promise<void>
@@ -85,7 +85,7 @@ Cleans up what a cut-off fork left under the name of a new central branch; `refu
 
 <a id="interface-detachOrphanedBranch"></a>
 
-**`detachOrphanedBranch`** · `packages/agent-factory/src/central-worktree/fork.ts:206-218` · function · ×2 files · ×1 uses
+**`detachOrphanedBranch`** · `packages/agent-factory/src/central-worktree/fork.ts:205-217` · function · ×2 files · ×1 uses
 
 ```ts
 export async function detachOrphanedBranch(repo: string, branch: string): Promise<void>
@@ -96,7 +96,7 @@ runner died holding its review folder), so `git branch -D` may delete the branch
 
 <a id="interface-isHeldByTarget"></a>
 
-**`isHeldByTarget`** · `packages/agent-factory/src/central-worktree/fork.ts:157-159` · function · ×2 files · ×1 uses
+**`isHeldByTarget`** · `packages/agent-factory/src/central-worktree/fork.ts:156-158` · function · ×2 files · ×1 uses
 
 ```ts
 export async function isHeldByTarget({ repo, target }: Pick<CentralBranch, "repo" | "target">, commit: string): Promise<boolean>

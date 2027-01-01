@@ -12,7 +12,7 @@ import { BARLESS_CLASS, centerNeeds, isSidebarBeside, MIN_PANEL_PX, rightPanel }
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { PillTabs } from "@/components/ui/PillTabs"
-import { centerCardClass, COVERS_CENTER_CLASS, OVER_CENTER_CLASS, useLaidOver } from "@/components/ui/CenterCard"
+import { centerCardClass, COVERS_CENTER_CLASS, OVER_CENTER_CLASS, useCenterCardWidth, useLaidOver } from "@/components/ui/CenterCard"
 import { SIDE_CARD_INSET_PX, SidePanel } from "@/components/ui/SidePanel"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTabActive } from "@/contexts/TabContext"
@@ -495,9 +495,11 @@ export function FilePanelSlot() {
   if (expanded && wasBarless !== isBarless) setWasBarless(isBarless)
   const hasBarsHidden = expanded ? isBarless : wasBarless
   const { isLaidOver, onShut: onSlidOff } = useLaidOver(isCenteredCovering, expanded)
+  const { width: centerCardWidth, onArrived } = useCenterCardWidth(panel, isCenteredCovering)
   const isJoined = isCovering && !isCenteredCovering && hasSidebarBeside
   // Unless joined it keeps the same distance to both sides
-  const coveringWidth = isJoined ? sharedWidth : sharedWidth - SIDE_CARD_INSET_PX.side
+  const uncenteredWidth = isJoined ? sharedWidth : sharedWidth - SIDE_CARD_INSET_PX.side
+  const coveringWidth = isCenteredCovering ? centerCardWidth : uncenteredWidth
 
   useLayoutEffect(() => {
     if (!isTabActive) return
@@ -552,7 +554,7 @@ export function FilePanelSlot() {
   }
 
   return (
-    <SidePanel ref={panel} side="right" open={expanded} width={isCovering ? coveringWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} isJoined={isJoined} isOverCenter={isLaidOver} onShut={() => {
+    <SidePanel ref={panel} side="right" open={expanded} width={isCovering ? coveringWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} isJoined={isJoined} isOverCenter={isLaidOver} onArrived={onArrived} onShut={() => {
       onSlidOff()
       onShut()
     }} label="File panel"

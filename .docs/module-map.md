@@ -585,6 +585,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── workspace-full-run.ts         Runs the repository's full checks after a workspace landed and starts a repair task when they fail.
 │   │   │       ├── workspace-land-runner.ts      Background process that lands one workspace on its target branch and then follows the full checks to their end.
 │   │   │       ├── workspace-land.ts             Lands a workspace's work on its target branch: checks, commit message, merge, push and release.
+│   │   │       ├── workspace-records.ts          The records of the workspaces on disk and where their locks lie: read all or one, change one under its lock.
 │   │   │       ├── workspace-review-log.ts       Keeps the history of a workspace's code reviews, one line per finished review.
 │   │   │       ├── workspace-review-runner.ts    Background process that lets the factory's reviewer agent judge one workspace's changes and records the outcome.
 │   │   │       ├── workspace-review.ts           Starts the review of a workspace's changes by the factory's reviewer agent.
@@ -1038,6 +1039,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── 2026-12-31-1712-analysis.md           ?
 │   │   ├── 2026-12-31-1712-optimization.md       ?
 │   │   ├── 2027-01-01-0251-canvas.md             ?
+│   │   ├── 2027-01-01-0836-analysis.md           ?
+│   │   ├── 2027-01-01-0916-factory-views.md      ?
+│   │   ├── 2027-01-01-1135-optimization.md       ?
 │   │   └── factory/                              Dated written reports on the agent factory: an analysis report and an optimization report.
 │   │       ├── 2026-12-28-0805-analysis.md       Dated analysis of the agent factory's cost, run time and failures, with the faults found and their evidence.
 │   │       └── 2026-12-28-0805-optimization.md   Dated outcome of an agent factory round: the fixes built, the figure each should move and what stays open.
@@ -2083,6 +2087,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── skillText.ts                  Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed.
 │   │   │   │   ├── threadLists.ts                Gives components the catalogue of agent engines and their models.
 │   │   │   │   ├── threadSessions.ts             Gives components the live session list, each session's status dot and the match of a search by title and folder.
+│   │   │   │   ├── threadStart.tsx               Starting an agent session from the desktop's or the phone's start view: the thread to create, and its announcement to…
 │   │   │   │   ├── threadUsage.ts                Gives components an agent thread's token and cost totals, kept current while the thread is shown.
 │   │   │   │   ├── threadWorkspace.ts            Gives components the state of an agent thread's workspace, its status label and actions, and the unmerged threads.
 │   │   │   │   ├── useSupervisedWork.ts          Tells the session inbox which supervising sessions have factory waves building, reviewing or merging.

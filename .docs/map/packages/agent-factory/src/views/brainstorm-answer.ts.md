@@ -7,7 +7,8 @@ A brainstorm is the log of ideas, questions, decisions, plans and specifications
 Consumes:
 - The brainstorm's logs: plan records claim plan stores, and those stores decide which waves belong
 - Each plan's status and standing, decided in `plan/plan-standing.ts`
-- Wave looks, task records and plan looks for state, slot waits, time spans and each agent's last recorded fact
+- The waves of the plan stores, of an ended one only the fields kept of it
+- Wave looks, the task index, the records of standalone tasks and plan looks for state, slot waits, time spans and each agent's last recorded fact
 - The upstreams of each wave that is not final, from `wave/wave-links.ts`
 - The gate proof of a wave's base, read only for a wave that may start tasks
 - Git, for the titles of merged commits
@@ -31,10 +32,10 @@ Facts:
 - A final wave is kept only at rest: no runner, every recorded task done or cancelled, no agent active or interrupted; a final wave with a blocked task is looked at on each answer, since a cancel of that task changes it without an entry in the wave's log
 - The removal of a task leaves no entry in its wave's log, so the key names the started tasks without a record
 - Merged commits' titles and the specifications a wave serves in the relation graph stay out of the kept input: both change without the wave's log
-- Nothing deletes the kept input of a removed wave
+- Nothing here deletes the kept input of a removed wave
 - Commit titles come from one git call per repository; a merged commit no longer in its repository leaves its task without a commit
 - An agent of a standalone task gets its parent from the task record
-- Every task record is read, since no index names the standalone tasks of a brainstorm
+- Which tasks are standalone is chosen from the task index: of the task records, this file reads itself only those of the repository's tasks outside a wave
 - An unreadable wave of one of its plans fails the answer; an unreadable upstream outside them counts as not built and is named in the reason text
 
 ## Directory
@@ -75,11 +76,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×3 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:129-176` |
+| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×3 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:130-178` |
 
 <a id="interface-brainstormAnswer"></a>
 
-**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:129-176` · function · ×2 files · ×3 uses
+**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:130-178` · function · ×2 files · ×3 uses
 
 ```ts
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer>

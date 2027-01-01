@@ -105,11 +105,11 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×22 | ×71 |  | `packages/agent-factory/src/task/tasks.ts:28-59` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×15 | ×43 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:46` |
 | [`isFinal`](task/state.ts.md#interface-isFinal) | constant | ×15 | ×17 |  | `packages/agent-factory/src/task/state.ts:32` |
-| [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×12 | ×13 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:219-221` |
+| [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×13 | ×14 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:219-221` |
 | [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×9 | ×14 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:164-174` |
 | [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×8 | ×16 |  | `packages/agent-factory/src/task/launch.ts:48-51` |
 | [`sessionSummary`](task/task-views.ts.md#interface-sessionSummary) | function | ×7 | ×7 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:192-194` |
-| [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×6 | ×6 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:213-216` |
+| [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×5 | ×5 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:213-216` |
 | [`readScouts`](task/task-views.ts.md#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:270-284` |
 | [`readStoredTask`](task/tasks.ts.md#interface-readStoredTask) | function | ×5 | ×8 | The task's record; null only when none is stored. Any other failure throws as `readTask`. | `packages/agent-factory/src/task/tasks.ts:177-185` |
 | [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×5 | ×5 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:54-59` |
@@ -134,6 +134,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`deleteTask`](task/launch.ts.md#interface-deleteTask) | function | ×3 | ×3 | Removes the task's own branch (through git), its record, its runner log, its lock and its inbox. The session file stays. | `packages/agent-factory/src/task/launch.ts:472-481` |
 | [`failingTests`](task/gates.ts.md#interface-failingTests) | function | ×3 | ×3 | The failing test names in a run's output, at most `limit`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:129-140` |
 | [`findingText`](task/findings.ts.md#interface-findingText) | function | ×3 | ×3 | The whole finding as a Markdown list item with its id, for the agent that fixes it, rules on it or reviews again. | `packages/agent-factory/src/task/findings.ts:63-66` |
+| [`indexedTasks`](task/tasks.ts.md#interface-indexedTasks) | function | ×3 | ×4 | Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is… | `packages/agent-factory/src/task/tasks.ts:224-234` |
 | [`isEngineBlock`](task/state.ts.md#interface-isEngineBlock) | function | ×3 | ×3 |  | `packages/agent-factory/src/task/state.ts:38-40` |
 | [`minorFindings`](task/state.ts.md#interface-minorFindings) | function | ×3 | ×3 | The findings of a review's `round` that never start a fix round, as published. | `packages/agent-factory/src/task/state.ts:84-90` |
 | [`newFindings`](task/findings.ts.md#interface-newFindings) | function | ×3 | ×5 | What a review found itself: its findings without those carried over, which its `earlier` names. | `packages/agent-factory/src/task/findings.ts:142-144` |
@@ -166,7 +167,6 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`earlierFindingsSection`](task/findings.ts.md#interface-earlierFindingsSection) | function | ×2 | ×2 | The prompt lines on the earlier findings a review is told of: those it has to settle, then those closed by a ruling. | `packages/agent-factory/src/task/findings.ts:97-117` |
 | [`findingIdFaults`](task/findings.ts.md#interface-findingIdFaults) | function | ×2 | ×2 | What is wrong with the ids `named` in `field` of a hand-over, where each of `due` has to be named exactly once. | `packages/agent-factory/src/task/findings.ts:69-79` |
 | [`gateStepPassed`](task/gates.ts.md#interface-gateStepPassed) | function | ×2 | ×4 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/task/gates.ts:249-251` |
-| [`indexedTasks`](task/tasks.ts.md#interface-indexedTasks) | function | ×2 | ×3 | Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is… | `packages/agent-factory/src/task/tasks.ts:224-234` |
 | [`isCancelRequested`](task/tasks.ts.md#interface-isCancelRequested) | function | ×2 | ×4 |  | `packages/agent-factory/src/task/tasks.ts:151-153` |
 | [`isHeldByPi`](task/tasks.ts.md#interface-isHeldByPi) | function | ×2 | ×2 | Whether a user's Pi session holds the task's lock (`lockTaskInPi`): it works the task, and there is no runner. The mark… | `packages/agent-factory/src/task/tasks.ts:299-301` |
 | [`keepReviewedTree`](task/reviewer.ts.md#interface-keepReviewedTree) | function | ×2 | ×2 | Keeps the tree of `revision` in git for good, by `refs/factory/reviewed/&lt;tree>`; answers its id. | `packages/agent-factory/src/task/reviewer.ts:139-143` |
@@ -361,7 +361,7 @@ Defined in [`packages/agent-factory/src/base/spawn.ts`](base/spawn.ts.md#interfa
 export const isFinal
 ```
 
-**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:219-221` · function · ×12 files · ×13 uses
+**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:219-221` · function · ×13 files · ×14 uses
 
 ```ts
 export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>>
@@ -391,7 +391,7 @@ export async function sessionSummary(session: AgentSession): Promise<SessionSumm
 
 The summary of the session (none: empty), from `cachedSummary`.
 
-**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:213-216` · function · ×6 files · ×6 uses
+**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:213-216` · function · ×5 files · ×5 uses
 
 ```ts
 export async function listTasks(repo?: string): Promise<TaskRecord[]>
@@ -596,6 +596,14 @@ export function findingText(finding: Finding): string
 ```
 
 The whole finding as a Markdown list item with its id, for the agent that fixes it, rules on it or reviews again.
+
+**`indexedTasks`** · `packages/agent-factory/src/task/tasks.ts:224-234` · function · ×3 files · ×4 uses
+
+```ts
+export async function indexedTasks(): Promise<IndexedTask[]>
+```
+
+Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is left out.
 
 **`isEngineBlock`** · `packages/agent-factory/src/task/state.ts:38-40` · function · ×3 files · ×3 uses
 
@@ -844,14 +852,6 @@ export function gateStepPassed(step: GateStep): boolean
 ```
 
 Whether a gate step passed: exit 0, not killed.
-
-**`indexedTasks`** · `packages/agent-factory/src/task/tasks.ts:224-234` · function · ×2 files · ×3 uses
-
-```ts
-export async function indexedTasks(): Promise<IndexedTask[]>
-```
-
-Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is left out.
 
 **`isCancelRequested`** · `packages/agent-factory/src/task/tasks.ts:151-153` · function · ×2 files · ×4 uses
 

@@ -5,12 +5,13 @@
  * nothing starts.
  */
 import { expect } from "bun:test";
-import { rmSync } from "node:fs";
-import { basename } from "node:path";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import type { WaveStage, WorkCause, WorkLink, WorkState } from "../answers.ts";
 import { lockFile } from "../base/lock.ts";
 import { git } from "../base/base-test-kit.ts";
-import { appendWaveEvent, createWave, listWaves, removeWave, UnreadableWave } from "../wave/wave-store.ts";
+import { appendWaveEvent, appendWaveEvents, createWave, listWaves, removeWave, UnreadableWave, wavesDir } from "../wave/wave-store.ts";
+import { isOpenWave } from "../wave/wave-record.ts";
 import { declaration, makeUnreadable, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
@@ -152,6 +153,12 @@ class World {
     return started;
   }
 
+  /** The waves of the plan stores as JSON holds them, so that a first read equals one from the kept file. */
+  async storeWaves() {
+    const wavesOfStore = await planStoreWaves(await lookBrainstorm(this.brainstorm));
+    return [...wavesOfStore].map(([store, waves]) => ({ store, waves: asJson(waves) }));
+  }
+
   async standingOf(id: string) {
     const look = await lookBrainstorm(this.brainstorm);
     const standings = await planStandings(this.brainstorm, look, await planStoreWaves(look));
@@ -163,6 +170,21 @@ class World {
   async tagsOf(ids: readonly string[]): Promise<string[]> {
     const waves = [...(await planStoreWaves(await lookBrainstorm(this.brainstorm))).values()].flat();
     return ids.map((id) => waves.find(({ fold }) => fold.id === id)!.fold.tag).sort();
+  }
+}
+
+const asJson = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+/** Expects each store's waves to be those of `listWaves`: an open one with its whole fold, an ended one with equal kept fields. */
+async function expectListedWaves(storeWaves: Awaited<ReturnType<World["storeWaves"]>>): Promise<void> {
+  for (const { store, waves } of storeWaves) {
+    const listed = await listWaves({ plan: store });
+    expect(waves.map((wave) => wave.fold.id)).toEqual(listed.map((wave) => wave.fold.id));
+    for (const [index, wave] of waves.entries()) {
+      const { declaration, fold } = listed[index]!;
+      if (isOpenWave(wave)) expect(wave).toEqual({ declaration, fold });
+      else expect({ declaration, fold }).toMatchObject(wave);
+    }
   }
 }
 
@@ -680,20 +702,59 @@ const CASES: Case[] = [
   },
 ];
 
-test("planStoreWaves holds for each store what listWaves answers for it", async () => {
+test("planStoreWaves holds for each store what listWaves answers for it, an ended wave by its kept fields", async () => {
   const world = await World.create();
   const [first, second, empty] = [await world.startedPlan("first"), await world.startedPlan("second"), await world.startedPlan("empty")];
   const later = await world.wave(first.store, "building", { tag: "first/later", createdAt: "2026-01-02T00:00:00.000Z" });
-  const earlier = await world.wave(first.store, "merged", { tag: "first/earlier", createdAt: "2026-01-01T00:00:00.000Z" });
+  const earlier = await world.wave(first.store, "building", { tag: "first/earlier", createdAt: "2026-01-01T00:00:00.000Z", goal: "its goal" });
+  await appendWaveEvents(earlier, [
+    { kind: "tasks", tasks: [{ key: "a", title: "feat: a", request: "r", after: [], id: crypto.randomUUID() }] },
+    { kind: "conflict", phase: "sync", key: "a", head: "abc", onto: "def", files: ["a.txt"], from: { kind: "target" } },
+    { kind: "merge", from: "abc", to: "def", ref: "refs/waves/earlier" },
+    { kind: "stage", stage: "merged", reason: null },
+  ]);
   const kept = await world.wave(second.store, "queued", { tag: "second/kept" });
   await removeWave(await world.wave(second.store, "merged", { tag: "second/removed" }));
 
-  const wavesOfStore = await planStoreWaves(await lookBrainstorm(world.brainstorm));
-  const idsOfStore = [...wavesOfStore].map(([store, waves]) => [store, waves.map((wave) => wave.fold.id)]);
-  expect(idsOfStore).toEqual([[first.store, [earlier, later]], [second.store, [kept]], [empty.store, []]]);
-  for (const [store, waves] of wavesOfStore) {
-    const listed = await listWaves({ plan: store });
-    expect(waves).toEqual(listed.map(({ declaration, fold }) => ({ declaration, fold })));
+  const firstRead = await world.storeWaves();
+  expect(firstRead.map(({ store, waves }) => [store, waves.map((wave) => wave.fold.id)])).toEqual([[first.store, [earlier, later]], [second.store, [kept]], [empty.store, []]]);
+  await expectListedWaves(firstRead);
+  const keptText = readFileSync(planWavesFile(), "utf8");
+  expect(await world.storeWaves()).toEqual(firstRead);
+  // The second read took the ended wave from the file: it added nothing to it.
+  expect(readFileSync(planWavesFile(), "utf8")).toBe(keptText);
+
+  // An earlier release let an ended wave's specifications change.
+  await appendWaveEvent(earlier, { kind: "update", specifications: [] });
+  await appendWaveEvent(later, { kind: "stage", stage: "cancelled", reason: null });
+  for (let read = 0; read < 2; read++) {
+    const waves = await world.storeWaves();
+    expect(waves[0]!.waves.map(({ fold }) => [fold.stage, fold.specifications])).toEqual([["merged", []], ["cancelled", ["specification-1"]]]);
+    await expectListedWaves(waves);
+  }
+  makeUnreadable(earlier);
+  await expect(world.storeWaves()).rejects.toThrow(UnreadableWave);
+  await removeWave(earlier);
+  expect((await world.storeWaves())[0]!.waves.map((wave) => wave.fold.id)).toEqual([later]);
+});
+
+/** The file that keeps the ended waves of plan stores. */
+function planWavesFile(): string {
+  const index = join(wavesDir(), "index");
+  return join(index, readdirSync(index).find((name) => name.startsWith("plan-waves-"))!);
+}
+
+test("planStoreWaves answers the same over a kept file that is cut short or holds a record of another shape", async () => {
+  const world = await World.create();
+  const { store } = await world.startedPlan("p");
+  const id = await world.wave(store, "merged");
+  await world.wave(store, "cancelled", { tag: "p/cancelled" });
+  const answer = await world.storeWaves();
+  const keptText = readFileSync(planWavesFile(), "utf8");
+  const damages = [keptText.slice(0, -20), keptText.slice(0, 20), "", `${keptText}${JSON.stringify({ id, stage: "cancelled" })}\n`];
+  for (const damaged of damages) {
+    writeFileSync(planWavesFile(), damaged);
+    for (let read = 0; read < 3; read++) expect(await world.storeWaves()).toEqual(answer);
   }
 });
 

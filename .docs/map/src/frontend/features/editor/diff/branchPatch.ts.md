@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - Files in the backend's order; an unchanged file is the same object as before, so its rendered lines are not rebuilt
+- The previous list itself when every file is unchanged and in the same place, so a caller sees no change by identity
 - A mark on each file that is too large to show, with its real status and no lines
 
 Invariants:
@@ -41,7 +42,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×4 | ×10 |  | `src/frontend/features/editor/diff/branchPatch.ts:6-16` |
-| [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×1 | ×1 | The backend takes the diff without renames, so one path names one section | `src/frontend/features/editor/diff/branchPatch.ts:55-69` |
+| [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×1 | ×1 | The backend takes the diff without renames, so one path names one section | `src/frontend/features/editor/diff/branchPatch.ts:58-74` |
 
 <a id="interface-BranchDiffFile"></a>
 
@@ -53,10 +54,10 @@ export interface BranchDiffFile
 
 <a id="interface-parseBranchDiff"></a>
 
-**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:55-69` · function · ×1 files · ×1 uses
+**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:58-74` · function · ×1 files · ×1 uses
 
 ```ts
-export function parseBranchDiff({ diff, files, omitted = [] }: Pick<BranchChanges, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
+export function parseBranchDiff({ diff, files, omitted = [] }: Pick<BranchChanges, "diff" | "files" | "omitted">, previous: BranchDiffFile[] = []): BranchDiffFile[]
 ```
 
 The backend takes the diff without renames, so one path names one section

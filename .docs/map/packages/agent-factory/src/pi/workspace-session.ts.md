@@ -20,12 +20,13 @@ State:
 - In memory: the workspace and session whose turn lock is held
 
 Facts:
+- Every session start in a linked worktree loads the turn lock code, so that stays light; the sync code loads most of the factory and is imported only once a session holding a turn lock completes a step or comes to rest
+- The turn lock code is imported only when the session's directory has a `.git` file, as a linked worktree does; elsewhere it is taken as no workspace without reading the records
 - A conflict carries the run on so the agent resolves it; other news does so only when the step had tool results
 - An aborted step syncs nothing, so a session that comes to rest catches up through a detached runner, which settling does not wait for
 - Any failure but a refused turn is only logged and leaves the turn as it is
 - The directory is resolved to its real path before the lookup of its workspace
 - Pi awaits the `agent_start` handler before the first request, so an abort there comes before any tool call
-- The workspace code is imported only when the session's directory has a `.git` file, as a linked worktree does; elsewhere it is taken as no workspace without reading the records
 
 ## Directory
 

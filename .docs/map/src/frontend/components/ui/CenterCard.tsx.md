@@ -24,10 +24,11 @@ A full view over the center of a tab: a card of its own with the usual gap aroun
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CENTER_SURFACE_CLASS`](#interface-CENTER_SURFACE_CLASS) | constant | ×2 | ×2 | For the surface a card may cover, the card directly follows it. | `src/frontend/components/ui/CenterCard.tsx:11` |
-| [`CenterCard`](#interface-CenterCard) | function | ×2 | ×4 | `children` over the surface before it, a sibling with `CENTER_SURFACE_CLASS`. Unmount it on `onShut`, not when it… | `src/frontend/components/ui/CenterCard.tsx:32-65` |
+| [`CenterCard`](#interface-CenterCard) | function | ×2 | ×4 | `children` over the surface before it, a sibling with `CENTER_SURFACE_CLASS`. Unmount it on `onShut`, not when it… | `src/frontend/components/ui/CenterCard.tsx:65-74` |
 | [`COVERS_CENTER_CLASS`](#interface-COVERS_CENTER_CLASS) | constant | ×1 | ×1 | Hides the surface before it. | `src/frontend/components/ui/CenterCard.tsx:13` |
 | [`OVER_CENTER_CLASS`](#interface-OVER_CENTER_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/CenterCard.tsx:14` |
 | [`centerCardClass`](#interface-centerCardClass) | function | ×1 | ×1 | Place of a card that is or was over the center, and what it does to the surface beneath. | `src/frontend/components/ui/CenterCard.tsx:17-21` |
+| [`useCenterCardWidth`](#interface-useCenterCardWidth) | function | ×1 | ×1 | Width of a `card` over the center, its parent. `onArrived` belongs to its `SidePanel`: from then on the card goes along… | `src/frontend/components/ui/CenterCard.tsx:32-62` |
 | [`useLaidOver`](#interface-useLaidOver) | function | ×1 | ×1 | Whether a card lies over the center: until it slid off, so that the surface beneath is not laid out anew on the way.… | `src/frontend/components/ui/CenterCard.tsx:24-29` |
 
 <a id="interface-CENTER_SURFACE_CLASS"></a>
@@ -42,7 +43,7 @@ For the surface a card may cover, the card directly follows it.
 
 <a id="interface-CenterCard"></a>
 
-**`CenterCard`** · `src/frontend/components/ui/CenterCard.tsx:32-65` · function · ×2 files · ×4 uses
+**`CenterCard`** · `src/frontend/components/ui/CenterCard.tsx:65-74` · function · ×2 files · ×4 uses
 
 ```tsx
 export function CenterCard({ label, isOpen, onShut, children }: { label: string; isOpen: boolean; onShut: () => void; children: ReactNode })
@@ -77,6 +78,16 @@ export function centerCardClass({ isOver, isLaidOver, isOpen }: { isOver: boolea
 ```
 
 Place of a card that is or was over the center, and what it does to the surface beneath.
+
+<a id="interface-useCenterCardWidth"></a>
+
+**`useCenterCardWidth`** · `src/frontend/components/ui/CenterCard.tsx:32-62` · function · ×1 files · ×1 uses
+
+```tsx
+export function useCenterCardWidth(card: RefObject<HTMLElement | null>, isOver: boolean): { width: number; onArrived: () => void }
+```
+
+Width of a `card` over the center, its parent. `onArrived` belongs to its `SidePanel`: from then on the card goes along with the center.
 
 <a id="interface-useLaidOver"></a>
 

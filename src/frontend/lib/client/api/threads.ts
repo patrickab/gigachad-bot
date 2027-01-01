@@ -61,6 +61,11 @@ export function postThread(thread: NewThread): Promise<ThreadSummary> {
   return dataOf(apiClient.POST("/api/threads", { body: thread }))
 }
 
+/** Have the backend prepare the thread the user is about to start; it answers before the preparation is done. */
+export function announceThread(thread: components["schemas"]["ExpectedThreadBody"]): Promise<void> {
+  return dataOf(apiClient.POST("/api/threads/expected", { body: thread }))
+}
+
 export function searchThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]> {
   return dataOf(apiClient.GET("/api/threads/search", { params: { query: { q: query } }, signal }))
 }
