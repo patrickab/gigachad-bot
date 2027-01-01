@@ -1,7 +1,7 @@
 // What a conversation's composer holds unsent, by draft key: its text, and what moves or goes together with it (chips, attachments, comments).
 "use client"
 
-import { useCallback, type SetStateAction } from "react"
+import { useCallback, useSyncExternalStore, type SetStateAction } from "react"
 import type { Attachment } from "@/lib/domain/types"
 import { clearComments, commentsFor, moveComments } from "@/components/content/passages/commentStore"
 import { commentsMessage } from "@/components/content/passages/passage"
@@ -58,6 +58,11 @@ export function moveComposerDraft(from: string, to: string, fitting?: (attachmen
 export function composerDraftText(draftKey: string): string {
   const text = withChips(textStore.read(draftKey), stagedChips(draftKey))
   return [text, commentsMessage(commentsFor(draftKey))].filter(Boolean).join("\n\n")
+}
+
+/** Whether the composer of `draftKey` holds text; unlike `useComposerDraft` it does not render on every keystroke. */
+export function useHasDraftText(draftKey: string): boolean {
+  return useSyncExternalStore(textStore.subscribe, () => textStore.read(draftKey).trim() !== "", () => false)
 }
 
 /** The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. */

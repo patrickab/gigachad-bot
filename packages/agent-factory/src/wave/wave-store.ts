@@ -10,8 +10,8 @@
  *   under the log's own lock and rebuilds when it lags the log: readers never fold. The task states join it in the views
  * - `appendWaveEvents` is a compare-and-append (`Log.appendWith`): appends never interleave, and a line cut short by a
  *   crash is skipped by the primitive's reads
- * - The events are most of what a wave's files hold: `listWavesByStore` answers waves without them (`FoldedWave`), and
- *   who decides from them reads the wave in full then
+ * - Events and texts are most of what a wave's files hold: `listWavesByStore` answers open waves without their events and
+ *   ended ones by a few fields (`WaveDigest`); who decides from more reads the wave in full then
  * - A log this release cannot fold (an event kind of a newer one) throws `UnreadableWave`: `readWave` and `listWaves`
  *   pass it on, so nothing decides on a listing that lacks a wave; `listReadableWaves` and `sessionWaveFolds`, for
  *   views only, leave the wave out and name it
@@ -22,6 +22,8 @@
  *   what `waveMerges` answers of every final wave: neither changes any more. Both are only caches, filled by each lookup
  *   without a lock (`keptFacts`): a wave twice in one does no harm, one missing from it is read again, and only waves
  *   still linked from `wavesDir()` are taken from it
+ * - `plan-waves-<version>.jsonl` beside them keeps the ended waves of `listWavesByStore` the same way, each with the stamp
+ *   of its log: an event after its end makes it read again. Releases with other fields or another fold have their own file
  * - Every append rewrites the empty marker `wavesDir()/<id>.changed` (`waveChangedPath`): the notifier watches
  *   `wavesDir()`, while the log lies in the wave's home
  * - `pokeWave` writes the poke marker first: a live runner that holds the lock sees it and looks again before it ends.
@@ -45,9 +47,9 @@ import { stopProcesses, type RunnerEnv } from "../base/spawn.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { RUNNER_START_WAIT_MS, runnerStartFailure, startLoggedRunner } from "../task/launch.ts";
 import { listTasks, tagInGroup, type TaskRecord } from "../task/tasks.ts";
-import { byId, errorText, FactoryError, ifMissing, isBusy, oneLine, readJsonl, short, writeAtomic } from "../base/util.ts";
+import { byId, errorText, FactoryError, fileStamp, ifMissing, isBusy, oneLine, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { isWaveId } from "../wave-graph/upstreams.ts";
-import { applyWaveEvent, initialFold, waveFinal, type FoldedWave, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { applyWaveEvent, initialFold, isOpenWave, waveDigest, waveFinal, type FoldedWave, type NewWaveEvent, type WaveDigest, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 
 export { waveLockPath, wavePath, wavesDir };
 
@@ -234,6 +236,16 @@ function endedWavesPath(): string {
   return join(wavesDir(), "index", "ended.jsonl");
 }
 
+/** Raised when what is kept of an ended wave changes (`waveDigest` in `wave-record.ts`); a new fold version has a file of its own by itself. */
+const ENDED_WAVE_VERSION = 1;
+
+/** A line of the plan waves' file, `log` the stamp of the wave's log before it was read. */
+type KeptWave = { id: string; log: string | null; wave: WaveDigest };
+
+function planWavesPath(): string {
+  return join(wavesDir(), "index", `plan-waves-${WAVE_FOLD.version}.${ENDED_WAVE_VERSION}.jsonl`);
+}
+
 /** `state` of a declared wave; a log without its declaration throws. */
 function declaredState(state: WaveState | undefined, id: string): NonNullable<WaveState> {
   if (state == null) throw new UnreadableWave(id, "the declaration is missing or corrupt");
@@ -335,12 +347,24 @@ export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]> {
   return everyWave(await readChosenWaves(filter));
 }
 
-/** The waves `listWaves({ plan: store })` answers for each of `stores`, without their events, by store, from one listing of the wave links. */
-export async function listWavesByStore(stores: ReadonlySet<string>): Promise<Map<string, FoldedWave[]>> {
+/** The waves `listWaves({ plan: store })` answers for each of `stores`, without their events and ended ones as kept, by store, from one listing of the wave links. */
+export async function listWavesByStore(stores: ReadonlySet<string>): Promise<Map<string, WaveDigest[]>> {
   const linkedIds = await linkedWaveIds();
-  const wavesOf = async (store: string) => everyWave(await readWaves(await planWaveIds(store, linkedIds), { plan: store }, readFoldedWave));
-  return new Map(await Promise.all([...stores].map(async (store) => [store, await wavesOf(store)] as const)));
+  const idsByStore = await Promise.all([...stores].map(async (store) => [store, await planWaveIds(store, linkedIds)] as const));
+  const ids = idsByStore.flatMap(([, storeIds]) => storeIds);
+  // Before the read: an event appended during it makes the kept wave outdated.
+  const logs = new Map(ids.map((id) => [id, fileStamp(wavePath(id))]));
+  const keptOf = (wave: FoldedWave): KeptWave => ({ id: wave.fold.id, log: logs.get(wave.fold.id) ?? null, wave: isOpenWave(wave) ? wave : waveDigest(wave) });
+  const isCurrent = ({ id, log }: KeptWave): boolean => log !== null && log === logs.get(id);
+  const { facts, unreadable } = await keptFacts(planWavesPath(), ids, keptOf, (fold) => waveFinal(fold.stage), isCurrent);
+  if (unreadable.length > 0) throw unreadable[0];
+  const wavesOf = (store: string, storeIds: readonly string[]): WaveDigest[] =>
+    storeIds.flatMap((id) => facts.get(id)?.wave ?? []).filter((wave) => wave.fold.plan === store).sort(declarationOrder);
+  return new Map(idsByStore.map(([store, storeIds]) => [store, wavesOf(store, storeIds)]));
 }
+
+const declarationOrder = (a: WaveDigest, b: WaveDigest): number =>
+  a.declaration.createdAt.localeCompare(b.declaration.createdAt) || a.declaration.id.localeCompare(b.declaration.id);
 
 /**
  * `listWaves` for views: the waves that can be read, and the others by name.
@@ -352,29 +376,23 @@ export async function listReadableWaves(filter: WaveFilter = {}): Promise<{ wave
   return { waves, unreadable: unreadable.map((error) => error.unknown) };
 }
 
-type ReadWaves<Wave> = { waves: Wave[]; unreadable: UnreadableWave[] };
+type ReadWaves = { waves: WaveFile[]; unreadable: UnreadableWave[] };
 
 /** The waves of a read in which none was unreadable; else throws. */
-function everyWave<Wave>({ waves, unreadable }: ReadWaves<Wave>): Wave[] {
+function everyWave({ waves, unreadable }: ReadWaves): WaveFile[] {
   if (unreadable.length > 0) throw unreadable[0];
   return waves;
 }
 
-async function readChosenWaves(filter: WaveFilter): Promise<ReadWaves<WaveFile>> {
+/** The waves `filter` chooses, oldest first. */
+async function readChosenWaves(filter: WaveFilter): Promise<ReadWaves> {
   const ids = (await chosenWaveIds(filter)).filter((id) => !filter.skipIds?.has(id));
-  return readWaves(ids, filter, readWave);
-}
-
-/** The waves of `ids` that `filter` wants, oldest first, each as `readOne` answers it. */
-async function readWaves<Wave extends FoldedWave>(ids: readonly string[], filter: WaveFilter, readOne: (id: string) => Promise<Wave>): Promise<ReadWaves<Wave>> {
-  const { read, unreadable } = await readLinked(ids, readOne);
+  const { read, unreadable } = await readLinked(ids, readWave);
   const isWanted = ({ declaration }: FoldedWave): boolean =>
     (filter.repo === undefined || declaration.repo === filter.repo) &&
     (filter.tag === undefined || tagInGroup(declaration.tag, filter.tag)) &&
     (filter.plan === undefined || declaration.plan === filter.plan) &&
     (filter.ids === undefined || filter.ids.includes(declaration.id));
-  const declarationOrder = (a: FoldedWave, b: FoldedWave): number =>
-    a.declaration.createdAt.localeCompare(b.declaration.createdAt) || a.declaration.id.localeCompare(b.declaration.id);
   return { waves: read.filter(isWanted).sort(declarationOrder), unreadable };
 }
 
@@ -450,7 +468,7 @@ async function waveHomesUnder(dir: string): Promise<string[]> {
  */
 export async function sessionWaveFolds(origin: string): Promise<{ folds: WaveFold[]; unreadable: Unknown[] }> {
   const linkedIds = await linkedWaveIds();
-  const originOf = (fold: WaveFold): WaveOrigin => ({ id: fold.id, origin: fold.origin });
+  const originOf = ({ fold }: FoldedWave): WaveOrigin => ({ id: fold.id, origin: fold.origin });
   const { facts: origins, unreadable: unknownOrigin } = await keptFacts(originsPath(), linkedIds, originOf, () => true);
   const ownIds = linkedIds.filter((id) => origins.get(id)?.origin === origin);
   const { read: folds, unreadable } = await readLinked(ownIds, readFold);
@@ -463,26 +481,27 @@ export async function sessionWaveFolds(origin: string): Promise<{ folds: WaveFol
  */
 export async function waveMerges(repo: string): Promise<MergeOfWave[]> {
   const linkedIds = await linkedWaveIds();
-  const mergeOf = (fold: WaveFold): MergeOfWave => ({ id: fold.id, repo: fold.repo, plan: fold.plan, commit: fold.merge?.to ?? null });
+  const mergeOf = ({ fold }: FoldedWave): MergeOfWave => ({ id: fold.id, repo: fold.repo, plan: fold.plan, commit: fold.merge?.to ?? null });
   const { facts: merges } = await keptFacts(endedWavesPath(), linkedIds, mergeOf, (fold) => waveFinal(fold.stage));
   return linkedIds.flatMap((id) => merges.get(id) ?? []).filter((merge) => merge.repo === repo);
 }
 
 /**
  * One fact of each wave in `ids` by wave id, those of removed waves among them. Reads only the waves the file `path`
- * lacks, and adds to it the facts of those whose fact never changes again (`isLasting`).
+ * lacks or holds outdated (not `isCurrent`), and adds to it the facts of those whose fact lasts (`isLasting`).
  */
 async function keptFacts<Fact extends { id: string }>(
   path: string,
   ids: readonly string[],
-  factOf: (fold: WaveFold) => Fact,
+  factOf: (wave: FoldedWave) => Fact,
   isLasting: (fold: WaveFold) => boolean,
+  isCurrent: (fact: Fact) => boolean = () => true,
 ): Promise<{ facts: Map<string, Fact>; unreadable: UnreadableWave[] }> {
-  const facts = new Map((await readJsonl<Fact>(path)).map((fact) => [fact.id, fact]));
+  const facts = new Map((await readJsonl<Fact>(path)).filter(isCurrent).map((fact) => [fact.id, fact]));
   const missingIds = ids.filter((id) => !facts.has(id));
-  const { read, unreadable } = await readLinked(missingIds, readFold);
-  for (const fold of read) facts.set(fold.id, factOf(fold));
-  const lasting = read.filter(isLasting).map(factOf);
+  const { read, unreadable } = await readLinked(missingIds, readFoldedWave);
+  for (const wave of read) facts.set(wave.fold.id, factOf(wave));
+  const lasting = read.filter(({ fold }) => isLasting(fold)).map(factOf);
   if (lasting.length > 0) {
     await mkdir(dirname(path), { recursive: true });
     await appendFile(path, lasting.map((fact) => `${JSON.stringify(fact)}\n`).join(""));

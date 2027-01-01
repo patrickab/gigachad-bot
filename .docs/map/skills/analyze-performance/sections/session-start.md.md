@@ -12,7 +12,8 @@ Provides:
 
 Facts:
 - The benchmark creates and deletes real sessions and takes a real worktree
-- Spares exist only where a session started recently and none are prepared in a preview, so repeated starts include cold ones
+- Spares exist only where a session was started recently or its start announced, so repeated starts include cold ones
+- A preview prepares no spares and runs the installed factory release, so it shows neither an announced start nor a factory change
 
 ## Directory
 

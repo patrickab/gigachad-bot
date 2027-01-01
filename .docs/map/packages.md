@@ -80,10 +80,10 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`WaveTaskEntry`](packages/agent-factory/src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:35` |
 | [`addFindings`](packages/memory-store/ts/exploration/index.ts.md#interface-addFindings) | function | ×1 | ×1 | Adds `proposals`, all or none, and answers those added. One whose title, category and places of evidence a held finding… | `packages/memory-store/ts/exploration/index.ts:218-238` |
 | [`appendPlanEvent`](packages/agent-factory/src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
-| [`appendWaveEvents`](packages/agent-factory/src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:277-292` |
+| [`appendWaveEvents`](packages/agent-factory/src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:289-304` |
 | [`applyExplainerReport`](packages/memory-store/ts/exploration/index.ts.md#interface-applyExplainerReport) | function | ×1 | ×1 | Applies every usable outcome of `report`, an `ExplainerReport`; throws `invalid` for one of another shape. `by` names… | `packages/memory-store/ts/exploration/index.ts:339-353` |
 | [`create`](packages/agent-factory/src/base/store.ts.md#interface-create) | function | ×1 | ×1 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
-| [`createWave`](packages/agent-factory/src/wave/wave-store.ts.md#interface-createWave) | function | ×1 | ×1 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:249-260` |
+| [`createWave`](packages/agent-factory/src/wave/wave-store.ts.md#interface-createWave) | function | ×1 | ×1 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:261-272` |
 | [`factoryHome`](packages/agent-factory/src/base/home.ts.md#interface-factoryHome) | function | ×1 | ×1 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`handLockFile`](packages/agent-factory/src/base/lock.ts.md#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](packages/agent-factory/src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -96,7 +96,7 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`specificationMarkdown`](packages/agent-factory/src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:124-128` |
 | [`startExploration`](packages/memory-store/ts/exploration/index.ts.md#interface-startExploration) | function | ×1 | ×1 | Starts the exploration at the path `exploration` with `start`, an object of the texts `goal`, `yardstick` and… | `packages/memory-store/ts/exploration/index.ts:155-166` |
 | [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | function | ×1 | ×1 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:64-66` |
-| [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
+| [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:54` |
 | [`writeTask`](packages/agent-factory/src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:159-161` |
 
 **`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:5` · type · ×8 files · ×11 uses
@@ -340,7 +340,7 @@ export async function appendPlanEvent(store: string, event: NewPlanEvent | ((sta
 Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the
 current state (a compare-and-append): null appends nothing. Answers the state after it.
 
-**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:277-292` · function · ×1 files · ×1 uses
+**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:289-304` · function · ×1 files · ×1 uses
 
 ```ts
 export async function appendWaveEvents(id: string, events: NewWaveEvent[] | ChooseWaveEvents): Promise<WaveEvent[] | null>
@@ -374,7 +374,7 @@ export async function create(store: string, dirs: readonly string[]): Promise<vo
 
 Creates `store` when missing and declares `dirs` in it; idempotent.
 
-**`createWave`** · `packages/agent-factory/src/wave/wave-store.ts:249-260` · function · ×1 files · ×1 uses
+**`createWave`** · `packages/agent-factory/src/wave/wave-store.ts:261-272` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createWave(declaration: WaveDeclaration): Promise<void>
@@ -482,7 +482,7 @@ export function waveLockPath(id: string): string
 
 The wave runner's lock: whoever holds it is the wave's one runner.
 
-**`waveLockPath`** · `packages/agent-factory/src/wave/wave-store.ts:52` · re-export · ×1 files · ×1 uses
+**`waveLockPath`** · `packages/agent-factory/src/wave/wave-store.ts:54` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/agent-factory/src/base/home.ts`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath)
 

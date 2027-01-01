@@ -46,6 +46,10 @@ KEPT_FOR = timedelta(hours=24)
 # A spare unready for longer was being prepared or claimed by a worker that died.
 ABANDONED_AFTER = timedelta(minutes=5)
 UPKEEP_SECONDS = 60
+# Another worker's round may have read the places before the one that was just used.
+UPKEEP_RETRY_SECONDS = 1
+PREPARATION_WAIT_SECONDS = 10
+PREPARATION_POLL_SECONDS = 0.2
 SLOTS_PER_SPARE = 10
 INSTRUCTION_FILES = ("AGENTS.md", "CLAUDE.md")
 _NO_ROOM = (factory_workspaces.FactoryBusy, NoFreePreviewPort)
@@ -56,7 +60,7 @@ _FAILURES = (
     FactoryCallError, FactoryCliMissing, PreviewError, thread_workspaces.WorkspaceEnded, thread_workspaces.SessionsAtWork,
 )
 
-_claimed = asyncio.Event()
+_upkeep_due = asyncio.Event()
 # The event loop holds only weak references to its tasks
 _process_starts: set[asyncio.Task[None]] = set()
 
@@ -93,6 +97,18 @@ class _Spare:
     instructions: str
 
 
+async def expect_start(
+    pool: ConnectionPool, user_id: UUID, cwd: Path, *, role: str, model: engine.ModelRef | None,
+    agent: AgentRef | None, branch: str | None,
+) -> None:
+    """Count a start the user is about to make as use of its place, so that the upkeep prepares a spare for it at once."""
+    if is_preview():
+        return
+    place = StartPlace(user_id, str(cwd), branch or "", role, agent.id if agent else "", model)
+    await asyncio.to_thread(_remember_place, pool, place)
+    _upkeep_due.set()
+
+
 async def start_thread(
     pool: ConnectionPool, user_id: UUID, cwd: Path, *, role: str, model: engine.ModelRef | None,
     agent: AgentRef | None, title: str | None, branch: str | None,
@@ -113,12 +129,17 @@ async def start_thread(
                 thread = await _start(pool, user_id, cwd, role, model, agent, title, branch)
             except _NO_ROOM:
                 if not await _give_up_all(pool):
-                    raise
-                thread = await _start(pool, user_id, cwd, role, model, agent, title, branch)
+                    if not await _await_preparation(pool):
+                        raise
+                    thread = await _claim(pool, place, detail) if title is None else None
+                    if thread is None and not await _give_up_all(pool):
+                        raise
+                if thread is None:
+                    thread = await _start(pool, user_id, cwd, role, model, agent, title, branch)
             _start_process_behind(thread.thread_id)
         detail["thread"] = thread.thread_id
         await asyncio.to_thread(_remember_place, pool, place)
-        _claimed.set()
+        _upkeep_due.set()
         return thread
 
 
@@ -268,22 +289,30 @@ def _has_current_instructions(spare: _Spare, folder: Path, workspace: ThreadWork
 
 
 async def keep_forever(pool: ConnectionPool) -> None:
-    """Run `keep` again and again until cancelled, at once after a start in this worker."""
+    """Run `keep` again and again until cancelled, at once after a start or an expected one in this worker."""
     while True:
-        _claimed.clear()
+        is_asked_for = _upkeep_due.is_set()
+        _upkeep_due.clear()
+        is_held_elsewhere = False
         try:
-            await keep(pool)
+            is_held_elsewhere = not await keep(pool)
         except Exception:
             log.exception("The upkeep of the spare threads failed")
+        if is_asked_for and is_held_elsewhere:
+            await asyncio.sleep(UPKEEP_RETRY_SECONDS)
+            _upkeep_due.set()
         with suppress(TimeoutError):
-            await asyncio.wait_for(_claimed.wait(), UPKEEP_SECONDS)
+            await asyncio.wait_for(_upkeep_due.wait(), UPKEEP_SECONDS)
 
 
-async def keep(pool: ConnectionPool) -> None:
-    """Have one up-to-date spare for each of the places used last, as many as the machine allows, and no other."""
+async def keep(pool: ConnectionPool) -> bool:
+    """Have one up-to-date spare for each of the places used last, as many as the machine allows, and no other.
+
+    False when another worker is at it.
+    """
     async with follow_up_lock(pool, _UPKEEP_LOCK) as is_locked:
         if not is_locked:
-            return
+            return False
         limit = (await asyncio.to_thread(machine_settings)).agent_slots // SLOTS_PER_SPARE
         missing = {place.key: place for place in await asyncio.to_thread(_places_in_use, pool, limit)}
         for spare in await asyncio.to_thread(_spares, pool):
@@ -298,6 +327,7 @@ async def keep(pool: ConnectionPool) -> None:
                 await _discard(pool, spare)
         for place in missing.values():
             await _prepare(pool, place)
+    return True
 
 
 async def _prepare(pool: ConnectionPool, place: StartPlace) -> None:
@@ -350,6 +380,17 @@ async def _give_up_all(pool: ConnectionPool) -> bool:
         return False
     ready = [spare for spare in await asyncio.to_thread(_spares, pool) if spare.is_ready]
     return any([await _discard(pool, spare) for spare in ready])
+
+
+async def _await_preparation(pool: ConnectionPool) -> bool:
+    """Wait a bounded time for the spares being prepared, which hold room and cannot be given up yet; whether any was."""
+    was_preparing = False
+    with suppress(TimeoutError):
+        async with asyncio.timeout(PREPARATION_WAIT_SECONDS):
+            while any(not spare.is_ready and not spare.is_abandoned for spare in await asyncio.to_thread(_spares, pool)):
+                was_preparing = True
+                await asyncio.sleep(PREPARATION_POLL_SECONDS)
+    return was_preparing
 
 
 async def _discard(pool: ConnectionPool, spare: _Spare) -> bool:

@@ -9,7 +9,7 @@ Consumes:
 - A source login that may create and drop databases
 
 Provides:
-- A complete copy or an error fit for the user, replacing an earlier copy of that name
+- A copy or an error fit for the user, replacing an earlier copy of that name
 - Tables left empty together with every table that depends on their rows, so all foreign keys hold
 
 Invariants:
@@ -19,6 +19,7 @@ Invariants:
 Facts:
 - A killed process cannot clean up: the partial database stays and the tools may go on filling it until `DROP DATABASE ... WITH (FORCE)`
 - A copy refused before anything is created leaves an earlier copy in place
+- The restore runs with `synchronous_commit=off` for speed, so a server crash just after a copy can lose its end; its `PGOPTIONS` replaces one from the caller's environment
 - The free-space check measures the disk of the app's state folder, which assumes the server runs on this host
 - The parent must close its end of the pipe, else a dump whose restore died would block forever
 - The copy starts from `template0` because additions to `template1` would collide with the dump
@@ -39,18 +40,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DatabaseCopyError`](#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user and holds no password. | `src/lib/storage/database_copy.py:53-54` |
-| [`copy_database`](#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:57-78` |
+| [`DatabaseCopyError`](#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user and holds no password. | `src/lib/storage/database_copy.py:56-57` |
+| [`copy_database`](#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:60-81` |
 | [`CONNECT_TIMEOUT_SECONDS`](#interface-CONNECT_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:20` |
-| [`COPIED_SIZE`](#interface-COPIED_SIZE) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:46-50` |
+| [`COPIED_SIZE`](#interface-COPIED_SIZE) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:49-53` |
 | [`ERROR_TAIL_BYTES`](#interface-ERROR_TAIL_BYTES) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:23` |
-| [`NAMED_TABLE`](#interface-NAMED_TABLE) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:25-30` |
+| [`NAMED_TABLE`](#interface-NAMED_TABLE) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:28-33` |
 | [`RESERVE_BYTES`](#interface-RESERVE_BYTES) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:22` |
-| [`WITH_DEPENDENT_TABLES`](#interface-WITH_DEPENDENT_TABLES) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:32-45` |
+| [`RESTORE_SERVER_OPTIONS`](#interface-RESTORE_SERVER_OPTIONS) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:26` |
+| [`WITH_DEPENDENT_TABLES`](#interface-WITH_DEPENDENT_TABLES) | constant | ×0 | ×0 |  | `src/lib/storage/database_copy.py:35-48` |
 
 <a id="interface-DatabaseCopyError"></a>
 
-**`DatabaseCopyError`** · `src/lib/storage/database_copy.py:53-54` · class · ×1 files · ×1 uses
+**`DatabaseCopyError`** · `src/lib/storage/database_copy.py:56-57` · class · ×1 files · ×1 uses
 
 ```python
 class DatabaseCopyError(RuntimeError)
@@ -60,7 +62,7 @@ A database could not be copied. The message is fit for the user and holds no pas
 
 <a id="interface-copy_database"></a>
 
-**`copy_database`** · `src/lib/storage/database_copy.py:57-78` · function · ×1 files · ×1 uses
+**`copy_database`** · `src/lib/storage/database_copy.py:60-81` · function · ×1 files · ×1 uses
 
 ```python
 def copy_database(source_url: str, name: str, without_rows: Sequence[str] = ()) -> None
@@ -83,7 +85,7 @@ CONNECT_TIMEOUT_SECONDS
 
 <a id="interface-COPIED_SIZE"></a>
 
-**`COPIED_SIZE`** · `src/lib/storage/database_copy.py:46-50` · constant · ×0 files · ×0 uses
+**`COPIED_SIZE`** · `src/lib/storage/database_copy.py:49-53` · constant · ×0 files · ×0 uses
 
 ```python
 COPIED_SIZE
@@ -99,7 +101,7 @@ ERROR_TAIL_BYTES
 
 <a id="interface-NAMED_TABLE"></a>
 
-**`NAMED_TABLE`** · `src/lib/storage/database_copy.py:25-30` · constant · ×0 files · ×0 uses
+**`NAMED_TABLE`** · `src/lib/storage/database_copy.py:28-33` · constant · ×0 files · ×0 uses
 
 ```python
 NAMED_TABLE
@@ -113,9 +115,17 @@ NAMED_TABLE
 RESERVE_BYTES
 ```
 
+<a id="interface-RESTORE_SERVER_OPTIONS"></a>
+
+**`RESTORE_SERVER_OPTIONS`** · `src/lib/storage/database_copy.py:26` · constant · ×0 files · ×0 uses
+
+```python
+RESTORE_SERVER_OPTIONS
+```
+
 <a id="interface-WITH_DEPENDENT_TABLES"></a>
 
-**`WITH_DEPENDENT_TABLES`** · `src/lib/storage/database_copy.py:32-45` · constant · ×0 files · ×0 uses
+**`WITH_DEPENDENT_TABLES`** · `src/lib/storage/database_copy.py:35-48` · constant · ×0 files · ×0 uses
 
 ```python
 WITH_DEPENDENT_TABLES

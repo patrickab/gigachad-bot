@@ -57,6 +57,7 @@ A changed user setting shows at once and is then saved; if saving fails, the ser
 - [`src/frontend/features/pi/findings/`](../features/pi/findings.md)
 - [`src/frontend/features/pi/repo-map/`](../features/pi/repo-map.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
+- [`src/frontend/features/threads/`](../features/threads.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
 
 ## Interfaces
@@ -69,7 +70,7 @@ A changed user setting shows at once and is then saved; if saving fails, the ser
 | [`setUserSetting`](settings/userSettings.ts.md#interface-setUserSetting) | function | ×5 | ×5 | Changes one setting: shown at once and stored on the server, back to the server's value when storing fails. | `src/frontend/lib/settings/userSettings.ts:156-169` |
 | [`readDeviceSetting`](settings/deviceSettings.ts.md#interface-readDeviceSetting) | function | ×4 | ×6 | The value now, for event handlers whose rendered value may be stale. | `src/frontend/lib/settings/deviceSettings.ts:110-112` |
 | [`rememberLastModel`](settings/userSettings.ts.md#interface-rememberLastModel) | function | ×4 | ×4 |  | `src/frontend/lib/settings/userSettings.ts:171-173` |
-| [`useUserSettingsReady`](settings/userSettings.ts.md#interface-useUserSettingsReady) | function | ×2 | ×2 | False only on a browser's first visit, until the server answers. | `src/frontend/lib/settings/userSettings.ts:216-218` |
+| [`useUserSettingsReady`](settings/userSettings.ts.md#interface-useUserSettingsReady) | function | ×3 | ×3 | False only on a browser's first visit, until the server answers. | `src/frontend/lib/settings/userSettings.ts:216-218` |
 | [`writeDeviceSetting`](settings/deviceSettings.ts.md#interface-writeDeviceSetting) | function | ×2 | ×2 |  | `src/frontend/lib/settings/deviceSettings.ts:114-116` |
 | [`UserSettings`](settings/userSettings.ts.md#interface-UserSettings) | interface | ×1 | ×1 |  | `src/frontend/lib/settings/userSettings.ts:13-31` |
 | [`loadUserSettings`](settings/userSettings.ts.md#interface-loadUserSettings) | function | ×1 | ×1 | Reads the user's settings from the server; a change made meanwhile stays. | `src/frontend/lib/settings/userSettings.ts:124-146` |
@@ -117,7 +118,7 @@ The value now, for event handlers whose rendered value may be stale.
 export function rememberLastModel(model: string)
 ```
 
-**`useUserSettingsReady`** · `src/frontend/lib/settings/userSettings.ts:216-218` · function · ×2 files · ×2 uses
+**`useUserSettingsReady`** · `src/frontend/lib/settings/userSettings.ts:216-218` · function · ×3 files · ×3 uses
 
 ```ts
 export function useUserSettingsReady(): boolean

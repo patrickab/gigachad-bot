@@ -48,9 +48,17 @@ const PACKAGE_LITERAL = /^["'`][^.][^"'`]*["'`]$/;
 const QUOTED_RELATIVE_PATH = /^(["'])\.{1,2}\/[^"']*\1$/;
 /**
  * Where a relative path may be imported dynamically: a directory (trailing slash) or one module. The two modules of
- * `wave/` are reached by every read of the tasks and load the large `task/thread-task.ts` late.
+ * `wave/` are reached by every read of the tasks and load the large `task/thread-task.ts` late. Every agent session in
+ * a linked worktree loads `workspace/workspace-turns.ts` while it starts, and `pool/pi-slots.ts` would add about 100 ms.
  */
-const LATE_IMPORTERS = ["pi/", "actions/", "cli.ts", "wave/coder-delivery.ts", "wave/wave-task-steps.ts"];
+const LATE_IMPORTERS = [
+  "pi/",
+  "actions/",
+  "cli.ts",
+  "wave/coder-delivery.ts",
+  "wave/wave-task-steps.ts",
+  "workspace/workspace-turns.ts",
+];
 
 type Import = { importer: string; imported: string };
 
@@ -191,6 +199,8 @@ test("only the late importers import a relative path dynamically, and only as a 
     ["cli.ts", '"./core.ts"', true],
     ["wave/coder-delivery.ts", '"../task/thread-task.ts"', true],
     ["wave/wave-task-steps.ts", '"../task/thread-task.ts"', true],
+    ["workspace/workspace-turns.ts", '"../pool/pi-slots.ts"', true],
+    ["workspace/workspaces.ts", '"../pool/pi-slots.ts"', false],
     ["wave/wave-runner.ts", '"./wave-record.ts"', false],
     ["core.ts", '"./actions/tasks.ts"', false],
     ["actions/tasks.ts", "path", false],

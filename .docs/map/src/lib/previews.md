@@ -40,7 +40,7 @@ Changes made by agents have to be tried in a running app without touching the us
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PreviewError`](previews/preview_runtime.py.md#interface-PreviewError) | class | ×6 | ×6 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:75-76` |
-| [`WorkspacePreview`](previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×2 | ×5 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:66-77` |
+| [`WorkspacePreview`](previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×2 | ×5 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:68-79` |
 | [`COPY_ACTIONS`](previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:41` |
 | [`FACTORY_CLI`](previews/preview_plans.py.md#interface-FACTORY_CLI) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:37` |
 | [`FedFolders`](previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview keeps what it is fed. | `src/lib/previews/preview_plans.py:60-90` |
@@ -53,7 +53,7 @@ Changes made by agents have to be tried in a running app without touching the us
 | [`install_stand_in`](previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Put a stand-in before the factory's CLI *command* that shows and lets change only what *scope* allows. | `src/lib/previews/preview_plans.py:234-267` |
 | [`remove_fed_data`](previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote. | `src/lib/previews/preview_plans.py:176-184` |
 | [`start_preview`](previews/factory_preview.py.md#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once. | `src/lib/previews/factory_preview.py:48-64` |
-| [`stop_preview`](previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview under state key *key* and remove its database and directory. Nothing to stop is fine. | `src/lib/previews/preview_runtime.py:396-413` |
+| [`stop_preview`](previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview under state key *key* and remove its database and directory. Nothing to stop is fine. | `src/lib/previews/preview_runtime.py:397-414` |
 
 **`PreviewError`** · `src/lib/previews/preview_runtime.py:75-76` · class · ×6 files · ×6 uses
 
@@ -63,7 +63,7 @@ class PreviewError(RuntimeError)
 
 A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why.
 
-**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:66-77` · class · ×2 files · ×5 uses
+**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:68-79` · class · ×2 files · ×5 uses
 
 ```python
 class WorkspacePreview(BaseModel)
@@ -185,7 +185,7 @@ Start the preview of *task* in a fresh export of its code and answer `starting` 
 A preview that already starts or serves is answered as it is, a failed one is started again.
 `PreviewNotConfigured` without a `preview` section, `PreviewError` when anything else keeps it from starting.
 
-**`stop_preview`** · `src/lib/previews/preview_runtime.py:396-413` · function · ×1 files · ×1 uses
+**`stop_preview`** · `src/lib/previews/preview_runtime.py:397-414` · function · ×1 files · ×1 uses
 
 ```python
 def stop_preview(key: str) -> None

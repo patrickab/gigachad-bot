@@ -13,6 +13,7 @@ from lib.threads import engine, spare_threads, thread_workspaces
 from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_workspaces import ThreadWorkspace
+from lib.threads.workspace_follow_up_store import follow_up_lock
 from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.git import git
 from tests.support.spare_threads import OPUS, fake_fixture, slots_fixture, start_fixture, user_fixture  # noqa: F401
@@ -132,6 +133,15 @@ def test_a_place_left_for_a_day_loses_its_spare(start, fake, postgres_pool):
     assert list(fake.cwds) == ["thread-1"]
 
 
+def test_an_expected_start_takes_the_spare_prepared_for_it(start, fake, postgres_pool, user):
+    place = {"role": engine.CODING_ROLE, "model": OPUS, "agent": None, "branch": None}
+    asyncio.run(spare_threads.expect_start(postgres_pool, user, Path("/new"), **place))
+    _keep(postgres_pool)
+
+    assert start("/new").thread_id == "thread-1"
+    assert fake.created == 1
+
+
 def test_a_start_without_room_gives_the_spares_up(start, fake, postgres_pool):
     start()
     _keep(postgres_pool)
@@ -141,6 +151,63 @@ def test_a_start_without_room_gives_the_spares_up(start, fake, postgres_pool):
 
     assert started.cwd == "/other"
     assert "thread-2" not in fake.cwds
+
+
+def test_a_start_without_room_takes_the_spare_still_being_prepared(fake, slots, postgres_pool, user, monkeypatch):
+    place = {"role": engine.CODING_ROLE, "model": OPUS, "agent": None, "branch": None}
+
+    async def scenario() -> str:
+        is_preparing, is_process_up = asyncio.Event(), asyncio.Event()
+
+        async def start_process(_thread_id: str) -> None:
+            is_preparing.set()
+            await is_process_up.wait()
+
+        monkeypatch.setattr(engine, "start_process", start_process)
+        await spare_threads.expect_start(postgres_pool, user, Path("/new"), **place)
+        upkeep = asyncio.create_task(spare_threads.keep(postgres_pool))
+        await is_preparing.wait()
+        fake.create_failures = [FactoryBusy("busy", "every slot is in use")]
+        started = asyncio.create_task(
+            spare_threads.start_thread(postgres_pool, user, Path("/new"), title=None, **place)
+        )
+        while fake.create_failures:
+            await asyncio.sleep(0.01)
+        is_process_up.set()
+        await upkeep
+        return (await started).thread_id
+
+    assert asyncio.run(scenario()) == "thread-1"
+    assert fake.created == 1
+
+
+def test_an_expected_start_is_prepared_soon_after_another_workers_round(fake, slots, postgres_pool, user, monkeypatch):
+    place = {"role": engine.CODING_ROLE, "model": OPUS, "agent": None, "branch": None}
+    monkeypatch.setattr(spare_threads, "UPKEEP_RETRY_SECONDS", 0.01)
+    monkeypatch.setattr(spare_threads, "_upkeep_due", asyncio.Event())
+    refused = asyncio.Event()
+    keep = spare_threads.keep
+
+    async def observed_keep(pool) -> bool:
+        has_run = await keep(pool)
+        if not has_run:
+            refused.set()
+        return has_run
+
+    monkeypatch.setattr(spare_threads, "keep", observed_keep)
+
+    async def scenario() -> None:
+        async with follow_up_lock(postgres_pool, spare_threads._UPKEEP_LOCK) as is_locked:
+            assert is_locked
+            await spare_threads.expect_start(postgres_pool, user, Path("/new"), **place)
+            upkeep = asyncio.create_task(spare_threads.keep_forever(postgres_pool))
+            await refused.wait()
+        async with asyncio.timeout(10):
+            while not fake.processes:
+                await asyncio.sleep(0.01)
+        upkeep.cancel()
+
+    asyncio.run(scenario())
 
 
 def test_a_place_that_cannot_be_prepared_is_not_tried_again(start, fake, postgres_pool):

@@ -2,6 +2,7 @@
 // and its notes sent as one review.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
+import { isSidebarBeside } from "@/components/ui/center"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { sidebarTakeover, useOffersSidebar } from "@/components/ui/SidebarTakeover"
 import { DiffSurface, type DiffReview } from "@/features/editor/diff/DiffSurface"
@@ -54,6 +55,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.useRealTimers()
+  isSidebarBeside.set(false)
 })
 
 function SendableDiff({ send }: { send: (text: string) => Promise<void> }) {
@@ -109,6 +111,18 @@ describe("a branch's diff", () => {
       const view = renderLongDiff()
       expect(view.queryByRole("region", { name: "Diff for last.txt" })).toBeNull()
       expect(await view.findByRole("region", { name: "Diff for last.txt" })).toHaveTextContent("line 600")
+    })
+
+    it("draws the rest right after the first lines beside a sidebar at rest", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] })
+      isSidebarBeside.set(true)
+      const view = renderLongDiff()
+      expect(view.getByText("line 1")).toBeInTheDocument()
+      expect(view.queryByRole("region", { name: "Diff for last.txt" })).toBeNull()
+
+      act(() => { vi.advanceTimersToNextFrame() })
+      act(() => { vi.advanceTimersByTime(1) })
+      expect(view.getByRole("region", { name: "Diff for last.txt" })).toHaveTextContent("line 600")
     })
 
     it("waits with the rest while the pane's width changes from frame to frame", () => {

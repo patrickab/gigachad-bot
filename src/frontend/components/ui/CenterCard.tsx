@@ -2,7 +2,7 @@
 // What lies beneath fades, keeps its layout, and can be used again as soon as the card starts to leave.
 "use client"
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { cn } from "@/lib/utils"
 import { centerGrowth } from "./center"
 import { SIDE_CARD_INSET_PX, SidePanel } from "./SidePanel"
@@ -28,14 +28,13 @@ export function useLaidOver(isOver: boolean, isOpen: boolean): { isLaidOver: boo
   return { isLaidOver, onShut: () => setLaidOver(false) }
 }
 
-/** `children` over the surface before it, a sibling with `CENTER_SURFACE_CLASS`. Unmount it on `onShut`, not when it closes. */
-export function CenterCard({ label, isOpen, onShut, children }: { label: string; isOpen: boolean; onShut: () => void; children: ReactNode }) {
-  const card = useRef<HTMLElement>(null)
+/** Width of a `card` over the center, its parent. `onArrived` belongs to its `SidePanel`: from then on the card goes along with the center. */
+export function useCenterCardWidth(card: RefObject<HTMLElement | null>, isOver: boolean): { width: number; onArrived: () => void } {
   const [centerWidth, setCenterWidth] = useState(0)
   const hasArrived = useRef(false)
   useLayoutEffect(() => {
-    if (!isOpen) hasArrived.current = false
-  }, [isOpen])
+    if (!isOver) hasArrived.current = false
+  }, [isOver])
   useLayoutEffect(() => {
     const center = card.current?.parentElement
     if (!center) return
@@ -55,10 +54,20 @@ export function CenterCard({ label, isOpen, onShut, children }: { label: string;
       observer.disconnect()
       unsubscribe()
     }
-  }, [])
+  }, [card])
+  return {
+    width: Math.max(0, centerWidth - 2 * SIDE_CARD_INSET_PX.side),
+    onArrived: () => { hasArrived.current = isOver },
+  }
+}
+
+/** `children` over the surface before it, a sibling with `CENTER_SURFACE_CLASS`. Unmount it on `onShut`, not when it closes. */
+export function CenterCard({ label, isOpen, onShut, children }: { label: string; isOpen: boolean; onShut: () => void; children: ReactNode }) {
+  const card = useRef<HTMLElement>(null)
+  const { width, onArrived } = useCenterCardWidth(card, isOpen)
   return (
-    <SidePanel ref={card} side="right" label={label} open={isOpen} onShut={onShut} onArrived={() => { hasArrived.current = true }} isOverCenter
-      width={Math.max(0, centerWidth - 2 * SIDE_CARD_INSET_PX.side)} className={centerCardClass({ isOver: isOpen, isLaidOver: true, isOpen })}>
+    <SidePanel ref={card} side="right" label={label} open={isOpen} onShut={onShut} onArrived={onArrived} isOverCenter
+      width={width} className={centerCardClass({ isOver: isOpen, isLaidOver: true, isOpen })}>
       {children}
     </SidePanel>
   )

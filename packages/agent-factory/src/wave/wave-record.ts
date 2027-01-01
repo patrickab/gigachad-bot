@@ -285,6 +285,34 @@ export interface FoldedWave {
   fold: WaveFold;
 }
 
+/** What the readers of a plan's waves need of each: an open wave has its whole fold too (`isOpenWave`), an ended one only this. */
+export interface WaveDigest {
+  declaration: Pick<WaveDeclaration, "id" | "createdAt">;
+  fold: Pick<WaveFold, "id" | "repo" | "tag" | "plan" | "title" | "goal" | "createdAt" | "branch" | "after" | "specifications" | "contracts" | "dependencies" | "stage" | "started" | "isBuilt"> & {
+    spent: Pick<WaveFold["spent"], "since">;
+    merge: Pick<WaveMerge, "to" | "ref"> | null;
+    conflicts: Pick<WaveConflict, "key" | "onto" | "from">[];
+    tasks: Pick<FoldedTask, "id" | "key" | "started">[];
+  };
+}
+
+export const isOpenWave = (wave: WaveDigest): wave is FoldedWave => !waveFinal(wave.fold.stage);
+
+/** An ended wave reduced to a `WaveDigest`; a change of it raises `ENDED_WAVE_VERSION` in `wave-store.ts`. */
+export function waveDigest({ fold }: FoldedWave): WaveDigest {
+  const { id, repo, tag, plan, title, goal, createdAt, branch, after, specifications, contracts, dependencies, stage, started, isBuilt } = fold;
+  return {
+    declaration: { id, createdAt },
+    fold: {
+      id, repo, tag, plan, title, goal, createdAt, branch, after, specifications, contracts, dependencies, stage, started, isBuilt,
+      spent: { since: fold.spent.since },
+      merge: fold.merge && { to: fold.merge.to, ref: fold.merge.ref },
+      conflicts: fold.conflicts.map(({ key, onto, from }) => ({ key, onto, from })),
+      tasks: fold.tasks.map(({ id, key, started }) => ({ id, key, started })),
+    },
+  };
+}
+
 export interface WaveFile extends FoldedWave {
   events: WaveEvent[];
 }

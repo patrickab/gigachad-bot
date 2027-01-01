@@ -110,6 +110,11 @@ function subscribe(key: string, listener: () => void) {
 }
 
 export function useDraft(key: string): Draft {
-  const read = useCallback(() => readDraft(key), [key])
+  return useDraftPart(key, (draft) => draft)
+}
+
+/** What `select` reads of the draft, rendering only when that changes; it must not build a new object. */
+export function useDraftPart<Part>(key: string, select: (draft: Draft) => Part): Part {
+  const read = () => select(readDraft(key))
   return useSyncExternalStore(useCallback((listener) => subscribe(key, listener), [key]), read, read)
 }

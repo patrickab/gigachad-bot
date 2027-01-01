@@ -129,8 +129,10 @@ router = APIRouter(tags=["threads"])
 http_router = APIRouter(dependencies=[host_access_only("agent threads")], route_class=_UnknownThreadIs404)
 
 
-class NewThreadBody(ContractModel):
-    """`model` None is the coding role's configured default. `agent` is an `AgentChoice`'s id.
+class ExpectedThreadBody(ContractModel):
+    """What a new thread is asked for.
+
+    `model` None is the coding role's configured default. `agent` is an `AgentChoice`'s id.
 
     `branch`: where a workspace of the thread's own starts and merges into, None for the repository's default branch.
     """
@@ -139,6 +141,9 @@ class NewThreadBody(ContractModel):
     branch: str | None = None
     model: engine.ModelRef | None = None
     agent: str | None = None
+
+
+class NewThreadBody(ExpectedThreadBody):
     title: str | None = None
 
 
@@ -358,7 +363,21 @@ async def post_thread(
     return await factory_result(started)
 
 
-# Declared before the `/{thread_id}` routes, which would otherwise take `defaults` for a thread id.
+# Declared before the `/{thread_id}` routes, which would otherwise take the fixed names below for a thread id.
+@http_router.post("/expected", status_code=204)
+async def post_expected_thread(body: ExpectedThreadBody, pool: Pool, identity: Identity) -> None:
+    """Announce that the user is about to start such a thread, so that it is prepared; nothing tells if that fails."""
+    await spare_threads.expect_start(
+        pool,
+        identity.user_id,
+        Path(body.cwd),
+        role=engine.CODING_ROLE,
+        model=body.model,
+        agent=_agent_ref(body.agent),
+        branch=body.branch,
+    )
+
+
 @http_router.get("/defaults")
 async def get_defaults(cwd: str, agent: str | None = None) -> engine.NewThreadDefaults:
     """What a new coding thread with *agent* in *cwd* starts on, and which layer of settings chose the model."""

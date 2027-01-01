@@ -105,8 +105,9 @@ class Preview(BaseModel):
 class PreviewProcess(ConfigModel):
     """One process of a preview. Its `name` picks its port (`{port.<name>}`), `ready_url` answers once it serves.
 
-    For app slots only: `keeps_running` lets it serve one claimant after the other, as it reloads changed files itself and
-    holds no data. `restart_on` names the files whose change restarts it even so; unset, any file's does.
+    `keeps_running`: it reloads changed files itself and holds no data. An app slot keeps it for one claimant after the
+    other, a live preview starts it before its database copy is complete. For app slots only, `restart_on` names the files
+    whose change restarts it even so; unset, any file's does.
     """
 
     name: PortName

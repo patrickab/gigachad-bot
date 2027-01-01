@@ -95,7 +95,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`upgrade`](storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
 | [`ByteStore`](storage/data_store.py.md#interface-ByteStore) | class | ×1 | ×1 | Files by key, in the database or in a workspace directory. | `src/lib/storage/data_store.py:59-67` |
 | [`CHANNEL`](storage/changes.py.md#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
-| [`DatabaseCopyError`](storage/database_copy.py.md#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user and holds no password. | `src/lib/storage/database_copy.py:53-54` |
+| [`DatabaseCopyError`](storage/database_copy.py.md#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user and holds no password. | `src/lib/storage/database_copy.py:56-57` |
 | [`EVENT_KEYS`](storage/changes.py.md#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:18` |
 | [`MEMORY`](storage/storage_namespace.py.md#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:16` |
 | [`META_JSON`](storage/storage_namespace.py.md#interface-META_JSON) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:28` |
@@ -106,7 +106,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`WORKBENCH`](storage/storage_namespace.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:23` |
 | [`chat_upload`](storage/storage_namespace.py.md#interface-chat_upload) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:100-101` |
 | [`close_postgres_pool`](storage/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:121-125` |
-| [`copy_database`](storage/database_copy.py.md#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:57-78` |
+| [`copy_database`](storage/database_copy.py.md#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:60-81` |
 | [`head_cursor`](storage/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | The user's highest sequence number, 0 before their first change. | `src/lib/storage/changes.py:91-94` |
 | [`latest_changes`](storage/changes.py.md#interface-latest_changes) | function | ×1 | ×1 | The user's latest change per resource after the sequence number *since*, oldest first, keyed by `EVENT_KEYS`. | `src/lib/storage/changes.py:72-88` |
 | [`library_images_prefix`](storage/storage_namespace.py.md#interface-library_images_prefix) | function | ×1 | ×2 | MinerU images extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:77-79` |
@@ -447,7 +447,7 @@ Files by key, in the database or in a workspace directory.
 CHANNEL
 ```
 
-**`DatabaseCopyError`** · `src/lib/storage/database_copy.py:53-54` · class · ×1 files · ×1 uses
+**`DatabaseCopyError`** · `src/lib/storage/database_copy.py:56-57` · class · ×1 files · ×1 uses
 
 ```python
 class DatabaseCopyError(RuntimeError)
@@ -517,7 +517,7 @@ def chat_upload(chat_id: str, name: str, slug: str | None = None) -> str
 def close_postgres_pool() -> None
 ```
 
-**`copy_database`** · `src/lib/storage/database_copy.py:57-78` · function · ×1 files · ×1 uses
+**`copy_database`** · `src/lib/storage/database_copy.py:60-81` · function · ×1 files · ×1 uses
 
 ```python
 def copy_database(source_url: str, name: str, without_rows: Sequence[str] = ()) -> None

@@ -130,16 +130,16 @@ Facts:
 | [`isAncestor`](#interface-isAncestor) | function | ×17 | ×34 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:306-310` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×14 | ×22 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:223-226` |
 | [`nulList`](#interface-nulList) | function | ×10 | ×13 |  | `packages/agent-factory/src/base/git.ts:61-63` |
+| [`isCommitPresent`](#interface-isCommitPresent) | function | ×7 | ×10 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:323-325` |
 | [`snapshotTree`](#interface-snapshotTree) | function | ×7 | ×8 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under… | `packages/agent-factory/src/base/git.ts:252-270` |
 | [`checkedOutBranch`](#interface-checkedOutBranch) | function | ×6 | ×6 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:54-59` |
-| [`isCommitPresent`](#interface-isCommitPresent) | function | ×6 | ×9 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:323-325` |
 | [`snapshotCommit`](#interface-snapshotCommit) | function | ×6 | ×7 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:273-277` |
 | [`treeDiff`](#interface-treeDiff) | function | ×6 | ×8 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:448-460` |
+| [`CONFIG_PATH`](#interface-CONFIG_PATH) | constant | ×5 | ×24 | The factory's configuration of a repository, read from its commits (`config.ts`). | `packages/agent-factory/src/base/git.ts:28` |
 | [`TaskDiff`](#interface-TaskDiff) | interface | ×5 | ×12 |  | `packages/agent-factory/src/base/git.ts:438-445` |
 | [`mergeTrees`](#interface-mergeTrees) | function | ×5 | ×10 | `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting… | `packages/agent-factory/src/base/git.ts:135-142` |
 | [`removeWorktree`](#interface-removeWorktree) | function | ×5 | ×7 | Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)… | `packages/agent-factory/src/base/git.ts:574-582` |
 | [`taskBase`](#interface-taskBase) | function | ×5 | ×10 | The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What is… | `packages/agent-factory/src/base/git.ts:381-388` |
-| [`CONFIG_PATH`](#interface-CONFIG_PATH) | constant | ×4 | ×23 | The factory's configuration of a repository, read from its commits (`config.ts`). | `packages/agent-factory/src/base/git.ts:28` |
 | [`abortLeftoverRebase`](#interface-abortLeftoverRebase) | function | ×4 | ×5 | Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop. | `packages/agent-factory/src/base/git.ts:433-436` |
 | [`mergeCommit`](#interface-mergeCommit) | function | ×4 | ×4 | The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting… | `packages/agent-factory/src/base/git.ts:149-153` |
 | [`worktreeChanges`](#interface-worktreeChanges) | function | ×4 | ×8 | True when tracked files in `root` differ from HEAD, staged or not; with `untracked`, also untracked files that are not… | `packages/agent-factory/src/base/git.ts:423-425` |
@@ -218,6 +218,16 @@ Primary checkout of the repository `cwd` belongs to, and its git directory (wher
 export function nulList(text: string): string[]
 ```
 
+<a id="interface-isCommitPresent"></a>
+
+**`isCommitPresent`** · `packages/agent-factory/src/base/git.ts:323-325` · function · ×7 files · ×10 uses
+
+```ts
+export async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean>
+```
+
+Whether the repository still has `commit`, a hash or a ref.
+
 <a id="interface-snapshotTree"></a>
 
 **`snapshotTree`** · `packages/agent-factory/src/base/git.ts:252-270` · function · ×7 files · ×8 uses
@@ -239,16 +249,6 @@ export async function checkedOutBranch(exec: Exec, cwd: string | undefined): Pro
 
 The short name of the branch checked out in `cwd`: a linked worktree answers its own.
 
-<a id="interface-isCommitPresent"></a>
-
-**`isCommitPresent`** · `packages/agent-factory/src/base/git.ts:323-325` · function · ×6 files · ×9 uses
-
-```ts
-export async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean>
-```
-
-Whether the repository still has `commit`, a hash or a ref.
-
 <a id="interface-snapshotCommit"></a>
 
 **`snapshotCommit`** · `packages/agent-factory/src/base/git.ts:273-277` · function · ×6 files · ×7 uses
@@ -268,6 +268,16 @@ export async function treeDiff(exec: Exec, root: string, base: string, tree: str
 ```
 
 The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch.
+
+<a id="interface-CONFIG_PATH"></a>
+
+**`CONFIG_PATH`** · `packages/agent-factory/src/base/git.ts:28` · constant · ×5 files · ×24 uses
+
+```ts
+export const CONFIG_PATH
+```
+
+The factory's configuration of a repository, read from its commits (`config.ts`).
 
 <a id="interface-TaskDiff"></a>
 
@@ -312,16 +322,6 @@ The commit the task's own change sits on: its stack commit, else the merge base 
 is in it is not the task's. The diff is taken against it, and `factory.yaml` and the role prompts are read from it.
 A conflict task's merge base gets `mergesIn` merged in with its markers: what that commit brought is no change of the
 task, also once its branch left the commit it started on.
-
-<a id="interface-CONFIG_PATH"></a>
-
-**`CONFIG_PATH`** · `packages/agent-factory/src/base/git.ts:28` · constant · ×4 files · ×23 uses
-
-```ts
-export const CONFIG_PATH
-```
-
-The factory's configuration of a repository, read from its commits (`config.ts`).
 
 <a id="interface-abortLeftoverRebase"></a>
 

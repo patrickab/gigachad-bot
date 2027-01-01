@@ -78,7 +78,7 @@ Facts:
 | [`state_dir`](#interface-state_dir) | function | ×7 | ×9 |  | `src/config.py:15-16` |
 | [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×3 | ×3 |  | `src/config.py:72` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×3 | ×7 |  | `src/config.py:12` |
-| [`is_preview`](#interface-is_preview) | function | ×3 | ×5 |  | `src/config.py:60-61` |
+| [`is_preview`](#interface-is_preview) | function | ×3 | ×6 |  | `src/config.py:60-61` |
 | [`is_production`](#interface-is_production) | function | ×3 | ×4 |  | `src/config.py:37-38` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 |  | `src/config.py:33-34` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×5 |  | `src/config.py:8` |
@@ -131,7 +131,7 @@ CORS_ORIGINS
 
 <a id="interface-is_preview"></a>
 
-**`is_preview`** · `src/config.py:60-61` · function · ×3 files · ×5 uses
+**`is_preview`** · `src/config.py:60-61` · function · ×3 files · ×6 uses
 
 ```python
 def is_preview() -> bool

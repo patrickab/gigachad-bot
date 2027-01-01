@@ -142,6 +142,40 @@ describe("prepareSlotFolder on a reused folder whose git reset fails", () => {
   });
 });
 
+describe("prepareSlotFolder when one of the steps that run together fails", () => {
+  /** A reused folder at another commit than `target`; its `git reset` and `agent-venv` are the given scripts. */
+  function reusedFolder(resetScript: string, agentVenvScript: string): { repo: string; dir: string; target: string } {
+    const repo = makeRepo();
+    const dir = slotDir();
+    git(repo, "worktree", "add", "--quiet", "--detach", dir, git(repo, "rev-parse", "HEAD"));
+    writeFileSync(join(repo, "a.txt"), "later\n");
+    const target = commitAll(repo, "later");
+    withFakeAgentVenv(repo);
+    putCommandOnPath("agent-venv", `#!/bin/sh\n${agentVenvScript}\n`);
+    withFakeGitReset(resetScript);
+    return { repo, dir, target };
+  }
+  const failed = (): string => join(caseDir, "step-failed");
+  const failStep = (): string => `touch '${failed()}'; exit 1`;
+  const awaitFailure = (): string => `while [ ! -e '${failed()}' ]; do sleep 0.01; done`;
+
+  test("the files are at the checkout before a failed agent-venv is thrown", async () => {
+    const { repo, dir, target } = reusedFolder(awaitFailure(), failStep());
+
+    await expect(prepareSlotFolder(repo, dir, { commit: target })).rejects.toThrow("agent folder, agent-venv");
+
+    expect(git(dir, "rev-parse", "HEAD")).toBe(target);
+  });
+
+  test("agent-venv has ended before a failed reset is thrown", async () => {
+    const { repo, dir, target } = reusedFolder(failStep(), `${awaitFailure()}; mkdir .venv && touch .venv/pyvenv.cfg`);
+
+    await expect(prepareSlotFolder(repo, dir, { commit: target })).rejects.toThrow("agent folder, reset to checkout");
+
+    expect(existsSync(join(dir, ".venv", "pyvenv.cfg"))).toBe(true);
+  });
+});
+
 /** Stand-in `agent-subvol` first on PATH: clone copies, ensure and drop do nothing (drop leaves a plain directory). */
 function withFakeAgentSubvol(): void {
   putCommandOnPath("agent-subvol", `#!/bin/sh\n[ "$1" = clone ] && exec cp -a "$2" "$3"\nexit 0\n`);
@@ -329,6 +363,19 @@ describe("prepareSlotFolder on a primary whose installs hold packages.lock", () 
     await prepareSlotFolder(repo, dir, { commit });
 
     expect(isLinked(dir, "first")).toBe(true);
+  });
+
+  test("a reused folder whose lockfile changed gets its packages reinstalled", async () => {
+    withFakeAgentSubvol();
+    const { repo, commit } = lockedWorkspaceRepo();
+    const changed = addWorkspacePackage(repo, "second");
+    const dir = slotDir();
+    await prepareSlotFolder(repo, dir, { commit });
+    expect(isLinked(dir, "second")).toBe(false);
+
+    await prepareSlotFolder(repo, dir, { commit: changed });
+
+    expect(isLinked(dir, "second")).toBe(true);
   });
 
   test("npm installs again only once something changed what it installed", async () => {

@@ -294,7 +294,7 @@ Deeper behavior from here on.
     claim with the `app` tool and check with `browser`. One app serves one worktree after the other: a claim checks the
     agent's files out under the running processes and hot reload shows them
     - What an app is lives in `factory.yaml`: `preview.apps` names its processes, each process says what restarts it
-      (`restart_on`, `keeps_running`), `sync` runs a language's own package manager when its lockfile changed. A new
+      (`restart_on`, and `keeps_running`, which also has live previews start it early), `sync` runs a language's own package manager when its lockfile changed. A new
       language needs a start command, a sync command and its restart paths, no factory code
     - An agent's app is freed with its folder, at the latest after 30 minutes without use
     - A claimed app of `main` holds a mounted git repository with one uncommitted change and a committed `factory.yaml`,
@@ -791,6 +791,9 @@ thread-workspaces).
     - Each copy takes the source's size without the left-out tables on this host's disk; it is refused unless 2 GiB
       stay free beside it
     - The copy runs beside the app: the preview reads `starting` meanwhile, and `failed` with the error when it breaks off
+      or an early process ends
+    - `setup` and the processes with `keeps_running: true` start before the copy, so they must need no database; the page
+      is requested at once, so that it compiles meanwhile. All other processes start once the copy is complete
     - The copying process logs to `database-copy.log` in `$XDG_STATE_HOME/gigachad-bot/factory-previews/live-<workspace id>/`
   - gigachad copies without `assets`, which takes `share_links` along: share links are gone and old uploaded files show
     as missing

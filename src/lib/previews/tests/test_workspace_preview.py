@@ -27,12 +27,13 @@ from tests.support.database import (
     query_rows,
     throwaway_database,
 )
-from tests.support.processes import file_server, free_ports, requires_proc, still_running
+from tests.support.processes import SERVE, file_server, free_ports, requires_proc, server_command, still_running
 
 pytestmark = requires_proc
 
 SERVER = f"exec {shlex.join(file_server('{port.web}'))}"
 GATE = {"name": "gate", "argv": file_server("{port.gate}"), "ready_url": "http://127.0.0.1:{port.gate}/"}
+EARLY_GATE = {**GATE, "keeps_running": True}
 
 
 # Shared by the module, as each reading starts `bun`.
@@ -111,8 +112,18 @@ def _copying_pid(source_url: str, workspace_id: str) -> int:
     while not _has_database(source_url, workspace_id):
         assert time.monotonic() < deadline, f"no copy began: {status(workspace_id)}"
         time.sleep(0.05)
-    [pid] = _pids(workspace_id)
-    return pid
+    return _process(workspace_id, workspace_preview.COPY_PROCESS).pid
+
+
+def _process(workspace_id: str, name: str) -> preview_runtime.ProcessState:
+    return next(process for process in _state(workspace_id).processes if process.name == name)
+
+
+def _wait_until(is_met: Callable[[], bool], expected: str) -> None:
+    deadline = time.monotonic() + 15
+    while not is_met():
+        assert time.monotonic() < deadline, f"not within 15 s: {expected}"
+        time.sleep(0.05)
 
 
 def _copy_section(line: str = SERVER, **live: Any) -> dict[str, Any]:
@@ -416,6 +427,65 @@ def test_forget_during_a_copy_leaves_neither_process_nor_database(
 
     assert status(workspace_id) is None
     assert pid not in preview_runtime._running_groups()
+    assert not _has_database(source_url, workspace_id)
+
+
+def test_only_a_process_that_keeps_running_starts_before_the_copy_is_complete(
+    tmp_path, source_url, workspace_id, let_copies_finish,
+):
+    worktree = _workspace(tmp_path, "copy", _copy_section(f"touch web-started; {SERVER}") | {"review_gate": EARLY_GATE})
+    select(workspace_id, tmp_path / "repo", worktree)
+    _copying_pid(source_url, workspace_id)
+
+    gate_url = _process(workspace_id, "gate").ready_url
+    _wait_until(lambda: preview_runtime.responds(gate_url), "the gate answers")
+    assert not (worktree / "web-started").exists()
+    assert status(workspace_id).state == "starting"
+
+    let_copies_finish()
+    _wait_for(workspace_id, "ready")
+    assert (worktree / "web-started").exists()
+
+
+def test_the_page_is_requested_during_the_copy(tmp_path, source_url, workspace_id, let_copies_finish):
+    log_requests = f"{SERVE}\nserve(sys.argv[1], lambda path: print(path, flush=True) or b'page')"
+    gate = {**EARLY_GATE, "argv": server_command(log_requests, "{port.gate}")}
+    section = _copy_section() | {"review_gate": gate, "url": "http://127.0.0.1:{port.gate}/page"}
+    select(workspace_id, tmp_path / "repo", _workspace(tmp_path, "copy", section))
+    _copying_pid(source_url, workspace_id)
+
+    log = Path(_process(workspace_id, "gate").log)
+    _wait_until(lambda: "/page" in log.read_text(), "the page is requested")
+
+
+@pytest.mark.parametrize("end", [workspace_preview.stop, forget], ids=["stop", "forget"])
+def test_ending_a_preview_during_its_copy_leaves_neither_an_early_process_nor_a_database(
+    tmp_path, source_url, workspace_id, let_copies_finish, end,
+):
+    section = _copy_section() | {"review_gate": EARLY_GATE}
+    select(workspace_id, tmp_path / "repo", _workspace(tmp_path, "copy", section))
+    _copying_pid(source_url, workspace_id)
+    pids = _pids(workspace_id)
+    assert len(pids) == 2
+
+    end(workspace_id)
+
+    assert preview_runtime._running_groups().isdisjoint(pids)
+    assert not _has_database(source_url, workspace_id)
+
+
+def test_an_early_process_that_dies_during_the_copy_fails_the_preview_with_its_error(
+    tmp_path, source_url, workspace_id, let_copies_finish,
+):
+    gate = {**EARLY_GATE, "argv": ["sh", "-c", "while [ ! -e break ]; do sleep 0.05; done; echo broken >&2; exit 3"]}
+    worktree = _workspace(tmp_path, "copy", _copy_section() | {"review_gate": gate})
+    select(workspace_id, tmp_path / "repo", worktree)
+    copying_pid = _copying_pid(source_url, workspace_id)
+
+    (worktree / "break").touch()
+
+    assert _wait_for(workspace_id, "failed").error == "The preview process gate is not running:\nbroken"
+    assert copying_pid not in preview_runtime._running_groups()
     assert not _has_database(source_url, workspace_id)
 
 

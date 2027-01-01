@@ -18,12 +18,14 @@ import { createThread, fetchThreadBranches, fetchThreadDefaults, type LiveThread
 import { piSessionFolder, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { startBranchOf, useThreadBranches } from "@/features/threads/useThreadBranches"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
-import { choiceOnServedHarness, firstNamedModel, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses, type AgentChoice, type ThreadDefaults } from "@/lib/domain/threads"
+import { AnnouncedThread, newThreadOf } from "@/features/threads/threadStart"
+import { choiceOnServedHarness, firstNamedModel, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses, type AgentChoice, type ThreadBranches, type ThreadDefaults } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { useThreadShell } from "@/features/threads/useThreadShell"
 import type { Attachment, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import type { ChatInputHandle, SendOutcome } from "@/features/conversation/composer/ChatInput"
+import { useHasDraftText } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey, newThreadSessionKey } from "./composerInput"
 import { AgentPicker, ThreadAgentLabel } from "./AgentPicker"
 import { COMPOSER_PICKER_PANEL_CLASS, COMPOSER_PICKER_TRIGGER_CLASS, HostPicker } from "./HostPicker"
@@ -285,6 +287,12 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   const defaultModel = threadDefaults ? { harness: threadDefaults.harness, model: threadDefaults.model, thinking: threadDefaults.thinking } : null
   const shownModel = (threadDefaults ? ownModelFor(threadDefaults) : modelBeforeDefaults) ?? defaultModel
   const { controls, harnessChoice } = threadModelControls(harnesses, shownModel, setPicked)
+  const threadToStart = (offeredBranches: ThreadBranches | null | undefined, defaults: ThreadDefaults | undefined) => newThreadOf({
+    cwd: repo, agent: agentId, model: defaults ? ownModelFor(defaults) : pickedModel, branch: startBranchOf(offeredBranches, pickedBranch),
+  })
+  const draftKey = piDraftKey(newThreadSessionKey(repo))
+  const hasText = useHasDraftText(draftKey)
+  const isStartKnown = branches !== undefined && harnesses.length > 0 && (pickedModel !== null || threadDefaults !== undefined)
   const dock = useComposerDock(true)
   const { mountColumn } = dock
 
@@ -319,9 +327,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
         answer === "saved" ? fetchThreadBranches(repo) : known,
         needsDefaults ? loadDefaults(repo) : threadDefaults,
       ])
-      const model = defaults ? ownModelFor(defaults) : pickedModel
-      const branch = startBranchOf(offered, pickedBranch)
-      const thread = await createThread({ cwd: repo, ...(agent && { agent: agent.id }), ...(model && { model }), ...(branch && { branch }) })
+      const thread = await createThread(threadToStart(offered, defaults))
       onStarted(thread.threadId, submit)
       return "sent"
     } catch (reason) {
@@ -337,6 +343,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
 
   return (
     <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <AnnouncedThread thread={hasText && isStartKnown ? threadToStart(branches, threadDefaults) : null} />
       <PublishFrontThread threadId={null} repo={repo} isFactorySession={false} insert={insertText} />
       <PiTopBar slots={slots} header={null} controls={controls} harnessChoice={harnessChoice} modelProps={modelProps} />
       <FactorySetupDialog {...setup.dialog} />
@@ -357,7 +364,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
             <AgentPicker agent={agent} onChange={setAgent} />
             <PiWorkspacePicker folder={folder} onChange={switchFolder} onOpenThread={onOpenThread} />
             {branches && branches.branches.length > 0 && <BranchSelector branches={branches.branches} selected={startBranchOf(branches, pickedBranch)} onSelect={setPickedBranch} />}
-            <HostPicker repo={folder} draftKey={piDraftKey(newThreadSessionKey(repo))} />
+            <HostPicker repo={folder} draftKey={draftKey} />
           </span>}
           onSubmit={start}
           onAbort={async () => []}

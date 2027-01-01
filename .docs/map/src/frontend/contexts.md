@@ -110,6 +110,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`itemOf`](contexts/TabContext.tsx.md#interface-itemOf) | function | ×3 | ×6 |  | `src/frontend/contexts/TabContext.tsx:106-109` |
 | [`keyScopeOf`](contexts/KeyScope.tsx.md#interface-keyScopeOf) | function | ×3 | ×3 | The box a key or press on `target` belongs to, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:29-35` |
 | [`showingItem`](contexts/TabContext.tsx.md#interface-showingItem) | function | ×3 | ×13 |  | `src/frontend/contexts/TabContext.tsx:116-118` |
+| [`useIsInFront`](contexts/TabContext.tsx.md#interface-useIsInFront) | function | ×3 | ×3 | Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows. | `src/frontend/contexts/TabContext.tsx:206-209` |
 | [`CloseTabContext`](contexts/TabContext.tsx.md#interface-CloseTabContext) | constant | ×2 | ×3 | Close a tab. Stable, unlike the tab strip's value: reading it renders nothing when the tabs change. | `src/frontend/contexts/TabContext.tsx:225` |
 | [`DEFAULT_TAB_CONFIG`](contexts/SettingsContext.tsx.md#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | The blank model is filled with the user's last used one: never name a model here | `src/frontend/contexts/SettingsContext.tsx:22-30` |
 | [`HostScaleContext`](contexts/HostScaleContext.ts.md#interface-HostScaleContext) | constant | ×2 | ×3 |  | `src/frontend/contexts/HostScaleContext.ts:4` |
@@ -119,7 +120,6 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`chatProjectOf`](contexts/TabContext.tsx.md#interface-chatProjectOf) | function | ×2 | ×3 | The project of the tab's chat: a saved chat's is the one its file is in. | `src/frontend/contexts/TabContext.tsx:121-123` |
 | [`tabSurface`](contexts/TabContext.tsx.md#interface-tabSurface) | function | ×2 | ×2 |  | `src/frontend/contexts/TabContext.tsx:101-104` |
 | [`useAnimatedBackground`](contexts/SettingsContext.tsx.md#interface-useAnimatedBackground) | function | ×2 | ×2 | Null while the setting is not yet known. | `src/frontend/contexts/SettingsContext.tsx:66-69` |
-| [`useIsInFront`](contexts/TabContext.tsx.md#interface-useIsInFront) | function | ×2 | ×2 | Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows. | `src/frontend/contexts/TabContext.tsx:206-209` |
 | [`useKeyScope`](contexts/KeyScope.tsx.md#interface-useKeyScope) | constant | ×2 | ×2 | The box around a component, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:10` |
 | [`useSettings`](contexts/SettingsContext.tsx.md#interface-useSettings) | function | ×2 | ×2 |  | `src/frontend/contexts/SettingsContext.tsx:51-53` |
 | [`useShowsSessions`](contexts/useShowsSessions.ts.md#interface-useShowsSessions) | function | ×2 | ×2 | Until the user chose, they show unless the Neovim editor is on: its users open sessions with the pickers. | `src/frontend/contexts/useShowsSessions.ts:8-12` |
@@ -331,6 +331,14 @@ The box a key or press on `target` belongs to, null for the app itself.
 export function showingItem(item: WorkspaceItem): Pick<Tab, "workspaceItem" | "projectSlug" | "itemHidden">
 ```
 
+**`useIsInFront`** · `src/frontend/contexts/TabContext.tsx:206-209` · function · ×3 files · ×3 uses
+
+```tsx
+export function useIsInFront(): boolean
+```
+
+Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows.
+
 **`CloseTabContext`** · `src/frontend/contexts/TabContext.tsx:225` · constant · ×2 files · ×3 uses
 
 ```tsx
@@ -396,14 +404,6 @@ export function useAnimatedBackground(): boolean | null
 ```
 
 Null while the setting is not yet known.
-
-**`useIsInFront`** · `src/frontend/contexts/TabContext.tsx:206-209` · function · ×2 files · ×2 uses
-
-```tsx
-export function useIsInFront(): boolean
-```
-
-Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows.
 
 **`useKeyScope`** · `src/frontend/contexts/KeyScope.tsx:10` · constant · ×2 files · ×2 uses
 

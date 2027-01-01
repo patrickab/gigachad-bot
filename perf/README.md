@@ -255,6 +255,10 @@ Run from a checkout or release. All days are UTC.
   - A session without a spare starts its process behind the answer: usually under the start's trace, before or beside the first message
   - The `engine.call` and `pi.call` of `commands` from that start last as long as the process start, though no user waits for them
 - A command of an extension that itself waits for a model stands in `pi.call`
+- `pi.call` `context.injectOnce` (an injection with a `key`) and the `engine.call` `injectContext` around it end only once the session file holds the text, the price of ["exactly once"](../packages/harness-bridge/README.md)
+  - A long one is no stall: in a running turn it lasts as long as the tool call under way (or the model's answer before it), and on an idle session it includes the agent process start
+  - It blocks neither the agent nor another session: senders wait in the background, one after another per session
+- `POST /api/internal/tools/threads/{thread_id}/workspace/preview/open` mixes two cases, so its median says little: a running preview answers at once, a stopped one is started first and takes many seconds. Count and compare the calls over about 2 s by themselves
 - `child.git` and `child.factory` time the command, not its success: `outcome` is `ok` also for a refusal or for a non-zero exit of a git run that allows it
 - `model.completion` of a streamed answer runs until its last part, including the time the reader takes between parts
 - `session` `start` is what the user waits for. `detail.spare` says whether a prepared session was used, else why not:

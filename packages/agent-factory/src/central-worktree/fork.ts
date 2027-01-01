@@ -16,7 +16,7 @@
 import { existsSync } from "node:fs";
 import { realpath } from "node:fs/promises";
 import { machineSettings } from "machine-settings";
-import { git, isAncestor, removeWorktree, snapshotTree, worktreeChanges } from "../base/git.ts";
+import { git, isAncestor, isCommitPresent, removeWorktree, snapshotTree, worktreeChanges } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { attemptUndo, errorText, FactoryError, withLeftovers } from "../base/util.ts";
 import { lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type SlotOwner } from "../pool/pi-slots.ts";
@@ -71,14 +71,13 @@ export async function forkCentral<Recorded>(fork: CentralFork, record: (central:
 }
 
 async function requireForkable({ repo, branch, base }: CentralFork): Promise<void> {
-  const isExisting = await localBranchExists(repo, branch);
   if (base === null) {
-    if (!isExisting) throw new FactoryError("not_found", `${repo} has no local branch ${branch} to go on with`);
+    if (!(await localBranchExists(repo, branch))) throw new FactoryError("not_found", `${repo} has no local branch ${branch} to go on with`);
     return;
   }
+  const [isExisting, isBasePresent] = await Promise.all([localBranchExists(repo, branch), isCommitPresent(runCommand, repo, base)]);
   if (isExisting) throw new FactoryError("refused", `${repo} has a branch ${branch} already`);
-  const resolved = await runCommand(["git", "rev-parse", "--verify", "--quiet", `${base}^{commit}`], { cwd: repo });
-  if (resolved.exitCode !== 0) throw new FactoryError("not_found", `${repo} has no commit ${base} to fork ${branch} from`);
+  if (!isBasePresent) throw new FactoryError("not_found", `${repo} has no commit ${base} to fork ${branch} from`);
 }
 
 /** The path of the central worktree; null for a kind without one. */

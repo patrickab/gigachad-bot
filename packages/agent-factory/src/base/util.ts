@@ -1,6 +1,6 @@
 /**
  * Small helpers every factory module shares: the error clients see, error text, undo steps that report what they left
- * over, record check, the text of a message's content, the end of a command's
+ * over, waiting for steps that run at once (`allEnded`), record check, the text of a message's content, the end of a command's
  * output or the line of it that states the error (`errorLine`), usage sums, the `quantile` of numbers, units and text
  * forms (cents, durations, titles, shell words), the id lookup (`byId`), absolute paths scrubbed from text (`withoutPaths`), reading
  * the factory's own files, and `checked`, the one formatter of a schema check's errors; the file helpers are
@@ -78,6 +78,15 @@ export function unknownKeyPaths(validator: Validator<unknown>, value: unknown): 
 
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The results of steps that run at once. A failure is thrown only when all have ended, so no step still writes while the
+ * caller cleans up; of several the one listed first is thrown.
+ */
+export async function allEnded<Steps extends readonly unknown[] | []>(steps: Steps): Promise<{ -readonly [Index in keyof Steps]: Awaited<Steps[Index]> }> {
+  await Promise.allSettled(steps);
+  return Promise.all(steps);
 }
 
 /** Runs one step of an undo or clean-up: a failure adds `what` with its error to `leftovers` instead of throwing. */

@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { ListChecks } from "lucide-react"
 import { afterEach, expect, it, vi } from "vitest"
 import { centerNeeds } from "@/components/ui/center"
+import { SidePanel } from "@/components/ui/SidePanel"
 import { DEVICE_SETTINGS, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 import { useOutgoing } from "@/hooks/useOutgoing"
 import { useSavesOnMove } from "../openDocuments"
@@ -12,7 +13,26 @@ import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLaun
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true, useReadTabActive: () => () => true }))
 
+/** While held, every way of a panel lasts until the test ends it, else motion settles at once as in the shared setup. */
+const slides = vi.hoisted(() => ({ isHeld: false, underway: [] as { target: number; moveTo: (px: number) => void; end: () => void }[] }))
+vi.mock("framer-motion", async (importOriginal) => {
+  const original = await importOriginal<typeof import("framer-motion")>()
+  original.MotionGlobalConfig.skipAnimations = true
+  const hold = (value: { set: (px: number) => void }, target: number, { onComplete }: { onComplete?: () => void }) => {
+    const slide = { target, moveTo: (px: number) => value.set(px), end: () => { value.set(target); onComplete?.() } }
+    slides.underway.push(slide)
+    return { stop: () => { slides.underway = slides.underway.filter((held) => held !== slide) } }
+  }
+  return {
+    ...original,
+    useReducedMotion: () => true,
+    animate: (...way: Parameters<typeof hold>) => slides.isHeld ? hold(...way) : original.animate(...way as unknown as Parameters<typeof original.animate>),
+  }
+})
+
 afterEach(() => {
+  slides.isHeld = false
+  slides.underway = []
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   localStorage.clear()
@@ -168,7 +188,7 @@ const CHAT_NEEDS_PX = 323
 
 /** Lays out a row `width` px wide: the panel takes its width and gutter from the main surface, or lies `overlap` px over it while it eases to a slimmer width. */
 function layOutRow(width: number) {
-  const row = { overlap: 0 }
+  const row = { width, overlap: 0 }
   const observers = new Set<() => void>()
   vi.stubGlobal("ResizeObserver", class {
     constructor(private readonly onResize: () => void) {}
@@ -179,8 +199,8 @@ function layOutRow(width: number) {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const panelWidth = parseFloat(document.querySelector("aside")?.style.width ?? "") || 0
     if (this.tagName === "ASIDE") return { width: panelWidth } as DOMRect
-    if (this.tagName === "MAIN" && panelWidth > 0) return { width: width - panelWidth - GUTTER_PX + row.overlap } as DOMRect
-    return { width } as DOMRect
+    if (this.tagName === "MAIN" && panelWidth > 0) return { width: row.width - panelWidth - GUTTER_PX + row.overlap } as DOMRect
+    return { width: row.width } as DOMRect
   })
   const resize = () => act(async () => {
     observers.forEach((onResize) => onResize())
@@ -209,6 +229,42 @@ it.each([737.25, 737.75])("stays as wide as the chat leaves room for while it ea
 
   expect(widths[0]).toBeCloseTo(rowWidth - GUTTER_PX - CHAT_NEEDS_PX, 0)
   expect(new Set(widths).size).toBe(1)
+})
+
+it("gives a centered tab the width it ends up with while the left sidebar opens, and the row's width at rest", async () => {
+  const WINDOW_PX = 1440
+  const SIDEBAR_PX = 280
+  const besideSidebarPx = WINDOW_PX - SIDEBAR_PX - GUTTER_PX
+  slides.isHeld = true
+  const { row, resize } = layOutRow(WINDOW_PX)
+  const app = (isOpen: boolean) => (
+    <FilePanelProvider>
+      <SidePanel side="left" open={isOpen} width={SIDEBAR_PX} movesCenter>files</SidePanel>
+      <div><main /><FilePanelSlot /></div>
+      {isOpen && <PinnedPanel id="diff" label="Diff" icon={ListChecks} place="result" isCentered revealKey="1">changes</PinnedPanel>}
+    </FilePanelProvider>
+  )
+  const contentWidth = () => screen.getByRole("complementary", { name: "File panel" }).firstElementChild?.getAttribute("style")?.match(/width: ([^;]+)/)?.[1]
+  const endSlides = () => act(() => slides.underway.splice(0).forEach(({ end }) => end()))
+  const { rerender } = render(app(false))
+  endSlides()
+  rerender(app(true))
+  await resize()
+  expect(contentWidth()).toBe(`${besideSidebarPx - 2 * GUTTER_PX}px`)
+
+  for (const easedPx of [SIDEBAR_PX / 2, SIDEBAR_PX - 30]) {
+    act(() => slides.underway.find(({ target }) => target === SIDEBAR_PX)?.moveTo(easedPx))
+    row.width = WINDOW_PX - easedPx - GUTTER_PX
+    await resize()
+    expect(contentWidth()).toBe(`${besideSidebarPx - 2 * GUTTER_PX}px`)
+  }
+
+  endSlides()
+  for (const width of [besideSidebarPx, 1000]) {
+    row.width = width
+    await resize()
+    expect(contentWidth()).toBe(`${width - 2 * GUTTER_PX}px`)
+  }
 })
 
 /** A document that sends to its chat, in whose place a link of that chat opens a file. */

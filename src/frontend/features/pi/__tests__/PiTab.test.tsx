@@ -5,10 +5,11 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { composerEditor, draftText, pressKey, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import type { Harness, ThreadDefaults, TranscriptItem } from "@/lib/domain/threads"
-import { setUserSetting } from "@/lib/settings/userSettings"
+import { loadUserSettings, setUserSetting } from "@/lib/settings/userSettings"
 import type { Attachment, ModelsResponse, PiView } from "@/lib/domain/types"
 import { keepLocalFile } from "@/lib/client"
 import { cancelInteraction, startPageRecording } from "@/lib/perf"
+import { cancelAllInteractions } from "@/lib/perf/interactions"
 import { openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { frontThread } from "../frontThread"
 import { PiTab, useLaunchHarness, type CarriedDraft } from "../PiTab"
@@ -297,7 +298,7 @@ describe("PiTab", () => {
 
   it("records a new session until it is ready, its creation and its first message each under the trace of its own wait", async () => {
     startPageRecording()
-    cancelInteraction("app_load")
+    cancelAllInteractions() // the case before leaves its new session running
     const traceOf = (path: string) => new Headers(requestTo(path)?.headers).get("X-Trace-Id")
     render(<OwnedPiTab draft={{ attachments: [] }} />)
     await waitFor(() => expect(bodiesOf("GET", "/threads/defaults").length).toBeGreaterThan(0))
@@ -503,6 +504,36 @@ describe("PiTab", () => {
       expect(await screen.findByText("The agent was deleted")).toBeInTheDocument()
       expect(screen.getByRole("button", { name: "Agent: Writer" })).toBeInTheDocument()
     })
+  })
+
+  it("announces the session it will create once text is typed, again only when a choice changes it", async () => {
+    const announced = () => bodiesOf("POST", "/threads/expected")
+    answerRoutes((path) => {
+      if (path === "/settings") return Response.json({})
+      return path === "/threads/branches" ? Response.json({ current: "main", branches: ["main", "next"], no_worktree: null }) : null
+    })
+    await loadUserSettings()
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+    fireEvent.click(await screen.findByRole("button", { name: "Reasoning: low" }))
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "high" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Branch: main" }))
+    typeInto(composerEditor(), "  ")
+    expect(announced()).toEqual([])
+
+    typeInto(composerEditor(), "h")
+    await waitFor(() => expect(announced()).toHaveLength(1))
+    const startViewRenders = vi.mocked(PiWorkspacePicker).mock.calls.length
+    typeInto(composerEditor(), "hel")
+    typeInto(composerEditor(), "hello")
+    expect(vi.mocked(PiWorkspacePicker).mock.calls).toHaveLength(startViewRenders)
+
+    fireEvent.click(await screen.findByText("next"))
+    await waitFor(() => expect(announced()).toHaveLength(2))
+    sendText("hello")
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
+    const model = { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: "high" }
+    expect(announced()).toEqual([{ cwd: "/w/repo", model, branch: "main" }, { cwd: "/w/repo", model, branch: "next" }])
+    expect(bodiesOf("POST", "/threads")).toEqual([announced()[1]])
   })
 
   it("starts on the catalog model and thinking level picked in the empty tab's top bar", async () => {

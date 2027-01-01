@@ -8,8 +8,8 @@
  *   another session's turn. The sync is a detached runner's, so settling does not wait for it
  * - A run that starts while the workspace lands, or before the landed folder is freed, is ended before its first model
  *   request: its files would be merged and deleted under it
- * - The code of the workspaces brings most of the factory with it: it is imported only for a session at the root of a
- *   linked worktree, which every workspace's folder is
+ * - Whose turn it is (`workspace-turns.ts`) is imported only for a session at the root of a linked worktree, which every
+ *   workspace's folder is; the sync brings most of the factory with it and is imported at the end of a turn's first step
  * - Any other failure is logged and leaves the turn as it is
  */
 import { realpathSync, statSync } from "node:fs";

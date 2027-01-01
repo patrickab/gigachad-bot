@@ -163,6 +163,36 @@ describe("DiffViewer", () => {
     expect(within(view.getByLabelText("Changed files")).getByRole("button", { name: /^b\.png/ })).toHaveTextContent(/^b\.pngA$/)
   })
 
+  it("draws the first lines of a long diff before the rest, also when its patches arrive well after the files", async () => {
+    vi.useFakeTimers()
+    try {
+      const patchLines = ["@@ -0,0 +1,600 @@", ...Array.from({ length: 600 }, (_, index) => `+line ${index + 1}`)]
+      const patchesRead = Promise.withResolvers<void>()
+      api.fetchRootFileDiff.mockImplementation(async () => {
+        await patchesRead.promise
+        return { supported: true, status: "modified", patch: patchLines.join("\n") }
+      })
+      const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
+      const diff = view.getByLabelText("Diff")
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+      expect(within(diff).getAllByText("Loading diff")).toHaveLength(2)
+
+      patchesRead.resolve()
+      const lineCounts = new Set<number>()
+      for (let frame = 0; frame < 20; frame++) {
+        await act(async () => { await vi.advanceTimersByTimeAsync(16) })
+        lineCounts.add(diff.querySelectorAll("[data-diff-code]").length)
+      }
+      const [none, first, all] = lineCounts
+      expect(none).toBe(0)
+      expect(first).toBeGreaterThan(0)
+      expect(first).toBeLessThan(patchLines.length)
+      expect(all).toBe(2 * patchLines.length)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("does not render the changed-files tree again while patches arrive, and still marks a selected file", async () => {
     const arrive = new Map<string, () => void>()
     api.fetchRootFileDiff.mockImplementation((_root, path) => {

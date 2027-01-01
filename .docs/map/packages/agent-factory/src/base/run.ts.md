@@ -136,7 +136,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×62 | ×314 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:207` |
+| [`runCommand`](#interface-runCommand) | constant | ×62 | ×313 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:207` |
 | [`Exec`](#interface-Exec) | type | ×22 | ×110 |  | `packages/agent-factory/src/base/run.ts:102` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×13 |  | `packages/agent-factory/src/base/run.ts:88-100` |
 | [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:116-119` |
@@ -156,7 +156,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:207` · constant · ×62 files · ×314 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:207` · constant · ×62 files · ×313 uses
 
 ```ts
 export const runCommand: Exec

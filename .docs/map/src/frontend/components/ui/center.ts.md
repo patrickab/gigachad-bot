@@ -23,6 +23,7 @@ The room of the center between the two sidebars: it is wide enough to work in, o
 - [`src/frontend/components/ui/snap-view/sidebarTools.ts`](snap-view/sidebarTools.ts.md)
 - [`src/frontend/components/ui/top-bar/TopBar.tsx`](top-bar/TopBar.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
+- [`src/frontend/features/editor/diff/useDrawnRows.ts`](../../features/editor/diff/useDrawnRows.ts.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../../features/navigation/SidebarContext.tsx.md)
 
 ## Interfaces
@@ -30,11 +31,11 @@ The room of the center between the two sidebars: it is wide enough to work in, o
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`centerNeeds`](#interface-centerNeeds) | constant | ×4 | ×4 | What the chat in front needs: its top bar with the model name at its shortest. Measured by that bar, this until there… | `src/frontend/components/ui/center.ts:9` |
+| [`isSidebarBeside`](#interface-isSidebarBeside) | constant | ×4 | ×5 | The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like… | `src/frontend/components/ui/center.ts:39` |
 | [`rightPanel`](#interface-rightPanel) | constant | ×4 | ×5 | The side panel of the tab in front, null before there is one. | `src/frontend/components/ui/center.ts:30-36` |
 | [`BARLESS_CLASS`](#interface-BARLESS_CLASS) | constant | ×3 | ×4 | Hides a bar of such a view. Touch keeps it: it has no key to close the view with. | `src/frontend/components/ui/center.ts:45` |
 | [`MIN_CONTENT_PX`](#interface-MIN_CONTENT_PX) | constant | ×3 | ×3 | Narrowest document or canvas in the left sidebar. | `src/frontend/components/ui/center.ts:11` |
-| [`isSidebarBeside`](#interface-isSidebarBeside) | constant | ×3 | ×4 | The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like… | `src/frontend/components/ui/center.ts:39` |
-| [`centerGrowth`](#interface-centerGrowth) | constant | ×2 | ×4 | How much wider the center gets until the left sidebar reaches the place it eases to: negative while that opens, 0 at… | `src/frontend/components/ui/center.ts:42` |
+| [`centerGrowth`](#interface-centerGrowth) | constant | ×3 | ×5 | How much wider the center gets until the left sidebar reaches the place it eases to: negative while that opens, 0 at… | `src/frontend/components/ui/center.ts:42` |
 | [`leftCover`](#interface-leftCover) | constant | ×2 | ×3 | The left sidebar while it holds content, else null. | `src/frontend/components/ui/center.ts:27` |
 | [`sidebarContentWidth`](#interface-sidebarContentWidth) | function | ×2 | ×2 | Width of content in the left sidebar: `share` of both, within what fits beside the center. | `src/frontend/components/ui/center.ts:13-15` |
 | [`uncoverCenter`](#interface-uncoverCenter) | function | ×2 | ×3 | Bring the center back into view, with `isCenteredKept` not from under a centered tab. Tells whether it was covered. | `src/frontend/components/ui/center.ts:48-54` |
@@ -53,6 +54,16 @@ export const centerNeeds
 ```
 
 What the chat in front needs: its top bar with the model name at its shortest. Measured by that bar, this until there is one.
+
+<a id="interface-isSidebarBeside"></a>
+
+**`isSidebarBeside`** · `src/frontend/components/ui/center.ts:39` · constant · ×4 files · ×5 uses
+
+```ts
+export const isSidebarBeside
+```
+
+The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like one card.
 
 <a id="interface-rightPanel"></a>
 
@@ -84,19 +95,9 @@ export const MIN_CONTENT_PX
 
 Narrowest document or canvas in the left sidebar.
 
-<a id="interface-isSidebarBeside"></a>
-
-**`isSidebarBeside`** · `src/frontend/components/ui/center.ts:39` · constant · ×3 files · ×4 uses
-
-```ts
-export const isSidebarBeside
-```
-
-The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like one card.
-
 <a id="interface-centerGrowth"></a>
 
-**`centerGrowth`** · `src/frontend/components/ui/center.ts:42` · constant · ×2 files · ×4 uses
+**`centerGrowth`** · `src/frontend/components/ui/center.ts:42` · constant · ×3 files · ×5 uses
 
 ```ts
 export const centerGrowth

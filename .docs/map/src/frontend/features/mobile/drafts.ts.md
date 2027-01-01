@@ -11,9 +11,11 @@ Provides:
 - One send at a time per draft; a rejected message returns in front of what was typed since
 - A model and a send-on-open mark for a conversation not yet opened
 - The draft key of an agent thread, and forgetting a draft with its stored text and model
+- Reading a draft whole, or one part of it so that a screen renders only when that part changes
 
 Invariants:
 - A draft still waiting to be sent on open must not be dropped from memory when its last subscriber leaves, or the send is lost
+- A selector of one part of a draft must not build a new object on each call
 
 State:
 - Drafts in module memory; text and model are also stored on the device, files and the send-on-open mark are lost with the page
@@ -47,13 +49,14 @@ Facts:
 | [`DraftMessage`](#interface-DraftMessage) | interface | ×4 | ×6 |  | `src/frontend/features/mobile/drafts.ts:10-13` |
 | [`readDraft`](#interface-readDraft) | function | ×3 | ×4 |  | `src/frontend/features/mobile/drafts.ts:36-49` |
 | [`updateDraft`](#interface-updateDraft) | function | ×3 | ×4 |  | `src/frontend/features/mobile/drafts.ts:51-57` |
-| [`useDraft`](#interface-useDraft) | function | ×3 | ×4 |  | `src/frontend/features/mobile/drafts.ts:112-115` |
 | [`addToDraft`](#interface-addToDraft) | function | ×2 | ×3 |  | `src/frontend/features/mobile/drafts.ts:64-69` |
 | [`submitDraft`](#interface-submitDraft) | function | ×2 | ×2 | Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason. | `src/frontend/features/mobile/drafts.ts:82-97` |
 | [`threadDraftKey`](#interface-threadDraftKey) | constant | ×2 | ×2 |  | `src/frontend/features/mobile/drafts.ts:32` |
+| [`useDraft`](#interface-useDraft) | function | ×2 | ×2 |  | `src/frontend/features/mobile/drafts.ts:112-114` |
+| [`Draft`](#interface-Draft) | interface | ×1 | ×2 |  | `src/frontend/features/mobile/drafts.ts:15-23` |
 | [`forgetDraft`](#interface-forgetDraft) | function | ×1 | ×2 | Drop the text, model and files of `key`, on the device too. | `src/frontend/features/mobile/drafts.ts:60-62` |
 | [`seedDraft`](#interface-seedDraft) | function | ×1 | ×1 | Put a link's `text` into the draft: after what the user typed there, in place of an earlier link's text left as it was. | `src/frontend/features/mobile/drafts.ts:74-79` |
-| [`Draft`](#interface-Draft) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/drafts.ts:15-23` |
+| [`useDraftPart`](#interface-useDraftPart) | function | ×1 | ×3 | What `select` reads of the draft, rendering only when that changes; it must not build a new object. | `src/frontend/features/mobile/drafts.ts:117-120` |
 
 <a id="interface-DraftMessage"></a>
 
@@ -77,14 +80,6 @@ export function readDraft(key: string): Draft
 
 ```ts
 export function updateDraft(key: string, change: Partial<Draft>)
-```
-
-<a id="interface-useDraft"></a>
-
-**`useDraft`** · `src/frontend/features/mobile/drafts.ts:112-115` · function · ×3 files · ×4 uses
-
-```ts
-export function useDraft(key: string): Draft
 ```
 
 <a id="interface-addToDraft"></a>
@@ -113,6 +108,22 @@ Send the draft unless one is on its way. A rejection of `send` puts the message 
 export const threadDraftKey
 ```
 
+<a id="interface-useDraft"></a>
+
+**`useDraft`** · `src/frontend/features/mobile/drafts.ts:112-114` · function · ×2 files · ×2 uses
+
+```ts
+export function useDraft(key: string): Draft
+```
+
+<a id="interface-Draft"></a>
+
+**`Draft`** · `src/frontend/features/mobile/drafts.ts:15-23` · interface · ×1 files · ×2 uses
+
+```ts
+export interface Draft extends DraftMessage
+```
+
 <a id="interface-forgetDraft"></a>
 
 **`forgetDraft`** · `src/frontend/features/mobile/drafts.ts:60-62` · function · ×1 files · ×2 uses
@@ -133,10 +144,12 @@ export function seedDraft(key: string, text: string)
 
 Put a link's `text` into the draft: after what the user typed there, in place of an earlier link's text left as it was.
 
-<a id="interface-Draft"></a>
+<a id="interface-useDraftPart"></a>
 
-**`Draft`** · `src/frontend/features/mobile/drafts.ts:15-23` · interface · ×0 files · ×0 uses
+**`useDraftPart`** · `src/frontend/features/mobile/drafts.ts:117-120` · function · ×1 files · ×3 uses
 
 ```ts
-export interface Draft extends DraftMessage
+export function useDraftPart<Part>(key: string, select: (draft: Draft) => Part): Part
 ```
+
+What `select` reads of the draft, rendering only when that changes; it must not build a new object.

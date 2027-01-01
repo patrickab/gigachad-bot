@@ -50,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileSection`](#interface-FileSection) | constant | ×1 | ×1 | Pass primitives or stable references, else every poll renders the large line lists again | `src/frontend/features/editor/diff/FileSection.tsx:114-147` |
+| [`FileSection`](#interface-FileSection) | constant | ×1 | ×1 | Pass primitives or stable references, else every poll renders the large line lists again | `src/frontend/features/editor/diff/FileSection.tsx:115-148` |
 | [`offScreenStyle`](#interface-offScreenStyle) | function | ×0 | ×0 | Split lines wrap, and WebKit then jumps on a wrong guess (bugs.webkit.org 335846). No `auto` size: the last drawn… | `src/frontend/features/editor/diff/FileSection.tsx:44-48` |
 
 <a id="interface-FileSection"></a>
 
-**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:114-147` · constant · ×1 files · ×1 uses
+**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:115-148` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FileSection
