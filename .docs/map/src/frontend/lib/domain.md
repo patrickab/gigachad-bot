@@ -138,7 +138,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×26 | ×90 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×25 | ×89 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×21 | ×49 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:220` |
-| [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×18 | ×87 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
+| [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×19 | ×97 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×59 |  | `src/frontend/lib/domain/canvasDocument.ts:107-116` |
 | [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×14 | ×29 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×83 |  | `src/frontend/lib/domain/types.ts:120-127` |
@@ -544,7 +544,7 @@ A thread as lists and headers show it.
 - `isSupervisor`: it started a factory wave
 - `imported` is set for a thread made from an old Pi or OMP session
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×18 files · ×87 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×19 files · ×97 uses
 
 ```ts
 export type ThreadItem

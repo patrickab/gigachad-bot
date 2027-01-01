@@ -33,8 +33,8 @@ Facts:
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/features/pi/ContextRow.tsx`](ContextRow.tsx.md)
+- [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
-- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -44,17 +44,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FoldRow`](#interface-FoldRow) | function | ×1 | ×1 | One line while closed; open, it shows the fold's summary and ledger. | `src/frontend/features/pi/FoldedContext.tsx:155-170` |
-| [`foldIndex`](#interface-foldIndex) | function | ×1 | ×1 | The folds of a transcript's `items`. `turnOfItem` gives the index of the turn each item sits in; a fold whose range… | `src/frontend/features/pi/FoldedContext.tsx:67-104` |
-| [`foldRows`](#interface-foldRows) | function | ×1 | ×1 | The fold rows before the turn at each index, `turnCount` for after the last turn. A child's row shows only while its… | `src/frontend/features/pi/FoldedContext.tsx:127-140` |
-| [`foldsCovering`](#interface-foldsCovering) | function | ×1 | ×1 | The ids of the folds to open so that the turn at index `turn` shows, outermost first. | `src/frontend/features/pi/FoldedContext.tsx:143-152` |
-| [`hiddenTurns`](#interface-hiddenTurns) | function | ×1 | ×1 | The indices of the turns hidden while the folds `open` are open: a closed fold hides its range, an open one its closed… | `src/frontend/features/pi/FoldedContext.tsx:107-121` |
-| [`FoldIndex`](#interface-FoldIndex) | interface | ×0 | ×0 |  | `src/frontend/features/pi/FoldedContext.tsx:32-36` |
-| [`FoldInfo`](#interface-FoldInfo) | interface | ×0 | ×0 |  | `src/frontend/features/pi/FoldedContext.tsx:13-30` |
+| [`FoldRow`](#interface-FoldRow) | function | ×1 | ×1 | One line while closed; open, it shows the fold's summary and ledger. | `src/frontend/features/pi/FoldedContext.tsx:140-155` |
+| [`foldIndex`](#interface-foldIndex) | function | ×1 | ×1 | The folds of a transcript's `items`. `turnOfItem` gives the index of the turn each item sits in; a fold whose range… | `src/frontend/features/pi/FoldedContext.tsx:52-89` |
+| [`foldRows`](#interface-foldRows) | function | ×1 | ×1 | The fold rows before the turn at each index, `turnCount` for after the last turn. A child's row shows only while its… | `src/frontend/features/pi/FoldedContext.tsx:112-125` |
+| [`foldsCovering`](#interface-foldsCovering) | function | ×1 | ×1 | The ids of the folds to open so that the turn at index `turn` shows, outermost first. | `src/frontend/features/pi/FoldedContext.tsx:128-137` |
+| [`hiddenTurns`](#interface-hiddenTurns) | function | ×1 | ×1 | The indices of the turns hidden while the folds `open` are open: a closed fold hides its range, an open one its closed… | `src/frontend/features/pi/FoldedContext.tsx:92-106` |
+| [`FoldIndex`](#interface-FoldIndex) | interface | ×0 | ×0 |  | `src/frontend/features/pi/FoldedContext.tsx:30-34` |
+| [`FoldInfo`](#interface-FoldInfo) | interface | ×0 | ×0 |  | `src/frontend/features/pi/FoldedContext.tsx:11-28` |
 
 <a id="interface-FoldRow"></a>
 
-**`FoldRow`** · `src/frontend/features/pi/FoldedContext.tsx:155-170` · function · ×1 files · ×1 uses
+**`FoldRow`** · `src/frontend/features/pi/FoldedContext.tsx:140-155` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FoldRow({ fold, open, onToggle }: { fold: FoldInfo; open: boolean; onToggle: (id: string) => void })
@@ -64,7 +64,7 @@ One line while closed; open, it shows the fold's summary and ledger.
 
 <a id="interface-foldIndex"></a>
 
-**`foldIndex`** · `src/frontend/features/pi/FoldedContext.tsx:67-104` · function · ×1 files · ×1 uses
+**`foldIndex`** · `src/frontend/features/pi/FoldedContext.tsx:52-89` · function · ×1 files · ×1 uses
 
 ```tsx
 export function foldIndex(items: readonly ThreadItem[], turnOfItem: ReadonlyMap<string, number>): FoldIndex
@@ -75,7 +75,7 @@ unknown item is left out.
 
 <a id="interface-foldRows"></a>
 
-**`foldRows`** · `src/frontend/features/pi/FoldedContext.tsx:127-140` · function · ×1 files · ×1 uses
+**`foldRows`** · `src/frontend/features/pi/FoldedContext.tsx:112-125` · function · ×1 files · ×1 uses
 
 ```tsx
 export function foldRows(index: FoldIndex, open: ReadonlySet<string>, turnCount: number, hidden: ReadonlySet<number> = hiddenTurns(index, open)): Map<number, FoldInfo[]>
@@ -86,7 +86,7 @@ open, and before the parent's.
 
 <a id="interface-foldsCovering"></a>
 
-**`foldsCovering`** · `src/frontend/features/pi/FoldedContext.tsx:143-152` · function · ×1 files · ×1 uses
+**`foldsCovering`** · `src/frontend/features/pi/FoldedContext.tsx:128-137` · function · ×1 files · ×1 uses
 
 ```tsx
 export function foldsCovering(index: FoldIndex, turn: number): string[]
@@ -96,7 +96,7 @@ The ids of the folds to open so that the turn at index `turn` shows, outermost f
 
 <a id="interface-hiddenTurns"></a>
 
-**`hiddenTurns`** · `src/frontend/features/pi/FoldedContext.tsx:107-121` · function · ×1 files · ×1 uses
+**`hiddenTurns`** · `src/frontend/features/pi/FoldedContext.tsx:92-106` · function · ×1 files · ×1 uses
 
 ```tsx
 export function hiddenTurns(index: FoldIndex, open: ReadonlySet<string>): Set<number>
@@ -106,7 +106,7 @@ The indices of the turns hidden while the folds `open` are open: a closed fold h
 
 <a id="interface-FoldIndex"></a>
 
-**`FoldIndex`** · `src/frontend/features/pi/FoldedContext.tsx:32-36` · interface · ×0 files · ×0 uses
+**`FoldIndex`** · `src/frontend/features/pi/FoldedContext.tsx:30-34` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface FoldIndex
@@ -114,7 +114,7 @@ export interface FoldIndex
 
 <a id="interface-FoldInfo"></a>
 
-**`FoldInfo`** · `src/frontend/features/pi/FoldedContext.tsx:13-30` · interface · ×0 files · ×0 uses
+**`FoldInfo`** · `src/frontend/features/pi/FoldedContext.tsx:11-28` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface FoldInfo
