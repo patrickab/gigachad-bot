@@ -352,7 +352,7 @@ Facts:
 | [`ThreadSummary`](../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×9 | ×17 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`FACTORY_VIEWS`](state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×8 | ×14 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
 | [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×8 | ×18 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
-| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | re-export | ×7 | ×18 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
+| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | re-export | ×7 | ×17 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`TakenBackMessage`](../domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×7 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | re-export | ×7 | ×10 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:30` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×7 | ×7 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
@@ -834,7 +834,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 <a id="interface-SessionStatus"></a>
 
-**`SessionStatus`** · `src/frontend/lib/client/index.ts:27` · re-export · ×7 files · ×18 uses
+**`SessionStatus`** · `src/frontend/lib/client/index.ts:27` · re-export · ×7 files · ×17 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-SessionStatus)
 

@@ -22,12 +22,6 @@ export function inboxGroup(status: SessionStatus, pinned: boolean): InboxGroup {
   return pinned ? "Pinned" : "Recent"
 }
 
-export function needOf(status: SessionStatus): string | null {
-  if (status.waiting) return "Waits for your answer"
-  if (status.failed) return "The last turn failed"
-  return status.mergeFailure ? `Merge failed: ${status.mergeFailure}` : null
-}
-
 export function isInboxDue(row: SessionRow, status: SessionStatus, isUnmerged: boolean, now: number): boolean {
   const group = inboxGroup(status, row.pinned)
   const lastTouchedAt = Math.max(Date.parse(row.updatedAt), status.readAt ?? 0)

@@ -73,7 +73,7 @@ For threads, `threadChanges.ts` listens on the thread socket, which it follows o
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×17 | ×22 |  | `src/frontend/lib/client/state/liveThread.ts:85-92` |
 | [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×14 | ×60 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:25-33` |
 | [`FACTORY_VIEWS`](state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×8 | ×14 |  | `src/frontend/lib/client/state/factoryViews.ts:40-71` |
-| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×7 | ×18 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:50-67` |
+| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×7 | ×17 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:50-67` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×7 | ×10 |  | `src/frontend/lib/client/state/threadTypes.ts:16-23` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×7 | ×7 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:128-136` |
 | [`refresh`](state/resource.ts.md#interface-refresh) | function | ×7 | ×7 | Invalidate `resource` and wait for the re-read of a subscribed value. A failed read keeps the value and rejects nothing. | `src/frontend/lib/client/state/resource.ts:208-212` |
@@ -195,7 +195,7 @@ One row of a session list: a thread.
 export const FACTORY_VIEWS
 ```
 
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:50-67` · interface · ×7 files · ×18 uses
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:50-67` · interface · ×7 files · ×17 uses
 
 ```ts
 export interface SessionStatus

@@ -37,6 +37,8 @@ src/frontend/public/ambient/night-ocean.webm
 .omp/
 .wayfinder/
 /latex/
+# PDFs and logs of LaTeX files built in the app
+.latex-build/
 
 # Pi project settings and session state
 .pi/

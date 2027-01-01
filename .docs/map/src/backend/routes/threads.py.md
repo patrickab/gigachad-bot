@@ -5,7 +5,8 @@ The web app's API for agent threads: create, list, send to, fork and delete them
 A thread is one agent conversation, run by the separate Pi engine service, which the backend reaches through genai-host. These routes check who owns a thread, add what the backend stores about it (configuration, workspace, secrets, imports) and pass on the engine's answers. They also answer read-only transcripts of sessions that are not the user's threads, among them those of factory agents.
 
 Consumes:
-- The engine client for genai-host; an unknown thread (404) and an outdated engine on a send are answered here, other upstream failures by app-wide handlers
+- The engine client for genai-host; an unknown thread or transcript item (404) and an outdated engine on a send are answered here, other upstream failures by app-wide handlers
+- The transcript page as JSON that the engine cut and shortened
 - Postgres records of threads: owner, side questions, configuration, imports, workspaces, secret requests, UI-only parts and tool status; vault access for passkeys and usage records
 - Factory workspaces, when a new thread's settings ask for a worktree
 - Pi session files on disk for legacy sessions and imports, and the factory's record naming the threads of an agent session
@@ -28,13 +29,12 @@ Invariants:
 - Images are served only as `image/*` under a content policy, and widget pages sandboxed: both are untrusted content on this origin
 - A model change reaches the stored record only after the engine accepted it
 - Fixed paths such as `/expected`, `/defaults`, `/search` and `/skills` are declared before `/{thread_id}`
-- The transcript page's JSON is assembled by hand in `_items_response`, `response_model` only declaring its schema: a field added to `ItemsAnswer` must be written there too
+- The transcript page's body is handed on as the engine answered it, `response_model` only declaring its schema: a field of `ItemsAnswer` has to be produced by harness-bridge's page
 
 Facts:
 - `POST /expected` takes what a creation takes but the title and answers 204 before anything is prepared: a failed preparation shows nowhere in the answer
-- The transcript page is filtered, cut and serialized off the event loop, item by item: one call for a long transcript would hold the interpreter's lock
 - A read-only import has no engine thread: routes taking `EngineThread` answer 409 and its `items` are empty
-- A side question's transcript holds only items after its fork
+- A side question's transcript holds only items after its fork, whose creation time is passed to the engine
 - Legacy routes check no thread owner; the own file's `harness` entries are left out beside thread files so the joined list grows only at its end
 - A repeated `message_key` answers 204 without sending again or counting the use of the thread's place
 - A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats

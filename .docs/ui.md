@@ -8,7 +8,7 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - **Minimal**: no decoration without a function. Remove an element before adding one.
 - **Low noise**: muted colors, no heavy borders, no badges or animation for their own sake.
 - **Session states**: every list and step shows a session by `SessionDot`, one of five looks. `features/threads/threadSessions.ts` owns which state is which.
-  - Needs you: exclamation mark in the color of the text beside it, so grey in a list and brighter in the selected row, never red (question, failed run, failed merge). The line below the title in the inbox says why. Working: blue pulsing dot. Merging: yellow pulsing dot (also a review). Done: green check. Pending: still grey ring.
+  - Needs you: exclamation mark in the color of the text beside it, so grey in a list and brighter in the selected row, never red (question, failed run, failed merge). Working: blue pulsing dot. Merging: yellow pulsing dot (also a review). Done: green check. Pending: still grey ring.
   - The finer state is only in the tooltip and accessible name. Unread is the weight of the title, never a dot of its own. Only what works right now moves.
   - The factory's tree, pages and graph draw plans and tasks with the same looks (`planGraph/StateDot.tsx`) and add two quiet signs: a minus for blocked, a cross for cancelled.
   - A new state joins one of the five; a sixth look needs something the user would do differently.

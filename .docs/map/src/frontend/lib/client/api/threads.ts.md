@@ -9,7 +9,7 @@ Consumes:
 - Engine shapes that `lib/domain/threads.ts` derives from harness-bridge's contract, to which loosely typed answers are cast
 
 Provides:
-- The reads and commands of a thread, and the URL of an image in its transcript
+- The reads and commands of a thread, and the URLs of an image in its transcript and of its thumbnail
 - The announcement of a thread about to be started, which the backend answers before preparing it
 - The list of every listed thread, or of named ones only, where a thread the list does not show is left out
 - A send with a message key, which can be repeated without the message arriving twice
@@ -20,6 +20,7 @@ Invariants:
 - After a turn removal the caller must read the items again: the engine announces no removed items
 
 Facts:
+- A transcript read with `whole` is taken as a blob and parsed afterwards: read as JSON, each arriving part of megabytes takes main-thread time; a small page would show later as a blob
 - A message key is accepted only in mode `prompt`; a repeat of a key the thread holds succeeds and changes nothing
 - 409 has several causes, among them a capability the thread's harness lacks (pending messages, context breakdown), a turn that still runs (turn removal), a waiting message the agent is just taking, a read-only import and an ended workspace
 - 404 on a waiting message means it is gone from the queue

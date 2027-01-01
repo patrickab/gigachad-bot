@@ -1,5 +1,19 @@
 <!-- Written on every merge: do not edit by hand. -->
 
+# 2027-01-02
+
+## feat(pi): keep every row of the session inbox on one line
+
+*Interactive session*
+
+- Every row of the session inbox is now a single line. Sessions that need you keep their group and the "!", and hovering over it still names the kind of need
+
+<details><summary>What changed</summary>
+
+- Git ignores `.latex-build/`, the output of LaTeX files built in the app
+
+</details>
+
 # 2027-01-01
 
 ## feat(diff): keep the file at the middle of the pane marked in the list

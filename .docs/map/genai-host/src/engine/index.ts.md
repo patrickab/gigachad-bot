@@ -5,13 +5,14 @@ Serves the agent engine to the backend over HTTP and websocket: threads, turns, 
 The backend never talks to the agent engine directly; it calls this bridge. Beyond passing calls through, it turns a role name and an optional agent into the full setup of a new thread (model, tools, instructions), hands out the thread's tool access, and refreshes a thread's setup before a turn. genai-host's own tools reach the engine through the same guarded path.
 
 Consumes:
-- harness-bridge's Pi engine, extended with the stored moved and frozen threads
+- harness-bridge's Pi engine, extended with the stored moved and frozen threads, and its shortener of long tool outputs in events
 - Without GIGACHAD_ENGINE_DIR: a running engine service, which the keeper process (`piService.ts`) starts or replaces
 - The place resolver, the agent registry, the gigachad tool server and the factory grants
 - GIGACHAD_ENGINE_DIR, the preview model pin, GIGACHAD_OWN_THREADS_FILE, GENAI_HOST_BIND_HOST and GENAI_HOST_PORT
 
 Provides:
 - Engine calls, setup resolution, the list of agents, skill lookup and images over HTTP, live events over a websocket
+- Live events whose long tool outputs are shortened as in a transcript page
 - The same guarded and refreshed connection for genai-host's own tool server
 - Cleanup after each deleted thread, whoever asked for it: tool grants, the applied setup version and the tools' hooks
 - A log line for each engine call slower than 5 seconds except `awaitTurn`, and a perf record `engine.call` for each but `awaitTurn`, `btw` and `handoff`
@@ -30,8 +31,10 @@ Invariants:
 State:
 - The lazy engine connection all threads share, forgotten only when connecting failed
 - The served tools and their thread setup, set once by `serveTools`
+- One output shortener per event socket, which knows the tool calls it has relayed
 
 Facts:
+- A tool result whose call did not pass the same event socket (such as one from before a resume) is relayed whole
 - `createSession` through `connection` does not resolve a role; only `POST /engine/call` does
 - The preview pin is applied to a thread start and a model change on the call route; on either path an idle thread on a model neither pinned nor picked is moved before a call that starts its process (not before `commands`)
 - A frozen thread's setup is not refreshed
