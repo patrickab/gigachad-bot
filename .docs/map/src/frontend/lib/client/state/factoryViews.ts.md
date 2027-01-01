@@ -38,13 +38,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FACTORY_VIEWS`](#interface-FACTORY_VIEWS) | constant | ×8 | ×13 |  | `src/frontend/lib/client/state/factoryViews.ts:40-71` |
+| [`FACTORY_VIEWS`](#interface-FACTORY_VIEWS) | constant | ×8 | ×14 |  | `src/frontend/lib/client/state/factoryViews.ts:40-71` |
 | [`FactoryViewRead`](#interface-FactoryViewRead) | interface | ×2 | ×2 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:22-29` |
 | [`SESSION_WAVE_PARTS`](#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:16` |
 
 <a id="interface-FACTORY_VIEWS"></a>
 
-**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:40-71` · constant · ×8 files · ×13 uses
+**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:40-71` · constant · ×8 files · ×14 uses
 
 ```ts
 export const FACTORY_VIEWS

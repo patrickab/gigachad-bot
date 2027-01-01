@@ -30,29 +30,31 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/ElevatedContainer.tsx`](../../../components/ui/ElevatedContainer.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/Library.tsx`](../../../components/ui/Library.tsx.md)
+- [`src/frontend/components/ui/ListRow.tsx`](../../../components/ui/ListRow.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](BrainstormRecords.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](DecideInbox.tsx.md)
 - [`src/frontend/features/factory/panel/DecidedForYou.tsx`](DecidedForYou.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryRelease.tsx`](FactoryRelease.tsx.md)
-- [`src/frontend/features/factory/panel/agentWindow.ts`](agentWindow.ts.md)
-- [`src/frontend/features/factory/panel/brainstormDocument.ts`](brainstormDocument.ts.md)
+- [`src/frontend/features/factory/panel/FactoryTree.tsx`](FactoryTree.tsx.md)
+- [`src/frontend/features/factory/panel/PlanTree.tsx`](PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/brainstormOverview.ts`](brainstormOverview.ts.md)
 - [`src/frontend/features/factory/panel/cardRuns.ts`](cardRuns.ts.md)
 - [`src/frontend/features/factory/panel/decideInbox.ts`](decideInbox.ts.md)
+- [`src/frontend/features/factory/panel/factoryList.ts`](factoryList.ts.md)
 - [`src/frontend/features/factory/panel/fastLaneCards.ts`](fastLaneCards.ts.md)
-- [`src/frontend/features/factory/panel/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](useFastLaneTasks.ts.md)
+- [`src/frontend/features/factory/panel/useLastLook.ts`](useLastLook.ts.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
+- [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
+- [`src/frontend/hooks/useStoredJson.ts`](../../../hooks/useStoredJson.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
-- [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -63,53 +65,46 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The Decide inbox, then the brainstorm's groups of cards. | `src/frontend/features/factory/panel/FactorySidebar.tsx:221-367` |
-| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | Brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last. | `src/frontend/features/factory/panel/FactorySidebar.tsx:90-97` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The tree of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:60-95` |
+| [`FactoryList`](#interface-FactoryList) | function | ×0 | ×0 | What waits for the owner, then the groups of plans, ideas and fast-lane tasks. | `src/frontend/features/factory/panel/FactorySidebar.tsx:148-225` |
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` · function · ×1 files · ×2 uses
+**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:60-95` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactorySidebar({ brainstormRef, isFactorySession, firstScope, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
+export function FactorySidebar({ brainstormRef, viewOf, ownIds, origin, isShown, error = null, planHere, onOpenAnalytics, ...items }: FactoryListProps & {
   brainstormRef: BrainstormRef
-  /** Whether the session has plans or waves of its own; else the repository's plans show in full. */
-  isFactorySession: boolean
-  /** Whose plans show until the user switches; else what they last switched to. */
-  firstScope?: PlanScope
+  viewOf: FactoryViewOf
+  /** The ids the session owns records and tasks as; null for one without plans or waves, which gets no Local. */
+  ownIds: ReadonlySet<string> | null
   /** The session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. Null without a started session. */
   origin: string | null
-  /** Further ids the session's records and tasks may carry as their owner. */
-  otherOwnIds?: readonly string[]
   isShown: boolean
   /** Why the overview is not up to date. */
   error?: string | null
   /** Offers to plan in the session, for one that does not yet. */
   planHere?: ReactNode
-} & Pick<FactoryBrainstormProps, "onOpenItem" | "selectedId" | "revealDecisionId" | "onRevealed">)
+  onOpenAnalytics: () => void
+})
 ```
 
-The factory overview of the brainstorm's repository, read only while `isShown`.
+The tree of the brainstorm's repository, read only while `isShown`.
 
-<a id="interface-FactoryBrainstorm"></a>
+<a id="interface-FactoryList"></a>
 
-**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:221-367` · function · ×0 files · ×0 uses
+**`FactoryList`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:148-225` · function · ×0 files · ×0 uses
 
 ```tsx
-export function FactoryBrainstorm({
-  repo, brainstorm, scrollerRef, onOpenItem, selectedId, revealDecisionId, onRevealed, shownOwnerIds, onShowAll, isShown,
-}: FactoryBrainstormProps)
+export function FactoryList({ repo, pages, origin, onOpenItem, selectedId, shownOwnerIds, isShown }: FactoryListProps & {
+  repo: string
+  pages: PlanPages
+  origin: string | null
+  /** Narrows everything shown to what these sessions own; null: everything. */
+  shownOwnerIds: ReadonlySet<string> | null
+  /** False while mounted but hidden: the fast-lane tasks are then not read. */
+  isShown: boolean
+})
 ```
 
-The Decide inbox, then the brainstorm's groups of cards.
-
-<a id="interface-listedCards"></a>
-
-**`listedCards`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:90-97` · function · ×0 files · ×0 uses
-
-```tsx
-export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[]
-```
-
-Brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last.
+What waits for the owner, then the groups of plans, ideas and fast-lane tasks.

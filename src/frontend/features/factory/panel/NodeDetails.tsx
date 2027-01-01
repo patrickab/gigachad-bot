@@ -1,86 +1,70 @@
-// Everything the plan graph knows of one node, for the page of its card.
-// It offers the node's open decisions, links to other nodes and its agents; a plan is approved and parked in its document.
+// What is known of the work on a plan, goal or task, in two parts for its page: where it stands, and the figures, links, agents and
+// commits that are seldom needed.
 "use client"
 
 import { useState, type ReactElement, type ReactNode } from "react"
 import { Check, Circle } from "lucide-react"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
-import type { WorkGraph, WorkKind, WorkNode } from "agent-factory/answers"
-import { AgentLine } from "../AgentLine"
-import { useAgentWindow } from "../agentWindow"
-import type { DecisionItem } from "../decideInbox"
+import type { GraphCommit, WorkGraph, WorkNode } from "agent-factory/answers"
+import { AgentLine } from "./AgentLine"
+import { useAgentWindow } from "./agentWindow"
 import {
-  blockersOf, builtLabel, capitalized, nodeLook, relationsOf, roleLabels, shortTitle,
-  type GraphRelation, type NodeFacts, type NodeIssue, type StateLook, type StateTone, type WorkAgent,
-} from "./planGraphModel"
-import { StateDot } from "./StateDot"
-
-export const KIND_LABELS: Record<WorkKind, string> = { plan: "Plan", wave: "Wave", task: "Task" }
-const PART_LABELS: Record<WorkKind, string> = { plan: "specifications", wave: "tasks", task: "parts" }
+  blockersOf, capitalized, nodeLook, progressLabel, relationsOf, roleLabels, shortTitle,
+  type GraphRelation, type NodeFacts, type NodeIssue, type StateTone, type WorkAgent,
+} from "./planGraph/planGraphModel"
+import { StateDot } from "./planGraph/StateDot"
 
 const FIRST_ROW_COUNT = 5
 
 const FOCUS_CLASS = "focus-visible:-outline-offset-1"
 const READABLE_TEXT_CLASS = "whitespace-pre-wrap break-words"
 
-interface PlanGraphDetailsProps {
+interface NodeDetailsProps {
   work: WorkGraph
   node: WorkNode
   factsById: ReadonlyMap<string, NodeFacts>
-  nowMs: number
+  /** Opens the page of a node. */
   onSelect: (id: string) => void
-  renderDecisions: (items: readonly DecisionItem[]) => ReactNode
-  /** False below a title that names the node already. */
-  hasTitle?: boolean
-  /** Stands for the agents while the node's plan is not loaded. */
-  unloadedPart?: ReactNode
 }
 
-export function PlanGraphDetails({
-  work, node, factsById, nowMs, onSelect, renderDecisions, hasTitle = true, unloadedPart = null,
-}: PlanGraphDetailsProps): ReactElement {
+/** The node's state, how far it is, and what holds it up. */
+export function NodeState({ work, node, factsById, onSelect }: NodeDetailsProps): ReactElement {
   const facts = factsById.get(node.id)
-  // A plan's approval is answered in its document: a row here could only open that too
-  const decisions = (facts?.decisions ?? []).filter(({ kind }) => kind !== "planApproval")
+  const { label, tone } = nodeLook(node, factsById)
+  const isUnderWay = node.state === "running" || node.state === "stuck"
   const blockers = blockersOf(work, node, factsById)
   const issuesBelow = (facts?.issues ?? []).filter((issue) => issue.node.id !== node.id)
   return (
-    <div className="flex min-w-0 flex-col gap-4 text-xs leading-5 text-ink-muted">
-      <div className="flex min-w-0 flex-col gap-1">
-        {hasTitle && <h3 className={cn(READABLE_TEXT_CLASS, "text-sm font-medium text-ink")}>{node.title}</h3>}
-        <StateLine look={nodeLook(node, factsById)} />
-        {blockers.length > 0 && (
-          <ShortList label="Held up by" items={blockers} keyOf={(blocker) => blocker.id}
-            renderItem={(blocker) => <IssueLink issue={{ node: blocker, kind: "blocked" }} onSelect={onSelect} />} />
-        )}
-        {node.why !== null && <p className={READABLE_TEXT_CLASS}>{capitalized(node.why)}</p>}
-      </div>
-      {decisions.length > 0 && (
-        <Section title="Your decisions">
-          {renderDecisions(decisions)}
-        </Section>
+    <div className="flex min-w-0 flex-col gap-1 text-xs leading-5 text-ink-muted">
+      <p className="flex min-w-0 items-center gap-1.5 text-ink">
+        <StateDot tone={tone} />
+        <span className="min-w-0 break-words">{label}</span>
+        {isUnderWay && facts?.progress && <span className="tabular-nums text-ink-subtle">{progressLabel(facts.progress)}</span>}
+      </p>
+      {blockers.length > 0 && (
+        <ShortList label="Held up by" items={blockers} keyOf={(blocker) => blocker.id}
+          renderItem={(blocker) => <IssueLink issue={{ node: blocker, kind: "blocked" }} onSelect={onSelect} />} />
       )}
+      {node.why !== null && <p className={READABLE_TEXT_CLASS}>{capitalized(node.why)}</p>}
       {issuesBelow.length > 0 && (
-        <Section title="Held up inside">
-          <ShortList label="Held up inside" items={issuesBelow} keyOf={(issue) => `${issue.kind} ${issue.node.id}`}
-            renderItem={(issue) => <IssueLink issue={issue} onSelect={onSelect} />} />
-        </Section>
+        <ShortList label="Held up inside" items={issuesBelow} keyOf={(issue) => `${issue.kind} ${issue.node.id}`}
+          renderItem={(issue) => <IssueLink issue={issue} onSelect={onSelect} />} />
       )}
-      <Progress node={node} factsById={factsById} onSelect={onSelect} />
-      <Figures node={node} facts={facts} nowMs={nowMs} />
-      <Links work={work} node={node} factsById={factsById} onSelect={onSelect} />
-      {unloadedPart ?? <Agents agents={facts?.agents ?? []} />}
     </div>
   )
 }
 
-function StateLine({ look: { label, tone } }: { look: StateLook }) {
+/** `unloadedPart` stands for the agents and commits while the node's plan is not loaded. */
+export function NodeMore({ work, node, factsById, nowMs, onSelect, unloadedPart }: NodeDetailsProps & { nowMs: number; unloadedPart: ReactNode }): ReactElement {
+  const facts = factsById.get(node.id)
   return (
-    <p className="flex min-w-0 items-center gap-1.5 text-ink">
-      <StateDot tone={tone} />
-      <span className="min-w-0 break-words">{label}</span>
-    </p>
+    <div className="flex min-w-0 flex-col gap-4 text-xs leading-5 text-ink-muted">
+      {unloadedPart ?? <Agents agents={facts?.agents ?? []} />}
+      <Figures node={node} facts={facts} nowMs={nowMs} />
+      <Links work={work} node={node} factsById={factsById} onSelect={onSelect} />
+      <Commits commits={facts?.commits ?? []} />
+    </div>
   )
 }
 
@@ -150,37 +134,6 @@ function IssueLink({ issue: { node, kind }, onSelect }: { issue: NodeIssue; onSe
   return <NodeLink node={node} mark={<StateDot tone={tone} />} note={joinedNote(label, reason)} onSelect={onSelect} />
 }
 
-function Progress({ node, factsById, onSelect }: Pick<PlanGraphDetailsProps, "node" | "factsById" | "onSelect">) {
-  const facts = factsById.get(node.id)
-  const runningParts = facts?.runningParts ?? []
-  const doneShare = facts?.doneShare ?? null
-  const built = builtLabel(node, facts)
-  if (!node.progress && runningParts.length === 0) return null
-  return (
-    <Section title="Progress">
-      {node.progress && (
-        <p className="tabular-nums text-ink">
-          {/* The card's figure first: it counts the tasks of running waves too, so it runs ahead of the finished specifications */}
-          {built !== null && `${built} built · `}
-          <span className={cn(built !== null && "text-ink-subtle")}>{node.progress.done} of {node.progress.total} {PART_LABELS[node.kind]} finished</span>
-        </p>
-      )}
-      {doneShare !== null && (
-        <div aria-hidden className="my-1 h-1 overflow-hidden rounded-full bg-hover">
-          <div className="h-full rounded-full bg-diff-added" style={{ width: `${doneShare * 100}%` }} />
-        </div>
-      )}
-      {runningParts.length > 0 && (
-        <ShortList label="Running now" items={runningParts} keyOf={(part) => part.id}
-          renderItem={(part) => {
-            const { label, tone } = nodeLook(part, factsById)
-            return <NodeLink node={part} mark={<StateDot tone={tone} />} note={tone === "running" ? factsById.get(part.id)?.phase : label} onSelect={onSelect} />
-          }} />
-      )}
-    </Section>
-  )
-}
-
 const UNKNOWN = "unknown"
 
 function Figures({ node, facts, nowMs }: { node: WorkNode; facts: NodeFacts | undefined; nowMs: number }) {
@@ -203,12 +156,8 @@ function Figures({ node, facts, nowMs }: { node: WorkNode; facts: NodeFacts | un
 }
 
 /** `2 coders, 1 reviewer`. */
-function agentsAtWork({ agentCount, activeRoles }: NodeFacts): string {
-  if (agentCount === 0) return "none"
-  const namedCount = [...activeRoles.values()].reduce((sum, count) => sum + count, 0)
-  const parts = roleLabels(activeRoles)
-  if (agentCount > namedCount) parts.push(namedCount === 0 ? `${agentCount} of unknown job` : `${agentCount - namedCount} more of unknown job`)
-  return parts.join(", ")
+function agentsAtWork({ activeRoles }: NodeFacts): string {
+  return roleLabels(activeRoles).join(", ") || "none"
 }
 
 function runTime({ state }: WorkNode, facts: NodeFacts | undefined, nowMs: number): string {
@@ -240,7 +189,7 @@ function Agents({ agents }: { agents: readonly WorkAgent[] }) {
   ))
 }
 
-function Links({ work, node, factsById, onSelect }: Pick<PlanGraphDetailsProps, "work" | "node" | "factsById" | "onSelect">) {
+function Links({ work, node, factsById, onSelect }: NodeDetailsProps) {
   const { waitsFor, neededBy } = relationsOf(work, node.id)
   const directions = [{ title: "Waits for", relations: waitsFor }, { title: "Needed by", relations: neededBy }]
   return directions.filter(({ relations }) => relations.length > 0).map(({ title, relations }) => (
@@ -248,6 +197,17 @@ function Links({ work, node, factsById, onSelect }: Pick<PlanGraphDetailsProps, 
       <Relations label={title} relations={relations} factsById={factsById} onSelect={onSelect} />
     </Section>
   ))
+}
+
+function Commits({ commits }: { commits: readonly GraphCommit[] }) {
+  if (commits.length === 0) return null
+  return (
+    <Section title="Commits">
+      <ShortList label="Commits" items={commits} keyOf={({ hash }) => hash} renderItem={({ hash, title }) => (
+        <p className="flex min-w-0 items-baseline gap-2"><span className="min-w-0 flex-1 truncate">{title}</span><span className="shrink-0 font-mono text-[10px] text-ink-faint">{hash}</span></p>
+      )} />
+    </Section>
+  )
 }
 
 function Relations({ label, relations, factsById, onSelect }: {

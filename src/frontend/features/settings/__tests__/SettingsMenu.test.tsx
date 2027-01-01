@@ -20,6 +20,7 @@ function openMenu(searchEnabled: boolean) {
     <SettingsMenu prompts={{}} config={DEFAULT_TAB_CONFIG} onConfigChange={vi.fn()} onEditPrompts={vi.fn()} onOpenStore={vi.fn()} onOpenMachines={vi.fn()} onOpenVaultAccess={vi.fn()} searchEnabled={searchEnabled} />,
   )
   fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+  fireEvent.click(screen.getByRole("button", { name: "More settings" }))
 }
 
 describe("SettingsMenu web search settings", () => {

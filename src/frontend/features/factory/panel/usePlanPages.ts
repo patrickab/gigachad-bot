@@ -1,10 +1,12 @@
-// What the pages of the factory (./FactoryItemPage, ./FactoryGraphPage) read of a repository's brainstorm: its cards, the plan graph's inputs and the open decisions.
+// What the factory's tree, graph and pages read of a repository's brainstorm, and whose plans the tree and the graph show.
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { useUnchangedValue } from "@/components/diagram/useUnchangedItems"
 import type { WorkGraph } from "agent-factory/answers"
-import type { Brainstorm, BrainstormGraphNode, BrainstormRef } from "@/lib/domain/brainstorm"
+import { useStore } from "@/hooks/useStore"
+import type { BrainstormGraphNode, BrainstormRef } from "@/lib/domain/brainstorm"
+import { createStore } from "@/lib/store"
 import { brainstormOverview } from "./brainstormOverview"
 import { decisionItems } from "./decideInbox"
 import { useDecisionsByNodeId } from "./decisionsByNodeId"
@@ -16,9 +18,26 @@ import { useBrainstorm } from "./useBrainstorm"
 export const PLAN_SCOPES = [["local", "Local"], ["global", "Global"]] as const
 export type PlanScope = (typeof PLAN_SCOPES)[number][0]
 
+/** What the factory view was opened for: its plans show in full at first, a session's own ones alone. */
+export type FactoryViewOf = "project" | "session"
+
+const planScopes = createStore<Readonly<Record<FactoryViewOf, PlanScope>>>({ project: "global", session: "local" })
+export const switchPlanScope = (viewOf: FactoryViewOf, scope: PlanScope) => planScopes.set({ ...planScopes.get(), [viewOf]: scope })
+
+export const usePlanScope = (viewOf: FactoryViewOf): PlanScope => useStore(planScopes, (scopes) => scopes[viewOf])
+
+/** Ends what was switched to with each look at a session's view, so that it always opens on that session's own plans. */
+export function useOwnPlansFirst(viewOf: FactoryViewOf, isShown: boolean) {
+  useEffect(() => {
+    if (viewOf === "session" && isShown) return () => switchPlanScope("session", "local")
+  }, [viewOf, isShown])
+}
+
 /** Until the brainstorm is read. */
 const NO_WORK: WorkGraph = { nodes: [] }
 const NO_GRAPH_NODES: BrainstormGraphNode[] = []
+
+export type PlanPages = ReturnType<typeof usePlanPages>
 
 export function usePlanPages(brainstormRef: BrainstormRef | null, origin: string | null, isShown: boolean) {
   const brainstorm = useBrainstorm(brainstormRef, origin, isShown)
@@ -39,10 +58,4 @@ export function usePlanPages(brainstormRef: BrainstormRef | null, origin: string
     () => (settledPlans === undefined ? null : { settledById: settledPlans, loadPlan }), [settledPlans, loadPlan],
   )
   return { brainstorm, answer, work, sections, cards, factsById, unloadedPlans }
-}
-
-/** The agent page of a task that was started, null for every other node. */
-export function coderHandle(answer: Brainstorm | null, nodeId: string): string | null {
-  const node = answer?.graph.nodes.find(({ id }) => id === nodeId)
-  return node?.kind === "task" && node.span ? `coder:${nodeId}` : null
 }

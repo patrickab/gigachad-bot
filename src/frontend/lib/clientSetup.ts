@@ -86,12 +86,6 @@ function onForeground(listener: () => void): () => void {
   }
 }
 
-function onStorageChange(listener: (key: string | null) => void): () => void {
-  const deliver = (event: StorageEvent) => listener(event.key)
-  window.addEventListener("storage", deliver)
-  return () => window.removeEventListener("storage", deliver)
-}
-
 export const browserClientPlatform: ClientPlatform = {
   apiBase,
   appOrigin: () => window.location.origin,
@@ -101,7 +95,6 @@ export const browserClientPlatform: ClientPlatform = {
   onOffline,
   onForeground,
   isHidden: () => document.hidden,
-  onStorageChange,
   requestHeaders,
   onStreamMessage: countStreamMessage,
 }

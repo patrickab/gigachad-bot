@@ -118,7 +118,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`piDraftKey`](features/pi/composerInput.ts.md#interface-piDraftKey) | function | ×2 | ×3 | The composer's draft key of session `sessionKey`. | `src/frontend/features/pi/composerInput.ts:15-17` |
 | [`useShownSurface`](features/mobile/ui.tsx.md#interface-useShownSurface) | function | ×2 | ×2 | Records what a screen shows, `count` being what it lists; `isReady` once that content is painted. | `src/frontend/features/mobile/ui.tsx:26-29` |
 | [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×2 | ×2 |  | `src/frontend/features/navigation/SidebarContext.tsx:135-137` |
-| [`AmbientBackdrop`](features/ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | A fixed layer under the whole app, showing wherever the shell paints no surface of its own. | `src/frontend/features/ambient/AmbientBackdrop.tsx:42-50` |
+| [`AmbientBackdrop`](features/ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | A fixed layer under the whole app, showing wherever the shell paints no surface of its own. | `src/frontend/features/ambient/AmbientBackdrop.tsx:42-49` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:28-36` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/ArchitectureFileView.tsx | `src/frontend/features/mobile/files/index.ts:2` |
 | [`AttachMenuItem`](features/conversation/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:101-105` |
@@ -128,7 +128,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`CanvasCaptureContext`](features/editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the… | `src/frontend/features/editor/canvas/LazyCanvas.ts:8` |
 | [`CanvasList`](features/mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:26-39` |
 | [`CanvasViewer`](features/mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:73-103` |
-| [`CarriedDraft`](features/pi/PiTab.tsx.md#interface-CarriedDraft) | interface | ×1 | ×2 | What an empty composer's folder pick brings into the launcher; its text and chips move through the draft's store. | `src/frontend/features/pi/PiTab.tsx:61-71` |
+| [`CarriedDraft`](features/pi/PiTab.tsx.md#interface-CarriedDraft) | interface | ×1 | ×2 | What an empty composer's folder pick brings into the launcher; its text and chips move through the draft's store. | `src/frontend/features/pi/PiTab.tsx:63-73` |
 | [`ChatContainer`](features/chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:131-375` |
 | [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:67-93` |
 | [`ChatContextUsage`](features/chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | Reads like `12.3k \| 1%`, tokens only when the context window is unknown; hidden before the first turn. | `src/frontend/features/chat/ContextUsage.tsx:13-32` |
@@ -148,7 +148,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`FolderScreen`](features/mobile/files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:136-144` |
 | [`HostPicker`](features/pi/HostPicker.tsx.md#interface-HostPicker) | function | ×1 | ×1 | Hidden without host access and while there is no second host. | `src/frontend/features/pi/HostPicker.tsx:19-21` |
 | [`ITEM_KINDS`](features/navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/itemKinds.ts:33-87` |
-| [`LaunchHarness`](features/pi/PiTab.tsx.md#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:74-81` |
+| [`LaunchHarness`](features/pi/PiTab.tsx.md#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:76-83` |
 | [`LazyAnnotatedPdfViewer`](features/editor/pdf/LazyAnnotatedPdfViewer.ts.md#interface-LazyAnnotatedPdfViewer) | constant | ×1 | ×1 |  | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6` |
 | [`LazyArchitectureWindow`](features/editor/architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×1 | ×1 |  | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
 | [`LazyChangelogView`](features/factory/LazyFactory.ts.md#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:16-19` |
@@ -179,18 +179,18 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`PdfFileView`](features/mobile/files/PdfFileView.tsx.md#interface-PdfFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/PdfFileView.tsx | `src/frontend/features/mobile/files/index.ts:4` |
 | [`PhoneOffer`](features/mobile/PhoneOffer.tsx.md#interface-PhoneOffer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/PhoneOffer.tsx:23-48` |
 | [`PiInsertion`](features/pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×1 | ×1 | Text or files put into the composer from outside, e.g. a quoted selection. | `src/frontend/features/pi/PiComposer.tsx:98-108` |
-| [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:170-331` |
-| [`PiTab`](features/pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×2 | The thread of `view`, its Pi session, or else the new-thread launcher, with the controls in the tab's top bar `slots`.… | `src/frontend/features/pi/PiTab.tsx:117-156` |
-| [`PiThinkingSelector`](features/pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The model's thinking levels as a labelled pill; nothing for a model without reasoning (`["off"]`). | `src/frontend/features/pi/PiTopBar.tsx:60-63` |
+| [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:172-335` |
+| [`PiTab`](features/pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×2 | The thread of `view`, its Pi session, or else the new-thread launcher, with the controls in the tab's top bar `slots`.… | `src/frontend/features/pi/PiTab.tsx:119-158` |
+| [`PiThinkingSelector`](features/pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The model's thinking levels as a labelled pill; nothing for a model without reasoning (`["off"]`). | `src/frontend/features/pi/PiTopBar.tsx:61-64` |
 | [`PiWorkspacePicker`](features/pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | `None` is a plain chat. Offers any listed folder, also one no agent can start in; hidden without host access. | `src/frontend/features/pi/PiWorkspacePicker.tsx:57-191` |
 | [`ProjectScreen`](features/mobile/files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:175-200` |
 | [`ProviderUsagePoll`](features/navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:168-173` |
 | [`ReasoningSelector`](features/settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×1 | ×1 |  | `src/frontend/features/settings/ReasoningSelector.tsx:44-60` |
 | [`ServerAddressGate`](features/settings/ServerAddress.tsx.md#interface-ServerAddressGate) | function | ×1 | ×2 | Client only: the prerender knows no platform | `src/frontend/features/settings/ServerAddress.tsx:50-52` |
 | [`ServerAddressPrompt`](features/settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Renders before any backend is known: must not call one | `src/frontend/features/settings/ServerAddress.tsx:55-68` |
-| [`SessionInbox`](features/pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×1 | ×1 | Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its… | `src/frontend/features/pi/SessionInbox.tsx:54-126` |
+| [`SessionInbox`](features/pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×1 | ×1 | Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its… | `src/frontend/features/pi/SessionInbox.tsx:51-126` |
 | [`SessionsScreen`](features/mobile/sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:125-192` |
-| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:67-257` |
+| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:77-232` |
 | [`ShareButton`](features/sharing/ShareButton.tsx.md#interface-ShareButton) | function | ×1 | ×1 |  | `src/frontend/features/sharing/ShareButton.tsx:20-26` |
 | [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | The floating login shells of all tabs, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
 | [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, up to its top edge when it brings a bar or ledge of its own… | `src/frontend/features/navigation/Sidebar.tsx:31-59` |
@@ -198,12 +198,12 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`SidebarToggleButton`](features/navigation/SidebarToggleButton.tsx.md#interface-SidebarToggleButton) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarToggleButton.tsx:11-19` |
 | [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:186-497` |
 | [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:44-58` |
-| [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:103-188` |
+| [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:114-195` |
 | [`TabStripContext`](features/navigation/tabs.ts.md#interface-TabStripContext) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/tabs.ts:216` |
 | [`TaskScreen`](features/mobile/factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:44-96` |
-| [`ThemeToggle`](features/settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×7 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
-| [`ThreadScreen`](features/mobile/thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:53-123` |
-| [`UPLOAD_RUNNING`](features/pi/PiTab.tsx.md#interface-UPLOAD_RUNNING) | constant | ×1 | ×1 | Why a folder is not switched yet: the composer that uploads goes with the old one. | `src/frontend/features/pi/PiTab.tsx:58` |
+| [`ThemeToggle`](features/settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×6 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
+| [`ThreadScreen`](features/mobile/thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:54-126` |
+| [`UPLOAD_RUNNING`](features/pi/PiTab.tsx.md#interface-UPLOAD_RUNNING) | constant | ×1 | ×1 | Why a folder is not switched yet: the composer that uploads goes with the old one. | `src/frontend/features/pi/PiTab.tsx:60` |
 | [`WaveScreen`](features/mobile/factory/WaveScreen.tsx.md#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:61-87` |
 | [`WorkbenchList`](features/mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:52-75` |
 | [`appendComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` |
@@ -215,7 +215,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`effectiveReasoningEffort`](features/settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | The effort the model runs at; the stored choice stays as it is for the next model. | `src/frontend/features/settings/ReasoningSelector.tsx:37-42` |
 | [`factoryItem`](features/factory/items.ts.md#interface-factoryItem) | function | ×1 | ×1 | The item of the board of the repo at path `repo`, with `taskId` of one of its tasks. | `src/frontend/features/factory/items.ts:8-10` |
 | [`fileBackHref`](features/mobile/routes.ts.md#interface-fileBackHref) | function | ×1 | ×1 | Where Back leads from a file view whose address carries `openedFrom`: the canvases for none and for any other page. | `src/frontend/features/mobile/routes.ts:39-44` |
-| [`followPickedSession`](features/pi/factory/snapFactoryView.tsx.md#interface-followPickedSession) | function | ×1 | ×1 | After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without… | `src/frontend/features/pi/factory/snapFactoryView.tsx:90-95` |
+| [`followPickedSession`](features/pi/factory/snapFactoryView.tsx.md#interface-followPickedSession) | function | ×1 | ×1 | After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without… | `src/frontend/features/pi/factory/snapFactoryView.tsx:73-78` |
 | [`forgetComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×1 | ×1 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
 | [`imagesAmong`](features/pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:75-77` |
 | [`isServerAddressMissing`](features/settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:45-47` |
@@ -228,7 +228,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`parsePresentQuery`](features/latex/present/presentParams.ts.md#interface-parsePresentQuery) | function | ×1 | ×1 | Null when the query is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
 | [`pluginView`](features/plugins/snapPluginView.tsx.md#interface-pluginView) | constant | ×1 | ×1 | `path` is the plugin's name. | `src/frontend/features/plugins/snapPluginView.tsx:9-17` |
 | [`projectOfMovedFile`](features/navigation/tabs.ts.md#interface-projectOfMovedFile) | function | ×1 | ×1 | The project that stores the file `path`, null for a loose note, `currentSlug` for a file on disk. | `src/frontend/features/navigation/tabs.ts:46-49` |
-| [`startPiNotifications`](features/pi/notifications.ts.md#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:61-96` |
+| [`startPiNotifications`](features/pi/notifications.ts.md#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the user's sessions; returns the stop. | `src/frontend/features/pi/notifications.ts:23-91` |
 | [`storeOldScratch`](features/editor/canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses… | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
 | [`tabDraftKey`](features/conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×1 | ×1 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
 | [`tabShowingItem`](features/navigation/tabs.ts.md#interface-tabShowingItem) | function | ×1 | ×2 | The tab that holds the same file, plugin, view or Pi thread as `item`, the active one first. Undefined for items that… | `src/frontend/features/navigation/tabs.ts:99-110` |
@@ -242,9 +242,9 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`useEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat; in the app's chrome, of the tab in front. | `src/frontend/features/chat/useEnabledTools.ts:63-86` |
 | [`useFilePainted`](features/mobile/ui.tsx.md#interface-useFilePainted) | function | ×1 | ×1 |  | `src/frontend/features/mobile/ui.tsx:31-40` |
 | [`useFilePicker`](features/chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | `tell` sets the composer's notice, an empty one clears it. | `src/frontend/features/chat/useFilePicker.ts:20-60` |
-| [`useHarnessModelPicking`](features/pi/PiTopBar.tsx.md#interface-useHarnessModelPicking) | function | ×1 | ×1 | A hook, so a bar that swaps between a chat's and a harness's model keeps one dropdown open across the switch | `src/frontend/features/pi/PiTopBar.tsx:115-137` |
+| [`useHarnessModelPicking`](features/pi/PiTopBar.tsx.md#interface-useHarnessModelPicking) | function | ×1 | ×1 | A hook, so a bar that swaps between a chat's and a harness's model keeps one dropdown open across the switch | `src/frontend/features/pi/PiTopBar.tsx:116-138` |
 | [`useKernelShutdown`](features/notebook/useKernelShutdown.ts.md#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it. Mount it once for the app, not in the editor, which… | `src/frontend/features/notebook/useKernelShutdown.ts:11-15` |
-| [`useLaunchHarness`](features/pi/PiTab.tsx.md#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, from the user's `launch_model` setting. Pi without one, or when its… | `src/frontend/features/pi/PiTab.tsx:87-106` |
+| [`useLaunchHarness`](features/pi/PiTab.tsx.md#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, from the user's `launch_model` setting. Pi without one, or when its… | `src/frontend/features/pi/PiTab.tsx:89-108` |
 | [`usePreparedWorkbench`](features/workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | A stored document moves to disk, its new path goes to `onMoved`. Other paths of the same `sessionKey`, a rename or a… | `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` |
 | [`useProjectDocuments`](features/chat/useProjectDocuments.ts.md#interface-useProjectDocuments) | function | ×1 | ×1 |  | `src/frontend/features/chat/useProjectDocuments.ts:20-112` |
 | [`useReasoningLevels`](features/settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | `[]` when `model` can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:27-29` |
@@ -384,7 +384,7 @@ Records what a screen shows, `count` being what it lists; `isReady` once that co
 export function useSidebar()
 ```
 
-**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:42-50` · function · ×1 files · ×1 uses
+**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:42-49` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AmbientBackdrop()
@@ -456,7 +456,7 @@ export function CanvasList()
 export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument })
 ```
 
-**`CarriedDraft`** · `src/frontend/features/pi/PiTab.tsx:61-71` · interface · ×1 files · ×2 uses
+**`CarriedDraft`** · `src/frontend/features/pi/PiTab.tsx:63-73` · interface · ×1 files · ×2 uses
 
 ```tsx
 export interface CarriedDraft
@@ -638,7 +638,7 @@ Hidden without host access and while there is no second host.
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>
 ```
 
-**`LaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:74-81` · interface · ×1 files · ×1 uses
+**`LaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:76-83` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface LaunchHarness
@@ -826,7 +826,7 @@ export interface PiInsertion
 
 Text or files put into the composer from outside, e.g. a quoted selection.
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:170-331` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:172-335` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })
@@ -838,7 +838,7 @@ The sessions most recently used first, the front tab's highlighted, filtered by 
 - Delete arms a row: Delete again deletes it, `a` archives it, any other key disarms
 - Picking an archived session restores it
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:117-156` · function · ×1 files · ×2 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:119-158` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carried = null, onCarriedTaken, onFolder, onOpenThread }: {
@@ -856,7 +856,7 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carrie
 The thread of `view`, its Pi session, or else the new-thread launcher, with the controls in the tab's top bar `slots`.
 `carried` goes into the launcher once, then `onCarriedTaken`; `onFolder` takes a folder picked there (null: back to the chat).
 
-**`PiThinkingSelector`** · `src/frontend/features/pi/PiTopBar.tsx:60-63` · function · ×1 files · ×1 uses
+**`PiThinkingSelector`** · `src/frontend/features/pi/PiTopBar.tsx:61-64` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiThinkingSelector({ controls }: { controls: PiModelControls })
@@ -912,7 +912,7 @@ export function ServerAddressPrompt()
 
 Renders before any backend is known: must not call one
 
-**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:54-126` · function · ×1 files · ×1 uses
+**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:51-126` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem, isSupervisor: boolean) => void })
@@ -926,7 +926,7 @@ Unarchived sessions only, newest first in each group; nothing without one. A pre
 export function SessionsScreen()
 ```
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:67-257` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:77-232` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -994,7 +994,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
 export interface TabManagerHandle
 ```
 
-**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:103-188` · function · ×1 files · ×1 uses
+**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:114-195` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabPicker()
@@ -1014,19 +1014,19 @@ export const TabStripContext
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })
 ```
 
-**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-32` · function · ×1 files · ×7 uses
+**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-32` · function · ×1 files · ×6 uses
 
 ```tsx
 export function ThemeToggle()
 ```
 
-**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:53-123` · function · ×1 files · ×1 uses
+**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:54-126` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadScreen({ threadId }: { threadId: string })
 ```
 
-**`UPLOAD_RUNNING`** · `src/frontend/features/pi/PiTab.tsx:58` · constant · ×1 files · ×1 uses
+**`UPLOAD_RUNNING`** · `src/frontend/features/pi/PiTab.tsx:60` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const UPLOAD_RUNNING
@@ -1112,7 +1112,7 @@ export function fileBackHref(openedFrom: string | null): string
 
 Where Back leads from a file view whose address carries `openedFrom`: the canvases for none and for any other page.
 
-**`followPickedSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:90-95` · function · ×1 files · ×1 uses
+**`followPickedSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:73-78` · function · ×1 files · ×1 uses
 
 ```tsx
 export function followPickedSession(threadId: string | null, isSupervisor: boolean)
@@ -1210,13 +1210,13 @@ export function projectOfMovedFile(path: string, currentSlug: string | null): st
 
 The project that stores the file `path`, null for a loose note, `currentSlug` for a file on disk.
 
-**`startPiNotifications`** · `src/frontend/features/pi/notifications.ts:61-96` · function · ×1 files · ×1 uses
+**`startPiNotifications`** · `src/frontend/features/pi/notifications.ts:23-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function startPiNotifications(tabs: PiNotificationTabs): () => void
 ```
 
-Notify about the runs of the user's threads; returns the stop.
+Notify about the user's sessions; returns the stop.
 
 **`storeOldScratch`** · `src/frontend/features/editor/canvas/oldScratch.ts:14-23` · function · ×1 files · ×1 uses
 
@@ -1359,7 +1359,7 @@ export function useFilePicker({ hasMessages, chatInputRef, track, tell, onOpenIt
 
 `tell` sets the composer's notice, an empty one clears it.
 
-**`useHarnessModelPicking`** · `src/frontend/features/pi/PiTopBar.tsx:115-137` · function · ×1 files · ×1 uses
+**`useHarnessModelPicking`** · `src/frontend/features/pi/PiTopBar.tsx:116-138` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useHarnessModelPicking(controls: PiModelControls | null | undefined, harnessChoice: HarnessChoice | undefined, catalog: ModelsResponse | null)
@@ -1376,7 +1376,7 @@ export function useKernelShutdown(): void
 Shut the kernel of a notebook down when its last tab lets go of it. Mount it once for the app, not in the editor, which can go
 away while the tab stays.
 
-**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:87-106` · function · ×1 files · ×1 uses
+**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:89-108` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLaunchHarness(): LaunchHarness

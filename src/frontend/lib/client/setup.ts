@@ -24,8 +24,6 @@ export interface ClientPlatform {
   onForeground?(listener: () => void): () => void
   /** Whether nobody can see the app now (hidden page); `onForeground` reports its return. */
   isHidden?(): boolean
-  /** Call `listener` with the key another instance of the app (a browser tab) wrote to `storage`; returns the stop. */
-  onStorageChange?(listener: (key: string | null) => void): () => void
   /** Headers that mark a request for the performance records. */
   requestHeaders?(): Record<string, string>
   /** Called with every message of a WebSocket, an EventSource or a streamed reply; `type`: the event's name where it has one. */
@@ -84,9 +82,4 @@ export function onForeground(listener: () => void): () => void {
 /** Whether the app is out of sight; false when the platform cannot tell. */
 export function isHidden(): boolean {
   return clientPlatform().isHidden?.() ?? false
-}
-
-/** `listener` on every write to `storage` by another app instance; a no-op stop when the platform reports none. */
-export function onStorageChange(listener: (key: string | null) => void): () => void {
-  return clientPlatform().onStorageChange?.(listener) ?? NO_SIGNAL
 }

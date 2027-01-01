@@ -43,7 +43,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentPicker`](#interface-AgentPicker) | function | ×1 | ×1 | Hidden without host access, which agents need. | `src/frontend/features/pi/AgentPicker.tsx:24-26` |
-| [`ThreadAgentLabel`](#interface-ThreadAgentLabel) | function | ×1 | ×1 | `Coding` as plain text, a chosen agent opens its issues; nothing while the thread has no name for either. | `src/frontend/features/pi/AgentPicker.tsx:82-99` |
+| [`ThreadAgentLabel`](#interface-ThreadAgentLabel) | function | ×1 | ×1 | The chosen agent, which opens its issues; nothing without one. | `src/frontend/features/pi/AgentPicker.tsx:81-96` |
 
 <a id="interface-AgentPicker"></a>
 
@@ -57,10 +57,10 @@ Hidden without host access, which agents need.
 
 <a id="interface-ThreadAgentLabel"></a>
 
-**`ThreadAgentLabel`** · `src/frontend/features/pi/AgentPicker.tsx:82-99` · function · ×1 files · ×1 uses
+**`ThreadAgentLabel`** · `src/frontend/features/pi/AgentPicker.tsx:81-96` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadAgentLabel({ threadId }: { threadId: ThreadId })
 ```
 
-`Coding` as plain text, a chosen agent opens its issues; nothing while the thread has no name for either.
+The chosen agent, which opens its issues; nothing without one.

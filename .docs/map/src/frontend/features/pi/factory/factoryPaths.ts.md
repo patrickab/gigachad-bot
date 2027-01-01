@@ -21,37 +21,25 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/factory/panel/brainstormDocument.ts`](../../factory/panel/brainstormDocument.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](FactoryOverview.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryPage.tsx`](FactoryPage.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](ThreadItemPage.tsx.md)
+- [`src/frontend/features/pi/factory/openItem.ts`](openItem.ts.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`itemPath`](#interface-itemPath) | constant | ×4 | ×5 |  | `src/frontend/features/pi/factory/factoryPaths.ts:16-17` |
-| [`FactoryItem`](#interface-FactoryItem) | interface | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:6-14` |
-| [`parseItemPath`](#interface-parseItemPath) | function | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:22-25` |
-| [`itemKey`](#interface-itemKey) | constant | ×1 | ×1 | What stays the same while the page of an entry shows another part of it. | `src/frontend/features/pi/factory/factoryPaths.ts:20` |
-| [`shownItemId`](#interface-shownItemId) | constant | ×1 | ×1 | The record or node a page is about: the part of a plan it shows, else the entry itself. | `src/frontend/features/pi/factory/factoryPaths.ts:28` |
-
-<a id="interface-itemPath"></a>
-
-**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:16-17` · constant · ×4 files · ×5 uses
-
-```ts
-export const itemPath
-```
+| [`FactoryItem`](#interface-FactoryItem) | interface | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:5-11` |
+| [`parseItemPath`](#interface-parseItemPath) | function | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:19-22` |
+| [`itemPath`](#interface-itemPath) | constant | ×1 | ×1 |  | `src/frontend/features/pi/factory/factoryPaths.ts:13-14` |
 
 <a id="interface-FactoryItem"></a>
 
-**`FactoryItem`** · `src/frontend/features/pi/factory/factoryPaths.ts:6-14` · interface · ×2 files · ×2 uses
+**`FactoryItem`** · `src/frontend/features/pi/factory/factoryPaths.ts:5-11` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface FactoryItem
@@ -59,28 +47,16 @@ export interface FactoryItem
 
 <a id="interface-parseItemPath"></a>
 
-**`parseItemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:22-25` · function · ×2 files · ×2 uses
+**`parseItemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:19-22` · function · ×2 files · ×2 uses
 
 ```ts
 export function parseItemPath(path: string): FactoryItem
 ```
 
-<a id="interface-itemKey"></a>
+<a id="interface-itemPath"></a>
 
-**`itemKey`** · `src/frontend/features/pi/factory/factoryPaths.ts:20` · constant · ×1 files · ×1 uses
-
-```ts
-export const itemKey
-```
-
-What stays the same while the page of an entry shows another part of it.
-
-<a id="interface-shownItemId"></a>
-
-**`shownItemId`** · `src/frontend/features/pi/factory/factoryPaths.ts:28` · constant · ×1 files · ×1 uses
+**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:13-14` · constant · ×1 files · ×1 uses
 
 ```ts
-export const shownItemId
+export const itemPath
 ```
-
-The record or node a page is about: the part of a plan it shows, else the entry itself.

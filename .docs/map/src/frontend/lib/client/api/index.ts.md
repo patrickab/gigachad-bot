@@ -114,6 +114,7 @@ Facts:
 | [`listProjects`](projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/api/index.ts:20` |
 | [`loadFileViewerText`](fileroots.ts.md#interface-loadFileViewerText) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`loadTemplateSets`](latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:29` |
+| [`markThreadReadNow`](threads.ts.md#interface-markThreadReadNow) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`pinThread`](threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`postThread`](threads.ts.md#interface-postThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`readArchitecture`](architecture.ts.md#interface-readArchitecture) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/api/index.ts:19` |
@@ -407,6 +408,12 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interfac
 **`loadTemplateSets`** · `src/frontend/lib/client/api/index.ts:29` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](latex.ts.md#interface-loadTemplateSets)
+
+<a id="interface-markThreadReadNow"></a>
+
+**`markThreadReadNow`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-markThreadReadNow)
 
 <a id="interface-pinThread"></a>
 

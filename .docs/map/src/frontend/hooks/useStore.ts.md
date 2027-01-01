@@ -42,12 +42,14 @@ Invariants:
 - [`src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx`](../features/editor/canvas/camera/CanvasDotGrid.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/CanvasMinimap.tsx`](../features/editor/canvas/camera/CanvasMinimap.tsx.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
+- [`src/frontend/features/factory/panel/usePlanPages.ts`](../features/factory/panel/usePlanPages.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](../features/memory/useMemoryLibrary.ts.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../features/navigation/SidebarContext.tsx.md)
 - [`src/frontend/features/navigation/SidebarToggleButton.tsx`](../features/navigation/SidebarToggleButton.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryAnalyticsPage.tsx`](../features/pi/factory/FactoryAnalyticsPage.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryPage.tsx`](../features/pi/factory/FactoryPage.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](../features/pi/factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../features/pi/findings/FindingPage.tsx.md)
@@ -65,11 +67,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useStore`](#interface-useStore) | function | ×39 | ×64 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
+| [`useStore`](#interface-useStore) | function | ×41 | ×65 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 
 <a id="interface-useStore"></a>
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×39 files · ×64 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×41 files · ×65 uses
 
 ```ts
 export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S

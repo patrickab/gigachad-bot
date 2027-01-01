@@ -50,7 +50,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](#interface-platform) | constant | ×8 | ×18 |  | `src/frontend/lib/platform/index.ts:46` |
+| [`platform`](#interface-platform) | constant | ×8 | ×19 |  | `src/frontend/lib/platform/index.ts:46` |
 | [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:20-38` |
 | [`NotificationDetails`](#interface-NotificationDetails) | interface | ×1 | ×1 |  | `src/frontend/lib/platform/index.ts:10-18` |
 | [`DesktopMode`](desktop.ts.md#interface-DesktopMode) | re-export | ×0 | ×0 | from src/frontend/lib/platform/desktop.ts | `src/frontend/lib/platform/index.ts:6` |
@@ -58,7 +58,7 @@ Facts:
 
 <a id="interface-platform"></a>
 
-**`platform`** · `src/frontend/lib/platform/index.ts:46` · constant · ×8 files · ×18 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:46` · constant · ×8 files · ×19 uses
 
 ```ts
 export const platform: Platform

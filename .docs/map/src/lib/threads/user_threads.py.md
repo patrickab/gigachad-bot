@@ -50,17 +50,17 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`delete`](#interface-delete) | function | ×0 | ×0 | Delete the thread and its side questions; when the engine would refuse one of them, nothing changes. | `src/lib/threads/user_threads.py:173-191` |
 | [`fork`](#interface-fork) | function | ×0 | ×0 | A new thread from the checkpoint, with a copy of the parent's record and in its workspace, if any. | `src/lib/threads/user_threads.py:114-122` |
-| [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The user's threads but side questions, newest registered first; those of *only* when given. | `src/lib/threads/user_threads.py:214-222` |
-| [`search`](#interface-search) | function | ×0 | ×0 | The threads `list_threads` shows that match *query*. | `src/lib/threads/user_threads.py:225-228` |
+| [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The user's threads but side questions, newest registered first; those of *only* when given. | `src/lib/threads/user_threads.py:214-229` |
+| [`search`](#interface-search) | function | ×0 | ×0 | The threads `list_threads` shows that match *query*. | `src/lib/threads/user_threads.py:232-235` |
 | [`set_archived`](#interface-set_archived) | function | ×0 | ×0 | Archive or unarchive the thread; whether the caller has to announce it. | `src/lib/threads/user_threads.py:157-170` |
-| [`side_questions`](#interface-side_questions) | function | ×0 | ×0 | The thread's side questions, oldest first. | `src/lib/threads/user_threads.py:231-234` |
+| [`side_questions`](#interface-side_questions) | function | ×0 | ×0 | The thread's side questions, oldest first. | `src/lib/threads/user_threads.py:238-241` |
 | [`start`](#interface-start) | function | ×0 | ×0 | Start a thread in *folder* itself, also where its place asks for a worktree; as a hidden spare with a *spare_place*. | `src/lib/threads/user_threads.py:31-43` |
 | [`start_in_resolved_place`](#interface-start_in_resolved_place) | function | ×0 | ×0 | Start a thread in *cwd*, or in a workspace of its own when its place asks for a worktree and the repository allows one. | `src/lib/threads/user_threads.py:64-91` |
 | [`start_side_question`](#interface-start_side_question) | function | ×0 | ×0 | A hidden fork of the thread at its latest checkpoint for a /btw question, with its record and in its workspace. | `src/lib/threads/user_threads.py:134-154` |
 | [`with_record`](#interface-with_record) | function | ×0 | ×0 | The summary with the record's agent and with its role unless that is `coding`. | `src/lib/threads/user_threads.py:56-61` |
-| [`with_records`](#interface-with_records) | function | ×0 | ×0 | The summaries with the role and agent of each thread's record, which the engine does not know. | `src/lib/threads/user_threads.py:246-249` |
-| [`with_running_subagents`](#interface-with_running_subagents) | function | ×0 | ×0 | The user's listed threads a subagent still works for, also after their turn ended. | `src/lib/threads/user_threads.py:237-243` |
-| [`with_supervisors`](#interface-with_supervisors) | function | ×0 | ×0 | The summaries, marked where the session started a factory wave. Reads files: call it in a thread. | `src/lib/threads/user_threads.py:291-299` |
+| [`with_records`](#interface-with_records) | function | ×0 | ×0 | The summaries with the role and agent of each thread's record, which the engine does not know. | `src/lib/threads/user_threads.py:253-256` |
+| [`with_running_subagents`](#interface-with_running_subagents) | function | ×0 | ×0 | The user's listed threads a subagent still works for, also after their turn ended. | `src/lib/threads/user_threads.py:244-250` |
+| [`with_supervisors`](#interface-with_supervisors) | function | ×0 | ×0 | The summaries, marked where the session started a factory wave. Reads files: call it in a thread. | `src/lib/threads/user_threads.py:298-306` |
 
 <a id="interface-delete"></a>
 
@@ -89,7 +89,7 @@ A new thread from the checkpoint, with a copy of the parent's record and in its 
 
 <a id="interface-list_threads"></a>
 
-**`list_threads`** · `src/lib/threads/user_threads.py:214-222` · function · ×0 files · ×0 uses
+**`list_threads`** · `src/lib/threads/user_threads.py:214-229` · function · ×0 files · ×0 uses
 
 ```python
 async def list_threads(
@@ -101,7 +101,7 @@ The user's threads but side questions, newest registered first; those of *only* 
 
 <a id="interface-search"></a>
 
-**`search`** · `src/lib/threads/user_threads.py:225-228` · function · ×0 files · ×0 uses
+**`search`** · `src/lib/threads/user_threads.py:232-235` · function · ×0 files · ×0 uses
 
 ```python
 async def search(owners: ThreadOwners, imports: ThreadImports, query: str) -> list[engine.ThreadSearchResult]
@@ -124,7 +124,7 @@ while a fork or side question works in it, fails the archive.
 
 <a id="interface-side_questions"></a>
 
-**`side_questions`** · `src/lib/threads/user_threads.py:231-234` · function · ×0 files · ×0 uses
+**`side_questions`** · `src/lib/threads/user_threads.py:238-241` · function · ×0 files · ×0 uses
 
 ```python
 async def side_questions(owners: ThreadOwners, secrets: ThreadSecrets, thread_id: str) -> list[engine.ThreadSummary]
@@ -197,7 +197,7 @@ The summary with the record's agent and with its role unless that is `coding`.
 
 <a id="interface-with_records"></a>
 
-**`with_records`** · `src/lib/threads/user_threads.py:246-249` · function · ×0 files · ×0 uses
+**`with_records`** · `src/lib/threads/user_threads.py:253-256` · function · ×0 files · ×0 uses
 
 ```python
 async def with_records(configs: ThreadConfigs, summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]
@@ -207,7 +207,7 @@ The summaries with the role and agent of each thread's record, which the engine 
 
 <a id="interface-with_running_subagents"></a>
 
-**`with_running_subagents`** · `src/lib/threads/user_threads.py:237-243` · function · ×0 files · ×0 uses
+**`with_running_subagents`** · `src/lib/threads/user_threads.py:244-250` · function · ×0 files · ×0 uses
 
 ```python
 async def with_running_subagents(owners: ThreadOwners) -> list[str]
@@ -217,7 +217,7 @@ The user's listed threads a subagent still works for, also after their turn ende
 
 <a id="interface-with_supervisors"></a>
 
-**`with_supervisors`** · `src/lib/threads/user_threads.py:291-299` · function · ×0 files · ×0 uses
+**`with_supervisors`** · `src/lib/threads/user_threads.py:298-306` · function · ×0 files · ×0 uses
 
 ```python
 def with_supervisors(summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]

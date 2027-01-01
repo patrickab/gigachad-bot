@@ -54,7 +54,7 @@ A screen gives the bar its left, center and right controls, and what lies under 
 | [`BARRIER_TOP`](top-bar/TopBarFit.tsx.md#interface-BARRIER_TOP) | constant | ×3 | ×3 | Where a page below the bar starts, as `top-*`, `pt-*` and in px. Literals, since Tailwind cannot read computed classes. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:35` |
 | [`useTopBarSlot`](top-bar/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×3 | ×9 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:38-40` |
 | [`TopBarExtra`](top-bar/TopBarFit.tsx.md#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-32` |
-| [`TopBarPill`](top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×2 | ×43 | A solid pill around selectors and readouts, hidden when empty. It keeps its size in a narrow bar unless it `canShrink`,… | `src/frontend/components/ui/top-bar/TopBar.tsx:207-211` |
+| [`TopBarPill`](top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×2 | ×41 | A solid pill around selectors and readouts, hidden when empty. It keeps its size in a narrow bar unless it `canShrink`,… | `src/frontend/components/ui/top-bar/TopBar.tsx:207-211` |
 | [`useHasTopBarSlot`](top-bar/TopBarSlots.tsx.md#interface-useHasTopBarSlot) | function | ×2 | ×2 | Whether every one of `names` has a mounted slot. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:43-46` |
 | [`BARRIER_PAD`](top-bar/TopBarFit.tsx.md#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:36` |
 | [`BARRIER_TOP_PX`](top-bar/TopBarFit.tsx.md#interface-BARRIER_TOP_PX) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` |
@@ -121,7 +121,7 @@ export function TopBarExtra({ collapsed, children }: { collapsed: boolean; child
 
 Part of a control that collapses when the bar is short of room.
 
-**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:207-211` · function · ×2 files · ×43 uses
+**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:207-211` · function · ×2 files · ×41 uses
 
 ```tsx
 export function TopBarPill({ children, ref, canShrink = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; canShrink?: boolean })

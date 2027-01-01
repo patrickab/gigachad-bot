@@ -10,6 +10,7 @@ import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { ReadsAfterFirstPaint } from "@/contexts/FirstPaintContext"
 import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer"
 import { CommandPicker } from "@/components/ui/CommandPicker"
+import { IconButton } from "@/components/ui/IconButton"
 import { useLoaded } from "@/hooks/useLoaded"
 import { FactorySetupDialog } from "@/features/factory/panel/setup/FactorySetupDialog"
 import { useSetupQuestion } from "@/features/factory/panel/setup/useSetupQuestion"
@@ -43,6 +44,7 @@ import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
 import { useThreadWork } from "./useThreadWork"
 import { PublishFrontThread } from "./frontThread"
 import { pickedElementChip, type PickedElement } from "./previewPick"
+import { factoryView } from "./factory/snapFactoryView"
 import { findingsView } from "./findings/snapFindingsView"
 import { toggleMode } from "@/components/ui/snap-view/sidebarTools"
 import { usePlainKeys } from "@/hooks/usePlainKeys"
@@ -165,6 +167,11 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
   return <MemoizedThreadView threadId={threadId} contextBreakdown={contextBreakdown} search={search} {...props} />
 }
 
+/** Opens and closes the session's own plans, also over a project's factory view. */
+function FactoryButton() {
+  return <IconButton icon={factoryView.icon} label="Factory" onClick={() => toggleMode(factoryView, { isOfRepo: true })} />
+}
+
 /** A thread with the Pi tab's top bar, composer row and side panels. */
 export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, insertion, onInserted, ...fileChat }: {
   threadId: string
@@ -198,7 +205,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         files={{ repo }}
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={{ ...header, factory }} modelProps={modelProps} />}
-        composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}</span>}
+        composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}{factory.isFactorySession && <FactoryButton />}</span>}
         composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} factory={factory} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
@@ -361,10 +368,11 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
           insertion={insertion}
           onInserted={() => setInsertion(null)}
           leading={<span className="flex min-w-0 items-center">
-            <AgentPicker agent={agent} onChange={setAgent} />
+            {/* Folder and host first, as on an empty chat: switching to a folder only adds to the row */}
             <PiWorkspacePicker folder={folder} onChange={switchFolder} onOpenThread={onOpenThread} />
-            {branches && branches.branches.length > 0 && <BranchSelector branches={branches.branches} selected={startBranchOf(branches, pickedBranch)} onSelect={setPickedBranch} />}
             <HostPicker repo={folder} draftKey={draftKey} />
+            {branches && branches.branches.length > 0 && <BranchSelector branches={branches.branches} selected={startBranchOf(branches, pickedBranch)} onSelect={setPickedBranch} />}
+            <AgentPicker agent={agent} onChange={setAgent} />
           </span>}
           onSubmit={start}
           onAbort={async () => []}

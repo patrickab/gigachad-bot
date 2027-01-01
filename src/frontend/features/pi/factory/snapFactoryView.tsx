@@ -5,34 +5,18 @@ import dynamic from "next/dynamic"
 import { Factory, Workflow } from "lucide-react"
 import { frontTab, useIsContentShown } from "@/components/ui/snap-view/content"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
-import { navigateView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
-import { closePagesOverCompanion, enterMode, leaveMode, modeRepo, openSidebarTool, stepOutOfMode, uncoverTab, useIsInSidebar, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
-import type { DocumentTab, DocumentView } from "@/features/factory/panel/brainstormDocument"
-import { piSessionFolder, usePiRepositories } from "@/features/threads/sessionCheckouts"
+import { openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
+import { closePagesOverCompanion, enterMode, leaveMode, modeRepo, stepOutOfMode, uncoverTab, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
 import { frontThread } from "../frontThread"
 import { factoryPageView } from "./snapFactoryPage"
-import { itemKey, itemPath, parseItemPath, type FactoryItem } from "./factoryPaths"
+import { parseItemPath } from "./factoryPaths"
 
 const LazyFactoryOverview = dynamic(() => import("./FactoryOverview").then((m) => ({ default: m.FactoryOverview })), { ssr: false })
 const LazyThreadItemPage = dynamic(() => import("./ThreadItemPage").then((m) => ({ default: m.ThreadItemPage })), { ssr: false })
 
-/** Whether `item` was opened from the session in front, whoever owns it; one whose factory work is not known yet counts. */
-function isOfSessionInFront({ threadId }: FactoryItem): boolean {
-  const front = frontThread.get()
-  return front !== null && front.threadId === threadId && front.isFactorySession !== false
-}
-
 function ItemContent({ id, path }: { id: string; path: string }) {
   const item = parseItemPath(path)
-  const repositories = usePiRepositories()
-  const showDecision = (decisionId: string) => {
-    const project = piSessionFolder({ cwd: item.brainstormRef.repo }, repositories)
-    openSidebarTool(factoryView, decisionId, isOfSessionInFront(item) ? null : project)
-  }
-  // The tab is part of the path, so the overview's tree and the page agree on it; another tab keeps the page and what is typed in it
-  const show = (tab: DocumentTab, view?: DocumentView) => navigateView(id, { path: itemPath(item, { documentId: item.itemId, tab, view }) })
-  return <LazyThreadItemPage key={itemKey(item)} item={item} isShown={useIsContentShown(id)} onSelectTab={(tab) => show(tab)} onSelectView={(view) => show(item.tab, view)}
-    onShowDecision={showDecision} />
+  return <LazyThreadItemPage key={path} item={item} isShown={useIsContentShown(id)} />
 }
 
 /** `path` is `itemPath`. */
@@ -45,8 +29,8 @@ export const factoryItemView = defineSnapView({
   showsFile: false,
 })
 
-function Overview({ id, ...props }: { id: string; projectRepo: string | null; revealDecisionId: string | null; onRevealed: () => void }) {
-  return <LazyFactoryOverview isShown={useIsToolShown(id)} isSlim={useIsInSidebar(id)} {...props} />
+function Overview({ id, projectRepo }: { id: string; projectRepo: string | null }) {
+  return <LazyFactoryOverview isShown={useIsToolShown(id)} projectRepo={projectRepo} />
 }
 
 /** Whether the session of the tab in front is known to have started no waves or plans. */
@@ -55,13 +39,12 @@ function isSessionWithoutFactory(): boolean {
   return front !== null && front.tabId === frontTab.get() && front.isFactorySession === false
 }
 
-/** `path` is a decision to show, "" for none. */
 export const factoryView = defineSnapView({
   kind: "factory",
   noun: "factory",
   icon: Factory,
   useTitle: () => "Factory",
-  render: ({ id, path, repo = null }) => <Overview id={id} projectRepo={repo} revealDecisionId={path || null} onRevealed={() => navigateView(id, { path: "" })} />,
+  render: ({ id, repo = null }) => <Overview id={id} projectRepo={repo} />,
   showsFile: false,
   sidebarTool: {
     order: 3, scope: "project", altKey: "p", keepsInbox: true,

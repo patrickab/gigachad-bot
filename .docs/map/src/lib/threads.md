@@ -81,7 +81,7 @@ A new thread is taken, where one fits, from the spares: hidden threads prepared 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×8 | ×13 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
+| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×8 | ×13 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-266` |
 | [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×6 | ×14 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`ThreadImports`](threads/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×5 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
 | [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×5 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
@@ -150,7 +150,7 @@ A new thread is taken, where one fits, from the spares: hidden threads prepared 
 | [`stored_findings`](threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:288-295` |
 | [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Yields the ids given to `announce_change` from now on, of every user and by any worker. | `src/lib/threads/thread_owners.py:84-87` |
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×8 files · ×13 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-266` · class · ×8 files · ×13 uses
 
 ```python
 class ThreadOwners

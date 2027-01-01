@@ -7,7 +7,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineText } from "@/components/ui/InlineText"
 import { ListRow } from "@/components/ui/ListRow"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
-import { heldSupervisedWork } from "@/features/threads/useSupervisedWork"
+import { heldSessionStanding } from "@/features/threads/sessionStandings"
 import { piSessionFolder, piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { useWatchedThreadWorkspace } from "@/features/threads/threadWorkspace"
@@ -15,18 +15,21 @@ import { TimeLeft, timeLeftMs } from "@/features/threads/WorkspaceProgress"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { archiveSessionRow, currentReadMarks, renameSessionRow, sessionRowsResource, sessionStatus, subagentThreadsResource, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
+import { archiveSessionRow, renameSessionRow, sessionRowsResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { shortPath } from "@/lib/paths"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { pressSessionInFront } from "./factory/snapFactoryView"
-import { INBOX_GROUPS, inboxGroup, isInboxDue, needOf, useInboxSessions, workspaceStanding, type InboxGroup } from "./inboxGroups"
+import { arrangeInbox, INBOX_GROUPS, inboxGroup, isInboxDue, needOf, useInboxSessions, type InboxGroup } from "./inboxGroups"
+import { useHeldArrangement } from "./useHeldArrangement"
 import { PiStatusDot } from "./usePiSidebar"
 
 const parseShutGroups = (raw: unknown): InboxGroup[] => Array.isArray(raw) ? INBOX_GROUPS.filter((group) => raw.includes(group)) : []
 
 const ORDER_READ_MS = 5_000
+/** Keeps the height of a row held among those that need the user after its need passed. */
+const NO_NEED = "\u00a0"
 
 /** The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. */
 export async function inboxOrder(): Promise<SessionRow[]> {
@@ -36,18 +39,12 @@ export async function inboxOrder(): Promise<SessionRow[]> {
     unmergedThreadsResource.get() ?? unmergedThreadsResource.load(signal).catch(() => []),
   ])
   const unmerged = new Set(unmergedIds)
-  const withSubagents = new Set(subagentThreadsResource.get())
-  const marks = currentReadMarks()
-  const factoryWorkOf = heldSupervisedWork()
+  const standingOf = heldSessionStanding()
   const now = Date.now()
-  const groups = new Map<InboxGroup, SessionRow[]>(INBOX_GROUPS.map((group) => [group, []]))
-  for (const row of listed) {
-    if (row.thread.archived) continue
-    const workspace = threadWorkspaceResource(row.key).get()?.workspace
-    const status = { ...sessionStatus(row, marks[row.key]), ...workspaceStanding(workspace), factoryWork: factoryWorkOf(row), hasSubagents: withSubagents.has(row.key) }
-    if (isInboxDue(row, status, unmerged.has(row.key), now)) groups.get(inboxGroup(status, row.pinned))?.push(row)
-  }
-  return [...groups.values()].flat()
+  const due = listed.filter((row) => !row.thread.archived && isInboxDue(row, standingOf(row), unmerged.has(row.key), now))
+  const rows = new Map(due.map((row) => [row.key, row]))
+  const arrangement = arrangeInbox(due, (row) => inboxGroup(standingOf(row), row.pinned))
+  return [...arrangement.values()].flat().map((key) => rows.get(key)!)
 }
 
 /** Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its chat, for a factory session with its factory. */
@@ -66,7 +63,9 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   // The row whose name is being typed stays listed in the group it had: another list would remount it and lose the text
   const [renaming, setRenaming] = useState<{ key: string; group: InboxGroup } | null>(null)
   const groupOf = (row: SessionRow) => renaming?.key === row.key ? renaming.group : inboxGroup(statusOf(row), row.pinned)
-  const isDue = (row: SessionRow) => renaming?.key === row.key || isInboxDue(row, statusOf(row), unmerged.has(row.key), now)
+  const { held, listProps } = useHeldArrangement()
+  const heldKeys = new Set(held ? [...held.values()].flat() : [])
+  const isDue = (row: SessionRow) => heldKeys.has(row.key) || renaming?.key === row.key || isInboxDue(row, statusOf(row), unmerged.has(row.key), now)
   const rows = listed.filter((row) => !archived.has(row.key) && !archiving.has(row.key) && isDue(row))
   const { confirmRemoval, dialog } = useUnmergedConfirmation()
   const release = (key: string) => setArchiving((current) => new Set([...current].filter((other) => other !== key)))
@@ -99,13 +98,14 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   }
   if (rows.length === 0 && !error) return dialog
 
-  const groups = Map.groupBy(rows, groupOf)
-  return <>{dialog}<section aria-label="Inbox" className="max-h-[40%] shrink-0 space-y-2 overflow-y-auto px-2 pb-2">
+  const arrangement = arrangeInbox(rows, groupOf, held)
+  const rowOf = new Map(rows.map((row) => [row.key, row]))
+  return <>{dialog}<section aria-label="Inbox" {...listProps(arrangement)} className="max-h-[40%] shrink-0 space-y-2 overflow-y-auto px-2 pb-2">
     <ErrorText className="px-2 py-1">{error}</ErrorText>
     {INBOX_GROUPS.map((group) => {
-      const members = groups.get(group)
+      const members = arrangement.get(group)?.map((key) => rowOf.get(key)!)
       const isOpen = !shutGroups.includes(group)
-      return members && <section key={group} aria-label={group}>
+      return members && members.length > 0 && <section key={group} aria-label={group} data-needs-user={group === "Needs you" || undefined}>
         <h2>
           <button type="button" aria-expanded={isOpen} onClick={() => toggleGroup(group)} className="flex h-7 w-full items-center gap-2 rounded px-2 text-xs font-medium text-ink-subtle transition-colors hover:text-ink">
             <ChevronRight aria-hidden className={cn("h-3 w-3 shrink-0 transition-transform", isOpen && "rotate-90")} />
@@ -114,7 +114,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
           </button>
         </h2>
         <Collapse open={isOpen}><ul>
-          {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} need={needOf(statusOf(row), group)} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
+          {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} need={group === "Needs you" ? needOf(statusOf(row)) ?? NO_NEED : null} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
             project={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
             onOpen={() => piThreadOf(tab) === row.key ? pressSessionInFront(piSessionFolder(row, repositories)) : onOpenItem?.(threadItem(row.thread, null), row.thread.isSupervisor ?? false)} isRenaming={renaming?.key === row.key}
             onStartRename={() => setRenaming({ key: row.key, group })} onRename={(title) => rename(row, title)}
@@ -153,7 +153,7 @@ function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFr
     </li>
   }
   return <li>
-    <ListRow title={row.title} mark={mark} isShown={isFront} onOpen={onOpen} note={need} end={compactElapsed(Date.parse(row.updatedAt), now)}
+    <ListRow title={row.title} isUnread={status.unread} mark={mark} isShown={isFront} onOpen={onOpen} note={need} end={compactElapsed(Date.parse(row.updatedAt), now)}
       meta={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{progress && timeLeftMs(progress, now) !== null ? <TimeLeft progress={progress} /> : project}</>}
       actions={[{ icon: Pencil, label: `Rename ${row.title}`, onClick: onStartRename }, { icon: Archive, label: `Archive ${row.title}`, onClick: onArchive }]} />
   </li>

@@ -33,7 +33,7 @@ Facts:
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](BrainstormRecords.tsx.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)

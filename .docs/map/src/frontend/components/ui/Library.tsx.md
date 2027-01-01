@@ -28,11 +28,11 @@ Facts:
 
 - [`src/frontend/components/ui/EditorPage.tsx`](EditorPage.tsx.md)
 - [`src/frontend/features/factory/AgentPage.tsx`](../../features/factory/AgentPage.tsx.md)
-- [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](../../features/factory/panel/FactoryGraphPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/memory/MemoryLibrary.tsx`](../../features/memory/MemoryLibrary.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../../features/pi/ThreadWidgets.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryAnalyticsPage.tsx`](../../features/pi/factory/FactoryAnalyticsPage.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryPage.tsx`](../../features/pi/factory/FactoryPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../../features/pi/findings/FindingPage.tsx.md)
@@ -49,10 +49,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LIBRARY_CLASS`](#interface-LIBRARY_CLASS) | constant | ×11 | ×13 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
-| [`LibraryNote`](#interface-LibraryNote) | function | ×10 | ×40 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
-| [`LibraryPageHead`](#interface-LibraryPageHead) | function | ×7 | ×8 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
+| [`LIBRARY_CLASS`](#interface-LIBRARY_CLASS) | constant | ×12 | ×14 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
+| [`LibraryNote`](#interface-LibraryNote) | function | ×10 | ×42 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
 | [`LibraryScroll`](#interface-LibraryScroll) | function | ×7 | ×18 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
+| [`LibraryPageHead`](#interface-LibraryPageHead) | function | ×6 | ×6 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
 | [`LIBRARY_ICON_CLASS`](#interface-LIBRARY_ICON_CLASS) | constant | ×4 | ×9 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
 | [`LibrarySearch`](#interface-LibrarySearch) | function | ×4 | ×4 |  | `src/frontend/components/ui/Library.tsx:23-31` |
 | [`LibrarySection`](#interface-LibrarySection) | function | ×4 | ×10 | Cards under a name that folds them away. | `src/frontend/components/ui/Library.tsx:44-60` |
@@ -62,7 +62,7 @@ Facts:
 
 <a id="interface-LIBRARY_CLASS"></a>
 
-**`LIBRARY_CLASS`** · `src/frontend/components/ui/Library.tsx:12` · constant · ×11 files · ×13 uses
+**`LIBRARY_CLASS`** · `src/frontend/components/ui/Library.tsx:12` · constant · ×12 files · ×14 uses
 
 ```tsx
 export const LIBRARY_CLASS
@@ -72,23 +72,13 @@ The box around a library. Its parts take their layout from the width of this box
 
 <a id="interface-LibraryNote"></a>
 
-**`LibraryNote`** · `src/frontend/components/ui/Library.tsx:39-41` · function · ×10 files · ×40 uses
+**`LibraryNote`** · `src/frontend/components/ui/Library.tsx:39-41` · function · ×10 files · ×42 uses
 
 ```tsx
 export function LibraryNote({ children }: { children: ReactNode })
 ```
 
 A quiet line in place of cards.
-
-<a id="interface-LibraryPageHead"></a>
-
-**`LibraryPageHead`** · `src/frontend/components/ui/Library.tsx:116-123` · function · ×7 files · ×8 uses
-
-```tsx
-export function LibraryPageHead({ place, actions }: { place?: ReactNode; actions?: ReactNode })
-```
-
-The top row of a card's page: where the page belongs and its actions.
 
 <a id="interface-LibraryScroll"></a>
 
@@ -99,6 +89,16 @@ export function LibraryScroll({ children }: { children: ReactNode })
 ```
 
 The scrolling part below the search or a page's head.
+
+<a id="interface-LibraryPageHead"></a>
+
+**`LibraryPageHead`** · `src/frontend/components/ui/Library.tsx:116-123` · function · ×6 files · ×6 uses
+
+```tsx
+export function LibraryPageHead({ place, actions }: { place?: ReactNode; actions?: ReactNode })
+```
+
+The top row of a card's page: where the page belongs and its actions.
 
 <a id="interface-LIBRARY_ICON_CLASS"></a>
 

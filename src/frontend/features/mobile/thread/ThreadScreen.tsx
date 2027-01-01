@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Bot, Folder, MoreHorizontal, Plus } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { StatusDot } from "@/components/ui/StatusDot"
 import { SignInButton } from "@/features/sign-in/SignInControl"
+import { SessionDot } from "@/components/ui/SessionDot"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadConfiguration, useThreadSelector } from "@/features/threads/useThread"
 import { useNowMs } from "@/hooks/useNowMs"
+import { usePageVisible } from "@/hooks/usePolling"
 import { ApiError, markThreadRead, type LiveThreadState } from "@/lib/client"
 import { isTurnInProgress, threadAgentName } from "@/lib/domain/threads"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
@@ -71,7 +72,9 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
   const isOffered = { chat: true, changes: !!workspace, factory: hasFactory, subagents: hasSubagents }[chosen]
   const view = isOffered ? chosen : "chat"
   const listedAt = row?.updatedAt
-  useEffect(() => { markThreadRead(threadId) }, [threadId, updatedAt, listedAt, isRunning])
+  const isPageVisible = usePageVisible()
+  // A locked phone shows nobody the result: read on one device counts for all
+  useEffect(() => { if (isPageVisible) markThreadRead(threadId) }, [isPageVisible, threadId, updatedAt, listedAt, isRunning])
 
   const closeSheet = () => setSheet(null)
   const showView = (next: ThreadView) => {
@@ -151,6 +154,6 @@ function RecentSessions({ currentId, onPick }: { currentId: string; onPick: (thr
     const mark = status ? sessionStatusMark(status, nowMs) : null
     const { threadId } = row.thread
     return <SheetRow key={row.key} label={row.title} detail={abbreviatePath(shortPath(row.cwd))} selected={threadId === currentId} onClick={() => onPick(threadId)}
-      trailing={mark && <span className="flex items-center gap-1.5 text-xs text-ink-subtle"><StatusDot tone={mark.tone} hollow={mark.hollow} />{mark.label}</span>} />
+      trailing={mark && <span className="flex items-center gap-1.5 text-xs text-ink-subtle"><SessionDot state={mark.state} />{mark.label}</span>} />
   })
 }

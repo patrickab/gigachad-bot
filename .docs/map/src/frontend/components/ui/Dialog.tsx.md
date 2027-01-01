@@ -7,10 +7,12 @@ Consumes:
 
 Provides:
 - Enter confirms unless Cancel has the focus; Escape and the backdrop cancel; the owner holds the open state
+- `topLayer` lays it above every z-index, for a question asked from a view that covers the app
 
 Facts:
 - It is drawn in the body and stops mouse presses at its wrapper, so the menu or picker that opened it stays open
 - The confirm button takes the focus when the dialog opens
+- It renders nothing before hydration
 
 ## Directory
 
@@ -25,7 +27,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../../features/conversation/TurnQuestion.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](../../features/factory/panel/BrainstormRecords.tsx.md)
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](../../features/pi/useUnmergedConfirmation.tsx.md)
 
 ## Interfaces

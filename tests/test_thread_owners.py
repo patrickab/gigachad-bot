@@ -45,6 +45,20 @@ def test_owned_lists_newest_first_and_forget_drops_the_thread(pool):
         alice.require("second")
 
 
+def test_only_the_owner_moves_the_time_a_thread_was_read(pool):
+    alice = ThreadOwners(pool, create_user(pool))
+    bob = ThreadOwners(pool, create_user(pool))
+    alice.register("thread-1")
+    registered = alice.read_times(["thread-1"])["thread-1"]
+
+    bob.mark_read("thread-1")
+    assert alice.read_times(["thread-1"]) == {"thread-1": registered}
+    assert bob.read_times(["thread-1"]) == {}
+
+    alice.mark_read("thread-1")
+    assert alice.read_times(["thread-1", "unknown"])["thread-1"] > registered
+
+
 def test_of_two_adoptions_at_the_same_time_exactly_one_succeeds(pool):
     owners = ThreadOwners(pool, create_user(pool))
     both_ready = threading.Barrier(2, timeout=10)

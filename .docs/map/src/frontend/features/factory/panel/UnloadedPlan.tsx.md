@@ -25,9 +25,8 @@ Invariants:
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryTree.tsx`](FactoryTree.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
@@ -36,17 +35,9 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UnloadedPlan`](#interface-UnloadedPlan) | function | ×3 | ×4 |  | `src/frontend/features/factory/panel/UnloadedPlan.tsx:44-57` |
 | [`UnloadedPlans`](#interface-UnloadedPlans) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/UnloadedPlan.tsx:13-16` |
+| [`UnloadedPlan`](#interface-UnloadedPlan) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/UnloadedPlan.tsx:44-57` |
 | [`usePlanLoads`](#interface-usePlanLoads) | function | ×1 | ×1 | `failures` holds by plan id why a load failed, until `retry` or another set of ids. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:21-42` |
-
-<a id="interface-UnloadedPlan"></a>
-
-**`UnloadedPlan`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:44-57` · function · ×3 files · ×4 uses
-
-```tsx
-export function UnloadedPlan({ planId, loadPlan, className }: { planId: string; loadPlan: LoadPlan; className?: string })
-```
 
 <a id="interface-UnloadedPlans"></a>
 
@@ -54,6 +45,14 @@ export function UnloadedPlan({ planId, loadPlan, className }: { planId: string; 
 
 ```tsx
 export interface UnloadedPlans
+```
+
+<a id="interface-UnloadedPlan"></a>
+
+**`UnloadedPlan`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:44-57` · function · ×2 files · ×2 uses
+
+```tsx
+export function UnloadedPlan({ planId, loadPlan, className }: { planId: string; loadPlan: LoadPlan; className?: string })
 ```
 
 <a id="interface-usePlanLoads"></a>

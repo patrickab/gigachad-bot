@@ -1,4 +1,4 @@
-// The cards of ideas, plans and fast-lane tasks in the factory overview, and the editable record pieces they share with a document.
+// The editable pieces of the brainstorm's records that the factory's tree and pages share.
 // An editor never overwrites a text that someone else wrote while it was open: it then saves on the `seq` it was opened at, which the
 // factory refuses until the editor is reopened. A change of other fields only does not stand in its way.
 "use client"
@@ -10,56 +10,38 @@ import { ConfirmDialog } from "@/components/ui/Dialog"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
 import { InlineText } from "@/components/ui/InlineText"
-import { StatusCard, StatusCardHead, type RowAction } from "@/components/ui/ListRow"
-import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
+import type { RowAction } from "@/components/ui/ListRow"
 import { Switch } from "@/components/ui/Switch"
 import {
-  EDITABLE_FIELDS, type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormSpecification, type EditableRecordKind,
+  EDITABLE_FIELDS, type BrainstormFields, type BrainstormItem, type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
-import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
-import { AgentLine, BUTTON_SIZE_CLASS, FIELD_SIZE_CLASS, type ControlSize } from "./AgentLine"
+import { AgentLine } from "./AgentLine"
 import { useAgentWindow } from "./agentWindow"
-import { questionDecisionId } from "./decideInbox"
-import type { FastLaneCard } from "./fastLaneCards"
-import type {
-  AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
-} from "./brainstormOverview"
-import { ConventionalTitle, PlanTree, useTreeViewAction } from "./PlanTree"
-import type { PlanTree as PlanTreeModel } from "./planTree"
-import { formatCost } from "@/lib/domain/factory"
-import { UnloadedPlan } from "./UnloadedPlan"
+import { NEEDS_YOU_LOOK, type AgentEntry, type OverviewCard, type PlanCard, type QuestionLine, type TaskLine } from "./brainstormOverview"
+import { StateDot } from "./planGraph/StateDot"
+import { LOOK_BY_STATUS } from "./planStatus"
 import type { BrainstormData } from "./useBrainstorm"
 
 export interface OverviewActions {
   brainstorm: BrainstormData
   /** Answers whether `action` succeeded; a failure shows on the card these actions belong to. */
   run: (action: () => Promise<unknown>) => Promise<boolean>
-  onOpenPlanDetail: (store: string) => void
-  onOpenDocument: (target: DocumentTarget) => void
-  /** Expands the Decide inbox's item `decisionId` and scrolls it into view. */
-  onShowDecision: (decisionId: string) => void
+  /** Opens the page of a plan, idea, goal or task. */
+  onOpenItem: (id: string, title: string) => void
 }
 
 export type RecordEntry = { [R in EditableRecordKind]: { record: R; item: BrainstormItem<R> } }[EditableRecordKind]
 type AnyChanges = Partial<BrainstormFields[EditableRecordKind]>
 type TextField = { field: PropertyKey; label: string; isLines: boolean }
 
-const DOT_TONE: Record<OverviewDot, StatusTone> = { done: "done", notYet: "idle", working: "active", landing: "landing", blocked: "error", needsYou: "attention" }
-export const DOT_LABEL: Record<OverviewDot, string> = {
-  done: "done", notYet: "not yet", working: "working", landing: "in review or merging", blocked: "blocked", needsYou: "needs you",
-}
-
 export const ROW_CLASS = "group/row flex min-w-0 items-center gap-1.5"
 /** Without width until shown, so that a narrow card keeps it for the title. */
 const HOVER_ACTIONS_CLASS = "flex w-0 shrink-0 items-center overflow-hidden opacity-0 transition-opacity focus-within:w-auto focus-within:opacity-100 group-hover/row:w-auto group-hover/row:opacity-100 pointer-coarse:w-auto pointer-coarse:opacity-100"
-const OPEN_CLASS = "flex min-w-0 flex-1 items-center gap-1 rounded text-left hover:text-ink hover:underline underline-offset-2"
 const LINK_CLASS = "min-w-0 rounded text-left break-words text-ink-muted underline-offset-2 hover:text-ink hover:underline"
 export const FAINT_CLASS = "shrink-0 text-ink-faint"
 const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-ink-muted hover:bg-hover hover:text-ink"
 export const OUTLINED_BUTTON_CLASS = `${TEXT_BUTTON_CLASS} text-xs ring-1 ring-ink-muted/40`
-
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
 
 // SAFETY: record items are plain JSON objects; callers pass a field name taken from EDITABLE_FIELDS of the item's own record.
 const fieldOf = (entry: RecordEntry, field: PropertyKey) => (entry.item as unknown as Record<PropertyKey, unknown>)[field]
@@ -97,14 +79,6 @@ function saveText({ entry, opened, field, isLines, actions }: TextSave, typed: s
   return edit(basis, { [field]: isLines ? lines : typed } as AnyChanges, actions, reason)
 }
 
-export function Dot({ dot, className }: { dot: OverviewDot; className?: string }) {
-  return (
-    <span className={cn("flex shrink-0 items-center", className)}>
-      <StatusDot label={DOT_LABEL[dot]} tone={DOT_TONE[dot]} />
-    </span>
-  )
-}
-
 interface RecordEditing {
   /** Replaces the record's row while it is renamed, else false. */
   editor: ReactNode
@@ -115,7 +89,7 @@ interface RecordEditing {
 }
 
 /** `plan`: the card of a plan's record. */
-function useRecordEditing(entry: RecordEntry, actions: OverviewActions, plan?: PlanCard): RecordEditing {
+export function useRecordEditing(entry: RecordEntry, actions: OverviewActions, plan?: PlanCard): RecordEditing {
   const [renameOpened, setRenameOpened] = useState<RecordEntry | null>(null)
   const editor = renameOpened !== null && (
     <InlineText startEditing withReason label="Rename" value={titleOf(entry)} className="block"
@@ -129,7 +103,7 @@ function useRecordEditing(entry: RecordEntry, actions: OverviewActions, plan?: P
   const removal = isBuilding ? { icon: Square, label: "Stop" } : { icon: Trash2, label: "Delete" }
   const dialog = plan !== undefined && isAsking !== null && (
     <ConfirmDialog open={isAsking} icon={removal.icon} title={`${removal.label} ${plan.title}?`} confirmLabel={removal.label}
-      body={isBuilding ? "Running work ends and the plan moves back to Planning. Finished work is kept." : "The plan and its specifications are deleted for good. Code already built stays."}
+      body={isBuilding ? "Running work ends and the plan moves back to Next. Finished work is kept." : "The plan and its goals are deleted for good. Code already built stays."}
       onConfirm={() => { setIsAsking(false); remove() }} onCancel={() => setIsAsking(false)} />
   )
   const canRename = plan?.hasStarted !== true
@@ -213,8 +187,8 @@ export function LinesField({ entry, field, label, actions }: { entry: RecordEntr
   )
 }
 
-export function DocumentLink({ target, title, actions }: { target: DocumentTarget; title: string; actions: OverviewActions }) {
-  return <button type="button" className={LINK_CLASS} onClick={() => actions.onOpenDocument(target)}>{title}</button>
+export function ItemLink({ id, title, actions }: { id: string; title: string; actions: OverviewActions }) {
+  return <button type="button" className={LINK_CLASS} onClick={() => actions.onOpenItem(id, title)}>{title}</button>
 }
 
 /** The answer's first non-blank line as title, the rest as text; null for a blank answer. */
@@ -237,12 +211,11 @@ export function answerQuestion(line: QuestionLine, actions: Pick<OverviewActions
  * Enter sends the draft, Esc clears it, leaving keeps it; it clears once `onSend` answers true.
  * Each letter of `choices` is a button that sends `(<letter>)`, followed by the draft when there is one.
  */
-export function AnswerField({ onSend, label = "Answer", hasSendButton = false, choices = [], size = "dense" }: {
+export function AnswerField({ onSend, label = "Answer", hasSendButton = false, choices = [] }: {
   onSend: (answer: string) => Promise<boolean>
   label?: string
   hasSendButton?: boolean
   choices?: readonly string[]
-  size?: ControlSize
 }) {
   const [draft, setDraft] = useState("")
   const [isSending, setIsSending] = useState(false)
@@ -270,14 +243,14 @@ export function AnswerField({ onSend, label = "Answer", hasSendButton = false, c
   const field = (
     <textarea aria-label={label} placeholder={label} value={draft} readOnly={isSending} aria-busy={isSending}
       rows={Math.max(draft.split("\n").length, 1)} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKey}
-      className={cn("w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong aria-busy:opacity-60", FIELD_SIZE_CLASS[size])} />
+      className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong aria-busy:opacity-60" />
   )
   if (hasSendButton) {
     return (
       <div className="flex min-w-0 items-start gap-1">
         {field}
         <button type="button" disabled={draft.trim() === "" || isSending} onClick={() => void send()}
-          className={cn(OUTLINED_BUTTON_CLASS, "disabled:opacity-60", BUTTON_SIZE_CLASS[size])}>Send</button>
+          className={cn(OUTLINED_BUTTON_CLASS, "disabled:opacity-60")}>Send</button>
       </div>
     )
   }
@@ -287,7 +260,7 @@ export function AnswerField({ onSend, label = "Answer", hasSendButton = false, c
       <div className="flex flex-wrap items-center gap-1">
         {choices.map((letter) => (
           <button key={letter} type="button" disabled={isSending} onClick={() => void choose(letter)}
-            className={cn(OUTLINED_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}>({letter})</button>
+            className={OUTLINED_BUTTON_CLASS}>({letter})</button>
         ))}
       </div>
       {field}
@@ -300,7 +273,7 @@ export function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: Questi
   return (
     <div className="min-w-0">
       <RecordRow entry={entry} actions={actions}>
-        <Dot dot={isWaitingOnOwner ? "needsYou" : "notYet"} />
+        <StateDot {...(isWaitingOnOwner ? NEEDS_YOU_LOOK : LOOK_BY_STATUS.waiting)} />
         <span className="min-w-0 flex-1 break-words text-ink">{line.question.title}</span>
       </RecordRow>
       <div className="flex min-w-0 flex-col gap-1 pl-3">
@@ -311,20 +284,8 @@ export function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: Questi
   )
 }
 
-/** The stage, which opens the plan's detail once the plan started; nothing without a stage. */
-export function SpecificationStage({ line, actions }: { line: SpecificationLine; actions: OverviewActions }) {
-  const { detailStore, stage } = line
-  if (stage === "") return null
-  const stageClass = line.dot === "blocked" ? "text-danger" : "text-ink-faint"
-  if (detailStore === null) return <span className={cn("shrink-0", stageClass)}>{stage}</span>
-  return (
-    <button type="button" className={cn("shrink-0 rounded hover:text-ink hover:underline", stageClass)}
-      onClick={() => actions.onOpenPlanDetail(detailStore)}>{stage}</button>
-  )
-}
-
 /** Nothing where no agent page can open. */
-export function AgentRows({ agents }: { agents: readonly AgentEntry[] }) {
+function AgentRows({ agents }: { agents: readonly AgentEntry[] }) {
   const openAgentWindow = useAgentWindow()
   if (openAgentWindow === null) return null
   return agents.map(({ handle, ...agent }) => <AgentLine key={handle} {...agent} onOpen={() => openAgentWindow(handle)} />)
@@ -335,39 +296,17 @@ export function TaskLineView({ task }: { task: TaskLine }) {
   if (task.agents.length > 0) return <AgentRows agents={task.agents} />
   return (
     <div className={ROW_CLASS}>
-      <Dot dot={task.dot} />
+      <StateDot {...task.look} />
       <span className="min-w-0 break-words">{task.title}</span>
     </div>
   )
-}
-
-function ideaFacts(card: IdeaCard): string {
-  const decidedCount = card.answeredQuestions.length + card.decisions.length
-  const openCount = card.openQuestions.length
-  return [decidedCount > 0 && `${decidedCount} decided`, openCount > 0 && `${openCount} open`].filter(Boolean).join(" · ")
-}
-
-function planFacts(card: PlanCard): string {
-  const total = card.specifications.length
-  const startedProgress = card.isCancelled ? "cancelled" : `${card.landedCount}/${total} landed`
-  const progress = card.hasStarted ? startedProgress : plural(total, "specification")
-  const { openPoints: openPointCount, cost } = card.tree.summary
-  return [progress, openPointCount > 0 && `${openPointCount} open ${openPointCount === 1 ? "point" : "points"}`, cost !== null && cost > 0 && formatCost(cost)]
-    .filter(Boolean).join(" · ")
-}
-
-const cardFacts = (card: OverviewCard) => card.kind === "idea" ? ideaFacts(card) : planFacts(card)
-
-export function CardFacts({ card }: { card: OverviewCard }) {
-  const facts = cardFacts(card)
-  return facts ? <span className={cn(FAINT_CLASS, "tabular-nums")}>{facts}</span> : null
 }
 
 /** Shown where the factory can be read but not changed (`BrainstormData.isReadOnly`). */
 export const READ_ONLY_HINT = "Send a first message in this chat to approve, answer or edit here."
 
 /** An idea can always be parked or unparked, a plan where the factory offers it. */
-function parkActionOf(card: OverviewCard, actions: OverviewActions): RowAction | null {
+export function parkActionOf(card: OverviewCard, actions: OverviewActions): RowAction | null {
   const ideaAction = card.kind === "idea" && card.idea.parked === "yes" ? "unpark" : "park"
   const parkAction = card.kind === "idea" ? ideaAction : card.parkAction
   if (parkAction === null || actions.brainstorm.isReadOnly) return null
@@ -408,100 +347,5 @@ export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismi
       <ErrorText className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[11px]">{refusal}</ErrorText>
       <TreeActionButton icon={X} label="Dismiss" onClick={onDismiss} />
     </div>
-  )
-}
-
-function PlanApprovalLine({ card, actions }: { card: PlanCard; actions: OverviewActions }) {
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 pl-[18px]">
-      <CardFacts card={card} />
-      <ApprovalControls card={card} actions={actions} />
-    </div>
-  )
-}
-
-function IdeaFactsLine({ card, actions }: { card: IdeaCard; actions: OverviewActions }) {
-  if (ideaFacts(card) === "" && card.plans.length === 0) return null
-  return (
-    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pl-3">
-      <CardFacts card={card} />
-      {card.plans.map((plan) => (
-        <DocumentLink key={plan.id} target={{ documentId: plan.id, tab: OVERVIEW_TAB }} title={plan.title} actions={actions} />
-      ))}
-    </div>
-  )
-}
-
-function DecideLink({ label, onShow }: { label: string; onShow: () => void }) {
-  return (
-    <div className={ROW_CLASS}>
-      <Dot dot="needsYou" className="w-3 justify-center" />
-      <button type="button" className={LINK_CLASS} onClick={onShow}>{label}</button>
-    </div>
-  )
-}
-
-/** Lets the browser skip ended plans out of view, of which there are many. Only they start closed, so only their height (without padding) is known. */
-const offScreenClass = (tree: PlanTreeModel) => tree.status === "done" ? "[content-visibility:auto] [contain-intrinsic-height:auto_54px]" : undefined
-
-/** One idea or plan; its title opens its document, its open questions lead to the Decide inbox. */
-export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, actions }: {
-  card: OverviewCard
-  /** Its document is on screen beside the list. */
-  isShown: boolean
-  /** The core's message for the card's last failed action; null when none or dismissed. */
-  refusal: string | null
-  onDismissRefusal: () => void
-  actions: OverviewActions
-}) {
-  const view = card.kind === "plan" && card.hasStarted ? "work" : "details"
-  const openDocument = () => actions.onOpenDocument({ documentId: card.id, tab: OVERVIEW_TAB, view })
-  const openSpecification = (specification: BrainstormSpecification) => actions.onOpenDocument({ documentId: card.id, tab: specification.id, view })
-  const hasOpenQuestions = card.dot === "needsYou" && card.openQuestions.length > 0
-  const { editor, dialog, rowActions } = useRecordEditing(recordOf(card), actions, card.kind === "plan" ? card : undefined)
-  const viewAction = useTreeViewAction()
-  const parkAction = parkActionOf(card, actions)
-  const titleRow = {
-    title: card.title, label: card.title, mark: <Dot dot={card.dot} />, isShown, onOpen: openDocument,
-    meta: card.kind === "plan" && card.hasStarted && cardFacts(card),
-    actions: [
-      ...(card.kind === "plan" && viewAction ? [viewAction] : []), ...(parkAction ? [parkAction] : []),
-      ...rowActions,
-    ],
-  }
-  const isUnstartedPlan = card.kind === "plan" && !card.hasStarted
-  const belowTitle = (
-    <>
-      {isUnstartedPlan && <PlanApprovalLine card={card} actions={actions} />}
-      {refusal !== null && <RefusalNotice refusal={refusal} onDismiss={onDismissRefusal} />}
-      {hasOpenQuestions && (
-        <DecideLink label={`${plural(card.openQuestions.length, "open question")} · Decide`}
-          onShow={() => actions.onShowDecision(questionDecisionId(card.openQuestions[0].question.id))} />
-      )}
-    </>
-  )
-  const hasBelowTitle = isUnstartedPlan || refusal !== null || hasOpenQuestions
-  return (
-    <StatusCard name={card.title} className={card.kind === "plan" ? offScreenClass(card.tree) : undefined}>
-      {card.kind === "plan"
-        ? <PlanTree tree={card.tree} unloadedPart={card.isLoaded ? undefined : <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />} planTitle={card.title} planHeader={titleRow} planHeaderEditor={editor || undefined} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
-          onOpenSpecification={openSpecification} />
-        : <>{editor || <StatusCardHead {...titleRow} />}<IdeaFactsLine card={card} actions={actions} />{belowTitle}<AgentRows agents={card.agents} /></>}
-      {dialog}
-    </StatusCard>
-  )
-}
-
-/** A fast-lane task, drawn like a plan. A coder's question is the supervisor's, so nothing here leads to the Decide inbox. */
-export function FastLaneCardView({ card }: { card: FastLaneCard }) {
-  const viewAction = useTreeViewAction()
-  const header = {
-    title: <ConventionalTitle title={card.title} />, mark: <Dot dot={card.dot} />, actions: viewAction ? [viewAction] : [],
-    meta: ["fast lane", card.stateLabel, card.cost !== null && card.cost > 0 && formatCost(card.cost)].filter(Boolean).join(" · "),
-  }
-  return (
-    <StatusCard name={card.title} className={offScreenClass(card.tree)}>
-      <PlanTree tree={card.tree} planTitle={card.title} planHeader={header} />
-    </StatusCard>
   )
 }

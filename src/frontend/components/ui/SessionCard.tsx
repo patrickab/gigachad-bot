@@ -8,6 +8,8 @@ export interface SessionCardProps {
   title: string
   /** The state dot. null keeps its column free, so titles line up; left out, there is no column. */
   mark?: ReactNode
+  /** Holds something the user has not seen yet. */
+  isUnread?: boolean
   /** Where the session belongs, e.g. its project. */
   place?: ReactNode
   /** When it was last used (ms), null when unknown. */
@@ -17,14 +19,14 @@ export interface SessionCardProps {
   snippet?: ReactNode
 }
 
-export function SessionCard({ title, mark, place, at, now, snippet }: SessionCardProps) {
+export function SessionCard({ title, mark, isUnread = false, place, at, now, snippet }: SessionCardProps) {
   const age = at === null ? "" : compactElapsed(at, now)
   const hasMark = mark !== undefined
-  const detailClass = cn("text-[10px] text-ink-subtle", hasMark && "ml-3.5", SESSION_TEXT_WIDTH)
+  const detailClass = cn("text-[10px] text-ink-subtle", hasMark && "ml-5", SESSION_TEXT_WIDTH)
   return <span className="flex min-w-0 flex-1 flex-col py-0.5">
     <span className="flex min-w-0 items-center gap-2">
-      {hasMark && <span className="flex w-1.5 shrink-0 justify-center">{mark}</span>}
-      <span className={cn("truncate leading-5", SESSION_TEXT_WIDTH)}>{title}</span>
+      {hasMark && <span className="flex w-3 shrink-0 justify-center">{mark}</span>}
+      <span className={cn("truncate leading-5", SESSION_TEXT_WIDTH, isUnread && "font-semibold")}>{title}</span>
     </span>
     {snippet !== undefined
       ? <span className={cn("truncate", detailClass)}>{snippet}</span>

@@ -28,7 +28,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/components/ui/SessionDot.tsx`](../../components/ui/SessionDot.tsx.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -47,24 +47,23 @@ Facts:
 - [`src/frontend/features/pi/inboxGroups.ts`](../pi/inboxGroups.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../schedules/TaskForm.tsx.md)
-- [`src/frontend/features/threads/WorkspaceSteps.tsx`](WorkspaceSteps.tsx.md)
+- [`src/frontend/features/threads/sessionStandings.ts`](sessionStandings.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSessionRows`](#interface-useSessionRows) | function | ×12 | ×14 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
-| [`useSessionStatuses`](#interface-useSessionStatuses) | function | ×6 | ×6 | The status of every row by its key, kept current while the page is visible. | `src/frontend/features/threads/threadSessions.ts:125-130` |
-| [`sessionStatusMark`](#interface-sessionStatusMark) | function | ×5 | ×5 | The dot of a session at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:76-95` |
-| [`isSessionNamed`](#interface-isSessionNamed) | function | ×3 | ×3 | Whether every word of `query` stands in the title or folder of `row`, ignoring case. | `src/frontend/features/threads/threadSessions.ts:33-36` |
-| [`useThreadSessionStatus`](#interface-useThreadSessionStatus) | function | ×2 | ×2 | The status of thread `threadId`, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:25-30` |
-| [`SessionStatusMark`](#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot. | `src/frontend/features/threads/threadSessions.ts:39-45` |
-| [`sessionGroupMark`](#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:98-101` |
-| [`useNowUntil`](#interface-useNowUntil) | function | ×1 | ×2 | The current time in ms, updated when the earliest of `untils` still ahead passes. | `src/frontend/features/threads/threadSessions.ts:109-118` |
+| [`useSessionRows`](#interface-useSessionRows) | function | ×11 | ×13 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:14-18` |
+| [`sessionStatusMark`](#interface-sessionStatusMark) | function | ×5 | ×5 | The dot of a session at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:59-80` |
+| [`useSessionStatuses`](#interface-useSessionStatuses) | function | ×4 | ×4 | The status of every row by its key, kept current while the page is visible. | `src/frontend/features/threads/threadSessions.ts:110-114` |
+| [`isSessionNamed`](#interface-isSessionNamed) | function | ×3 | ×3 | Whether every word of `query` stands in the title or folder of `row`, ignoring case. | `src/frontend/features/threads/threadSessions.ts:21-24` |
+| [`SessionStatusMark`](#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot: `state` decides its look, `label` says what exactly goes on. | `src/frontend/features/threads/threadSessions.ts:27-30` |
+| [`sessionGroupMark`](#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses`, null when none has one. What is done and read needs no sign on a group. | `src/frontend/features/threads/threadSessions.ts:83-86` |
+| [`useNowUntil`](#interface-useNowUntil) | function | ×1 | ×1 | The current time in ms, updated when the earliest of `untils` still ahead passes. | `src/frontend/features/threads/threadSessions.ts:94-103` |
 
 <a id="interface-useSessionRows"></a>
 
-**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:18-22` · function · ×12 files · ×14 uses
+**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:14-18` · function · ×11 files · ×13 uses
 
 ```ts
 export function useSessionRows(): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
@@ -72,19 +71,9 @@ export function useSessionRows(): { rows: SessionRow[]; loading: boolean; error:
 
 The rows of every session, newest first, kept live.
 
-<a id="interface-useSessionStatuses"></a>
-
-**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:125-130` · function · ×6 files · ×6 uses
-
-```ts
-export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus>
-```
-
-The status of every row by its key, kept current while the page is visible.
-
 <a id="interface-sessionStatusMark"></a>
 
-**`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:76-95` · function · ×5 files · ×5 uses
+**`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:59-80` · function · ×5 files · ×5 uses
 
 ```ts
 export function sessionStatusMark(status: MarkedStatus, now = Date.now()): SessionStatusMark | null
@@ -94,11 +83,21 @@ The dot of a session at `now`, null while idle, read and cold.
 
 - Waves the session started count like its own work, but hide no failure of the session
 - Subagents still at work hide no failure either
-- Ready: the prompt cache is warm, so going on is cheap
+- A warm prompt cache makes going on cheap
+
+<a id="interface-useSessionStatuses"></a>
+
+**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:110-114` · function · ×4 files · ×4 uses
+
+```ts
+export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus>
+```
+
+The status of every row by its key, kept current while the page is visible.
 
 <a id="interface-isSessionNamed"></a>
 
-**`isSessionNamed`** · `src/frontend/features/threads/threadSessions.ts:33-36` · function · ×3 files · ×3 uses
+**`isSessionNamed`** · `src/frontend/features/threads/threadSessions.ts:21-24` · function · ×3 files · ×3 uses
 
 ```ts
 export function isSessionNamed(row: SessionRow, query: string): boolean
@@ -106,39 +105,29 @@ export function isSessionNamed(row: SessionRow, query: string): boolean
 
 Whether every word of `query` stands in the title or folder of `row`, ignoring case.
 
-<a id="interface-useThreadSessionStatus"></a>
-
-**`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:25-30` · function · ×2 files · ×2 uses
-
-```ts
-export function useThreadSessionStatus(threadId: string | null): SessionStatus
-```
-
-The status of thread `threadId`, idle and read for null or a thread not listed.
-
 <a id="interface-SessionStatusMark"></a>
 
-**`SessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:39-45` · interface · ×1 files · ×1 uses
+**`SessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:27-30` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SessionStatusMark
 ```
 
-A session's dot.
+A session's dot: `state` decides its look, `label` says what exactly goes on.
 
 <a id="interface-sessionGroupMark"></a>
 
-**`sessionGroupMark`** · `src/frontend/features/threads/threadSessions.ts:98-101` · function · ×1 files · ×1 uses
+**`sessionGroupMark`** · `src/frontend/features/threads/threadSessions.ts:83-86` · function · ×1 files · ×1 uses
 
 ```ts
-export function sessionGroupMark(statuses: readonly MarkedStatus[], now = Date.now()): SessionStatusMark | null
+export function sessionGroupMark(statuses: readonly MarkedStatus[]): SessionStatusMark | null
 ```
 
-The most pressing mark of `statuses` at `now`, null when none has one.
+The most pressing mark of `statuses`, null when none has one. What is done and read needs no sign on a group.
 
 <a id="interface-useNowUntil"></a>
 
-**`useNowUntil`** · `src/frontend/features/threads/threadSessions.ts:109-118` · function · ×1 files · ×2 uses
+**`useNowUntil`** · `src/frontend/features/threads/threadSessions.ts:94-103` · function · ×1 files · ×1 uses
 
 ```ts
 export function useNowUntil(untils: readonly (number | undefined)[]): number

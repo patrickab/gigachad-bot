@@ -32,7 +32,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/components/ui/SessionDot.tsx`](../../../components/ui/SessionDot.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../MobileScreen.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
 - [`src/frontend/features/mobile/sessions/SessionActions.tsx`](SessionActions.tsx.md)

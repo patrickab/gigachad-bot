@@ -1,5 +1,5 @@
-// One idea's or plan's document: its state and texts, edited in place, a plan's specifications each folded below their name.
-// Drafts survive a re-read; an open editor ends when its specification folds. Selected text can be asked about or commented on where a chat is beside it.
+// The documents of an idea, a plan and a plan's goal: state and texts, edited in place, with what is seldom needed behind one "More".
+// Drafts survive a re-read; an open editor ends when its goal folds. Selected text can be asked about or commented on where a chat is beside it.
 "use client"
 
 import { useId, useState, type ReactNode } from "react"
@@ -8,22 +8,27 @@ import { Passages, type AskProps } from "@/components/content/passages/Passages"
 import { passageText } from "@/components/content/passages/passageText"
 import { elementOf } from "@/components/content/passages/shownText"
 import { Disclosure } from "@/components/ui/Disclosure"
+import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import type { BrainstormDecision, BrainstormPoint, BrainstormItem } from "@/lib/domain/brainstorm"
-import { cn } from "@/lib/utils"
+import type { WorkNode } from "agent-factory/answers"
+import { useLoaded } from "@/hooks/useLoaded"
+import { callFactory } from "@/lib/client"
+import { describeError } from "@/lib/utils"
 import {
-  ApprovalControls, CardFacts, DOT_LABEL, Dot, DocumentLink, FAINT_CLASS, LinesField, OpenQuestion, ParkToggle, ROW_CLASS,
-  RecordRow, RecordTexts, RefusalNotice, SpecificationStage, TaskLineView, recordOf,
-  type OverviewActions, type RecordEntry,
-} from "./BrainstormCards"
+  ApprovalControls, FAINT_CLASS, ItemLink, LinesField, OpenQuestion, ParkToggle, READ_ONLY_HINT, ROW_CLASS, RecordRow, RecordTexts,
+  TaskLineView, recordOf, type OverviewActions, type RecordEntry,
+} from "./BrainstormRecords"
 import {
-  OVERVIEW_TAB, documentHeadings, resolvedTab, specificationHeadings,
-  type BrainstormDocument as BrainstormDocumentModel, type BuiltOnLine, type DocumentHeading, type DocumentSectionKey, type DocumentTab, type IdeaDocument,
-  type PlanDocument,
+  documentHeadings,
+  type BrainstormDocument as BrainstormDocumentModel, type BuiltOnLine, type DocumentHeading, type DocumentSectionKey, type IdeaDocument, type PlanDocument,
 } from "./brainstormDocument"
-import type { CardReference, QuestionLine, SpecificationLine, WaveLine } from "./brainstormOverview"
-import { UnloadedPlan } from "./UnloadedPlan"
-
-const OUTLINE_LINK_CLASS = "rounded text-left text-ink-muted hover:text-ink hover:underline underline-offset-2"
+import type { CardReference, IdeaCard, PlanCard, QuestionLine, SpecificationLine } from "./brainstormOverview"
+import { NodeRow } from "./FactoryTree"
+import type { TreeWork } from "./PlanTree"
+import { changelogOfPlan } from "./planChangelog"
+import { byLook, type Goal } from "./planGoals"
+import { nodeLook, shortTitle } from "./planGraph/planGraphModel"
+import { StateDot } from "./planGraph/StateDot"
 
 /** The chat a document is discussed with. */
 export interface PlanDiscussion {
@@ -33,7 +38,7 @@ export interface PlanDiscussion {
 }
 
 /** How the chat's agent is told of the shown page: its brainstorm tool takes the record's id. */
-function pageOf({ card }: BrainstormDocumentModel, specification: SpecificationLine | null) {
+function pageOf(card: IdeaCard | PlanCard, specification: SpecificationLine | null) {
   const [key, name] = specification === null
     ? [card.id, `the ${card.kind} "${card.title}" (${card.id})`]
     : [specification.specification.id, `the specification "${specification.specification.title ?? ""}" (${specification.specification.id}) of the plan "${card.title}"`]
@@ -73,13 +78,13 @@ function QuestionEntry({ line, isWaitingOnOwner, actions }: { line: QuestionLine
 function DocumentLinks({ references, actions }: { references: readonly CardReference[]; actions: OverviewActions }) {
   return references.map((reference) => (
     <div key={reference.id} className={ROW_CLASS}>
-      <Dot dot={reference.dot} />
-      <DocumentLink target={{ documentId: reference.id, tab: OVERVIEW_TAB }} title={reference.title} actions={actions} />
+      <StateDot {...reference.look} />
+      <ItemLink id={reference.id} title={reference.title} actions={actions} />
     </div>
   ))
 }
 
-/** A link to the specification in its plan's document; its texts here when that plan is unknown. */
+/** A link to the goal's page; its texts here when its plan is unknown. */
 function BuiltOnEntry({ line, actions }: { line: BuiltOnLine; actions: OverviewActions }) {
   const { specification, planId } = line
   const entry: RecordEntry = { record: "specification", item: specification }
@@ -88,7 +93,7 @@ function BuiltOnEntry({ line, actions }: { line: BuiltOnLine; actions: OverviewA
       <RecordRow entry={entry} actions={actions}>
         {planId === null
           ? <span className="min-w-0 flex-1 break-words">{specification.title}</span>
-          : <DocumentLink target={{ documentId: planId, tab: specification.id }} title={specification.title ?? ""} actions={actions} />}
+          : <ItemLink id={specification.id} title={specification.title ?? ""} actions={actions} />}
         <span className={FAINT_CLASS}>{specification.plan_name ?? ""}</span>
       </RecordRow>
       {planId === null && <div className="pl-3"><RecordTexts entry={entry} actions={actions} /></div>}
@@ -112,24 +117,9 @@ const PointNote = ({ point }: { point: BrainstormPoint }) =>
 const FeedbackNote = ({ feedback }: { feedback: BrainstormItem<"feedback"> }) =>
   <Note kind={feedback.kind} text={feedback.what} detail={feedback.suggestion} />
 
-function WaveEntry({ wave }: { wave: WaveLine }) {
-  return (
-    <div className="min-w-0">
-      <div className={ROW_CLASS}>
-        <Dot dot={wave.dot} />
-        <span className="min-w-0 flex-1 break-words text-ink">{wave.title}</span>
-        {wave.stage && <span className={FAINT_CLASS}>{wave.stage}</span>}
-      </div>
-      <div className="flex min-w-0 flex-col gap-0.5 pl-3">
-        {wave.tasks.map((task) => <TaskLineView key={task.id} task={task} />)}
-      </div>
-    </div>
-  )
-}
-
 function planOverviewContents(document: PlanDocument, actions: OverviewActions): SectionContents {
   const { card } = document
-  const isPlanWaitingOnOwner = card.dot === "needsYou"
+  const isPlanWaitingOnOwner = card.look.tone === "owner"
   const ownOpenQuestionIds = new Set(card.openQuestions.map((line) => line.question.id))
   return {
     ideas: <DocumentLinks references={card.ideas} actions={actions} />,
@@ -144,19 +134,9 @@ function planOverviewContents(document: PlanDocument, actions: OverviewActions):
   }
 }
 
-function specificationContents(line: SpecificationLine, actions: OverviewActions): SectionContents {
-  const entry: RecordEntry = { record: "specification", item: line.specification }
-  return {
-    work: line.waves.map((wave) => <WaveEntry key={wave.id} wave={wave} />),
-    today: <LinesField entry={entry} field="today" label="Today" actions={actions} />,
-    requirements: <LinesField entry={entry} field="requirements" label="What must hold" actions={actions} />,
-    constraints: <LinesField entry={entry} field="constraints" label="Limits" actions={actions} />,
-  }
-}
-
 function ideaContents(document: IdeaDocument, actions: OverviewActions): SectionContents {
   const { card } = document
-  const isWaitingOnOwner = card.dot === "needsYou"
+  const isWaitingOnOwner = card.look.tone === "owner"
   return {
     openQuestions: card.openQuestions.map((line) => (
       <OpenQuestion key={line.question.id} line={line} isWaitingOnOwner={isWaitingOnOwner} actions={actions} />
@@ -177,20 +157,21 @@ function Sections({ headings, contents, idOf }: { headings: readonly DocumentHea
   ))
 }
 
-/** What a specification asks for and the work on it, its texts edited in place. */
-function SpecificationDetails({ line, actions }: { line: SpecificationLine; actions: OverviewActions }) {
-  const idPrefix = useId()
+/** What a goal asks for, its texts edited in place. */
+function GoalField({ line, field, title, actions }: { line: SpecificationLine; field: "requirements" | "today" | "constraints"; title: string; actions: OverviewActions }) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 text-xs text-ink-muted">
-      <div className={ROW_CLASS}>
-        <span className={FAINT_CLASS}>{DOT_LABEL[line.dot]}</span>
-        <SpecificationStage line={line} actions={actions} />
-        <span className={FAINT_CLASS}>{line.repo}</span>
-      </div>
-      <Sections headings={specificationHeadings(line)} contents={specificationContents(line, actions)} idOf={(key) => `${idPrefix}-${key}`} />
-    </div>
+    <section aria-label={title} className="flex min-w-0 flex-col gap-1">
+      <h3 className="text-xs font-medium text-ink">{title}</h3>
+      <LinesField entry={{ record: "specification", item: line.specification }} field={field} label={title} actions={actions} />
+    </section>
   )
 }
+
+const GoalRequirements = (props: { line: SpecificationLine; actions: OverviewActions }) => <GoalField {...props} field="requirements" title="What must hold" />
+const GoalBackground = (props: { line: SpecificationLine; actions: OverviewActions }) => <>
+  <GoalField {...props} field="today" title="Today" />
+  <GoalField {...props} field="constraints" title="Limits" />
+</>
 
 /** Text about `about` that can be asked about or commented on where a chat is beside it. One inside another takes its own text. */
 function Discussed({ about, discussion, isShown, className, children }: {
@@ -215,24 +196,20 @@ function Discussed({ about, discussion, isShown, className, children }: {
   )
 }
 
-/** A plan's specifications, one open at a time. */
-function Specifications({ document, openId, onSelectTab, actions, discussion, isShown }: {
-  document: PlanDocument
-  openId: DocumentTab
-  onSelectTab: (tab: DocumentTab) => void
-  actions: OverviewActions
-  discussion: PlanDiscussion | null
-  isShown: boolean
-}) {
+/** The goals of a plan to judge: each folds out to all it asks for. */
+function DraftGoals({ card, actions, discussion, isShown }: { card: PlanCard; actions: OverviewActions; discussion: PlanDiscussion | null; isShown: boolean }) {
   return (
-    <section aria-label="Specifications" className="flex min-w-0 flex-col">
-      {document.card.specifications.map((line) => {
+    <section aria-label="Goals" className="flex min-w-0 flex-col">
+      {card.specifications.map((line) => {
         const { id, title } = line.specification
         return (
           <RecordRow key={id} entry={{ record: "specification", item: line.specification }} actions={actions} className="items-start">
-            <Disclosure open={openId === id} onOpenChange={(isOpen) => onSelectTab(isOpen ? id : OVERVIEW_TAB)} className="min-w-0 flex-1" contentClassName="pb-4 pl-5 pt-1"
-              summaryClassName="h-auto min-h-7 py-1" summary={<><Dot dot={line.dot} /><span className="min-w-0 break-words text-ink">{title}</span></>}>
-              <Discussed about={pageOf(document, line)} discussion={discussion} isShown={isShown}><SpecificationDetails line={line} actions={actions} /></Discussed>
+            <Disclosure className="min-w-0 flex-1" contentClassName="pb-4 pl-5 pt-1" summaryClassName="h-auto min-h-7 py-1"
+              summary={<span className="min-w-0 break-words text-ink">{title}</span>}>
+              <Discussed about={pageOf(card, line)} discussion={discussion} isShown={isShown} className="flex min-w-0 flex-col gap-3 text-xs text-ink-muted">
+                <GoalRequirements line={line} actions={actions} />
+                <GoalBackground line={line} actions={actions} />
+              </Discussed>
             </Disclosure>
           </RecordRow>
         )
@@ -241,56 +218,133 @@ function Specifications({ document, openId, onSelectTab, actions, discussion, is
   )
 }
 
-/** The document of an idea or plan; `actions` and `refusal` belong to its card, `tab` is the specification that is unfolded. */
-export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion, isShown }: {
-  document: BrainstormDocumentModel
-  tab: DocumentTab
-  onSelectTab: (tab: DocumentTab) => void
-  refusal: string | null
-  onDismissRefusal: () => void
+/** The rows hang outside the text column, so their dots line up with the text around them. */
+const ROWS_CLASS = "-mx-2 flex min-w-0 flex-col"
+
+function Goals({ goals, treeWork, actions }: { goals: readonly Goal[]; treeWork: TreeWork; actions: OverviewActions }) {
+  return (
+    <section aria-label="Goals" className={ROWS_CLASS}>
+      {goals.map(({ id, title, wave, look }) => (
+        <NodeRow key={id} title={title} node={wave} look={look} treeWork={treeWork} onOpen={() => actions.onOpenItem(id, title)} />
+      ))}
+    </section>
+  )
+}
+
+const loadChangelog = (repo: string) => callFactory<{ markdown: string }>("repos.changelog", { repo })
+
+/** What a landed plan changed for the user, its goals folded below; the goals alone where the changelog does not know it. */
+function WhatChanged({ repo, planName, goals }: { repo: string; planName: string; goals: ReactNode }) {
+  const { value: changelog, error, reload } = useLoaded(repo, loadChangelog)
+  if (error === null && changelog === undefined) return <p className="text-ink-faint">Loading what changed…</p>
+  if (changelog === undefined) return <>
+    <LoadFailure message={`What changed could not be read: ${describeError(error)}`} onRetry={reload} />
+    {goals}
+  </>
+  const entries = changelogOfPlan(changelog.markdown, planName)
+  if (entries.length === 0) return goals
+  return <>
+    <section aria-label="What changed" className="flex min-w-0 flex-col gap-3">
+      {entries.map(({ title, text }, index) => (
+        <div key={index} className="min-w-0">
+          <h3 className="text-xs font-medium text-ink">{title}</h3>
+          {text !== "" && <LaTeXMarkdown content={text} compact />}
+        </div>
+      ))}
+    </section>
+    <Disclosure summary="Goals" contentClassName="pl-5 pt-1">{goals}</Disclosure>
+  </>
+}
+
+export function More({ isOpenAtFirst = false, children }: { isOpenAtFirst?: boolean; children: ReactNode }) {
+  return <Disclosure defaultOpen={isOpenAtFirst} summary="More" contentClassName="flex min-w-0 flex-col gap-4 pl-5 pt-1">{children}</Disclosure>
+}
+
+const PAGE_CLASS = "flex min-w-0 flex-col gap-4 px-4 text-xs text-ink-muted"
+
+interface DocumentProps {
   actions: OverviewActions
-  /** What is known of the record beside its texts. */
-  belowHeader: ReactNode
+  treeWork: TreeWork
+  /** What the work on it is at now; null for a record without work. */
+  state: ReactNode
+  /** Figures, links and agents. */
+  more: ReactNode
   discussion: PlanDiscussion | null
   /** Whether the panel is in sight: the cards at its passages hide with it. */
   isShown: boolean
+}
+
+/** `goals` are those of a plan. */
+export function BrainstormDocument({ document, repo, goals, actions, treeWork, state, more, discussion, isShown }: DocumentProps & {
+  document: BrainstormDocumentModel
+  repo: string
+  goals: readonly Goal[]
 }) {
   const idPrefix = useId()
   const { card } = document
   const headings = documentHeadings(document)
   const contents = document.kind === "idea" ? ideaContents(document, actions) : planOverviewContents(document, actions)
-  const headingId = (key: DocumentSectionKey) => `${idPrefix}-heading-${key}`
-  const jumpTo = (key: DocumentSectionKey) =>
-    globalThis.document.getElementById(headingId(key))?.scrollIntoView({ block: "start", behavior: "smooth" })
+  const idOf = (key: DocumentSectionKey) => `${idPrefix}-heading-${key}`
+  const isLanded = card.kind === "plan" && card.hasStarted && !card.isBuilding && !card.isCancelled
+  const goalRows = <Goals goals={goals} treeWork={treeWork} actions={actions} />
   return (
-    <article aria-label={card.title}><Discussed about={pageOf(document, null)} discussion={discussion} isShown={isShown} className="flex min-w-0 flex-col gap-3 px-4 text-xs text-ink-muted">
-      <header className="flex min-w-0 flex-col gap-1">
+    <article aria-label={card.title}><Discussed about={pageOf(card, null)} discussion={discussion} isShown={isShown} className={PAGE_CLASS}>
+      <header className="flex min-w-0 flex-col gap-2">
         <RecordRow entry={recordOf(card)} plan={card.kind === "plan" ? card : undefined} actions={actions}
           extraButtons={<ParkToggle card={card} actions={actions} />}>
           <h2 className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">{card.title}</h2>
         </RecordRow>
-        <div className={cn(ROW_CLASS, "flex-wrap")}>
-          <Dot dot={card.dot} />
-          <span className={FAINT_CLASS}>{DOT_LABEL[card.dot]}</span>
-          <CardFacts card={card} />
-          {card.kind === "plan" && !card.hasStarted && <ApprovalControls card={card} actions={actions} />}
-        </div>
-        {refusal !== null && <RefusalNotice refusal={refusal} onDismiss={onDismissRefusal} />}
+        {state}
+        {card.kind === "plan" && !card.hasStarted && card.specifications.length > 0 && (
+          actions.brainstorm.isReadOnly ? <p className="text-ink-faint">{READ_ONLY_HINT}</p> : <div className={ROW_CLASS}><ApprovalControls card={card} actions={actions} /></div>
+        )}
         {document.kind === "idea" && <RecordTexts entry={{ record: "idea", item: document.card.idea }} actions={actions} />}
       </header>
-      {document.kind === "plan" && <>
-        <Specifications document={document} openId={resolvedTab(document, tab)} onSelectTab={onSelectTab} actions={actions} discussion={discussion} isShown={isShown} />
-        {!document.card.isLoaded && <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />}
-      </>}
-      {headings.length > 1 && (
-        <nav aria-label="Outline" className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5">
-          {headings.map((heading) => (
-            <button key={heading.key} type="button" className={OUTLINE_LINK_CLASS} onClick={() => jumpTo(heading.key)}>{heading.title}</button>
-          ))}
-        </nav>
+      {card.kind === "plan" && !card.hasStarted && <DraftGoals card={card} actions={actions} discussion={discussion} isShown={isShown} />}
+      {card.kind === "plan" && card.hasStarted && (isLanded ? <WhatChanged repo={repo} planName={card.title} goals={goalRows} /> : goalRows)}
+      <Sections headings={headings.main} contents={contents} idOf={idOf} />
+      {(more !== null || headings.more.length > 0) && (
+        <More>
+          {more}
+          <Sections headings={headings.more} contents={contents} idOf={idOf} />
+        </More>
       )}
-      <Sections headings={headings} contents={contents} idOf={headingId} />
-      {belowHeader}
+    </Discussed></article>
+  )
+}
+
+/** A goal of the plan `card`: what must hold, then the tasks that build it. `unloadedPart` stands for tasks not loaded yet. */
+export function GoalDocument({ card, goal, tasks, unloadedPart, actions, treeWork, state, more, discussion, isShown }: DocumentProps & {
+  card: PlanCard
+  goal: Goal
+  tasks: readonly WorkNode[]
+  unloadedPart: ReactNode
+}) {
+  const { specification } = goal
+  const title = <h2 className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">{goal.title}</h2>
+  return (
+    <article aria-label={goal.title}><Discussed about={pageOf(card, specification)} discussion={discussion} isShown={isShown} className={PAGE_CLASS}>
+      <header className="flex min-w-0 flex-col gap-2">
+        {specification ? <RecordRow entry={{ record: "specification", item: specification.specification }} actions={actions}>{title}</RecordRow> : title}
+        {state}
+      </header>
+      {specification && <GoalRequirements line={specification} actions={actions} />}
+      {unloadedPart}
+      {tasks.length > 0 && (
+        <section aria-label="Tasks" className="min-w-0">
+          <h3 className="text-xs font-medium text-ink">Tasks</h3>
+          <div className={ROWS_CLASS}>
+            {byLook(tasks, (task) => nodeLook(task, treeWork.factsById)).map((task) => {
+              const taskTitle = shortTitle(task)
+              return <NodeRow key={task.id} title={taskTitle} node={task} look={nodeLook(task, treeWork.factsById)} treeWork={treeWork} onOpen={() => actions.onOpenItem(task.id, taskTitle)} />
+            })}
+          </div>
+        </section>
+      )}
+      <More>
+        {more}
+        {specification && <GoalBackground line={specification} actions={actions} />}
+      </More>
     </Discussed></article>
   )
 }

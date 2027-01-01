@@ -8,7 +8,8 @@ Consumes:
 
 Provides:
 - The thread's preview: undefined until the workspace is read, null without an open workspace
-- Start and stop actions whose answers are written into the shared workspace state
+- Start, replace-data and stop actions whose answers are written into the shared workspace state
+- Opening one page of the preview, optionally with the session storage of the agent's page
 
 Invariants:
 - Viewing never starts a preview
@@ -16,6 +17,8 @@ Invariants:
 
 Facts:
 - A running or starting preview in view is kept every 5 minutes and when the page becomes visible again; a hidden page skips it
+- Replacing the data selects the preview with fresh data; `isStarting` is true meanwhile too
+- Start, replace and stop share one error text, and each new action clears it
 
 ## Directory
 

@@ -57,7 +57,6 @@ Facts:
 - [`src/frontend/features/chat/useEnabledTools.ts`](../../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/chat/useSeedModel.ts`](../../features/chat/useSeedModel.ts.md)
 - [`src/frontend/features/editor/diff/useDiffLayout.ts`](../../features/editor/diff/useDiffLayout.ts.md)
-- [`src/frontend/features/factory/panel/PlanTree.tsx`](../../features/factory/panel/PlanTree.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../../features/mobile/MobileScreen.tsx.md)
 - [`src/frontend/features/mobile/chat/ChatConversation.tsx`](../../features/mobile/chat/ChatConversation.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
@@ -74,20 +73,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useUserSetting`](#interface-useUserSetting) | function | ×12 | ×18 |  | `src/frontend/lib/settings/userSettings.ts:210-213` |
-| [`setUserSetting`](#interface-setUserSetting) | function | ×5 | ×5 | Changes one setting: shown at once and stored on the server, back to the server's value when storing fails. | `src/frontend/lib/settings/userSettings.ts:156-169` |
-| [`rememberLastModel`](#interface-rememberLastModel) | function | ×4 | ×4 |  | `src/frontend/lib/settings/userSettings.ts:171-173` |
-| [`useUserSettingsReady`](#interface-useUserSettingsReady) | function | ×3 | ×3 | False only on a browser's first visit, until the server answers. | `src/frontend/lib/settings/userSettings.ts:216-218` |
-| [`UserSettings`](#interface-UserSettings) | interface | ×1 | ×1 |  | `src/frontend/lib/settings/userSettings.ts:13-31` |
-| [`loadUserSettings`](#interface-loadUserSettings) | function | ×1 | ×1 | Reads the user's settings from the server; a change made meanwhile stays. | `src/frontend/lib/settings/userSettings.ts:124-146` |
-| [`loadUserSettingsAtStart`](#interface-loadUserSettingsAtStart) | function | ×1 | ×1 | Loads the settings on the first call of an app start; a failed load leaves the cached ones. | `src/frontend/lib/settings/userSettings.ts:149-153` |
-| [`USER_SETTING_DEFAULTS`](#interface-USER_SETTING_DEFAULTS) | constant | ×0 | ×0 |  | `src/frontend/lib/settings/userSettings.ts:35-47` |
-| [`UserSettingName`](#interface-UserSettingName) | type | ×0 | ×0 |  | `src/frontend/lib/settings/userSettings.ts:33` |
-| [`resetUserSettings`](#interface-resetUserSettings) | function | ×0 | ×0 | Forgets the in-memory copy: the next read starts again from the browser's cache. | `src/frontend/lib/settings/userSettings.ts:176-184` |
+| [`useUserSetting`](#interface-useUserSetting) | function | ×11 | ×17 |  | `src/frontend/lib/settings/userSettings.ts:208-211` |
+| [`setUserSetting`](#interface-setUserSetting) | function | ×5 | ×5 | Changes one setting: shown at once and stored on the server, back to the server's value when storing fails. | `src/frontend/lib/settings/userSettings.ts:154-167` |
+| [`rememberLastModel`](#interface-rememberLastModel) | function | ×4 | ×4 |  | `src/frontend/lib/settings/userSettings.ts:169-171` |
+| [`useUserSettingsReady`](#interface-useUserSettingsReady) | function | ×3 | ×3 | False only on a browser's first visit, until the server answers. | `src/frontend/lib/settings/userSettings.ts:214-216` |
+| [`UserSettings`](#interface-UserSettings) | interface | ×1 | ×1 |  | `src/frontend/lib/settings/userSettings.ts:13-30` |
+| [`loadUserSettings`](#interface-loadUserSettings) | function | ×1 | ×1 | Reads the user's settings from the server; a change made meanwhile stays. | `src/frontend/lib/settings/userSettings.ts:122-144` |
+| [`loadUserSettingsAtStart`](#interface-loadUserSettingsAtStart) | function | ×1 | ×1 | Loads the settings on the first call of an app start; a failed load leaves the cached ones. | `src/frontend/lib/settings/userSettings.ts:147-151` |
+| [`USER_SETTING_DEFAULTS`](#interface-USER_SETTING_DEFAULTS) | constant | ×0 | ×0 |  | `src/frontend/lib/settings/userSettings.ts:34-45` |
+| [`UserSettingName`](#interface-UserSettingName) | type | ×0 | ×0 |  | `src/frontend/lib/settings/userSettings.ts:32` |
+| [`resetUserSettings`](#interface-resetUserSettings) | function | ×0 | ×0 | Forgets the in-memory copy: the next read starts again from the browser's cache. | `src/frontend/lib/settings/userSettings.ts:174-182` |
 
 <a id="interface-useUserSetting"></a>
 
-**`useUserSetting`** · `src/frontend/lib/settings/userSettings.ts:210-213` · function · ×12 files · ×18 uses
+**`useUserSetting`** · `src/frontend/lib/settings/userSettings.ts:208-211` · function · ×11 files · ×17 uses
 
 ```ts
 export function useUserSetting<K extends UserSettingName>(name: K): [UserSettings[K], (value: UserSettings[K]) => void]
@@ -95,7 +94,7 @@ export function useUserSetting<K extends UserSettingName>(name: K): [UserSetting
 
 <a id="interface-setUserSetting"></a>
 
-**`setUserSetting`** · `src/frontend/lib/settings/userSettings.ts:156-169` · function · ×5 files · ×5 uses
+**`setUserSetting`** · `src/frontend/lib/settings/userSettings.ts:154-167` · function · ×5 files · ×5 uses
 
 ```ts
 export function setUserSetting<K extends UserSettingName>(name: K, value: UserSettings[K])
@@ -105,7 +104,7 @@ Changes one setting: shown at once and stored on the server, back to the server'
 
 <a id="interface-rememberLastModel"></a>
 
-**`rememberLastModel`** · `src/frontend/lib/settings/userSettings.ts:171-173` · function · ×4 files · ×4 uses
+**`rememberLastModel`** · `src/frontend/lib/settings/userSettings.ts:169-171` · function · ×4 files · ×4 uses
 
 ```ts
 export function rememberLastModel(model: string)
@@ -113,7 +112,7 @@ export function rememberLastModel(model: string)
 
 <a id="interface-useUserSettingsReady"></a>
 
-**`useUserSettingsReady`** · `src/frontend/lib/settings/userSettings.ts:216-218` · function · ×3 files · ×3 uses
+**`useUserSettingsReady`** · `src/frontend/lib/settings/userSettings.ts:214-216` · function · ×3 files · ×3 uses
 
 ```ts
 export function useUserSettingsReady(): boolean
@@ -123,7 +122,7 @@ False only on a browser's first visit, until the server answers.
 
 <a id="interface-UserSettings"></a>
 
-**`UserSettings`** · `src/frontend/lib/settings/userSettings.ts:13-31` · interface · ×1 files · ×1 uses
+**`UserSettings`** · `src/frontend/lib/settings/userSettings.ts:13-30` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface UserSettings
@@ -131,7 +130,7 @@ export interface UserSettings
 
 <a id="interface-loadUserSettings"></a>
 
-**`loadUserSettings`** · `src/frontend/lib/settings/userSettings.ts:124-146` · function · ×1 files · ×1 uses
+**`loadUserSettings`** · `src/frontend/lib/settings/userSettings.ts:122-144` · function · ×1 files · ×1 uses
 
 ```ts
 export function loadUserSettings(): Promise<void>
@@ -141,7 +140,7 @@ Reads the user's settings from the server; a change made meanwhile stays.
 
 <a id="interface-loadUserSettingsAtStart"></a>
 
-**`loadUserSettingsAtStart`** · `src/frontend/lib/settings/userSettings.ts:149-153` · function · ×1 files · ×1 uses
+**`loadUserSettingsAtStart`** · `src/frontend/lib/settings/userSettings.ts:147-151` · function · ×1 files · ×1 uses
 
 ```ts
 export function loadUserSettingsAtStart()
@@ -151,7 +150,7 @@ Loads the settings on the first call of an app start; a failed load leaves the c
 
 <a id="interface-USER_SETTING_DEFAULTS"></a>
 
-**`USER_SETTING_DEFAULTS`** · `src/frontend/lib/settings/userSettings.ts:35-47` · constant · ×0 files · ×0 uses
+**`USER_SETTING_DEFAULTS`** · `src/frontend/lib/settings/userSettings.ts:34-45` · constant · ×0 files · ×0 uses
 
 ```ts
 export const USER_SETTING_DEFAULTS: UserSettings
@@ -159,7 +158,7 @@ export const USER_SETTING_DEFAULTS: UserSettings
 
 <a id="interface-UserSettingName"></a>
 
-**`UserSettingName`** · `src/frontend/lib/settings/userSettings.ts:33` · type · ×0 files · ×0 uses
+**`UserSettingName`** · `src/frontend/lib/settings/userSettings.ts:32` · type · ×0 files · ×0 uses
 
 ```ts
 export type UserSettingName
@@ -167,7 +166,7 @@ export type UserSettingName
 
 <a id="interface-resetUserSettings"></a>
 
-**`resetUserSettings`** · `src/frontend/lib/settings/userSettings.ts:176-184` · function · ×0 files · ×0 uses
+**`resetUserSettings`** · `src/frontend/lib/settings/userSettings.ts:174-182` · function · ×0 files · ×0 uses
 
 ```ts
 export function resetUserSettings()

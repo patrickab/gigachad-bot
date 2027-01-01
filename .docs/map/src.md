@@ -82,7 +82,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`STATE_COLORS`](src/frontend/lib/repo-map/nodes.ts.md#interface-STATE_COLORS) | constant | ×1 | ×1 |  | `src/frontend/lib/repo-map/nodes.ts:30-35` |
 | [`SearchResult`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-SearchResult) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/palette-lib.ts:20-28` |
 | [`StandInScope`](src/lib/previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:94-121` |
-| [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
+| [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-266` |
 | [`TreeEntry`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-TreeEntry) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:5-11` |
 | [`TreeRow`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-TreeRow) | interface | ×1 | ×5 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:13-17` |
 | [`UiFiles`](src/backend/ui.py.md#interface-UiFiles) | class | ×1 | ×1 | The current build. Pages still open on a former build get its files while that build is kept. | `src/backend/ui.py:24-78` |
@@ -344,7 +344,7 @@ allows_approval : bool
 notice : str
     Why every other change is refused, as the user reads it.
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×1 files · ×1 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-266` · class · ×1 files · ×1 uses
 
 ```python
 class ThreadOwners

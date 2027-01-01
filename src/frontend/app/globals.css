@@ -266,22 +266,6 @@
   .bg-card             { backdrop-filter: var(--glass-blur-surface); }
 }
 
-
-/* A dot for work that runs and merges at once; without motion it shows both colors side by side */
-@keyframes active-landing {
-  0%, 25%, 100% { color: var(--color-working); }
-  50%, 75% { color: var(--color-warning); }
-}
-.active-landing { color: var(--color-working); }
-.active-landing-dot { background-image: linear-gradient(90deg, var(--color-working) 50%, var(--color-warning) 50%); }
-@media (prefers-reduced-motion: no-preference) {
-  .active-landing { animation: var(--animate-pulse), active-landing 4s linear infinite; }
-  .active-landing-dot {
-    background-image: none;
-    background-color: currentColor;
-  }
-}
-
 /* A state dot with its progress arc, in step with `animate-pulse`. */
 @keyframes status-dot-breathe {
   50% { transform: scale(0.75); }
@@ -744,4 +728,21 @@ code {
 /* Plotly fills active and pointed-at menu buttons with a fixed near-white that no layout option changes */
 .js-plotly-plot rect[style*="rgb(244, 250, 255)"] {
   fill: var(--chart-grid) !important;
+}
+
+/* While a message is typed (lib/typingFocus.ts) the top bar's and the sidebars' content steps back.
+   - Opacity alone, so nothing moves. Cards and pills keep their fill, or the conversation under them would show through
+   - Never what needs the user: an alert, a dot of a question, a failure or a decision, the inbox's "Needs you"
+   - Never a panel that holds the composer, nor the control that is invisible until hovered
+   - The transition stands here only: it eases out, and everything is back at once */
+:root[data-typing] :is(
+  header[data-fit] > div > :not([data-fit-ignore]) > :not(.contents),
+  header[data-fit] > div > :not([data-fit-ignore]) > .contents > *,
+  [data-find-area]:not(:has([data-composer])) > div > :not([aria-label="Inbox"]),
+  [data-find-area] > div > [aria-label="Inbox"] > *
+):not([role="alert"], [data-needs-user], :has([role="alert"], [data-needs-user])) {
+  opacity: 0.45;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 900ms ease-out;
+  }
 }

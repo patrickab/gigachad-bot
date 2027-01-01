@@ -716,6 +716,12 @@ async def put_pin(thread_id: EngineThread, body: PinBody, announce: AnnounceChan
     announce(thread_id)
 
 
+@http_router.put("/{thread_id}/read", status_code=204)
+async def put_read(thread_id: OwnedThread, owners: Owners) -> None:
+    """The user reads the thread now: every device of theirs then shows it as read."""
+    await asyncio.to_thread(owners.mark_read, thread_id)
+
+
 @http_router.put("/{thread_id}/title", status_code=204)
 async def put_title(thread_id: EngineThread, body: TitleBody, announce: AnnounceChanged) -> None:
     await engine.rename_thread(thread_id, body.title)

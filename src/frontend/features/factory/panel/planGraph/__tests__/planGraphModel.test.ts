@@ -3,7 +3,7 @@ import type { WorkGraph, WorkLink, WorkNode } from "agent-factory/answers"
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import type { DecisionItem } from "../../decideInbox"
 import {
-  cardSummary, chainOf, figuresOf, type GraphView, nodeFacts, type NodeFacts, nodeLook, planCounts, relationsOf, shortTitle, stateLook, visibleGraph, waitLabel,
+  cardSummary, chainOf, type GraphView, nodeFacts, type NodeFacts, nodeLook, planCounts, relationsOf, runningTime, shortTitle, stateLook, visibleGraph, waitLabel,
 } from "../planGraphModel"
 
 const link = (id: string, fulfilled = false, reason: string | null = null): WorkLink => ({ id, reason, fulfilled })
@@ -251,25 +251,22 @@ describe("nodeFacts", () => {
     graphNode("agent", "finished", { from: ["busy"], span: { start: at(3), end: at(4) } }),
   ])
 
-  it("counts only the agents at work, also below the node", () => {
-    expect(["running", "active", "busy", "merged"].map((id) => facts.get(id)?.agentCount)).toEqual([2, 2, 1, 0])
-  })
   it("takes a plan's time from its waves and leaves it open while it runs", () => {
-    expect(facts.get("running")).toMatchObject({ startedAtMs: 60_000, endedAtMs: null })
-    expect(figuresOf(facts.get("running"), 66 * 60_000)).toEqual(["2 agents", "1h 5m", "$12.50"])
+    expect(facts.get("running")).toMatchObject({ startedAtMs: 60_000, endedAtMs: null, cost: 12.5 })
   })
-  it("counts the tasks of a running wave into its plan's share", () => {
-    expect(facts.get("running")?.doneShare).toBeCloseTo(1.5 / 4)
+  it("counts a plan's tasks over all its waves, and a goal without a wave yet as one", () => {
+    expect(["running", "active", "busy"].map((id) => facts.get(id)?.progress)).toEqual([{ done: 3, total: 6 }, { done: 1, total: 2 }, null])
+  })
+  it("takes the tasks of an ended plan that is not loaded from its settled figures", () => {
+    const settled = { key: "k", span: null, tasksDone: 7, tasksTotal: 8, openPoints: 0, tokens: null, cost: null }
+    expect(nodeFacts({ nodes: [plan("ended", "done")] }, [], undefined, { ended: settled }).get("ended")?.progress).toEqual({ done: 7, total: 8 })
   })
   it("names the phase of a running wave only", () => {
     expect([facts.get("active")?.phase, facts.get("merged")?.phase]).toEqual(["In review", null])
   })
-  it("gives no run time to ended work whose end is unknown", () => {
-    expect(figuresOf(facts.get("running"), null)).toEqual(["2 agents", "$12.50"])
-  })
-  it("sums a running plan up by the phase of its one running wave, that wave and its share", () => {
-    expect(cardSummary(work.nodes[0], facts, new Map(), 66 * 60_000)).toEqual({
-      label: "In review", tone: "review", issueTone: null, detail: "Active", progress: "37%", doneShare: 1.5 / 4, figures: "2 agents · 1h 5m · $12.50",
+  it("sums a running plan up by the phase of its one running wave, that wave and its tasks", () => {
+    expect(cardSummary(work.nodes[0], facts, new Map())).toEqual({
+      label: "In review", tone: "review", issueTone: null, detail: "Active", progress: { done: 3, total: 6 },
     })
   })
   it("names the direct parts that run", () => {
@@ -291,14 +288,11 @@ describe("nodeFacts", () => {
       agent("scout", "working-scout", ["busy"], 3, null),
     ])
 
-    it("count by role at every holder, adding up to the agent count", () => {
+    it("count by role at every holder while at work", () => {
       const rolesOf = (id: string) => Object.fromEntries(agentFacts.get(id)?.activeRoles ?? [])
       expect(rolesOf("running")).toEqual({ architect: 1, orchestrator: 1, coder: 1, scout: 1 })
       expect(rolesOf("active")).toEqual({ orchestrator: 1, coder: 1, scout: 1 })
       expect(rolesOf("merged")).toEqual({})
-      for (const { activeRoles, agentCount } of agentFacts.values()) {
-        expect([...activeRoles.values()].reduce((sum, count) => sum + count, 0)).toBe(agentCount)
-      }
     })
     it("are listed at their own node only, those at work first, then the latest", () => {
       const handlesOf = (id: string) => agentFacts.get(id)?.agents.map(({ handle }) => handle)
@@ -381,16 +375,16 @@ describe("words and tone of work under way and waiting", () => {
       return `${label} (${tone})`
     })
   }
-  const NOT_YET = "Waits, then starts (waiting)"
+  const NOT_YET = "Waiting (waiting)"
   const waitingOn = (waitingFor: string): Partial<WorkNode> => ({ state: "waiting", waitingFor: waitingFor as WorkNode["waitingFor"] })
 
   it.each<[string, Partial<WorkNode>, WorkNode["state"], string, string[]]>([
     ["building", {}, "running", "building", ["Building (running)", "Building (running)", "Running (running)"]],
     ["review", {}, "done", "reviewing", ["In review (review)", "In review (review)", "Finished (done)"]],
     ["merging", {}, "done", "merging", ["Merging (merging)", "Merging (merging)", "Finished (done)"]],
-    ["a gate proof", waitingOn("proof"), "waiting", "building", ["Waits for gate proof (waiting)", "Waits for gate proof (waiting)", NOT_YET]],
-    ["cores", waitingOn("cores"), "waiting", "building", ["Waits for cores (waiting)", "Waits for cores (waiting)", NOT_YET]],
-    ["a work folder", waitingOn("pi-slot"), "done", "reviewing", ["Waits for work folder (waiting)", "Waits for work folder (waiting)", "Finished (done)"]],
+    ["a gate proof", waitingOn("proof"), "waiting", "building", ["Waiting (waiting)", "Waiting (waiting)", NOT_YET]],
+    ["cores", waitingOn("cores"), "waiting", "building", ["Waiting (waiting)", "Waiting (waiting)", NOT_YET]],
+    ["a work folder", waitingOn("pi-slot"), "done", "reviewing", ["Waiting (waiting)", "Waiting (waiting)", "Finished (done)"]],
     ["a dependency", { state: "waiting" }, "waiting", "building", ["Waiting (waiting)", NOT_YET, NOT_YET]],
     ["an unknown reason", waitingOn("moon"), "waiting", "building", ["Waiting (waiting)", NOT_YET, NOT_YET]],
   ])("of a plan, its wave and task: %s", (_name, waveChanges, taskState, stage, expected) => {
@@ -401,7 +395,7 @@ describe("words and tone of work under way and waiting", () => {
     const work = { nodes: [plan("plan", "running"), { ...wave("wave", "plan", "waiting"), ...waitingOn("moon"), why: "waits for the moon" }] }
     const facts = nodeFacts(work, [])
     const nodeById = new Map(work.nodes.map((node) => [node.id, node]))
-    expect(work.nodes.map((node) => cardSummary(node, facts, nodeById, 0).detail)).toEqual(["waits for the moon", "waits for the moon"])
+    expect(work.nodes.map((node) => cardSummary(node, facts, nodeById).detail)).toEqual(["waits for the moon", "waits for the moon"])
   })
 
   it("keeps the plan running while an agent of its own works", () => {
@@ -421,7 +415,7 @@ describe("words and tone of work under way and waiting", () => {
 it("orders shown ended plans by their end, the latest first, behind all others", () => {
   const work: WorkGraph = { nodes: [plan("old", "done"), plan("new", "done"), plan("current", "running")] }
   const span = (minute: number): NodeFacts => ({
-    phase: null, agentCount: 0, startedAtMs: 0, endedAtMs: minute, cost: null, doneShare: null,
+    phase: null, startedAtMs: 0, endedAtMs: minute, cost: null, progress: null, commit: null, commits: [],
     activeRoles: new Map(), agents: [], runningParts: [], issues: [], decisions: [],
   })
   const factsById = new Map([["old", span(1)], ["new", span(2)]])
@@ -461,12 +455,22 @@ describe("cardSummary", () => {
     ["new", null, null],
     ["later", null, "After open +1"],
   ])("of %s tells what holds it or goes on", (id, issueTone, detail) => {
-    expect(cardSummary(nodeById.get(id)!, factsById, nodeById, 0)).toMatchObject({ issueTone, detail })
+    expect(cardSummary(nodeById.get(id)!, factsById, nodeById)).toMatchObject({ issueTone, detail })
   })
   it("calls only the cause blocked, what is stuck behind it waits", () => {
-    const tones = ["broken", "behind"].map((id) => cardSummary(nodeById.get(id)!, factsById, nodeById, 0).tone)
+    const tones = ["broken", "behind"].map((id) => cardSummary(nodeById.get(id)!, factsById, nodeById).tone)
     expect(tones).toEqual(["blocked", "waiting"])
   })
+})
+
+it.each([
+  ["counts on while it runs", "running", { startedAtMs: 0, endedAtMs: null }, "5m 0s"],
+  ["stays at the end of finished work", "done", { startedAtMs: 0, endedAtMs: 2 * 60_000 }, "2m 0s"],
+  ["is unknown for finished work without a known end", "done", { startedAtMs: 0, endedAtMs: null }, null],
+  ["is unknown before the start", "waiting", { startedAtMs: null, endedAtMs: null }, null],
+] as const)("the running time %s", (_, state, times, expected) => {
+  const facts = { ...nodeFacts(WORK, []).get("left")!, ...times }
+  expect(runningTime(plan("left", state), facts, 5 * 60_000)).toBe(expected)
 })
 
 it("counts the plans in scope by what they need, the owner's first", () => {

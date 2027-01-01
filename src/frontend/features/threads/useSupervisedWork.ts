@@ -1,7 +1,7 @@
 // What the factory does right now for the sessions that started waves, for the dots of the session lists.
-import { useMemo } from "react"
+import { useMemo, useSyncExternalStore } from "react"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
-import { FACTORY_VIEWS, factoryRead, type FactoryWork, type SessionRow } from "@/lib/client"
+import { FACTORY_VIEWS, factoryRead, subscribeFactoryReads, type FactoryWork, type SessionRow, type ThreadSummary } from "@/lib/client"
 import type { FactoryWaveRow } from "@/lib/domain/factory"
 
 /** The work a wave adds to its session, null while it is not under way. A review counts as merging, as on the wave's own dot. */
@@ -22,26 +22,39 @@ function workByOrigin(waves: readonly FactoryWaveRow[]): ReadonlyMap<string, Fac
   return works
 }
 
-const NO_WAVES: FactoryWaveRow[] = []
+const NO_WAVES: readonly FactoryWaveRow[] = []
 
-function workFinder(works: ReadonlyMap<string, FactoryWork>): (row: SessionRow) => FactoryWork | undefined {
+function workFinder(works: ReadonlyMap<string, FactoryWork>): (row: Pick<SessionRow, "thread">) => FactoryWork | undefined {
   return ({ thread }) => {
     if (!thread.isSupervisor) return undefined
     return works.get(thread.threadId) ?? (thread.harnessSessionId ? works.get(thread.harnessSessionId) : undefined)
   }
 }
 
+const heldWaves = (): readonly FactoryWaveRow[] => factoryRead(FACTORY_VIEWS.inbox.waves()).answer()?.waveRows ?? NO_WAVES
+
 /** Finds a session's factory work in the last answer read; reads nothing itself. */
-export function heldSupervisedWork(): (row: SessionRow) => FactoryWork | undefined {
-  return workFinder(workByOrigin(factoryRead(FACTORY_VIEWS.inbox.waves()).answer()?.waveRows ?? NO_WAVES))
+export function heldSupervisedWork(): (row: Pick<SessionRow, "thread">) => FactoryWork | undefined {
+  return workFinder(workByOrigin(heldWaves()))
 }
 
-/** Finds a session's factory work under way, undefined without any; kept current while the page is visible. */
-export function useSupervisedWork(rows: readonly SessionRow[]): (row: SessionRow) => FactoryWork | undefined {
-  const hasSupervisor = rows.some((row) => row.thread.isSupervisor)
-  // Each read starts a factory process on the host: none while no listed session started a wave
-  const { answer } = useFactoryRead(hasSupervisor ? FACTORY_VIEWS.inbox.waves() : null)
-  const waves = answer?.waveRows ?? NO_WAVES
+/** The factory work of `thread`, read anew; none when the read fails. */
+export async function readSupervisedWork(thread: ThreadSummary): Promise<FactoryWork | undefined> {
+  const waves = factoryRead(FACTORY_VIEWS.inbox.waves())
+  await waves.refresh()
+  return waves.failure() ? undefined : heldSupervisedWork()({ thread })
+}
+
+/** `heldSupervisedWork`, following every answer another view reads. */
+export function useHeldSupervisedWork(): (row: Pick<SessionRow, "thread">) => FactoryWork | undefined {
+  const waves = useSyncExternalStore(subscribeFactoryReads, heldWaves, () => NO_WAVES)
   const works = useMemo(() => workByOrigin(waves), [waves])
   return workFinder(works)
+}
+
+/** Keeps the factory work of `rows` current for the `held` functions, while the page is visible. */
+export function useSupervisedWorkReads(rows: readonly SessionRow[]): void {
+  const hasSupervisor = rows.some((row) => row.thread.isSupervisor)
+  // Each read starts a factory process on the host: none while no listed session started a wave
+  useFactoryRead(hasSupervisor ? FACTORY_VIEWS.inbox.waves() : null)
 }

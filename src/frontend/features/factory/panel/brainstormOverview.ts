@@ -9,41 +9,34 @@ import {
   type Brainstorm, type BrainstormDecision, type BrainstormGraphNode, type BrainstormIdea, type BrainstormItem, type BrainstormPlan,
   type BrainstormPoint, type BrainstormQuestion, type BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
-import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
 import { baseName, trimSlash } from "@/lib/paths"
-import { childrenOfKind, planStatus, planTree, settledPlanTree, specificationStatus, tierOf, workStatus, type PlanTree, type TreeStatus } from "./planTree"
+import type { StateLook } from "./planGraph/planGraphModel"
+import { childrenOfKind, LOOK_BY_STATUS, planStatus, specificationStatus, tierOf, workStatus, type WorkStatus } from "./planStatus"
 
-export const OVERVIEW_SECTIONS = ["needsYou", "building", "ideas", "landed", "parked"] as const
+export const OVERVIEW_SECTIONS = ["building", "next", "landed", "ideas", "parked"] as const
 export type OverviewSectionKey = (typeof OVERVIEW_SECTIONS)[number]
-export interface OverviewSection { key: OverviewSectionKey; title: string; isOpenAtFirst: boolean; cards: OverviewCard[] }
+export interface OverviewSection { key: OverviewSectionKey; cards: OverviewCard[] }
 
-/** `landing` is in review or merging; `needsYou` stands only on cards of that section. */
-export type OverviewDot = "done" | "notYet" | "working" | "landing" | "blocked" | "needsYou"
-export const DOT_BY_STATUS: Record<TreeStatus, OverviewDot> = {
-  done: "done", waiting: "notYet", cancelled: "notYet", running: "working", landing: "landing", blocked: "blocked",
-}
+/** An idea or plan that waits for the owner's answer or approval. */
+export const NEEDS_YOU_LOOK: StateLook = { label: "Needs you", tone: "owner" }
 
 /** An open question has no `answers`. `ideaIds` are the ideas it belongs to, which an answer names beside the question. */
 export interface QuestionLine { question: BrainstormQuestion; answers: BrainstormDecision[]; ideaIds: string[] }
 /** An idea's or plan's card named on another card. */
-export interface CardReference { id: string; title: string; dot: OverviewDot }
+export interface CardReference { id: string; title: string; look: StateLook }
 /** `handle` opens the agent's page; `tier` is null also for one the frontend does not know. */
 export interface AgentEntry {
   handle: string; role: AgentType; name: string; tier: Tier | null; tokens: Pick<GraphTokens, "input" | "output"> | null; cost: number | null
 }
-/** A fast-lane task an idea led to, or a task of a specification's wave. */
-export interface TaskLine { id: string; title: string; dot: OverviewDot; agents: AgentEntry[] }
-export interface WaveLine { id: string; title: string; dot: OverviewDot; stage: string; tasks: TaskLine[] }
+/** A fast-lane task an idea led to. */
+export interface TaskLine { id: string; title: string; look: StateLook; agents: AgentEntry[] }
 export interface SpecificationLine {
   specification: BrainstormSpecification
   /** The repository's directory name. */
   repo: string
-  dot: OverviewDot
-  /** "" when none applies or the plan is not loaded. */
-  stage: string
-  /** The plan store whose `plans.get` shows its work; null while the plan has not started. */
-  detailStore: string | null
-  waves: WaveLine[]
+  look: StateLook
+  waves: { id: string; taskIds: string[] }[]
+  openPointCount: number
 }
 
 /** What a plan comes from beside its ideas: each record once, in log order. */
@@ -59,7 +52,7 @@ interface CardBase {
   /** The idea's or plan's record id. */
   id: string
   title: string
-  dot: OverviewDot
+  look: StateLook
   openQuestions: QuestionLine[]
   answeredQuestions: QuestionLine[]
 }
@@ -72,13 +65,11 @@ export interface IdeaCard extends CardBase {
   decisions: BrainstormDecision[]
   plans: CardReference[]
   tasks: TaskLine[]
-  /** Those of its tasks. */
-  agents: AgentEntry[]
 }
 export interface PlanCard extends CardBase {
   kind: "plan"
   plan: BrainstormPlan
-  /** False for an ended plan whose waves, agents, points and feedback the answer left out: `tree.summary` still holds its figures. */
+  /** False for an ended plan whose waves, agents, points and feedback the answer left out. */
   isLoaded: boolean
   isApproved: boolean
   isParked: boolean
@@ -92,27 +83,18 @@ export interface PlanCard extends CardBase {
   ideas: CardReference[]
   chain: PlanChain
   specifications: SpecificationLine[]
-  /** How many of its specifications landed. */
-  landedCount: number
   /** Open ones first. */
   points: BrainstormPoint[]
+  /** Known also while `points` are not loaded. */
+  openPointCount: number
   factoryDecisions: BrainstormDecision[]
   feedback: BrainstormItem<"feedback">[]
-  tree: PlanTree
 }
 export type OverviewCard = IdeaCard | PlanCard
 
 /** Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. */
 export const isOwnedBy = (card: OverviewCard, ownerIds: ReadonlySet<string>): boolean =>
   ((card.kind === "idea" ? card.idea : card.plan).sessions ?? []).some((session) => ownerIds.has(session))
-
-const SECTION_TITLES: Record<OverviewSectionKey, string> = {
-  needsYou: "Needs you", building: "Building", ideas: "Ideas", landed: "Landed", parked: "Parked",
-}
-const CLOSED_AT_FIRST: ReadonlySet<OverviewSectionKey> = new Set(["landed", "parked"])
-
-export const emptySection = (key: OverviewSectionKey): OverviewSection =>
-  ({ key, title: SECTION_TITLES[key], isOpenAtFirst: !CLOSED_AT_FIRST.has(key), cards: [] })
 
 /** The authors that write for the owner; every other one is a factory role. */
 const OWNER_AUTHORS: ReadonlySet<string> = new Set(["user", "supervisor"])
@@ -139,7 +121,7 @@ interface Attachments {
 
 interface QuestionSplit { openQuestions: QuestionLine[]; answeredQuestions: QuestionLine[] }
 
-/** What of a card does not depend on another card's dot. */
+/** What of a card does not depend on another card's look. */
 interface Draft<R extends "idea" | "plan"> extends QuestionSplit {
   entry: RecordEntry<R>
   attachments: Attachments
@@ -235,73 +217,43 @@ const factoryPlansOf = (plan: BrainstormPlan): readonly string[] => plan.factory
 const hasStarted = (plan: BrainstormPlan) => factoryPlansOf(plan).length > 0
 const isPlanLoaded = (planId: string, { settledPlans }: Brainstorm) => settledPlans?.[planId] === undefined
 
-function ideaSection({ item, node }: RecordEntry<"idea">, questions: QuestionSplit): OverviewSectionKey {
+const isCancelled = (node: BrainstormGraphNode) => node.status === "cancelled"
+
+function ideaSection({ item, node }: RecordEntry<"idea">): OverviewSectionKey {
   if (item.parked === "yes") return "parked"
-  if (questions.openQuestions.length > 0) return "needsYou"
   return node.status === "landed" ? "landed" : "ideas"
 }
 
-const CANCELLED = "cancelled"
-const isCancelled = (node: BrainstormGraphNode) => node.status === CANCELLED
-
-function planSection({ item, node }: RecordEntry<"plan">, questions: QuestionSplit): OverviewSectionKey {
+function planSection({ item, node }: RecordEntry<"plan">, status: WorkStatus): OverviewSectionKey {
   if (isCancelled(node) || item.parked === "yes") return "parked"
-  const isWaitingOnApproval = item.approved !== "yes" || !hasStarted(item)
-  if (questions.openQuestions.length > 0 || isWaitingOnApproval) return "needsYou"
-  return node.status === "landed" ? "landed" : "building"
+  if (status === "done") return "landed"
+  return hasStarted(item) && status !== "waiting" ? "building" : "next"
 }
 
-/** The dot of a wave or task. */
-const workDot = (node: BrainstormGraphNode): OverviewDot => DOT_BY_STATUS[workStatus(node.state)]
-const isLiveWave = (wave: BrainstormGraphNode) => wave.state !== "merged" && wave.state !== "cancelled"
-const isMergedWave = (wave: BrainstormGraphNode) => wave.state === "merged"
+interface Approval { isApproved: boolean; hasStarted: boolean; isCancelled: boolean; isParked: boolean; specifications: readonly unknown[] }
+const approvalOf = <S>({ item, node }: RecordEntry<"plan">, specifications: readonly S[]) => ({
+  isApproved: item.approved === "yes", hasStarted: hasStarted(item), isCancelled: isCancelled(node), isParked: item.parked === "yes", specifications,
+})
 
-function waveStage(wave: BrainstormGraphNode): string {
-  const stage = wave.state ?? ""
-  if (stage === "") return ""
-  return waveStageLabel({ stage: stage as FactoryWaveStage, reason: null, interrupted: false }) ?? stage
-}
+/** A draft without goals has nothing to approve yet. */
+export const isAwaitingApproval = (plan: Approval): boolean =>
+  !plan.isApproved && !plan.hasStarted && !plan.isCancelled && !plan.isParked && plan.specifications.length > 0
 
-function specificationStage(waves: readonly BrainstormGraphNode[], isPlanStarted: boolean): string {
-  const firstLiveWave = waves.find(isLiveWave)
-  if (firstLiveWave !== undefined) return waveStage(firstLiveWave)
-  if (waves.some(isMergedWave)) return "merged"
-  return isPlanStarted ? "waiting" : ""
-}
 
-function detailStore(factoryPlans: readonly string[], repo: string): string | null {
-  return factoryPlans.find((store) => store.split("/")[0] === repo) ?? factoryPlans[0] ?? null
-}
+const openPointCount = (points: readonly BrainstormPoint[]) => points.filter((point) => point.state === "open").length
 
 function specificationLine(
-  { item, node }: RecordEntry<"specification">, plan: RecordEntry<"plan">, brainstorm: Brainstorm, index: GraphIndex,
+  { item, node }: RecordEntry<"specification">, plan: RecordEntry<"plan">, points: readonly BrainstormPoint[], brainstorm: Brainstorm, index: GraphIndex,
 ): SpecificationLine {
   const waves = (index.childrenById.get(node.id) ?? []).filter((child) => child.kind === "wave")
   const repo = baseName(trimSlash(item.repo || brainstorm.repo))
-  const isPlanCancelled = isCancelled(plan.node)
-  const stageOfWaves = isPlanLoaded(plan.item.id, brainstorm) ? specificationStage(waves, hasStarted(plan.item)) : ""
   return {
     specification: item,
     repo,
-    dot: isPlanCancelled ? "notYet" : DOT_BY_STATUS[specificationStatus(node, index)],
-    stage: isPlanCancelled ? CANCELLED : stageOfWaves,
-    detailStore: detailStore(factoryPlansOf(plan.item), repo),
-    waves: waves.map((wave) => waveLine(wave, index)),
+    look: LOOK_BY_STATUS[isCancelled(plan.node) ? "cancelled" : specificationStatus(node, index)],
+    waves: waves.map(({ id }) => ({ id, taskIds: (index.childrenById.get(id) ?? []).filter((child) => child.kind === "task").map((task) => task.id) })),
+    openPointCount: openPointCount(points),
   }
-}
-
-function waveLine(wave: BrainstormGraphNode, index: GraphIndex): WaveLine {
-  const tasks = (index.childrenById.get(wave.id) ?? []).filter((child) => child.kind === "task")
-  return {
-    id: wave.id, title: wave.title, dot: workDot(wave), stage: waveStage(wave), tasks: tasks.map((task) => taskLine(task, index)),
-  }
-}
-
-function planDot({ entry, section }: Draft<"plan">, specifications: readonly RecordEntry<"specification">[], index: GraphIndex): OverviewDot {
-  if (section === "needsYou") return "needsYou"
-  // A parked draft's architect has run, but nothing is being built
-  if (section === "parked") return "notYet"
-  return DOT_BY_STATUS[planStatus(entry.node, specifications.map(({ node }) => node), index)]
 }
 
 const isParkAction = (action: WorkAction): action is ParkAction => action === "park" || action === "unpark"
@@ -309,9 +261,9 @@ const isParkAction = (action: WorkAction): action is ParkAction => action === "p
 const parkActionOf = (planId: string, work: WorkGraph): ParkAction | null =>
   work.nodes.find((node) => node.id === planId)?.actions.find(isParkAction) ?? null
 
-function ideaDot(node: BrainstormGraphNode): OverviewDot {
+function ideaStatus(node: BrainstormGraphNode): WorkStatus {
   if (node.status === "landed") return "done"
-  return node.status === "building" ? "working" : "notYet"
+  return node.status === "building" ? "running" : "waiting"
 }
 
 /** None for a node without its agent's data. */
@@ -326,7 +278,7 @@ const taskAgents = (tasks: readonly BrainstormGraphNode[], index: GraphIndex): A
 
 function taskLine(task: BrainstormGraphNode, index: GraphIndex): TaskLine {
   const agents = onFirstRead(() => taskAgents([task], index))
-  return { id: task.id, title: task.title, dot: workDot(task), get agents() { return agents() } }
+  return { id: task.id, title: task.title, look: LOOK_BY_STATUS[workStatus(task.state)], get agents() { return agents() } }
 }
 
 const isOwnerAuthored = (decision: BrainstormDecision) => OWNER_AUTHORS.has(decision.by)
@@ -390,6 +342,11 @@ function onFirstRead<T>(build: () => T): () => T {
   return () => (built ??= { value: build() }).value
 }
 
+const recordOf = (card: OverviewCard): BrainstormIdea | BrainstormPlan => (card.kind === "idea" ? card.idea : card.plan)
+/** The factory's own default. */
+const DEFAULT_PRIORITY = 0
+const priorityOf = (card: OverviewCard): number => recordOf(card).priority ?? DEFAULT_PRIORITY
+
 /** The points by each record their `from` names. */
 function pointsByRecordId(points: readonly BrainstormPoint[]): Map<string, BrainstormPoint[]> {
   const pointsByRecord = new Map<string, BrainstormPoint[]>()
@@ -403,22 +360,7 @@ function pointsByRecordId(points: readonly BrainstormPoint[]): Map<string, Brain
   return pointsByRecord
 }
 
-function sortCards(section: OverviewSectionKey, cards: readonly OverviewCard[]): OverviewCard[] {
-  if (section === "landed") {
-    const byAtDescending = (first: OverviewCard, second: OverviewCard) => recordOf(second).at.localeCompare(recordOf(first).at)
-    const plans = cards.filter((card) => card.kind === "plan").sort(byAtDescending)
-    const ideas = cards.filter((card) => card.kind === "idea").sort(byAtDescending)
-    return [...plans, ...ideas]
-  }
-  return [...cards].sort((first, second) => priorityOf(second) - priorityOf(first))
-}
-
-const recordOf = (card: OverviewCard): BrainstormIdea | BrainstormPlan => (card.kind === "idea" ? card.idea : card.plan)
-/** The factory's own default. */
-const DEFAULT_PRIORITY = 0
-const priorityOf = (card: OverviewCard): number => recordOf(card).priority ?? DEFAULT_PRIORITY
-
-/** The sections that have cards, in OVERVIEW_SECTIONS order; a section's cards by priority, landed plans and then ideas by age, newest first. */
+/** The sections that have cards, in OVERVIEW_SECTIONS order; a section's cards by priority. */
 export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
   const index = indexGraph(brainstorm.graph.nodes)
   const ideaEntries = recordEntries(brainstorm, "idea", index)
@@ -438,21 +380,21 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     questions: recordEntries(brainstorm, "question", index), decisions: decisionEntries, specifications: specificationEntries,
   }
 
-  const draftOf = <R extends "idea" | "plan">(
-    entry: RecordEntry<R>, sectionOf: (entry: RecordEntry<R>, questions: QuestionSplit) => OverviewSectionKey,
-  ): Draft<R> => {
+  const draftOf = <R extends "idea" | "plan">(entry: RecordEntry<R>, section: OverviewSectionKey): Draft<R> => {
     const attachments = attachmentsById.get(entry.item.id) ?? emptyAttachments()
-    const questions = splitQuestions(attachments.questions)
-    return { entry, attachments, ...questions, section: sectionOf(entry, questions) }
+    return { entry, attachments, ...splitQuestions(attachments.questions), section }
   }
-  const ideaDrafts = ideaEntries.map((entry) => draftOf(entry, ideaSection))
-  const planDrafts = planEntries.map((entry) => draftOf(entry, planSection))
-
   const specificationsByPlanName = Map.groupBy(specificationEntries, ({ item }) => item.plan_name)
   const specificationsOf = ({ item }: RecordEntry<"plan">) => specificationsByPlanName.get(item.plan_name) ?? []
+  const statusById = new Map(planEntries.map((entry) =>
+    [entry.item.id, planStatus(entry.node, specificationsOf(entry).map(({ node }) => node), index)]))
+  const planStatusOf = ({ item }: RecordEntry<"plan">) => statusById.get(item.id) ?? "waiting"
+  const ideaDrafts = ideaEntries.map((entry) => draftOf(entry, ideaSection(entry)))
+  const planDrafts = planEntries.map((entry) => draftOf(entry, planSection(entry, planStatusOf(entry))))
+
   const pointsByRecord = pointsByRecordId(brainstorm.logs.point.items)
   const specificationLinesById = new Map(planDrafts.map(({ entry }) => [
-    entry.item.id, specificationsOf(entry).map((spec) => specificationLine(spec, entry, brainstorm, index)),
+    entry.item.id, specificationsOf(entry).map((spec) => specificationLine(spec, entry, pointsByRecord.get(spec.item.id) ?? [], brainstorm, index)),
   ]))
   const ideaIdsOfPlan = new Map(planDrafts.map(({ entry }) => {
     const reachingNodes = [entry.node, ...specificationsOf(entry).map((spec) => spec.node)]
@@ -465,27 +407,33 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     for (const ideaId of ideaIds) planIdsOfIdea.set(ideaId, [...(planIdsOfIdea.get(ideaId) ?? []), planId])
   }
 
-  const dotById = new Map<string, OverviewDot>()
+  const lookById = new Map<string, StateLook>()
   const referenceTitleById = new Map<string, string>()
-  for (const { entry, section } of ideaDrafts) {
-    dotById.set(entry.item.id, section === "needsYou" ? "needsYou" : ideaDot(entry.node))
+  const needsOwner = ({ section, openQuestions }: Draft<"idea" | "plan">) => section !== "parked" && openQuestions.length > 0
+  for (const draft of ideaDrafts) {
+    const { entry } = draft
+    lookById.set(entry.item.id, needsOwner(draft) ? NEEDS_YOU_LOOK : LOOK_BY_STATUS[ideaStatus(entry.node)])
     referenceTitleById.set(entry.item.id, entry.item.title ?? "")
   }
   for (const draft of planDrafts) {
     const { entry } = draft
-    dotById.set(entry.item.id, planDot(draft, specificationsOf(entry), index))
+    const approval = approvalOf(entry, specificationsOf(entry))
+    const isOwnerAsked = needsOwner(draft) || isAwaitingApproval(approval)
+    // A parked draft's architect has run, but nothing is being built
+    const isParkedDraft = draft.section === "parked" && !approval.isCancelled
+    const workLook = LOOK_BY_STATUS[isParkedDraft ? "waiting" : planStatusOf(entry)]
+    lookById.set(entry.item.id, isOwnerAsked ? NEEDS_YOU_LOOK : workLook)
     referenceTitleById.set(entry.item.id, entry.item.plan_name ?? "")
   }
-  const referenceTo = (id: string): CardReference => ({ id, title: referenceTitleById.get(id) ?? "", dot: dotById.get(id) ?? "notYet" })
+  const lookOf = (id: string): StateLook => lookById.get(id) ?? LOOK_BY_STATUS.waiting
+  const referenceTo = (id: string): CardReference => ({ id, title: referenceTitleById.get(id) ?? "", look: lookOf(id) })
 
   const ideaCards = ideaDrafts.map((draft): IdeaCard => {
     const { item } = draft.entry
     const planIds = planIdsOfIdea.get(item.id) ?? []
-    const agents = onFirstRead(() => taskAgents(draft.attachments.tasks, index))
     return {
-      kind: "idea", idea: item, id: item.id, title: item.title ?? "", dot: dotById.get(item.id) ?? "notYet",
+      kind: "idea", idea: item, id: item.id, title: item.title ?? "", look: lookOf(item.id),
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
-      get agents() { return agents() },
       decisions: ideaDecisions(draft, index),
       plans: planIds.map(referenceTo),
       tasks: draft.attachments.tasks.map((task) => taskLine(task, index)),
@@ -495,30 +443,21 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     const { item, node } = draft.entry
     const specifications = specificationLinesById.get(item.id) ?? []
     const ownSpecifications = specificationsOf(draft.entry)
-    const landedCount = ownSpecifications.filter((spec) => spec.node.status === "landed").length
     const chain = onFirstRead(() => chainOf(draft.entry, ownSpecifications, chainSources, questionLineOf, index))
-    const settled = brainstorm.settledPlans?.[item.id]
-    const tree = onFirstRead(() => settled === undefined
-      ? planTree({ plan: node, specifications: ownSpecifications, planPoints: draft.attachments.points, pointsByRecord }, index)
-      : settledPlanTree(node, settled))
     return {
-      kind: "plan", plan: item, id: item.id, title: item.plan_name ?? "", dot: dotById.get(item.id) ?? "notYet",
+      kind: "plan", plan: item, id: item.id, title: item.plan_name ?? "", look: lookOf(item.id),
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
       isLoaded: isPlanLoaded(item.id, brainstorm),
-      isApproved: item.approved === "yes",
-      isParked: item.parked === "yes",
+      ...approvalOf(draft.entry, specifications),
       parkAction: parkActionOf(item.id, brainstorm.work),
-      hasStarted: hasStarted(item),
       isBuilding: hasStarted(item) && node.status !== "landed" && !isCancelled(node),
-      isCancelled: isCancelled(node),
       ideas: (ideaIdsOfPlan.get(item.id) ?? []).map(referenceTo),
       get chain() { return chain() },
       specifications,
-      landedCount,
       points: orderedPoints(draft.attachments.points),
+      openPointCount: brainstorm.settledPlans?.[item.id]?.openPoints ?? openPointCount(draft.attachments.points),
       factoryDecisions: draft.attachments.decisions.filter((decision) => !isOwnerAuthored(decision)),
       feedback: draft.attachments.feedback,
-      get tree() { return tree() },
     }
   })
 
@@ -527,6 +466,6 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
   return OVERVIEW_SECTIONS.flatMap((key): OverviewSection[] => {
     const cards = allCards.filter((card) => sectionById.get(card.id) === key)
     if (cards.length === 0) return []
-    return [{ key, title: SECTION_TITLES[key], isOpenAtFirst: !CLOSED_AT_FIRST.has(key), cards: sortCards(key, cards) }]
+    return [{ key, cards: cards.toSorted((first, second) => priorityOf(second) - priorityOf(first)) }]
   })
 }

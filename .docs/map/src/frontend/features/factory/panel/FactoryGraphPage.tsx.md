@@ -22,14 +22,12 @@ Facts:
 
 - [`src/frontend/components/diagram/useUnchangedItems.ts`](../../../components/diagram/useUnchangedItems.ts.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/components/ui/Library.tsx`](../../../components/ui/Library.tsx.md)
-- [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
-- [`src/frontend/features/factory/panel/brainstormDocument.ts`](brainstormDocument.ts.md)
 - [`src/frontend/features/factory/panel/brainstormOverview.ts`](brainstormOverview.ts.md)
+- [`src/frontend/features/factory/panel/planGoals.ts`](planGoals.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
-- [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
+- [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 
 ## Imported by
 
@@ -39,21 +37,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryGraphPage`](#interface-FactoryGraphPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` |
+| [`FactoryGraphPage`](#interface-FactoryGraphPage) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:24-64` |
 
 <a id="interface-FactoryGraphPage"></a>
 
-**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` · function · ×1 files · ×1 uses
+**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:24-64` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem, viewSwitch }: {
+export function FactoryGraphPage({ brainstormRef, viewOf, origin, ownIds, openItemId, isShown, onOpenItem }: {
   brainstormRef: BrainstormRef
+  viewOf: FactoryViewOf
   origin: string | null
-  /** The ids the page's session owns records as. */
-  ownIds: readonly string[]
+  /** The ids the session owns records as; null for one without plans or waves. */
+  ownIds: ReadonlySet<string> | null
+  /** The entry whose page is open. */
+  openItemId: string | null
   isShown: boolean
-  onOpenItem: (target: DocumentTarget, title: string) => void
-  /** Leads back to what the graph is a view of. */
-  viewSwitch?: ReactNode
-})
+  onOpenItem: (id: string, title: string) => void
+}): ReactNode
 ```

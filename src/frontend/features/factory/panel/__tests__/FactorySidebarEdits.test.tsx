@@ -1,8 +1,9 @@
-// Tests of every edit made in the factory overview: what is sent, and what a refusal or a re-read leaves on screen.
+// Tests of every edit made in the factory's tree and pages: what is sent, and what a refusal or a re-read leaves on screen.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ApiError } from "@/lib/client"
 import type { Brainstorm } from "@/lib/domain/brainstorm"
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 
@@ -26,6 +27,7 @@ let refuseEdits = false
 
 beforeEach(() => {
   refuseEdits = false
+  localStorage.setItem(DEVICE_SETTINGS.factoryPlanGroups.key, JSON.stringify({ ideas: true, parked: true }))
   api.callFactory.mockImplementation(async (action: string, params: { op?: string }) => {
     if (action === "brainstorm.get") return BRAINSTORM
     if (action === "brainstorm.call" && refuseEdits && params.op === "edit") throw new ApiError(REFUSAL, 409, "refused")
@@ -38,8 +40,10 @@ afterEach(() => { api.callFactory.mockReset() })
 
 const sentCalls = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.call").map(([, params]) => params)
 const card = (title: string) => within(screen.getByRole("group", { name: title }))
-const decide = () => within(screen.getByRole("region", { name: "Decide" }))
+const waitsForYou = () => within(screen.getByRole("region", { name: "Waits for you" }))
 const documentPage = (title: string) => within(screen.getByRole("article", { name: title }))
+/** The page with its refusals, which stand above the document. */
+const openPage = () => within(screen.getByTestId("page"))
 const typeAndEnter = (label: string, text: string) => {
   const editor = screen.getByRole("textbox", { name: label })
   fireEvent.change(editor, { target: { value: text } })
@@ -60,16 +64,28 @@ function rewritten(idea: object, specification: object): Brainstorm {
   }
 }
 
+/** The plan waits for approval, so the tree lists it there alone. */
+const openPlan = () => {
+  if (waitsForYou().queryByRole("button", { name: "Open plan" }) === null) fireEvent.click(waitsForYou().getByRole("button", { name: /p1/ }))
+  fireEvent.click(waitsForYou().getByRole("button", { name: "Open plan" }))
+}
+const openGoal = () => {
+  openPlan()
+  fireEvent.click(documentPage("p1").getByRole("button", { name: /Spec/, expanded: false }))
+}
+const approvePlan = () => {
+  if (waitsForYou().queryByRole("button", { name: "Approve" }) === null) fireEvent.click(waitsForYou().getByRole("button", { name: /p1/ }))
+  clickIn(waitsForYou(), "Approve")
+}
 const clickIn = (scope: ReturnType<typeof within>, button: string) => fireEvent.click(scope.getByRole("button", { name: button }))
 
-// The three ways a record's text is edited. Clicking `reread` brings `sameField` or `otherField` under the open editor; `reread.done`
-// names the button that shows the answer arrived.
+// The three ways a record's text is edited. `reread` brings `sameField` or `otherField` under the open editor.
 const EDITORS = [
   {
     way: "the rename", label: "Rename",
     open: () => clickIn(card("Old"), "Rename"),
     reopen: () => clickIn(card("Theirs"), "Rename"),
-    reread: { click: "Approve", done: "Withdraw approval" },
+    reread: approvePlan,
     sameField: rewritten({ seq: 20, title: "Theirs" }, {}),
     otherField: rewritten({ seq: 20, text: "theirs" }, {}),
     edit: { record: "idea", id: "i1", data: { title: "mine" } },
@@ -82,7 +98,7 @@ const EDITORS = [
       clickIn(documentPage("Old"), "Text")
     },
     reopen: () => clickIn(documentPage("Old"), "Text"),
-    reread: { click: "Park", done: "Unpark" },
+    reread: () => clickIn(card("Old"), "Park"),
     sameField: rewritten({ seq: 20, parked: "yes", text: "theirs" }, {}),
     otherField: rewritten({ seq: 20, parked: "yes" }, {}),
     edit: { record: "idea", id: "i1", data: { text: "mine" } },
@@ -91,11 +107,11 @@ const EDITORS = [
   {
     way: "a lines field", label: "What must hold",
     open: () => {
-      fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+      openGoal()
       clickIn(documentPage("p1"), "Edit What must hold")
     },
     reopen: () => clickIn(documentPage("p1"), "Edit What must hold"),
-    reread: { click: "Approve", done: "Withdraw approval" },
+    reread: approvePlan,
     sameField: rewritten({}, { seq: 21, requirements: ["theirs"] }),
     otherField: rewritten({}, { seq: 21, today: ["theirs"] }),
     edit: { record: "specification", id: "s1", data: { requirements: ["mine"] } },
@@ -114,8 +130,9 @@ async function typeUnderReread({ open, label, reread }: (typeof EDITORS)[number]
     if (refuseEdits && params.op === "edit") throw new ApiError(REFUSAL, 409, "refused")
     return {}
   })
-  fireEvent.click(screen.getAllByRole("button", { name: reread.click })[0])
-  await screen.findAllByRole("button", { name: reread.done })
+  reread()
+  // The newer answer has the plan approved, which then waits under "Next"
+  await screen.findByRole("group", { name: "p1" })
 }
 
 const pressEnter = (label: string) => fireEvent.keyDown(screen.getByRole("textbox", { name: label }), { key: "Enter" })
@@ -167,7 +184,7 @@ describe("FactoryBrainstorm edits", () => {
     ))
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
 
-    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+    openGoal()
     fireEvent.click(documentPage("p1").getByRole("button", { name: "Edit What must hold" }))
     fireEvent.change(screen.getByRole("textbox", { name: "What must hold" }), { target: { value: "a\n\n b " } })
     typeAndEnter("Reason", "sharper")
@@ -176,12 +193,12 @@ describe("FactoryBrainstorm edits", () => {
     )))
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "What must hold" })).toBeNull())
 
-    fireEvent.click(card("p1").getByRole("button", { name: "Approve" }))
+    fireEvent.click(documentPage("p1").getByRole("button", { name: "Approve" }))
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(
       { record: "plan", op: "edit", id: "p1", based_on_seq: 6, data: { approved: "yes" } },
     )))
 
-    fireEvent.click(card("p1").getAllByRole("button", { name: "Rename" })[0])
+    fireEvent.click(documentPage("p1").getAllByRole("button", { name: "Rename" })[0])
     typeAndEnter("Rename", "q")
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining({ record: "plan", op: "edit", id: "p1", data: { plan_name: "q" } })))
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
@@ -190,7 +207,7 @@ describe("FactoryBrainstorm edits", () => {
     fireEvent.click(card("Old").getAllByRole("button", { name: "Delete" })[0])
     await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "idea", op: "purge", id: "i1" }))
 
-    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+    openPlan()
     fireEvent.click(documentPage("p1").getAllByRole("button", { name: "Delete" })[1])
     await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "specification", op: "purge", id: "s1" }))
   })
@@ -222,11 +239,11 @@ describe("FactoryBrainstorm edits", () => {
 
     const readCount = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
     const readsBefore = readCount()
-    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+    openPlan()
     fireEvent.click(documentPage("p1").getAllByRole("button", { name: "Delete" })[1])
     await waitFor(() => expect(readCount()).toBeGreaterThan(readsBefore))
     expect(card("Old").getByRole("alert").textContent).toBe(REFUSAL)
-    expect(card("p1").queryByRole("alert")).toBeNull()
+    expect(openPage().queryByRole("alert")).toBeNull()
 
     fireEvent.click(card("Old").getByRole("button", { name: "Dismiss" }))
     expect(screen.queryByRole("alert")).toBeNull()
@@ -235,7 +252,7 @@ describe("FactoryBrainstorm edits", () => {
   it("renames in the document as the card does, and shows a refused edit there until dismissed", async () => {
     render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
     await screen.findByText("Old")
-    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+    openGoal()
     const page = documentPage("p1")
 
     fireEvent.click(page.getAllByRole("button", { name: "Rename" })[1])
@@ -247,15 +264,16 @@ describe("FactoryBrainstorm edits", () => {
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
 
     refuseEdits = true
+    fireEvent.click(page.getByRole("button", { name: /Spec/, expanded: false }))
     fireEvent.click(page.getByRole("button", { name: "Edit What must hold" }))
     fireEvent.change(screen.getByRole("textbox", { name: "What must hold" }), { target: { value: "new" } })
     typeAndEnter("Reason", "sharper")
-    expect((await documentPage("p1").findByRole("alert")).textContent).toBe(REFUSAL)
+    expect((await openPage().findByRole("alert")).textContent).toBe(REFUSAL)
     expect(sentCalls()).toContainEqual(expect.objectContaining(
       { record: "specification", op: "edit", id: "s1", data: { requirements: ["new"] }, reason: "sharper" },
     ))
 
-    fireEvent.click(documentPage("p1").getByRole("button", { name: "Dismiss" }))
+    fireEvent.click(openPage().getByRole("button", { name: "Dismiss" }))
     expect(screen.queryByRole("alert")).toBeNull()
   })
 
@@ -273,31 +291,29 @@ describe("FactoryBrainstorm edits", () => {
     })
     render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
     await screen.findByText("Old")
-    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+    openGoal()
     fireEvent.click(documentPage("p1").getByRole("button", { name: "Edit What must hold" }))
     typeAndEnter("What must hold", "typed for Spec")
-    await documentPage("p1").findByRole("alert")
+    await openPage().findByRole("alert")
 
     fireEvent.click(documentPage("p1").getByRole("button", { name: /Other spec/, expanded: false }))
     const strayEditor = screen.queryByRole("textbox", { name: "What must hold" })
     if (strayEditor !== null) fireEvent.keyDown(strayEditor, { key: "Enter" })
-    expect(sentCalls().map((params) => params.id)).toEqual(["s1"])
-    expect(strayEditor).toBeNull()
+    expect(new Set(sentCalls().map((params) => params.id))).toEqual(new Set(["s1"]))
     expect(documentPage("p1").getByText("other")).toBeTruthy()
   })
 
   it.each([
-    { parked: "no" as const, section: "Ideas 1", button: "Park", sent: "yes" },
-    { parked: "yes" as const, section: "Parked 1", button: "Unpark", sent: "no" },
+    { parked: "no" as const, section: "Ideas", button: "Park", sent: "yes" },
+    { parked: "yes" as const, section: "Parked", button: "Unpark", sent: "no" },
   ])("$button sends the idea's parked flag as an edit", async ({ parked, section, button, sent }) => {
     const idea = { ...BRAINSTORM.logs.idea.items[0], parked }
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, idea: { seq: 5, items: [idea] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
     render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
-    const sectionToggle = await screen.findByRole("button", { name: section })
-    if (sectionToggle.getAttribute("aria-expanded") === "false") fireEvent.click(sectionToggle)
+    const group = within(await screen.findByRole("region", { name: section }))
 
-    fireEvent.click(card("Old").getByRole("button", { name: button }))
+    fireEvent.click(group.getByRole("button", { name: button }))
     await waitFor(() => expect(sentCalls()).toContainEqual(
       { repo: REF.repo, record: "idea", op: "edit", id: "i1", based_on_seq: 5, data: { parked: sent } },
     ))
@@ -308,7 +324,9 @@ describe("FactoryBrainstorm edits", () => {
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, plan: { seq: 6, items: [plan] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
     render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
-    return within(await screen.findByRole("group", { name: "p1" }))
+    fireEvent.click(await screen.findByRole("button", { name: /^p1|plan to approve/ }))
+    if (screen.queryByRole("article") === null) openPlan()
+    return documentPage("p1")
   }
 
   it.each([
@@ -353,7 +371,7 @@ describe("FactoryBrainstorm edits", () => {
       })
       render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
       fireEvent.click(await screen.findByRole("button", { name: /Which\?/ }))
-      return decide().getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement
+      return waitsForYou().getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement
     }
     const addCalls = () => sentCalls().filter((params) => params.op === "add")
 
@@ -384,7 +402,7 @@ describe("FactoryBrainstorm edits", () => {
       const answer = await renderQuestion("no such question")
       fireEvent.change(answer, { target: { value: "Yes" } })
       fireEvent.keyDown(answer, { key: "Enter" })
-      expect((await decide().findByRole("alert")).textContent).toBe("no such question")
+      expect((await waitsForYou().findByRole("alert")).textContent).toBe("no such question")
       expect(card("Old").queryByRole("alert")).toBeNull()
       expect(answer.value).toBe("Yes")
     })

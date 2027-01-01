@@ -39,12 +39,13 @@ Facts:
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](factory/snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/inboxGroups.ts`](inboxGroups.ts.md)
+- [`src/frontend/features/pi/useHeldArrangement.ts`](useHeldArrangement.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](useUnmergedConfirmation.tsx.md)
 - [`src/frontend/features/threads/WorkspaceProgress.tsx`](../threads/WorkspaceProgress.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../threads/sessionCheckouts.ts.md)
+- [`src/frontend/features/threads/sessionStandings.ts`](../threads/sessionStandings.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../threads/threadWorkspace.ts.md)
-- [`src/frontend/features/threads/useSupervisedWork.ts`](../threads/useSupervisedWork.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/hooks/useStoredJson.ts`](../../hooks/useStoredJson.ts.md)
@@ -64,12 +65,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionInbox`](#interface-SessionInbox) | function | ×2 | ×2 | Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its… | `src/frontend/features/pi/SessionInbox.tsx:54-126` |
-| [`inboxOrder`](#interface-inboxOrder) | function | ×1 | ×1 | The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. | `src/frontend/features/pi/SessionInbox.tsx:32-51` |
+| [`SessionInbox`](#interface-SessionInbox) | function | ×2 | ×2 | Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its… | `src/frontend/features/pi/SessionInbox.tsx:51-126` |
+| [`inboxOrder`](#interface-inboxOrder) | function | ×1 | ×1 | The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. | `src/frontend/features/pi/SessionInbox.tsx:35-48` |
 
 <a id="interface-SessionInbox"></a>
 
-**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:54-126` · function · ×2 files · ×2 uses
+**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:51-126` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem, isSupervisor: boolean) => void })
@@ -79,7 +80,7 @@ Unarchived sessions only, newest first in each group; nothing without one. A pre
 
 <a id="interface-inboxOrder"></a>
 
-**`inboxOrder`** · `src/frontend/features/pi/SessionInbox.tsx:32-51` · function · ×1 files · ×1 uses
+**`inboxOrder`** · `src/frontend/features/pi/SessionInbox.tsx:35-48` · function · ×1 files · ×1 uses
 
 ```tsx
 export async function inboxOrder(): Promise<SessionRow[]>

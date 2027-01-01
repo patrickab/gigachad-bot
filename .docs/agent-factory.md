@@ -609,11 +609,11 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
 - **Factory overview** (`features/pi/factory/`, `features/factory/panel/FactorySidebar.tsx`): a tool of the left sidebar with the plans of the front thread's
-  repository. What is clicked opens beside the tab: a plan, idea or wave (`FactoryItemPage.tsx`), an agent (`features/factory/AgentPage.tsx`, by handle, never the
+  repository. What is clicked opens beside the tab: a plan, idea, goal or task (`FactoryItemPage.tsx`), an agent (`features/factory/AgentPage.tsx`, by handle, never the
   task view)
-  - Its head holds only the promotion of the factory, while commits wait for it, and a planning session's Local/Global switch
-  - The page beside it (`FactoryPage.tsx`) switches between Graph (all plans) and Analytics (`WaveAnalytics.tsx`:
-    `insights` over all waves, or one).
+  - Its head holds only the promotion of the factory, while commits wait for it, and a planning session's Local/Global switch, which the graph follows (`usePlanScope`)
+  - The page beside it (`FactoryPage.tsx`) is the graph of the same plans. Tree and graph light the item whose page is open (`openItem.ts`)
+  - Analytics (`FactoryAnalyticsPage.tsx`: `insights` over all waves, or one) opens from the last line of the tree
   - What an agent loads of the repository's map (`FactoryDocs.tsx`) is the Agents list of the repo map, which the repo name in a session's composer opens (`features/pi/repo-map/`)
   - Looking at it changes nothing. A thread becomes a planning session (`brainstorm.open`) only through **Plan in this chat**; until then it sees every plan of the repository
   - A page keeps the thread it was opened from: its changes run as that thread's session, whichever thread is in front
@@ -624,32 +624,32 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the agents table of `waves.list`: plans,
     their waves, tasks and agents come from `brainstorm.get` (the factory overview), and a wave outside a plan shows on the board
   - Decisions taken for the owner stand at the end of the overview (`DecidedForYou.tsx`)
-- **Brainstorm** (`features/factory/panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the content of
+- **Brainstorm** (`features/factory/panel/FactorySidebar.tsx`, `FactoryTree.tsx`, `useBrainstorm.ts`): the content of
   the factory overview, from `brainstorm.get`. The session's own brainstorm comes from `waves.list`'s `brainstormRef`
-  - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
-    in the groups Planning (Needs you, Ideas, Parked), Building and Landed; above them the Decide section with all that waits on the owner
-  - Idea and plan refer to each other by name, never by nesting; a click on a reference opens that card's document
-  - A plan's card holds its tree (`PlanTree.tsx`); in the sidebar without token figures and timeline (`SlimTreeContext`)
-  - A press on a started plan or a part of it opens the plan's page (`FactoryItemPage.tsx`) there as Tree (`PlanTree.tsx`) or Graph (`planGraph/`, per device, Graph first). The graph also draws the plans linked to it
-    - An idea or a plan not yet started opens as its document (`BrainstormDocument.tsx`), the page's Details: texts, questions, decisions, points, feedback
-    and the chain of records a plan came from
-  - The accent dot only marks what needs the owner
-  - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines) and parks or
+  - One tree (`factoryList.ts`): Waits for you, Being built, Next, Landed since you last looked, Landed earlier, Ideas, Parked. An empty group is absent
+    - Waits for you holds open questions and plans to approve; a draft without goals waits for nobody, and a plan that only needs approval stands nowhere else
+    - A plan opens to its goals, their tasks with commit, and the agents on them (`PlanTree.tsx`)
+  - The last look (`useLastLook.ts`) is kept per device and per list, and moves on when the owner leaves the view: what landed stays new while he reads. A glance under a second does not count
+  - Tree, graph and page share one state look (`nodeLook`) and one progress figure (`NodeFacts.progress`): a plan's done tasks of all, a goal without tasks counting as one
+  - An item's page (`BrainstormDocument.tsx`) differs by what it is
+    - Plan or idea: its texts, questions, decisions and goals. A landed plan shows its changelog entries, joined by the plan's name (`planChangelog.ts`), or its goal titles without one
+    - Goal: what must hold, then its tasks
+    - More, folded on each: agents with orchestrator and reviewer, cost, run time, links and commits (`NodeDetails.tsx`), for a plan also the records it came from
+  - The owner renames, edits texts in place, deletes (ideas, plans and question, decision, specification lines) and parks or
     unparks an idea, or a plan where its `work` node offers it (a parked plan stands under Parked and waits on nobody);
     every edit takes an optional Reason stored on the log line
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
     owner; the core refuses changes to another session's record, except parking and unparking
     an idea or plan, and deleting an idea, which stays with its session
-  - The graph of all plans in scope (`FactoryGraphPage.tsx`): a first press on a card lights its links, the next opens its page
+  - The graph of all plans in scope (`FactoryGraphPage.tsx`): a press on a card opens its page and lights its links
     - A wave's link to a wave of another plan is drawn between the two, and ends at the plan's card where that plan is closed
-  - A card's page (`FactoryItemPage.tsx`) also tells its state, links and agents and answers its open decisions; a figure the factory does not know reads "unknown"
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and
     `Withdraw approval` replaces the button; approval may be written while the start is refused
   - A missed start needs no open client: at its start and every 5 minutes the backend asks for due plans and wakes the
     finding explainers, never in a preview (`src/lib/factory_client/plan_starts.py`)
-  - A refused action shows the core's message on its card until dismissed (`cardRuns.ts`);
+  - A refused action shows the core's message at its row or page until dismissed (`cardRuns.ts`);
     only the read error stays at the top
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.

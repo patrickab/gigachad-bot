@@ -4,8 +4,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import { clearComments, commentsFor } from "@/components/content/passages/commentStore"
 import { commentsMessage } from "@/components/content/passages/passage"
 import { BrainstormDocument, type PlanDiscussion } from "../BrainstormDocument"
-import type { OverviewActions } from "../BrainstormCards"
-import { documentOf, OVERVIEW_TAB } from "../brainstormDocument"
+import type { OverviewActions } from "../BrainstormRecords"
+import { documentOf } from "../brainstormDocument"
 import { brainstormOverview } from "../brainstormOverview"
 import { brainstormOf, plan, specification } from "./brainstormBuilders"
 
@@ -17,11 +17,15 @@ const BRAINSTORM = brainstormOf({
 })
 const DISCUSSION: PlanDiscussion = { recipient: "chat-1", renderAsk: ({ passage, isHidden }) => <p hidden={isHidden}>Asking about: {passage.text}</p> }
 
-function show(tab: string, discussion: PlanDiscussion | null = DISCUSSION) {
+const TREE_WORK = { work: { nodes: [] }, nodeById: new Map(), factsById: new Map() }
+
+/** The plan's page with its goal unfolded. */
+function show(discussion: PlanDiscussion | null = DISCUSSION) {
   const document = documentOf(brainstormOverview(BRAINSTORM), "plan-1")!
-  const view = (isShown: boolean) => <BrainstormDocument document={document} tab={tab} onSelectTab={() => {}} refusal={null} onDismissRefusal={() => {}}
-    actions={{ brainstorm: { brainstorm: BRAINSTORM } } as OverviewActions} belowHeader={null} discussion={discussion} isShown={isShown} />
+  const view = (isShown: boolean) => <BrainstormDocument document={document} repo="/git/repo" goals={[]} treeWork={TREE_WORK} state={null} more={null}
+    actions={{ brainstorm: { brainstorm: BRAINSTORM } } as OverviewActions} discussion={discussion} isShown={isShown} />
   const { rerender } = render(view(true))
+  fireEvent.click(screen.getByRole("button", { name: /Lazy panels/, expanded: false }))
   return { setShown: (isShown: boolean) => rerender(view(isShown)) }
 }
 
@@ -39,7 +43,7 @@ beforeEach(() => {
 
 describe("comments on a plan", () => {
   it("leaves a comment on a specification with the chat, naming the record its agent can look up", () => {
-    show("specification-2")
+    show()
     select("Panels load when opened")
     fireEvent.click(screen.getByRole("button", { name: "Comment on selection" }))
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Within 200 ms" } })
@@ -52,14 +56,14 @@ describe("comments on a plan", () => {
   })
 
   it("answers a question at the passage", () => {
-    show("specification-2")
+    show()
     select("Every panel loads at once")
     fireEvent.click(screen.getByRole("button", { name: "Ask about selection" }))
     expect(screen.getByText(/^Asking about: .*Every panel loads at once$/)).toBeInTheDocument()
   })
 
   it("hides an open question with the panel and brings it back", () => {
-    const { setShown } = show("specification-2")
+    const { setShown } = show()
     select("Every panel loads at once")
     fireEvent.click(screen.getByRole("button", { name: "Ask about selection" }))
     setShown(false)
@@ -69,13 +73,13 @@ describe("comments on a plan", () => {
   })
 
   it("offers neither without a chat beside it", () => {
-    show("specification-2", null)
+    show(null)
     select("Panels load when opened")
     expect(screen.queryByRole("button", { name: "Comment on selection" })).toBeNull()
   })
 
   it("names the plan itself on its overview", () => {
-    show(OVERVIEW_TAB)
+    show()
     select("faster-start")
     fireEvent.click(screen.getByRole("button", { name: "Comment on selection" }))
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Rename it" } })

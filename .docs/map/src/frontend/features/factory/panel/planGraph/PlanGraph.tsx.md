@@ -37,15 +37,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanGraph`](#interface-PlanGraph) | function | ×0 | ×0 | Fills its parent's box. | `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:30-55` |
+| [`PlanGraph`](#interface-PlanGraph) | function | ×0 | ×0 | Fills its parent's box. | `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:28-53` |
 
 <a id="interface-PlanGraph"></a>
 
-**`PlanGraph`** · `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:30-55` · function · ×0 files · ×0 uses
+**`PlanGraph`** · `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:28-53` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PlanGraph({
-  work, factsById, shownPlanIds, selectedId, onOpen, onClear, unloadedPlans = null, focusPlanId,
+  work, factsById, shownPlanIds, selectedId, onOpen, onClear, unloadedPlans = null,
 }: PlanGraphProps): ReactElement
 ```
 

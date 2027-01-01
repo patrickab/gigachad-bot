@@ -52,10 +52,10 @@ Facts:
 - [`src/frontend/features/factory/WaveTree.tsx`](../../features/factory/WaveTree.tsx.md)
 - [`src/frontend/features/factory/factoryDetail.ts`](../../features/factory/factoryDetail.ts.md)
 - [`src/frontend/features/factory/panel/AgentLine.tsx`](../../features/factory/panel/AgentLine.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](../../features/factory/panel/DecideInbox.tsx.md)
 - [`src/frontend/features/factory/panel/DecidedForYou.tsx`](../../features/factory/panel/DecidedForYou.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryRelease.tsx`](../../features/factory/panel/FactoryRelease.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryTree.tsx`](../../features/factory/panel/FactoryTree.tsx.md)
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](../../features/factory/panel/InsightBlockers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightContext.tsx`](../../features/factory/panel/InsightContext.tsx.md)
 - [`src/frontend/features/factory/panel/InsightRuntime.tsx`](../../features/factory/panel/InsightRuntime.tsx.md)
@@ -63,11 +63,9 @@ Facts:
 - [`src/frontend/features/factory/panel/InsightStandstills.tsx`](../../features/factory/panel/InsightStandstills.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSummary.tsx`](../../features/factory/panel/InsightSummary.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](../../features/factory/panel/InsightSwimlanes.tsx.md)
-- [`src/frontend/features/factory/panel/PlanTree.tsx`](../../features/factory/panel/PlanTree.tsx.md)
+- [`src/frontend/features/factory/panel/NodeDetails.tsx`](../../features/factory/panel/NodeDetails.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../../features/factory/panel/WaveAnalytics.tsx.md)
-- [`src/frontend/features/factory/panel/brainstormOverview.ts`](../../features/factory/panel/brainstormOverview.ts.md)
 - [`src/frontend/features/factory/panel/fastLaneCards.ts`](../../features/factory/panel/fastLaneCards.ts.md)
-- [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](../../features/factory/panel/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](../../features/factory/panel/planGraph/planGraphModel.ts.md)
 - [`src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`](../../features/factory/panel/setup/FactorySetupForm.tsx.md)
 - [`src/frontend/features/factory/panel/setup/setupValues.ts`](../../features/factory/panel/setup/setupValues.ts.md)
@@ -99,21 +97,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatCost`](#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
-| [`formatDuration`](#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
-| [`FactoryTask`](#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
-| [`FactoryWaveRow`](#interface-FactoryWaveRow) | type | ×11 | ×24 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
-| [`formatTokens`](#interface-formatTokens) | function | ×7 | ×16 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
+| [`formatDuration`](#interface-formatDuration) | function | ×14 | ×29 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
+| [`formatCost`](#interface-formatCost) | function | ×13 | ×21 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
+| [`FactoryTask`](#interface-FactoryTask) | type | ×12 | ×40 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
+| [`FactoryWaveRow`](#interface-FactoryWaveRow) | type | ×11 | ×25 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
+| [`formatTokens`](#interface-formatTokens) | function | ×6 | ×14 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
 | [`FactoryTimelineEntry`](#interface-FactoryTimelineEntry) | type | ×4 | ×8 |  | `src/frontend/lib/domain/factory.ts:134` |
 | [`FactoryUsage`](#interface-FactoryUsage) | type | ×4 | ×8 | `input` is uncached input tokens; `cost` is dollars rounded to cents. | `src/frontend/lib/domain/factory.ts:97` |
 | [`FactoryWaveDetail`](#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:166-171` |
 | [`TASK_STATE_LABELS`](#interface-TASK_STATE_LABELS) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/factory.ts:76-87` |
-| [`waveStageLabel`](#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:197-200` |
+| [`formatAge`](#interface-formatAge) | function | ×4 | ×5 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
 | [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×3 | ×10 | A row of the agents table; `agent` is null before a launch is recorded. | `src/frontend/lib/domain/factory.ts:152` |
 | [`FactoryTaskDetail`](#interface-FactoryTaskDetail) | type | ×3 | ×5 |  | `src/frontend/lib/domain/factory.ts:101` |
 | [`FactoryWaveListParts`](#interface-FactoryWaveListParts) | type | ×3 | ×7 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:161` |
 | [`compactStateLabel`](#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:92-94` |
-| [`formatAge`](#interface-formatAge) | function | ×3 | ×3 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
+| [`waveStageLabel`](#interface-waveStageLabel) | function | ×3 | ×3 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:197-200` |
 | [`ConfigForm`](../factory-answers/answers.ts.md#interface-ConfigForm) | re-export | ×2 | ×5 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
 | [`FactoryPlan`](#interface-FactoryPlan) | type | ×2 | ×3 |  | `src/frontend/lib/domain/factory.ts:173` |
 | [`FactoryPreview`](#interface-FactoryPreview) | type | ×2 | ×4 |  | `src/frontend/lib/domain/factory.ts:128` |
@@ -150,7 +148,6 @@ Facts:
 | [`FactoryWaveList`](#interface-FactoryWaveList) | type | ×1 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:157` |
 | [`FactoryWaveMessage`](#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message`; `question` is the orchestrator's question the message answered, null when none was open. | `src/frontend/lib/domain/factory.ts:180-183` |
 | [`FactoryWaveReview`](#interface-FactoryWaveReview) | type | ×1 | ×3 | A review of a wave's whole diff. | `src/frontend/lib/domain/factory.ts:147` |
-| [`FactoryWaveStage`](#interface-FactoryWaveStage) | type | ×1 | ×1 | A rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:143` |
 | [`FactoryWaveTask`](#interface-FactoryWaveTask) | type | ×1 | ×1 | A declared task of a wave; `taskId` is set once it started, its state is `pending` before. | `src/frontend/lib/domain/factory.ts:145` |
 | [`MaybeKnown`](#interface-MaybeKnown) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:205` |
 | [`formatKnown`](#interface-formatKnown) | function | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:207-209` |
@@ -158,22 +155,13 @@ Facts:
 | [`FactoryStoredSettings`](#interface-FactoryStoredSettings) | type | ×0 | ×0 | Only the keys a repo's settings file sets. | `src/frontend/lib/domain/factory.ts:53` |
 | [`FactoryTierModels`](#interface-FactoryTierModels) | type | ×0 | ×0 | The model (`provider/model`) of each tier. | `src/frontend/lib/domain/factory.ts:45` |
 | [`FactoryTimelineKind`](#interface-FactoryTimelineKind) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factory.ts:133` |
+| [`FactoryWaveStage`](#interface-FactoryWaveStage) | type | ×0 | ×0 | A rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:143` |
 | [`FactoryWaveTaskReview`](#interface-FactoryWaveTaskReview) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factory.ts:163` |
 | [`UNKNOWN_MARK`](#interface-UNKNOWN_MARK) | constant | ×0 | ×0 | Shown for a number the factory does not know, which it answers as null or absent: never 0. | `src/frontend/lib/domain/factory.ts:203` |
 
-<a id="interface-formatCost"></a>
-
-**`formatCost`** · `src/frontend/lib/domain/factory.ts:214-216` · function · ×16 files · ×25 uses
-
-```ts
-export function formatCost(dollars: MaybeKnown): string
-```
-
-`$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two.
-
 <a id="interface-formatDuration"></a>
 
-**`formatDuration`** · `src/frontend/lib/domain/factory.ts:237-244` · function · ×15 files · ×30 uses
+**`formatDuration`** · `src/frontend/lib/domain/factory.ts:237-244` · function · ×14 files · ×29 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string
@@ -181,9 +169,19 @@ export function formatDuration(ms: MaybeKnown): string
 
 `42s`, `12m 34s`, `1h 5m`.
 
+<a id="interface-formatCost"></a>
+
+**`formatCost`** · `src/frontend/lib/domain/factory.ts:214-216` · function · ×13 files · ×21 uses
+
+```ts
+export function formatCost(dollars: MaybeKnown): string
+```
+
+`$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two.
+
 <a id="interface-FactoryTask"></a>
 
-**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:100` · type · ×12 files · ×41 uses
+**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:100` · type · ×12 files · ×40 uses
 
 ```ts
 export type FactoryTask
@@ -193,7 +191,7 @@ A row of `tasks.list`.
 
 <a id="interface-FactoryWaveRow"></a>
 
-**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×11 files · ×24 uses
+**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×11 files · ×25 uses
 
 ```ts
 export type FactoryWaveRow
@@ -203,7 +201,7 @@ A row of part `waveRows` of `waves.list`; the factory always sends the fields it
 
 <a id="interface-formatTokens"></a>
 
-**`formatTokens`** · `src/frontend/lib/domain/factory.ts:219-221` · function · ×7 files · ×16 uses
+**`formatTokens`** · `src/frontend/lib/domain/factory.ts:219-221` · function · ×6 files · ×14 uses
 
 ```ts
 export function formatTokens(count: MaybeKnown): string
@@ -247,15 +245,15 @@ export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks">
 export const TASK_STATE_LABELS: Record<FactoryShownState, string>
 ```
 
-<a id="interface-waveStageLabel"></a>
+<a id="interface-formatAge"></a>
 
-**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:197-200` · function · ×4 files · ×4 uses
+**`formatAge`** · `src/frontend/lib/domain/factory.ts:226-234` · function · ×4 files · ×5 uses
 
 ```ts
-export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string
+export function formatAge(at: string, nowMs: number): string
 ```
 
-A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it.
+How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time.
 
 <a id="interface-FactoryAgentRow"></a>
 
@@ -295,15 +293,15 @@ export function compactStateLabel(state: string): string
 
 A task state's words in lower case for compact views; text that names no task state stays as it is.
 
-<a id="interface-formatAge"></a>
+<a id="interface-waveStageLabel"></a>
 
-**`formatAge`** · `src/frontend/lib/domain/factory.ts:226-234` · function · ×3 files · ×3 uses
+**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:197-200` · function · ×3 files · ×3 uses
 
 ```ts
-export function formatAge(at: string, nowMs: number): string
+export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string
 ```
 
-How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time.
+A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it.
 
 <a id="interface-ConfigForm"></a>
 
@@ -625,16 +623,6 @@ export type FactoryWaveReview
 
 A review of a wave's whole diff.
 
-<a id="interface-FactoryWaveStage"></a>
-
-**`FactoryWaveStage`** · `src/frontend/lib/domain/factory.ts:143` · type · ×1 files · ×1 uses
-
-```ts
-export type FactoryWaveStage
-```
-
-A rejected wave is `blocked` with reason `rejected`.
-
 <a id="interface-FactoryWaveTask"></a>
 
 **`FactoryWaveTask`** · `src/frontend/lib/domain/factory.ts:145` · type · ×1 files · ×1 uses
@@ -698,6 +686,16 @@ The model (`provider/model`) of each tier.
 ```ts
 export type FactoryTimelineKind
 ```
+
+<a id="interface-FactoryWaveStage"></a>
+
+**`FactoryWaveStage`** · `src/frontend/lib/domain/factory.ts:143` · type · ×0 files · ×0 uses
+
+```ts
+export type FactoryWaveStage
+```
+
+A rejected wave is `blocked` with reason `rejected`.
 
 <a id="interface-FactoryWaveTaskReview"></a>
 

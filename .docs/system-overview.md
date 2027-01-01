@@ -70,7 +70,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 1. Open a Pi tab, or choose a folder in an empty chat, and write the task.
 2. In a repository the factory knows, the thread gets its own workspace: a branch and worktree started from the branch picked in the composer. New commits of that branch are merged into it while you work.
 3. Watch the run: tool calls, its subagents and factory agents (one list: state and model or tier of each, a subagent's report, ended ones too; behind a count in the top bar while some work, and always behind the cost at the composer), the agent's browser, its factory waves.
-4. Look at the diff (key `d`: the branch's changes, or the uncommitted ones of the checkout when the session has no open worktree) and the live preview (eye icon), whose button is in the composer row. The preview opens in the side panel and reloads as the agent edits.
+4. Look at the diff (key `d`: the branch's changes, or the uncommitted ones of the checkout when the session has no open worktree) and the live preview (eye icon in the composer row, or key `p`). The preview opens in the side panel and reloads as the agent edits. The factory icon beside the eye opens the session's own plans, in a session that has factory work.
 5. Say "review and merge" (or "rfm"): findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. An objection before that stops the merge. The branch icon in the composer row fills like a clock while it merges and shows each review, its fixes and the merge as steps; a failed merge is tried again there. "Merge now" skips review and tests. Either merge waits while the thread, a fork or a side question still works in the worktree, names the sessions it waits for, and then starts by itself.
 6. Keep writing in the same thread while it merges and after: the agent answers questions from the main checkout, which it can read but not change, and the merge does not wait for it. Until the merge is through, that checkout does not hold it yet. The composer row, also on the phone, says "Read-only" while the thread only reads.
 7. Ask for the next change in the same thread: the agent requests a worktree by itself, ends its turn and goes on there with the task. After a merge that is a fresh workspace, after a merge that failed for good the one still open. When none can be opened, the thread tells you.
@@ -84,6 +84,8 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - An agent that needs a secret asks for it. You answer with a password-manager reference or a value, and the agent never sees it.
 - Take over the agent's browser from the Browser panel when it is stuck, for example at a login.
 - Pi sessions started in a terminal appear as threads on their own.
+- The inbox lists what needs you first (a question, a failed run or merge), then what is done and unread, however old, then what works. Recent holds every other session for 8 hours after its last activity or after you last read it on any device, until you archive it. The order of the inbox holds still while the pointer or keyboard is in it.
+- A system notification comes for what needs you and for finished work, also after a merge. It stays away for the session in view, a run you stopped in this app, and a session whose subagents, waves or merge still go on. Several at once come as one; while you type a message, finished work waits up to three minutes.
 - Runs continue without an open tab and across restarts of the app.
 - Click the repository's name in a session's composer to explore it. The left sidebar lists its files (Map), the pages of `.docs` (Docs) or what an agent loads of the map with token counts (Agents); the middle shows the graph or the picked text, the side panel what the map tells of a file or directory. Escape goes back one step at a time.
 - Point at the preview: the button in its bar lets you click an element, which goes into the composer as a chip. The agent gets its selector, text, component names and place, you write what should change. Not on the phone.
@@ -113,8 +115,9 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 4. Comment on lines of the diff to start another round, or answer its question, retry, cancel or delete it.
 5. Start a preview of the task's code when the repository defines one.
 
-- The factory opens from the sidebar as an overview: plans with their trees, which show token figures and the timeline only outside the sidebar. A click opens the plan at the right as tree, graph or document. The page at the right switches between the graph of the listed plans and the factory's analytics.
-- Its Decide list holds what needs you: open questions of a plan and plans to approve. "Decided for you" lists what they chose on your behalf, with the option to overrule.
+- The factory opens from the sidebar as a tree of plans, each with its goals, their tasks and agents, and how far they are: what waits for you, what is being built and why it is stuck, what comes next, and what landed since you last looked. The graph beside it shows the same plans.
+- A click opens a plan, goal or task at the right: what must hold, its tasks, and for a landed plan what changed. Agents, cost and run time stand there under More.
+- "Waits for you" holds open questions of a plan and plans to approve. "Decided for you" lists what they chose on your behalf, with the option to overrule.
 - Findings open from the sidebar as well: how many of which weight, a map by category and a card each. A click opens one at the right, explained and with the recommended solution first.
 - Deleting a merged task reverts its commit. A revert that conflicts, also with uncommitted changes, or whose target branch is not checked out refuses the delete.
 - The checks and review rules come from the target branch, so a coder cannot change them for its own task.

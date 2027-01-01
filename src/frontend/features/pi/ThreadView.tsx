@@ -105,7 +105,8 @@ function usageStatsOf(contextUsage: ContextUsage | null): PiUsageStats | null {
 }
 
 function toneOf(summary: ThreadSummary | null, isConnected: boolean): StatusTone {
-  if (summary?.status === "failed") return "error"
+  // Both need the user, as in the session lists
+  if (summary?.status === "failed" || summary?.status === "waiting") return "attention"
   if (!summary || !isConnected) return "idle"
   return summary.status === "idle" ? "ready" : "active"
 }

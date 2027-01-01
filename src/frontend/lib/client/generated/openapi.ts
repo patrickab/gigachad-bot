@@ -3673,6 +3673,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Read
+         * @description The user reads the thread now: every device of theirs then shows it as read.
+         */
+        put: operations["put_read_api_threads__thread_id__read_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/title": {
         parameters: {
             query?: never;
@@ -9113,6 +9133,8 @@ export interface components {
              * @default false
              */
             isSupervisor: boolean;
+            /** Readat */
+            readAt: string | null;
             imported: components["schemas"]["ImportedFrom"] | null;
         };
         /**
@@ -9485,8 +9507,6 @@ export interface components {
             enabled_tools?: components["schemas"]["EnabledTools"] | null;
             /** Diff Layout */
             diff_layout?: ("unified" | "split" | "auto") | null;
-            /** Plan Tree View */
-            plan_tree_view?: ("figures" | "timeline") | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -17497,6 +17517,39 @@ export interface operations {
                 "application/json": components["schemas"]["PinBody"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_read_api_threads__thread_id__read_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

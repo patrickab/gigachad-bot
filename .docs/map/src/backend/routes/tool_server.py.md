@@ -7,34 +7,40 @@ Agent threads run through genai-host, a separate service whose tool server offer
 Consumes:
 - genai-host's bearer token from its token file, the only accepted authentication
 - Thread stores for secret requests, UI-only parts, tool status, configuration and scheduled tasks
-- The owner's allow list of secrets that may be resolved by name
+- The owner's allow list of secrets, and the vaults that hold secrets and passkeys
 - The plugins of the projects a workspace folder belongs to, run by the plugin service
-- `lib.threads.thread_workspaces` for review, fix report, merge, hold, resume, worktree request and preview
-- The plot sandbox and renderer, machine reservations and `lib.machine_sync.claude_accounts`
+- `lib.threads.thread_workspaces` for review, fix report, merge, hold, resume and worktree request, and `lib.previews.workspace_preview` for opening the preview
+- Child sessions of a thread, the plot sandbox and renderer, machine reservations and `lib.machine_sync`'s Claude accounts and API keys
 
 Provides:
 - Secret requests that wait until the user answers, declines or the timeout passes
+- Passkeys for agents: use one once the user approved or always allows it, ask to create one, store a created one
 - A thread's configuration record
 - The newest version of a widget the thread showed
 - Review and merge of the calling agent's workspace, with refusals worded so the agent can act on them; a review is refused with 409 while the user has to decide on a disputed finding
 - Storing the agent's answers to a review's findings by their ids, with the user's rulings on them
+- Starting the thread's app preview when the opened address is its own, on a new copy of the development data on request; answers an error or the preview's data notice
 - Listing and calling the project's plugins for a thread
+- Starting, listing and messaging a thread's child sessions
 - Plot figures and their images, scheduled tasks of the thread's owner, a reserved machine for a job
-- `POST /claude-accounts` to add a subscription login
+- Adding a Claude subscription login, answering how a call at Claude's limit goes on, and recording spend on an API key
 
 Invariants:
 - The token check runs on every route; without a token file everything answers 401
-- Only `/secrets/resolve` answers a secret's value; nothing here may log a body or put a value into an error message
+- Answers of `/secrets/resolve`, `/secrets/passkeys/use` and `/claude-relief` can hold credentials; nothing here may log a body or put a value into an error message
 - Creating a configuration record never overwrites one: it answers 409
 - A secret handle resolves only together with its thread's id
+- A created passkey is stored only when the user approved a new one for its site or a parent domain of it
 
 Facts:
 - `/claude-accounts` takes its body as an untyped object on purpose: FastAPI's validation errors quote the refused input
+- Outside production `/claude-relief` answers an empty relief at once: no job watches the limit there
 - A status item sets or clears a stored line, while a notice is only relayed live
 - The plain plugin list runs no plugin code; the list with actions starts each plugin's server
 - Plugins are looked up from the workspace's main checkout, so a thread in a worktree gets its project's plugins
 - The changelog entry is stored only after the review or merge was accepted
 - A scheduled task's folder inside a linked worktree is replaced by the same folder in the main checkout, since a worktree ends with its session
+- Preview opening answers no error for a thread without an open worktree, unless fresh data was asked for
 
 ## Directory
 

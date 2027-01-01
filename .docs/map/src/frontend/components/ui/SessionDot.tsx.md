@@ -13,18 +13,26 @@ The dot of a session's state, the same wherever a session or its work shows: a p
 
 ## Imported by
 
+- [`src/frontend/features/factory/panel/planGraph/StateDot.tsx`](../../features/factory/panel/planGraph/StateDot.tsx.md)
+- [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../../features/mobile/factory/FactoryHome.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../../features/mobile/sessions/SessionsScreen.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../../features/mobile/thread/ThreadScreen.tsx.md)
+- [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadAgents.tsx`](../../features/pi/ThreadAgents.tsx.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](../../features/pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/threads/WorkspaceSteps.tsx`](../../features/threads/WorkspaceSteps.tsx.md)
+- [`src/frontend/features/threads/threadSessions.ts`](../../features/threads/threadSessions.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionDot`](#interface-SessionDot) | function | ×1 | ×2 | Every dot takes the same room, so that titles line up. `className` may give it another size. | `src/frontend/components/ui/SessionDot.tsx:20-34` |
-| [`SessionState`](#interface-SessionState) | type | ×1 | ×1 | What a session asks of the user: `needsYou` to act, `done` to look, the others nothing. | `src/frontend/components/ui/SessionDot.tsx:7` |
+| [`SessionDot`](#interface-SessionDot) | function | ×8 | ×14 | Every dot takes the same room, so that titles line up. `className` may give it another size. | `src/frontend/components/ui/SessionDot.tsx:20-34` |
+| [`SessionState`](#interface-SessionState) | type | ×3 | ×3 | What a session asks of the user: `needsYou` to act, `done` to look, the others nothing. | `src/frontend/components/ui/SessionDot.tsx:7` |
 
 <a id="interface-SessionDot"></a>
 
-**`SessionDot`** · `src/frontend/components/ui/SessionDot.tsx:20-34` · function · ×1 files · ×2 uses
+**`SessionDot`** · `src/frontend/components/ui/SessionDot.tsx:20-34` · function · ×8 files · ×14 uses
 
 ```tsx
 export function SessionDot({ state, label, share = 0, className }: {
@@ -41,7 +49,7 @@ Every dot takes the same room, so that titles line up. `className` may give it a
 
 <a id="interface-SessionState"></a>
 
-**`SessionState`** · `src/frontend/components/ui/SessionDot.tsx:7` · type · ×1 files · ×1 uses
+**`SessionState`** · `src/frontend/components/ui/SessionDot.tsx:7` · type · ×3 files · ×3 uses
 
 ```tsx
 export type SessionState

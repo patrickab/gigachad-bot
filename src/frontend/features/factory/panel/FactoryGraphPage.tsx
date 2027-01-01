@@ -1,51 +1,64 @@
-// The graph of a repository's plans with the links between them.
-// - A press on a card lights what it is linked to and shows its brief beside the graph; its agent is one press further, on that page
-// - Local shows the plans of the page's sessions; sessions without a plan see all
+// The graph of the plans the factory's tree lists, with the links between them. Tree and graph share one selection: what is open as a
+// page. A press on a card opens its page and lights what it is linked to.
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { useUnchangedValue } from "@/components/diagram/useUnchangedItems"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { LibraryPageHead } from "@/components/ui/Library"
-import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
-import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
-import { isOwnedBy } from "./brainstormOverview"
-import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
+import type { WorkNode } from "agent-factory/answers"
+import { isOwnedBy, type PlanCard } from "./brainstormOverview"
+import { currentWaveOf } from "./planGoals"
 import { LazyPlanGraph } from "./planGraph/LazyPlanGraph"
-import { PLAN_SCOPES, usePlanPages } from "./usePlanPages"
+import { usePlanPages, usePlanScope, type FactoryViewOf } from "./usePlanPages"
 
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem, viewSwitch }: {
+/** The graph has no goals: one is shown by its current wave, or by its plan while that is not loaded. */
+function graphNodeOf(plans: readonly PlanCard[], nodeById: ReadonlyMap<string, WorkNode>, id: string): string {
+  for (const { id: planId, specifications } of plans) {
+    const goal = specifications.find(({ specification }) => specification.id === id)
+    if (goal) return currentWaveOf(goal, nodeById)?.id ?? planId
+  }
+  return id
+}
+
+export function FactoryGraphPage({ brainstormRef, viewOf, origin, ownIds, openItemId, isShown, onOpenItem }: {
   brainstormRef: BrainstormRef
+  viewOf: FactoryViewOf
   origin: string | null
-  /** The ids the page's session owns records as. */
-  ownIds: readonly string[]
+  /** The ids the session owns records as; null for one without plans or waves. */
+  ownIds: ReadonlySet<string> | null
+  /** The entry whose page is open. */
+  openItemId: string | null
   isShown: boolean
-  onOpenItem: (target: DocumentTarget, title: string) => void
-  /** Leads back to what the graph is a view of. */
-  viewSwitch?: ReactNode
-}) {
+  onOpenItem: (id: string, title: string) => void
+}): ReactNode {
   const { brainstorm, answer, work, cards, factsById, unloadedPlans } = usePlanPages(brainstormRef, origin, isShown)
-  const [scope, setScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const plans = cards.filter((card) => card.kind === "plan")
-  const ownPlans = plans.filter((card) => isOwnedBy(card, new Set(ownIds)))
-  const shownPlanIds = useUnchangedValue(new Set((scope === "local" && ownPlans.length > 0 ? ownPlans : plans).map(({ id }) => id)))
+  const nodeById = useMemo(() => new Map(work.nodes.map((node) => [node.id, node])), [work])
+  const scope = usePlanScope(viewOf)
+  // A press beside the cards unlights the selection, its page stays
+  const [unlitId, setUnlitId] = useState<string | null>(null)
+  if (unlitId !== null && unlitId !== openItemId) setUnlitId(null)
+  const plans = cards.filter((card): card is PlanCard => card.kind === "plan")
+  const listedPlans = scope === "local" && ownIds !== null ? plans.filter((card) => isOwnedBy(card, ownIds)) : plans
+  const shownPlanIds = useUnchangedValue(new Set(listedPlans.map(({ id }) => id)))
+  const openNodeId = openItemId === null || openItemId === unlitId ? null : graphNodeOf(plans, nodeById, openItemId)
+  // Behind another tab the graph has no size to bring a card into view: it follows once it is in front
+  const [selectedId, setSelectedId] = useState(openNodeId)
+  if (isShown && selectedId !== openNodeId) setSelectedId(openNodeId)
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface">
-      <LibraryPageHead place="All plans" actions={<>{ownPlans.length > 0 && <ViewSwitch label="Plans of" value={scope} onChange={setScope} options={PLAN_SCOPES} {...ROW_SWITCH_CLASSES} />}{viewSwitch}</>} />
       {brainstorm.readError !== null && <ErrorText className="px-4 py-3">The plans could not be read: {brainstorm.readError}</ErrorText>}
       {answer !== null && (
         <div className="relative min-h-0 flex-1">
           <LazyPlanGraph work={work} factsById={factsById} shownPlanIds={shownPlanIds} selectedId={selectedId} unloadedPlans={unloadedPlans}
-            onClear={() => setSelectedId(null)}
+            onClear={() => setUnlitId(openItemId)}
             onOpen={({ id, title }) => {
-              setSelectedId(id)
-              onOpenItem({ documentId: id, tab: OVERVIEW_TAB, view: "details" }, title)
+              setUnlitId(null)
+              onOpenItem(id, title)
             }} />
         </div>
       )}
-      {answer === null && brainstorm.readError === null && <p className="px-4 py-3 text-xs text-ink-faint">{brainstorm.isMissing ? "This repository has no plans yet." : "Loading…"}</p>}
+      {answer === null && brainstorm.readError === null && <p className="px-4 py-3 text-xs text-ink-faint">{brainstorm.isMissing ? "No plans yet." : "Loading…"}</p>}
     </div>
   )
 }

@@ -12,7 +12,7 @@ import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, useTabActive, type WorkspaceItem } from "@/contexts/TabContext"
 import { piSessionPlace, piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
-import { isSessionNamed, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
+import { isSessionNamed, useSessionRows } from "@/features/threads/threadSessions"
 import {
   archiveSessionRow, pinSessionRow, readSessionTranscript, searchSessionThreads,
   type PiRepository, type SessionRow, type SessionStatus, type Transcript,
@@ -25,6 +25,8 @@ import { shortPath } from "@/lib/paths"
 import { cn, errorMessage, isModKey, isKeyOwnedByTarget } from "@/lib/utils"
 import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
 import { ThreadTranscript } from "./ThreadTranscript"
+import { useFollowedStandings } from "@/features/threads/sessionStandings"
+import { useSupervisedWorkReads } from "@/features/threads/useSupervisedWork"
 import { PiStatusDot, useSessionDelete } from "./usePiSidebar"
 
 // Longer than a held arrow key takes per row, so a row passed by requests nothing
@@ -148,11 +150,11 @@ function snippetText(hit: ThreadSearchHit): string {
   return hit.snippet.replace(/\s+/g, " ").trim()
 }
 
-function SessionRowView({ entry: { row, hit, first = true }, status, repositories, now }: { entry: Entry; status: SessionStatus | undefined; repositories: readonly PiRepository[]; now: number }) {
+function SessionRowView({ entry: { row, hit, first = true }, status, repositories, now }: { entry: Entry; status: SessionStatus; repositories: readonly PiRepository[]; now: number }) {
   if (hit && !first) {
-    return <span className={cn("ml-3.5 truncate py-0.5 text-[10px] text-ink-subtle", SESSION_TEXT_WIDTH)}>{snippetText(hit)}</span>
+    return <span className={cn("ml-5 truncate py-0.5 text-[10px] text-ink-subtle", SESSION_TEXT_WIDTH)}>{snippetText(hit)}</span>
   }
-  return <SessionCard title={row.title} mark={status ? <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} /> : null} at={Date.parse(row.updatedAt)} now={now}
+  return <SessionCard title={row.title} mark={<PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} />} isUnread={status.unread} at={Date.parse(row.updatedAt)} now={now}
     snippet={hit && snippetText(hit)}
     place={<>
       {row.pinned && <Pin role="img" aria-label="Pinned" className="h-3 w-3 shrink-0 self-center" />}
@@ -170,7 +172,10 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void }) {
   const hostAccess = useHostAccess()
   const { rows: listed, loading: isListLoading, error: listError, retry: retryList } = useSessionRows()
-  const statuses = useSessionStatuses(listed)
+  const { open, show, close } = useAltKeyPicker("a", hostAccess)
+  const { statusOf } = useFollowedStandings(listed)
+  // The closed picker stays mounted: only the open one reads the factory
+  useSupervisedWorkReads(open ? listed.filter((row) => !isArchived(row)) : [])
   const repositories = usePiRepositories()
   const now = useNowMs()
   const { tab, dropItem } = useTab()
@@ -181,7 +186,6 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const [armed, setArmed] = useState<string | null>(null)
   const [actionError, setActionError] = useState("")
   const search = useDebouncedSearch(query.trim(), searchSessionThreads)
-  const { open, show, close } = useAltKeyPicker("a", hostAccess)
   const projectOf = (row: SessionRow) => piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)
   // By last use, as the list is newest first
   const projects = [...new Set(listed.filter((row) => !isArchived(row)).map(projectOf))]
@@ -294,7 +298,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
       </>
       : undefined}
     emptyText={isSearching && search.hits === null ? "Searching…" : "No sessions"}
-    renderItem={(entry) => <SessionRowView entry={entry} status={statuses.get(entry.row.key)} repositories={repositories} now={now} />}
+    renderItem={(entry) => <SessionRowView entry={entry} status={statusOf(entry.row)} repositories={repositories} now={now} />}
     renderPreview={(entry, neighbours) => <SessionPreview row={entry.row} neighbours={neighbours.map((neighbour) => neighbour.row)} />}
     previewHasControls
     failure={isListMissing && <div onMouseDown={(event) => event.preventDefault()}><LoadFailure message={listError} onRetry={retryList} /></div>}

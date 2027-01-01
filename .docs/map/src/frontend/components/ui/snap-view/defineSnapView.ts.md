@@ -68,7 +68,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`defineSnapView`](#interface-defineSnapView) | function | ×11 | ×23 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:46-49` |
+| [`defineSnapView`](#interface-defineSnapView) | function | ×11 | ×24 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:46-49` |
 | [`snapViewKind`](#interface-snapViewKind) | function | ×11 | ×17 | The definition of an open view, undefined for one stored by a version that had another kind. | `src/frontend/components/ui/snap-view/defineSnapView.ts:59-61` |
 | [`SnapViewKind`](#interface-SnapViewKind) | interface | ×7 | ×14 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:8-28` |
 | [`openSnapView`](#interface-openSnapView) | function | ×4 | ×4 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:69-71` |
@@ -78,7 +78,7 @@ Facts:
 
 <a id="interface-defineSnapView"></a>
 
-**`defineSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:46-49` · function · ×11 files · ×23 uses
+**`defineSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:46-49` · function · ×11 files · ×24 uses
 
 ```ts
 export function defineSnapView(definition: SnapViewKind): SnapViewKind

@@ -36,25 +36,22 @@ vi.mock("../planGraph/PlanGraphSurface", () => ({
   },
 }))
 
-import { OVERVIEW_TAB, type DocumentTarget, type DocumentView } from "../brainstormDocument"
 import { FactoryGraphPage } from "../FactoryGraphPage"
 import { FactoryItemPage } from "../FactoryItemPage"
 import { FactorySidebar } from "../FactorySidebar"
+import { switchPlanScope } from "../usePlanPages"
 import { brainstormOf, graphNode, plan, question, REF, specification } from "./brainstormBuilders"
 
-/** The page of "my-plan", first with the plan at work. */
-function PlanPage() {
-  const [view, setView] = useState<DocumentView>("work")
-  return <FactoryItemPage tab={OVERVIEW_TAB} onSelectTab={() => {}} view={view} onSelectView={setView} isShown discussion={null} brainstormRef={REF} origin="mine" itemId="my-plan" onOpenItem={() => {}} onShowDecision={() => {}} />
-}
+const OWN_IDS = new Set(["mine"])
 
-/** The graph of all plans and beside it the page of what was opened in it. */
-function AllPlans() {
-  const [itemId, setItemId] = useState<string | null>(null)
-  const open = ({ documentId }: { documentId: string }) => setItemId(documentId)
+/** The session's tree, its graph and the page of what was opened in either. */
+function FactoryView({ openItemId = null }: { openItemId?: string | null }) {
+  const [itemId, setItemId] = useState(openItemId)
+  const shared = { brainstormRef: REF, viewOf: "session", origin: "mine", ownIds: OWN_IDS, isShown: true, onOpenItem: setItemId } as const
   return <>
-    <FactoryGraphPage brainstormRef={REF} origin="mine" ownIds={["mine"]} isShown onOpenItem={open} />
-    {itemId && <section aria-label="Page"><FactoryItemPage key={itemId} tab={OVERVIEW_TAB} onSelectTab={() => {}} view="details" onSelectView={() => {}} isShown discussion={null} brainstormRef={REF} origin="mine" itemId={itemId} onOpenItem={open} onShowDecision={() => {}} /></section>}
+    <section aria-label="Tree"><FactorySidebar {...shared} selectedId={itemId} onOpenAnalytics={() => {}} /></section>
+    <FactoryGraphPage {...shared} openItemId={itemId} />
+    {itemId && <section aria-label="Page"><FactoryItemPage key={itemId} brainstormRef={REF} origin="mine" itemId={itemId} isShown discussion={null} onOpenItem={setItemId} /></section>}
   </>
 }
 
@@ -63,12 +60,16 @@ const planWork = (id: string): WorkNode =>
   ({ kind: "plan", id, title: id, state: "draft", why: null, progress: null, parent: null, after: [], actions: ["approve", "edit_links"] })
 
 const WITH_WORK: Brainstorm = {
-  ...brainstormOf({ plan: [planItem("my-plan", 7, ["mine"]), planItem("other-plan", 8, ["other"])] }, [], { "my-plan": "planned", "other-plan": "planned" }),
+  ...brainstormOf({
+    plan: [planItem("my-plan", 7, ["mine"]), planItem("other-plan", 8, ["other"])],
+    specification: [specification("my-goal", "my-plan", { from: ["my-plan"] })],
+  }, [], { "my-plan": "planned", "other-plan": "planned" }),
   work: { nodes: [planWork("my-plan"), planWork("other-plan")] },
 }
 
 afterEach(() => {
   api.callFactory.mockReset()
+  switchPlanScope("session", "local")
 })
 
 const renderPlans = (answer: Brainstorm, view: ReactElement) => {
@@ -87,94 +88,53 @@ const pressCard = async (name: string) => fireEvent.click(within(await findGraph
 const approve = () => fireEvent.click(page().getAllByRole("button", { name: "Approve" })[0])
 const sentEdits = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.call").map(([, params]) => params)
 
-it("shows a plan's graph first; the switch leads to its tree and is remembered", async () => {
-  renderPlans(WITH_WORK, <PlanPage />)
-  await findGraph()
-
-  press("Tree")
-  expect(screen.queryByRole("group", { name: "Plan graph" })).toBeNull()
-  cleanup()
-
-  renderPlans(WITH_WORK, <PlanPage />)
-  expect(await screen.findByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "true")
-  expect(screen.queryByRole("group", { name: "Plan graph" })).toBeNull()
-})
-
-it("opens a started plan's card at work and another plan's at its details", async () => {
-  const opened: DocumentTarget[] = []
-  const started = { ...planItem("my-plan", 7, ["mine"]), approved: "yes" as const, factory_plans: ["factory-plan"] }
-  renderPlans({ ...WITH_WORK, logs: { ...WITH_WORK.logs, plan: { seq: 8, items: [started, planItem("other-plan", 8, ["mine"])] } } },
-    <FactorySidebar brainstormRef={REF} isFactorySession origin="mine" isShown onOpenItem={(target) => opened.push(target)} selectedId={null} revealDecisionId={null} onRevealed={() => {}} />)
-  fireEvent.click(await screen.findByRole("button", { name: "my-plan" }))
-  press("other-plan")
-  expect(opened.map(({ documentId, view }) => [documentId, view])).toEqual([["my-plan", "work"], ["other-plan", "details"]])
-})
-
-it("draws a plan together with the plans it or its waves are linked to", async () => {
-  renderPlans({ ...WITH_WORK, work: { nodes: [
-    planWork("my-plan"), planWork("other-plan"), planWork("unlinked-plan"),
-    { ...planWork("wave-1"), kind: "wave", parent: "other-plan", after: [{ id: "my-plan", fulfilled: false, reason: "" }] },
-  ] } }, <PlanPage />)
-  expect(await planNames()).toEqual(["my-plan", "other-plan"])
-})
-
-it("points the graph to a specification's latest wave, and the tree to a wave's specification", async () => {
-  const wave = (id: string) => graphNode("wave", id, ["specification"])
-  const answer: Brainstorm = {
-    ...WITH_WORK,
-    logs: { ...WITH_WORK.logs, specification: { seq: 1, items: [specification("specification", "my-plan", { from: ["my-plan"] })] } },
-    graph: { ...WITH_WORK.graph, nodes: [
-      ...WITH_WORK.graph.nodes,
-      graphNode("specification", "specification", ["my-plan"]), wave("wave-1"), wave("wave-2"),
-    ] },
-    work: { nodes: [planWork("my-plan"), ...["wave-1", "wave-2"].map((id): WorkNode => ({ ...planWork(id), kind: "wave", parent: "my-plan" }))] },
-  }
-  const pageOf = (itemId: string, tab: string = OVERVIEW_TAB) =>
-    <FactoryItemPage onSelectTab={() => {}} view="work" onSelectView={() => {}} isShown discussion={null} brainstormRef={REF} origin="mine" itemId={itemId} tab={tab} onOpenItem={() => {}} onShowDecision={() => {}} />
-  renderPlans(answer, pageOf("my-plan", "specification"))
-  expect(await screen.findByRole("status", { name: "Selected node" })).toHaveTextContent("wave-2")
-  cleanup()
-
-  const broughtIntoSight: (string | undefined)[] = []
-  Element.prototype.scrollIntoView = function (this: HTMLElement) { broughtIntoSight.push(this.dataset.part) }
-  renderPlans(answer, pageOf("wave-1"))
-  await findGraph()
-  press("Tree")
-  expect(broughtIntoSight).toEqual(["specification"])
-})
-
-it("shows a decision of another session's plan among all plans, also when only the session's own show", async () => {
-  const shownDecisions: (string | undefined)[] = []
-  Element.prototype.scrollIntoView = function (this: HTMLElement) { shownDecisions.push(this.dataset.decisionId) }
-  function Revealing() {
-    const [decisionId, setDecisionId] = useState<string | null>("question:other-question")
-    return <FactorySidebar brainstormRef={REF} isFactorySession origin="mine" isShown onOpenItem={() => {}} selectedId={null} revealDecisionId={decisionId} onRevealed={() => setDecisionId(null)} />
-  }
+it("shares one selection: a goal opened in the tree lights its latest wave, a wave opened in the graph its goal", async () => {
+  const wave = (id: string) => graphNode("wave", id, ["goal"], { state: "running" })
+  const started = { ...planItem("my-plan", 7, ["mine"]), approved: "yes" as const, factory_plans: ["my-plan"] }
+  const running = (id: string): WorkNode => ({ ...planWork(id), state: "running" })
   renderPlans({
     ...WITH_WORK,
-    logs: { ...WITH_WORK.logs, question: { seq: 1, items: [question("other-question", ["other-plan"])] } },
-    graph: { ...WITH_WORK.graph, nodes: [...WITH_WORK.graph.nodes, graphNode("question", "other-question", ["other-plan"])] },
-  }, <Revealing />)
-  await waitFor(() => expect(shownDecisions).toEqual(["question:other-question"]))
-  expect(screen.getByRole("button", { name: "Global" })).toHaveAttribute("aria-pressed", "true")
+    logs: { ...WITH_WORK.logs, plan: { seq: 8, items: [started] }, specification: { seq: 1, items: [specification("goal", "my-plan", { title: "The goal", from: ["my-plan"] })] } },
+    graph: { ...WITH_WORK.graph, nodes: [graphNode("plan", "my-plan", [], { status: "building" }), graphNode("specification", "goal", ["my-plan"]), wave("wave-1"), wave("wave-2")] },
+    work: { nodes: [running("my-plan"), ...["wave-1", "wave-2"].map((id): WorkNode => ({ ...running(id), kind: "wave", parent: "my-plan" }))] },
+  }, <FactoryView />)
+  const goalRow = () => within(screen.getByRole("region", { name: "Tree" })).getByRole("button", { name: "The goal" })
+  await findGraph()
+  fireEvent.click(goalRow())
+  expect(screen.getByRole("status", { name: "Selected node" })).toHaveTextContent("wave-2")
+
+  await pressCard("my-plan")
+  expect(goalRow()).not.toHaveAttribute("aria-current", "true")
+  cleanup()
+  render(<FactoryView openItemId="wave-1" />)
+  await findGraph()
+  expect(goalRow()).toHaveAttribute("aria-current", "true")
 })
 
-it("draws only the session's plans in Local and every plan in Global", async () => {
-  renderPlans(WITH_WORK, <AllPlans />)
+it("draws the plans the tree lists: the session's in Local, every one in Global", async () => {
+  renderPlans(WITH_WORK, <FactoryView />)
   expect(await planNames()).toEqual(["my-plan"])
 
   press("Global")
   expect(await planNames()).toEqual(["my-plan", "other-plan"])
 })
 
+it("opens on the session's own plans again after every plan was shown", async () => {
+  renderPlans(WITH_WORK, <FactoryView />)
+  press("Global")
+  cleanup()
+  renderPlans(WITH_WORK, <FactoryView />)
+  expect(await planNames()).toHaveLength(1)
+})
+
 it("serves panel and graph with one read, and keeps the graph's layout through an answer with equal content", async () => {
-  const answerWith = (approved: "yes" | "no") => structuredClone<Brainstorm>({
+  const answerWith = (architect: "yes" | "no") => structuredClone<Brainstorm>({
     ...WITH_WORK,
     settledPlans: {},
     logs: {
       ...WITH_WORK.logs,
       question: { seq: 1, items: [question("open-question", ["my-plan"])] },
-      plan: { seq: 8, items: [{ ...planItem("my-plan", 7, ["mine"]), approved }] },
+      plan: { seq: 8, items: [{ ...planItem("my-plan", 7, ["mine"]), architect }] },
     },
     graph: {
       ...WITH_WORK.graph,
@@ -182,19 +142,15 @@ it("serves panel and graph with one read, and keeps the graph's layout through a
     },
   })
   const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
-  renderPlans(answerWith("no"), <>
-    <FactorySidebar brainstormRef={REF} isFactorySession origin="mine" isShown onOpenItem={() => {}} selectedId={null} revealDecisionId={null} onRevealed={() => {}} />
-    <PlanPage />
-  </>)
+  renderPlans(answerWith("no"), <FactoryView />)
   await findGraph()
-  await screen.findByRole("region", { name: "Planning" })
-  expect(screen.getByRole("group", { name: "Show the plan as" })).toBeInTheDocument()
   expect(brainstormReads()).toBe(1)
+  await pressCard("my-plan")
   const layoutsBefore = drawing.layoutCount
 
   api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? answerWith("yes") : {}))
-  fireEvent.click(screen.getAllByRole("button", { name: "Approve" })[0])
-  await screen.findAllByRole("button", { name: "Withdraw approval" })
+  fireEvent.click(page().getByRole("switch", { name: "architect" }))
+  await waitFor(() => expect(page().getByRole("switch", { name: "architect", checked: true })).toBeInTheDocument())
   expect(brainstormReads()).toBe(2)
   expect(drawing.layoutCount).toBe(layoutsBefore)
 })
@@ -216,7 +172,7 @@ it("hands the graph each open decision at the node it belongs to", async () => {
       ],
     },
     work: { nodes: [planWork("my-plan"), planWork("other-plan")] },
-  }, <AllPlans />)
+  }, <FactoryView />)
 
   await waitFor(() => {
     const entries = within(screen.getByRole("list", { name: "Decisions by node" })).getAllByRole("listitem").map((entry) => entry.textContent)
@@ -225,7 +181,7 @@ it("hands the graph each open decision at the node it belongs to", async () => {
 })
 
 it("shows a card's brief on the first press, where approving edits the plan's item", async () => {
-  renderPlans(WITH_WORK, <AllPlans />)
+  renderPlans(WITH_WORK, <FactoryView />)
   await pressCard("my-plan")
   approve()
 

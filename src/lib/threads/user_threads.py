@@ -219,7 +219,14 @@ async def list_threads(
     if only is not None:
         listed = [thread_id for thread_id in listed if thread_id in only]
     imports_by_thread = await asyncio.to_thread(imports.by_threads, listed)
-    return await _summaries(listed, imports_by_thread, secrets)
+    summaries = await _summaries(listed, imports_by_thread, secrets)
+    read_times = await asyncio.to_thread(owners.read_times, listed)
+    return [
+        summary.model_copy(update={"read_at": read_times[summary.thread_id].isoformat()})
+        if summary.thread_id in read_times
+        else summary
+        for summary in summaries
+    ]
 
 
 async def search(owners: ThreadOwners, imports: ThreadImports, query: str) -> list[engine.ThreadSearchResult]:

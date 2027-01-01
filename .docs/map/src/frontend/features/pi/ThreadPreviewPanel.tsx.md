@@ -3,18 +3,20 @@
 The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running.
 
 Consumes:
-- The workspace preview and the caller's actions (start, close, open as app)
-- The shared preview body, which draws the preview's state or its frame
+- The workspace preview and the caller's actions (start, replace data, close, open as app, take a picked element)
+- The shared preview body, which draws the preview's state or its frame and asks before data is replaced
 
 Provides:
-- The pinned Preview tab with the preview's address, a reload and open-as-app
+- The pinned Preview tab with the preview's address and buttons to point at an element for the agent, reload, replace the data by a fresh copy and open as app
 - A note instead of a second frame while the preview is shown as the app
 
 State:
-- Only the count of reloads
+- The count of reloads, whether the user is pointing at an element, and whether the page turned out not to support that
 
 Facts:
 - Reload remounts the frame instead of calling into it, so it works whatever the preview's origin
+- The buttons that act on the page show only while a page is framed and no data replacement is under way; replace data only for a preview that copies the development data
+- Escape pressed in the app ends pointing at an element, since the framed page never hears it while the keyboard stays in the app
 
 ## Directory
 

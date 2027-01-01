@@ -90,6 +90,18 @@ def test_a_claim_takes_the_asked_model(start, fake, postgres_pool):
     assert config is not None and config.deviations.model == SONNET.model
 
 
+def test_a_claimed_spare_counts_as_read_from_its_claim(start, fake, postgres_pool, user):
+    start()
+    _keep(postgres_pool)
+    with postgres_pool.connection() as connection:
+        connection.execute("UPDATE agent_threads SET read_at = now() - interval '2 hours' WHERE thread_id = 'thread-2'")
+        claimed_after = connection.execute("SELECT clock_timestamp()").fetchone()[0]
+
+    assert start().thread_id == "thread-2"
+
+    assert ThreadOwners(postgres_pool, user).read_times(["thread-2"])["thread-2"] >= claimed_after
+
+
 @pytest.mark.parametrize(("cwd", "model"), [("/other", OPUS), ("/repo", None), ("/repo", CLAUDE)])
 def test_a_spare_that_does_not_fit_is_left(start, fake, postgres_pool, cwd, model):
     start()

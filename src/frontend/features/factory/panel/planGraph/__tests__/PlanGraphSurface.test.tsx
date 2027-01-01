@@ -46,7 +46,7 @@ const PLAN_IDS = new Set(["ended", "current"])
 const ignoreSelection = () => {}
 
 const surface = (work: WorkGraph, selectedId: string | null = null) =>
-  <PlanGraphSurface work={work} shownPlanIds={PLAN_IDS} factsById={new Map()} nowMs={0} selectedId={selectedId} onSelect={ignoreSelection} />
+  <PlanGraphSurface nowMs={0} work={work} shownPlanIds={PLAN_IDS} factsById={new Map()} selectedId={selectedId} onSelect={ignoreSelection} />
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
 const hasCard = (id: string) => screen.queryByText(`Title of ${id}`) !== null
 
@@ -65,7 +65,6 @@ afterEach(() => {
 it("keeps opened cards and the ended switch when new work brings changed states", () => {
   const { rerender } = render(surface(WORK))
   press("Show 1 ended plan")
-  press("Open Title of current")
   press("Open Title of first")
 
   const changedNodes = WORK.nodes.map((current) => current.id === "first" || current.id === "task" ? { ...current, state: "done" as const } : { ...current })
@@ -117,8 +116,8 @@ it("brings a card selected from the start into sight once the surface is ready",
   const waves = waveIds.map((id, index) =>
     node("wave", id, "waiting", { parent: "current", after: index === 0 ? [] : [{ id: waveIds[index - 1], reason: null, fulfilled: false }] }))
   const cameraLeft = (selectedId: string) => {
-    const { container, unmount } = render(<PlanGraphSurface work={{ nodes: [node("plan", "current", "running"), ...waves] }} shownPlanIds={PLAN_IDS} factsById={new Map()}
-      nowMs={0} selectedId={selectedId} onSelect={ignoreSelection} focusPlanId="current" />)
+    const { container, unmount } = render(<PlanGraphSurface nowMs={0} work={{ nodes: [node("plan", "current", "running"), ...waves] }} shownPlanIds={PLAN_IDS} factsById={new Map()}
+      selectedId={selectedId} onSelect={ignoreSelection} />)
     act(() => { vi.runAllTimers() })
     const { transform } = container.querySelector<HTMLElement>(".react-flow__viewport")!.style
     unmount()
@@ -132,7 +131,6 @@ it("brings a card selected from the start into sight once the surface is ready",
 
 it("drops a card that vanished from work, also when it was open and selected", () => {
   const { rerender } = render(surface(WORK, "first"))
-  press("Open Title of current")
   press("Open Title of first")
 
   const remainingNodes = WORK.nodes.filter(({ id }) => id !== "first" && id !== "task").map((current) => ({ ...current, after: [] }))
@@ -144,8 +142,9 @@ it("drops a card that vanished from work, also when it was open and selected", (
 it("shows a blocked task on its closed plan, and leads from the toolbar's count to that plan", () => {
   const nodes = WORK.nodes.map((current) => current.id === "task" ? { ...current, state: "stuck" as const } : current)
   const selectPlan = vi.fn()
-  render(<PlanGraphSurface work={{ nodes }} shownPlanIds={PLAN_IDS} factsById={nodeFacts({ nodes }, [])} nowMs={0} selectedId={null} onSelect={selectPlan} />)
+  render(<PlanGraphSurface nowMs={0} work={{ nodes }} shownPlanIds={PLAN_IDS} factsById={nodeFacts({ nodes }, [])} selectedId={null} onSelect={selectPlan} />)
 
+  press("Close Title of current")
   expect(hasCard("task")).toBe(false)
   expect(screen.getByRole("button", { name: /^Running.*Title of current.*Blocked: Title of task/ })).toBeTruthy()
   press("1 blocked")
@@ -155,10 +154,9 @@ it("shows a blocked task on its closed plan, and leads from the toolbar's count 
 it.each(["full", "compact", "minimal"] as const)("names state and issue of an open plan at the detail level %s", (detail) => {
   const nodes = WORK.nodes.map((current) => current.id === "task" ? { ...current, state: "stuck" as const } : current)
   const plan = (selectedId: string | null) =>
-    <PlanGraphSurface work={{ nodes }} shownPlanIds={PLAN_IDS} factsById={nodeFacts({ nodes }, [])} nowMs={0} selectedId={selectedId} onSelect={ignoreSelection} />
+    <PlanGraphSurface nowMs={0} work={{ nodes }} shownPlanIds={PLAN_IDS} factsById={nodeFacts({ nodes }, [])} selectedId={selectedId} onSelect={ignoreSelection} />
   zoom.detail = detail
   const { rerender } = render(plan(null))
-  // Selecting a wave opens its plan, also at `minimal`, where cards have no open control
   rerender(plan("second"))
 
   const planButton = screen.getByText("Title of current").closest("button")
@@ -169,7 +167,7 @@ it.each(["full", "compact", "minimal"] as const)("names state and issue of an op
 it("walks from the toolbar's count without selecting the only counted plan twice", () => {
   const selected: (string | null)[] = []
   const counted = (selectedId: string | null) =>
-    <PlanGraphSurface work={WORK} shownPlanIds={PLAN_IDS} factsById={new Map()} nowMs={0} selectedId={selectedId} onSelect={(id) => selected.push(id)} />
+    <PlanGraphSurface nowMs={0} work={WORK} shownPlanIds={PLAN_IDS} factsById={new Map()} selectedId={selectedId} onSelect={(id) => selected.push(id)} />
   const { rerender } = render(counted(null))
   const count = () => screen.getByRole("button", { name: "1 running" })
   fireEvent.click(count())
@@ -203,7 +201,7 @@ it("opens nothing for a selection in a plan that is not shown", () => {
   const { rerender } = render(surface({ nodes }))
 
   rerender(surface({ nodes }, "foreign-wave"))
-  expect(["current", "first", "ended", "foreign", "foreign-wave"].filter(hasCard)).toEqual(["current"])
+  expect(["current", "first", "ended", "foreign", "foreign-wave"].filter(hasCard)).toEqual(["current", "first"])
 })
 
 it("opens and closes the waves of one plan together, also a wave of a later answer", () => {
@@ -217,11 +215,9 @@ it("opens and closes the waves of one plan together, also a wave of a later answ
   ]
   const shownPlanIds = new Set(["current", "other"])
   const plans = (work: WorkGraph) =>
-    <PlanGraphSurface work={work} shownPlanIds={shownPlanIds} factsById={new Map()} nowMs={0} selectedId={null} onSelect={ignoreSelection} />
+    <PlanGraphSurface nowMs={0} work={work} shownPlanIds={shownPlanIds} factsById={new Map()} selectedId={null} onSelect={ignoreSelection} />
   const shownTasks = () => ["first-task", "second-task", "late-task", "foreign-task"].filter(hasCard)
   const { rerender } = render(plans({ nodes }))
-  press("Open Title of current")
-  press("Open Title of other")
 
   press("Open Title of first")
   expect(shownTasks()).toEqual(["first-task", "second-task"])
@@ -238,7 +234,7 @@ it("loads an opened ended plan, offers another try after a failure and then open
   const settled = { key: "k", span: null, tasksDone: 1, tasksTotal: 1, openPoints: 0, tokens: null, cost: null }
   const loadPlan = vi.fn(async (_planId: string) => {}).mockRejectedValueOnce(new Error("down"))
   const plans = (work: WorkGraph, settledById: Record<string, typeof settled>) =>
-    <PlanGraphSurface work={work} shownPlanIds={PLAN_IDS} factsById={new Map()} nowMs={0} selectedId={null} onSelect={ignoreSelection}
+    <PlanGraphSurface nowMs={0} work={work} shownPlanIds={PLAN_IDS} factsById={new Map()} selectedId={null} onSelect={ignoreSelection}
       unloadedPlans={{ settledById, loadPlan }} />
   const { rerender } = render(plans(WORK, { ended: settled }))
   press("Show 1 ended plan")
@@ -256,7 +252,6 @@ it("loads an opened ended plan, offers another try after a failure and then open
 
 it("renders only the changed card again, for a new answer and for a card opened beside it", () => {
   const { rerender } = render(surface(WORK))
-  press("Open Title of current")
   press("Open Title of first")
   renderedCardIds.length = 0
 

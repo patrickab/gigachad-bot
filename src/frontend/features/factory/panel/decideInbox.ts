@@ -1,7 +1,7 @@
 // The model of the Decide inbox: open brainstorm questions and plans awaiting approval, each once.
 // A task that waits for an answer or is blocked is the supervisor's and never stands here.
 import type { WorkGraph } from "agent-factory/answers"
-import type { OverviewCard, PlanCard, QuestionLine } from "./brainstormOverview"
+import { isAwaitingApproval, type OverviewCard, type PlanCard, type QuestionLine } from "./brainstormOverview"
 
 export type DecisionKind = "brainstormQuestion" | "planApproval"
 
@@ -29,7 +29,7 @@ const planDecisionId = (planId: string) => `plan:${planId}`
 
 /** The open questions of the cards that need the owner; one that several cards hold is one item naming them all, ideas first. */
 function brainstormQuestions(cards: readonly OverviewCard[]): DecisionItem[] {
-  const waitingCards = cards.filter((card) => card.dot === "needsYou").toSorted((first, second) =>
+  const waitingCards = cards.filter((card) => card.look.tone === "owner").toSorted((first, second) =>
     Number(first.kind === "plan") - Number(second.kind === "plan"))
   const holdersById = new Map<string, { line: QuestionLine; holders: string[] }>()
   for (const card of waitingCards) {
@@ -45,13 +45,11 @@ function brainstormQuestions(cards: readonly OverviewCard[]): DecisionItem[] {
   }))
 }
 
-const isAwaitingApproval = (card: PlanCard) => !card.isApproved && !card.hasStarted && !card.isCancelled && !card.isParked && card.specifications.length > 0
-
 function planApprovals(cards: readonly OverviewCard[]): DecisionItem[] {
   const plans = cards.filter((card): card is PlanCard => card.kind === "plan").filter(isAwaitingApproval)
   return plans.map((card) => ({
     kind: "planApproval", id: planDecisionId(card.id), planId: card.id, title: card.title,
-    context: card.ideas.map((idea) => idea.title).join(", ") || "plan", at: card.plan.at,
+    context: card.ideas.map((idea) => idea.title).join(", "), at: card.plan.at,
     text: card.specifications.map((line) => `- ${line.specification.title ?? ""}`).join("\n"),
   }))
 }

@@ -13,7 +13,7 @@ export function Switch({ label, checked, onToggle, disabled = false }: { label: 
       disabled={disabled}
       onClick={onToggle}
       className={cn("relative h-5 w-9 shrink-0 rounded-full border transition-colors ease-out focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none",
-        checked ? "border-ink-muted bg-ink-muted" : "border-divider bg-paper shadow-[var(--inner-highlight)]")}
+        checked ? "border-transparent bg-ink-faint/60 dark:bg-ink-subtle" : "border-divider bg-paper shadow-[var(--inner-highlight)]")}
     >
       <span className={cn("absolute left-0.5 top-0.5 h-3.5 w-3.5 rounded-full shadow-[var(--shadow-sm)] transition-transform ease-out motion-reduce:transition-none",
         checked ? "translate-x-4 bg-paper" : "translate-x-0 bg-ink-faint")} />

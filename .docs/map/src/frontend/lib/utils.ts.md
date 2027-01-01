@@ -170,23 +170,23 @@ Facts:
 - [`src/frontend/features/factory/TaskView.tsx`](../features/factory/TaskView.tsx.md)
 - [`src/frontend/features/factory/WaveOutcome.tsx`](../features/factory/WaveOutcome.tsx.md)
 - [`src/frontend/features/factory/panel/AgentLine.tsx`](../features/factory/panel/AgentLine.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](../features/factory/panel/BrainstormDocument.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](../features/factory/panel/BrainstormRecords.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](../features/factory/panel/DecideInbox.tsx.md)
 - [`src/frontend/features/factory/panel/DecidedForYou.tsx`](../features/factory/panel/DecidedForYou.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../features/factory/panel/FactoryDocs.tsx.md)
-- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryRelease.tsx`](../features/factory/panel/FactoryRelease.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../features/factory/panel/FactorySidebar.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryTree.tsx`](../features/factory/panel/FactoryTree.tsx.md)
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](../features/factory/panel/InsightBlockers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightCharts.tsx`](../features/factory/panel/InsightCharts.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](../features/factory/panel/InsightSwimlanes.tsx.md)
+- [`src/frontend/features/factory/panel/NodeDetails.tsx`](../features/factory/panel/NodeDetails.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../features/factory/panel/PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](../features/factory/panel/UnloadedPlan.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../features/factory/panel/WaveAnalytics.tsx.md)
 - [`src/frontend/features/factory/panel/cardRuns.ts`](../features/factory/panel/cardRuns.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx`](../features/factory/panel/planGraph/PlanGraphCard.tsx.md)
-- [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](../features/factory/panel/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](../features/factory/panel/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/StateDot.tsx`](../features/factory/panel/planGraph/StateDot.tsx.md)
 - [`src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`](../features/factory/panel/setup/FactorySetupForm.tsx.md)
@@ -263,6 +263,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../features/pi/ThreadWorkspaceControls.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryAnalyticsPage.tsx`](../features/pi/factory/FactoryAnalyticsPage.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryPage.tsx`](../features/pi/factory/FactoryPage.tsx.md)
 - [`src/frontend/features/pi/factoryCard.ts`](../features/pi/factoryCard.ts.md)
@@ -344,14 +345,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×173 | ×472 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×173 | ×449 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×75 | ×101 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
-| [`describeError`](#interface-describeError) | function | ×49 | ×67 |  | `src/frontend/lib/utils.ts:21-23` |
+| [`describeError`](#interface-describeError) | function | ×50 | ×68 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×19 | ×19 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×12 | ×12 |  | `src/frontend/lib/utils.ts:30-34` |
 | [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×10 | ×11 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
-| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×9 | ×12 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
+| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×9 | ×11 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`formatCount`](#interface-formatCount) | function | ×8 | ×29 | `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. | `src/frontend/lib/utils.ts:60-66` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×6 | ×7 |  | `src/frontend/lib/utils.ts:46-48` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×5 | ×5 |  | `src/frontend/lib/utils.ts:88-95` |
@@ -363,7 +364,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×173 files · ×472 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×173 files · ×449 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -381,7 +382,7 @@ export function errorMessage(cause: unknown, fallback: string): string
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:21-23` · function · ×49 files · ×67 uses
+**`describeError`** · `src/frontend/lib/utils.ts:21-23` · function · ×50 files · ×68 uses
 
 ```ts
 export function describeError(error: unknown): string
@@ -427,7 +428,7 @@ True for key events typed into an element that takes every key while focused (`d
 
 <a id="interface-prefersReducedMotion"></a>
 
-**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×9 files · ×12 uses
+**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×9 files · ×11 uses
 
 ```ts
 export function prefersReducedMotion(): boolean

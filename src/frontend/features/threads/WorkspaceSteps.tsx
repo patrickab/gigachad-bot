@@ -4,18 +4,16 @@
 // A finding says why the reviewer kept it open, that it waits for the user's decision, and what the user decided.
 "use client"
 
-import { Check, ChevronRight, RotateCcw } from "lucide-react"
+import { ChevronRight, RotateCcw } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import { StatusDot } from "@/components/ui/StatusDot"
 import { useNowMs } from "@/hooks/useNowMs"
 import { isRejecting, SEVERITIES, SEVERITY_NAMES } from "@/lib/domain/severities"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
 import { GateList, overallShare, TimeLeft } from "./WorkspaceProgress"
 import { workspaceSteps, type ReviewFinding, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
-import { sessionStatusMark, useSessionRows, useThreadSessionStatus } from "./threadSessions"
-import { useSupervisedWork } from "./useSupervisedWork"
+import { SessionDot } from "@/components/ui/SessionDot"
 
 type FixTask = NonNullable<NonNullable<ThreadWorkspace["full_run"]>["fix_task"]>
 type WorkingSession = NonNullable<ThreadWorkspace["follow_up"]>["waits_for"][number]
@@ -30,7 +28,7 @@ interface WorkspaceStepsProps {
   onOpenFixTask?: (taskId: string) => void
 }
 
-const STEP_INK: Record<StepState, string> = { waiting: "text-ink-subtle", running: "text-working", merging: "text-warning", done: "text-ink", failed: "text-danger" }
+const STEP_INK: Record<StepState, string> = { waiting: "text-ink-subtle", running: "text-working", merging: "text-warning", done: "text-ink", failed: "text-ink" }
 const CLOCK_MS = 1_000
 const TEXT_STYLE = { fontSize: 12, color: "var(--ink)" }
 const OUTPUT_CLASS = "max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink"
@@ -71,7 +69,7 @@ export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, i
           // The step under way stays in sight below a long review
           <li key={step.key} data-state={step.state} className={cn("relative flex gap-2.5 pb-2.5 last:pb-0", isNow && !isOpen && "sticky bottom-0 bg-surface")}>
             {index < steps.length - 1 && <span aria-hidden className="absolute bottom-0 left-[9.5px] top-[22px] w-px bg-divider" />}
-            <StepNode threadId={threadId} step={step} workspace={workspace} onRetry={onRetry} isRetrying={isRetrying} />
+            <StepNode step={step} workspace={workspace} onRetry={onRetry} isRetrying={isRetrying} />
             <div className="min-w-0 flex-1 pt-0.5">
               {body === null
                 ? <p className="flex gap-2.5">{line}</p>
@@ -85,37 +83,31 @@ export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, i
   )
 }
 
-/** The dot the session list shows for this session while it merges, with the share of its gates done. */
-function MergeDot({ threadId, progress }: { threadId: string; progress: ThreadWorkspace["gate_progress"] }) {
-  const { rows } = useSessionRows()
-  const row = rows.find(({ key }) => key === threadId)
-  const factoryWork = useSupervisedWork(row ? [row] : [])
-  const mark = sessionStatusMark({ ...useThreadSessionStatus(threadId), workspaceJob: "Merging", factoryWork: row && factoryWork(row) })
+/** The dot the session list shows while the work merges, with the share of its gates done. */
+function MergeDot({ progress }: { progress: ThreadWorkspace["gate_progress"] }) {
   const now = useNowMs(CLOCK_MS, Boolean(progress))
-  return (
-    <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-      <StatusDot tone={mark?.tone ?? "landing"} large={row?.thread.isSupervisor} share={progress ? overallShare(progress, now) : 0} />
-    </span>
-  )
+  return <SessionDot state="merging" label="Merging" share={progress ? overallShare(progress, now) : 0} />
 }
 
-const NODE_CLASS = "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-divider"
+const NODE_CLASS = "flex h-5 w-5 shrink-0 items-center justify-center"
 
-function StepNode({ threadId, step, workspace, onRetry, isRetrying }: { threadId: string; step: WorkspaceStep; workspace: ThreadWorkspace; onRetry: () => void; isRetrying: boolean }) {
-  switch (step.state) {
-    case "merging": return <MergeDot threadId={threadId} progress={workspace.gate_progress ?? null} />
-    case "done": return <span className={NODE_CLASS}><Check role="img" aria-label="Done" className="h-3 w-3" /></span>
-    case "running": return <span className={cn(NODE_CLASS, "border-working")}><span role="img" aria-label="Running" className="h-1.5 w-1.5 rounded-full bg-working" /></span>
-    case "waiting": return <span className={NODE_CLASS} />
-    case "failed": return step.kind === "merge"
-      ? <button
-          type="button" onClick={onRetry} disabled={isRetrying} aria-label="Try the merge again"
-          className="group/retry flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-danger font-medium text-danger disabled:opacity-40"
-        >
-          <span aria-hidden className="group-hover/retry:hidden group-focus-visible/retry:hidden">!</span>
-          <RotateCcw aria-hidden className="hidden h-3 w-3 group-hover/retry:block group-focus-visible/retry:block" />
-        </button>
-      : <span role="img" aria-label="Failed" className={cn(NODE_CLASS, "border-danger font-medium text-danger")}>!</span>
+function StepNode({ step, workspace, onRetry, isRetrying }: { step: WorkspaceStep; workspace: ThreadWorkspace; onRetry: () => void; isRetrying: boolean }) {
+  if (step.state === "failed" && step.kind === "merge") {
+    return <button type="button" onClick={onRetry} disabled={isRetrying} aria-label="Try the merge again" className={cn(NODE_CLASS, "group/retry rounded-full text-ink disabled:opacity-40")}>
+      <SessionDot state="needsYou" className="group-hover/retry:hidden group-focus-visible/retry:hidden" />
+      <RotateCcw aria-hidden className="hidden h-3 w-3 group-hover/retry:block group-focus-visible/retry:block" />
+    </button>
+  }
+  return <span className={NODE_CLASS}><StepDot state={step.state} progress={workspace.gate_progress ?? null} /></span>
+}
+
+function StepDot({ state, progress }: { state: StepState; progress: ThreadWorkspace["gate_progress"] }) {
+  switch (state) {
+    case "merging": return <MergeDot progress={progress} />
+    case "done": return <SessionDot state="done" label="Done" />
+    case "running": return <SessionDot state="working" label="Running" />
+    case "waiting": return <SessionDot state="pending" />
+    case "failed": return <SessionDot state="needsYou" label="Failed" />
   }
 }
 

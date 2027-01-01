@@ -8,6 +8,7 @@ import {
   type Capability, type Json, type ModelRef, type OutgoingImage, type RemoveTurnOptions, type SendMode,
   type PendingMessage, type TakenBackMessage, type ThreadId, type TurnId,
 } from "@/lib/client"
+import { noteOwnInterrupt } from "./ownInterrupts"
 import { useHarnesses } from "./threadLists"
 
 /** The thread's configuration, not kept live: read on mount and by `readAgain`, undefined until read. */
@@ -57,7 +58,9 @@ async function interruptKeepingPending(threadId: string, pending: readonly Pendi
     }
   }))
   let error: unknown = null
+  noteOwnInterrupt(threadId)
   await interruptThread(threadId).catch((reason: unknown) => { error = reason })
+  noteOwnInterrupt(threadId) // again: the stop may have waited for a long tool call
   const returned = attempts.map(({ taken, copy }) => taken ?? (error === null ? copy : null))
   return { returned: returned.filter((message) => message !== null), error }
 }

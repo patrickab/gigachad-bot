@@ -29,9 +29,9 @@ Facts:
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/features/factory/panel/AgentLine.tsx`](AgentLine.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormRecords.tsx`](BrainstormRecords.tsx.md)
 - [`src/frontend/features/factory/panel/decideInbox.ts`](decideInbox.ts.md)
+- [`src/frontend/features/factory/panel/planGraph/StateDot.tsx`](planGraph/StateDot.tsx.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
@@ -39,19 +39,18 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecideInbox`](#interface-DecideInbox) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/DecideInbox.tsx:39-49` |
+| [`DecideInbox`](#interface-DecideInbox) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/DecideInbox.tsx:33-43` |
 
 <a id="interface-DecideInbox"></a>
 
-**`DecideInbox`** · `src/frontend/features/factory/panel/DecideInbox.tsx:39-49` · function · ×2 files · ×2 uses
+**`DecideInbox`** · `src/frontend/features/factory/panel/DecideInbox.tsx:33-43` · function · ×1 files · ×1 uses
 
 ```tsx
-export function DecideInbox({ items, expandedId, onToggle, size = "dense", ...controlProps }: DecideInboxProps)
+export function DecideInbox({ items, expandedId, onToggle, ...controlProps }: DecideInboxProps)
 ```

@@ -5,6 +5,7 @@
 import { ArrowLeft, Check, Plus } from "lucide-react"
 import { type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { SessionDot } from "@/components/ui/SessionDot"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { TopBarExtra, useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
@@ -225,6 +226,11 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
   </>
 }
 
+/** A session's live dot; a question or failure is the same mark as in the session lists. */
+function HeaderDot({ tone }: { tone: StatusTone }) {
+  return tone === "attention" ? <SessionDot state="needsYou" label="Needs you" /> : <StatusDot tone={tone} />
+}
+
 /** The folder a composer works in, after `mark` or a `tone` dot; its name opens the repository's map and docs. */
 export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusTone; mark?: ReactNode }) {
   const docsFolder = useRepoDocsFolder(repo)
@@ -232,7 +238,7 @@ export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusT
   const name = baseName(repo)
   return (
     <span className="flex h-8 min-w-0 items-center gap-1.5 px-2 text-xs text-ink-muted">
-      {mark ?? (tone && <StatusDot tone={tone} />)}
+      {mark ?? (tone && <HeaderDot tone={tone} />)}
       {views.length === 0
         ? <span className="truncate">{name}</span>
         : <button type="button" aria-label={`Explore ${name}`} onClick={() => toggleRepoMap(repo, views[0][0], docsFolder?.path ?? null)}
@@ -248,7 +254,7 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHea
   const shown = header?.controls
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
-      {header && <span className="flex shrink-0 px-1"><StatusDot tone={header.tone} /></span>}
+      {header && <span className="flex shrink-0 px-1"><HeaderDot tone={header.tone} /></span>}
       {shown && <PiThinkingSelector controls={shown} />}
       {/* A long model name gives way in a narrow panel */}
       {shown && <div className="min-w-0 [&_*]:min-w-0 [&_button]:max-w-full"><PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={header?.harnessChoice} /></div>}

@@ -172,6 +172,10 @@ export function pinThread(threadId: ThreadId, pinned: boolean): Promise<void> {
   return dataOf(apiClient.PUT("/api/threads/{thread_id}/pin", { params: threadParams(threadId), body: { pinned } }))
 }
 
+export function markThreadReadNow(threadId: ThreadId): Promise<void> {
+  return dataOf(apiClient.PUT("/api/threads/{thread_id}/read", { params: threadParams(threadId) }))
+}
+
 export function renameThread(threadId: ThreadId, title: string): Promise<void> {
   return dataOf(apiClient.PUT("/api/threads/{thread_id}/title", { params: threadParams(threadId), body: { title } }))
 }

@@ -1,5 +1,5 @@
-// The settings menu's theme section: presets, accent and surface levels, shown on the whole app while they change.
-// A change is stored once the control rests or the section closes; surface levels belong to the active light or dark mode.
+// The settings menu's theme controls: presets and accents, and the sliders for the accent and surface levels. A change shows on
+// the whole app at once and is stored once the control rests or the menu goes; surface levels belong to the active light or dark mode.
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
@@ -9,7 +9,6 @@ import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import { ACCENTS, DEFAULT_THEME, LEVEL_RANGE, PASTEL_CHROMA, PRESETS, accentFill, applyCustomTheme, inGamut, themeColors, toCss, type CustomTheme } from "@/lib/theme/customTheme"
 import type { ThemeName } from "@/lib/palette"
 import { cn } from "@/lib/utils"
-import { ThemeToggle } from "./ThemeToggle"
 
 const SAVE_DELAY_MS = 400
 const FOCUS_RING = "focus-visible:outline-offset-2"
@@ -20,9 +19,10 @@ const isSameTheme = (one: CustomTheme | null, other: CustomTheme | null) => JSON
 const gradient = (colors: string[]) => `linear-gradient(to right, ${colors.join(", ")})`
 const steps = (count: number) => Array.from({ length: count }, (_, index) => index / (count - 1))
 
-const scrollIntoView = (section: HTMLElement | null) => section?.scrollIntoView({ block: "nearest" })
+export const scrollIntoView = (section: HTMLElement | null) => section?.scrollIntoView({ block: "nearest" })
 
-function useThemeDraft() {
+/** The theme while it is changed; `ThemeSection` and `ThemeSliders` share one. */
+export function useThemeDraft() {
   const [stored] = useUserSetting("custom_theme")
   const [draft, setDraft] = useState<{ theme: CustomTheme | null } | null>(null)
   const unsaved = useRef<{ theme: CustomTheme | null } | null>(null)
@@ -48,6 +48,8 @@ function useThemeDraft() {
 
   return { theme: draft ? draft.theme : stored, changeTheme: change, saveNow: save }
 }
+
+type ThemeDraft = ReturnType<typeof useThemeDraft>
 
 interface ColorSliderProps {
   label: string
@@ -151,23 +153,16 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-export function ThemeSection() {
-  const { theme: custom, changeTheme: change, saveNow: save } = useThemeDraft()
+const withHue = (theme: CustomTheme, hue: number): CustomTheme => ({ ...theme, hue, chroma: theme.chroma || PASTEL_CHROMA })
+
+export function ThemeSection({ draft: { theme: custom, changeTheme: change, saveNow: save } }: { draft: ThemeDraft }) {
   const mode = useThemeName()
   const theme = custom ?? DEFAULT_THEME
-  const { hue, chroma, tint } = theme
-  const { low, high } = theme[mode]
-  const { min, max } = LEVEL_RANGE[mode]
-  const [lowest, , highest] = themeColors(theme, mode).surfaces
-
-  const setLevels = (levels: { low: number; high: number }) => change({ ...theme, [mode]: levels })
-  const setHue = (next: number) => change({ ...theme, hue: next, chroma: chroma || PASTEL_CHROMA })
-  const levelTrack = ([, levelChroma, levelHue]: typeof lowest) => steps(6).map((share) => toCss(inGamut(min + (max - min) * share, levelChroma, levelHue)))
-  const tintAt = (share: number) => toCss(themeColors({ ...theme, tint: share * 100 }, mode).surfaces[2])
+  const { hue, chroma } = theme
 
   return (
     <div ref={scrollIntoView} className="space-y-4 pb-2 pt-1.5">
-      <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button"
           aria-pressed={!custom}
@@ -177,7 +172,6 @@ export function ThemeSection() {
           Default
         </button>
         <CompareButton theme={custom} onHold={save} />
-        <ThemeToggle />
       </div>
 
       <Group title="Themes">
@@ -189,19 +183,40 @@ export function ThemeSection() {
       </Group>
 
       <Group title="Accent">
-        <div className="mb-3 grid grid-cols-6 justify-items-center gap-y-2">
+        <div className="grid grid-cols-6 justify-items-center gap-y-2">
           {ACCENTS.map((accent) => (
             <button
               key={accent.name}
               type="button"
               aria-label={accent.name}
               aria-pressed={chroma > 0 && hue === accent.hue}
-              onClick={() => setHue(accent.hue)}
+              onClick={() => change(withHue(theme, accent.hue))}
               className={cn("size-5 rounded-full transition-transform hover:scale-110 motion-reduce:transition-none aria-pressed:scale-125", FOCUS_RING)}
               style={{ background: toCss(accentFill(mode, chroma || PASTEL_CHROMA, accent.hue)) }}
             />
           ))}
         </div>
+      </Group>
+    </div>
+  )
+}
+
+export function ThemeSliders({ draft: { theme: custom, changeTheme: change } }: { draft: ThemeDraft }) {
+  const mode = useThemeName()
+  const theme = custom ?? DEFAULT_THEME
+  const { hue, chroma, tint } = theme
+  const { low, high } = theme[mode]
+  const { min, max } = LEVEL_RANGE[mode]
+  const [lowest, , highest] = themeColors(theme, mode).surfaces
+
+  const setLevels = (levels: { low: number; high: number }) => change({ ...theme, [mode]: levels })
+  const setHue = (next: number) => change(withHue(theme, next))
+  const levelTrack = ([, levelChroma, levelHue]: typeof lowest) => steps(6).map((share) => toCss(inGamut(min + (max - min) * share, levelChroma, levelHue)))
+  const tintAt = (share: number) => toCss(themeColors({ ...theme, tint: share * 100 }, mode).surfaces[2])
+
+  return (
+    <div className="space-y-4">
+      <Group title="Accent color">
         <div className="space-y-3">
           <ColorSlider label="Hue" value={hue} valueText={`${hue}°`} min={0} max={359} onChange={setHue}
             trackColors={steps(13).map((share) => toCss(accentFill(mode, chroma || PASTEL_CHROMA, share * 360)))} thumb={toCss(accentFill(mode, chroma || PASTEL_CHROMA, hue))} />

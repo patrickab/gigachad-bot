@@ -27,7 +27,6 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/settings/ThemeToggle.tsx`](ThemeToggle.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/lib/palette.ts`](../../lib/palette.ts.md)
@@ -43,12 +42,41 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThemeSection`](#interface-ThemeSection) | function | ×1 | ×1 |  | `src/frontend/features/settings/ThemeSection.tsx:154-225` |
+| [`ThemeSection`](#interface-ThemeSection) | function | ×1 | ×1 |  | `src/frontend/features/settings/ThemeSection.tsx:158-202` |
+| [`ThemeSliders`](#interface-ThemeSliders) | function | ×1 | ×1 |  | `src/frontend/features/settings/ThemeSection.tsx:204-240` |
+| [`scrollIntoView`](#interface-scrollIntoView) | constant | ×1 | ×1 |  | `src/frontend/features/settings/ThemeSection.tsx:22` |
+| [`useThemeDraft`](#interface-useThemeDraft) | function | ×1 | ×1 | The theme while it is changed; `ThemeSection` and `ThemeSliders` share one. | `src/frontend/features/settings/ThemeSection.tsx:25-50` |
 
 <a id="interface-ThemeSection"></a>
 
-**`ThemeSection`** · `src/frontend/features/settings/ThemeSection.tsx:154-225` · function · ×1 files · ×1 uses
+**`ThemeSection`** · `src/frontend/features/settings/ThemeSection.tsx:158-202` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ThemeSection()
+export function ThemeSection({ draft: { theme: custom, changeTheme: change, saveNow: save } }: { draft: ThemeDraft })
 ```
+
+<a id="interface-ThemeSliders"></a>
+
+**`ThemeSliders`** · `src/frontend/features/settings/ThemeSection.tsx:204-240` · function · ×1 files · ×1 uses
+
+```tsx
+export function ThemeSliders({ draft: { theme: custom, changeTheme: change } }: { draft: ThemeDraft })
+```
+
+<a id="interface-scrollIntoView"></a>
+
+**`scrollIntoView`** · `src/frontend/features/settings/ThemeSection.tsx:22` · constant · ×1 files · ×1 uses
+
+```tsx
+export const scrollIntoView
+```
+
+<a id="interface-useThemeDraft"></a>
+
+**`useThemeDraft`** · `src/frontend/features/settings/ThemeSection.tsx:25-50` · function · ×1 files · ×1 uses
+
+```tsx
+export function useThemeDraft()
+```
+
+The theme while it is changed; `ThemeSection` and `ThemeSliders` share one.

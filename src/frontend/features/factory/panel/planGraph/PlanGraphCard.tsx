@@ -9,8 +9,8 @@ import { DiagramCard } from "@/components/diagram/DiagramCard"
 import { useDiagramDetail } from "@/components/diagram/useDiagramDetail"
 import { cn } from "@/lib/utils"
 import { CARD_SIZE, FRAME_HEADER_HEIGHT } from "./planGraphLayout"
-import { shortTitle, type CardSummary, type GraphCard, type StateTone } from "./planGraphModel"
-import { AT_WORK_TONES, StateDot } from "./StateDot"
+import { progressLabel, shortTitle, type CardSummary, type GraphCard, type StateTone } from "./planGraphModel"
+import { StateDot } from "./StateDot"
 import type { WorkKind } from "agent-factory/answers"
 
 /** `failure` is null while the load runs. */
@@ -20,6 +20,7 @@ export type PlanGraphCardNode = Node<{
   card: GraphCard
   // In finished words, so that the clock renders only the cards whose words change
   summary: CardSummary
+  time: string | null
   isSelected: boolean
   emphasis: "normal" | "lit" | "dimmed"
   partLoad: PartLoad | null
@@ -52,7 +53,7 @@ const BORDER_CLASS: Record<StateTone, string> = {
   quiet: "",
 }
 // Zoomed far out, signs shrink to a few pixels
-const FAR_FILL_CLASS: Partial<Record<StateTone, string>> = { owner: "bg-warning/25", blocked: "bg-danger/35" }
+const FAR_FILL_CLASS: Partial<Record<StateTone, string>> = { owner: "bg-ink/20", blocked: "bg-ink/10" }
 const TITLE_CLASS: Record<StateTone, string> = {
   done: "text-ink-subtle", running: "text-ink", review: "text-ink", merging: "text-ink",
   waiting: "text-ink-muted", owner: "text-ink", blocked: "text-ink", quiet: "text-ink-subtle",
@@ -63,8 +64,8 @@ const LABEL_CLASS: Record<StateTone, string> = {
   review: "text-ink-muted",
   merging: "text-ink-muted",
   waiting: "text-ink-subtle",
-  owner: "text-warning",
-  blocked: "text-danger",
+  owner: "text-ink",
+  blocked: "text-ink",
   quiet: "text-ink-subtle",
 }
 const ISSUE_LABELS = { owner: "Needs you", blocked: "Blocked" } as const
@@ -73,7 +74,7 @@ const BUTTON_CLASS = "pointer-events-auto h-full touch-none rounded-[inherit] tr
 
 const hasSameData = (previous: NodeProps<PlanGraphCardNode>, next: NodeProps<PlanGraphCardNode>) => previous.data === next.data
 
-export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary, isSelected, emphasis, partLoad } }: NodeProps<PlanGraphCardNode>) {
+export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary, time, isSelected, emphasis, partLoad } }: NodeProps<PlanGraphCardNode>) {
   const { onSelect, onToggle, onReach, onRetryLoad } = useContext(CardActionsContext)
   const detail = useDiagramDetail()
   const { id, node, isOpen, canOpen } = card
@@ -106,7 +107,7 @@ export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary
         <button type="button" aria-pressed={isSelected} onClick={() => onSelect(id)}
           className={cn(BUTTON_CLASS, "flex min-w-0 flex-1 flex-col overflow-hidden py-2 pr-3 text-left", hasOpenControl ? "pl-0.5" : "pl-3",
             isOpen && detail !== "full" && "justify-center py-0", emphasis === "lit" && "[&_[data-card-title]]:text-ink-muted", isSelected && "[&_[data-card-title]]:text-ink")}>
-          <Content title={shortTitle(node)} summary={shownSummary} isOpen={isOpen} partLoad={partLoad} />
+          <Content title={shortTitle(node)} summary={shownSummary} time={time} isOpen={isOpen} partLoad={partLoad} />
         </button>
       </div>
     </DiagramCard>
@@ -132,9 +133,9 @@ function LoadNote({ partLoad: { failure }, className }: { partLoad: PartLoad; cl
   return <span role="alert" className={cn("min-w-0 truncate text-danger", className)}>Not loaded: {failure}</span>
 }
 
-interface CardContentProps { title: string; summary: CardSummary; isOpen: boolean; partLoad: PartLoad | null }
+interface CardContentProps { title: string; summary: CardSummary; time: string | null; isOpen: boolean; partLoad: PartLoad | null }
 
-function FullContent({ title, summary: { label, tone, issueTone, detail, progress, doneShare, figures }, isOpen, partLoad }: CardContentProps) {
+function FullContent({ title, summary: { label, tone, issueTone, detail, progress }, time, isOpen, partLoad }: CardContentProps) {
   const isDetailIssue = issueTone !== null || tone === "blocked"
   const detailLine = partLoad ? <LoadNote partLoad={partLoad} className="block" /> : detail && (
     <span className={cn(
@@ -145,12 +146,12 @@ function FullContent({ title, summary: { label, tone, issueTone, detail, progres
       {detail}
     </span>
   )
-  const figuresLine = figures && <span className="min-w-0 truncate tabular-nums text-ink-subtle">{figures}</span>
   const state = (
     <span className={cn("flex min-w-0 items-center gap-1.5", isOpen && "shrink-0")}>
-      <StateDot tone={tone} share={doneShare} />
+      <StateDot tone={tone} />
       <span className={cn("min-w-0 truncate", LABEL_CLASS[tone])}>{label}</span>
-      {progress && <span className={cn("shrink-0 tabular-nums text-ink-muted", !isOpen && "ml-auto")}>{progress}</span>}
+      {time && <span className="shrink-0 tabular-nums text-ink-subtle">{time}</span>}
+      {progress && <span className={cn("shrink-0 tabular-nums text-ink-muted", !isOpen && "ml-auto")}>{progressLabel(progress)}</span>}
     </span>
   )
   const titleClass = cn("text-sm font-medium leading-[18px]", TITLE_CLASS[tone])
@@ -158,7 +159,7 @@ function FullContent({ title, summary: { label, tone, issueTone, detail, progres
   // What runs in an open card is in sight below its header, a cause deeper down may not be
   if (isOpen) return <>
     <span data-card-title className={cn("w-full truncate", titleClass)}>{title}</span>
-    <span className="mt-auto flex w-full min-w-0 gap-4 leading-4">{state}{isDetailIssue && detailLine}{figuresLine}</span>
+    <span className="mt-auto flex w-full min-w-0 gap-4 leading-4">{state}{isDetailIssue && detailLine}</span>
   </>
   return (
     <span className="flex h-full w-full min-w-0 flex-col leading-4">
@@ -166,31 +167,29 @@ function FullContent({ title, summary: { label, tone, issueTone, detail, progres
       <span data-card-title className={cn("mt-1 line-clamp-2 break-words", titleClass)}>{title}</span>
       {/* A title of one line leaves room for a second one here */}
       <span className="my-0.5 min-h-0 flex-1 [container-type:size]">{detailLine}</span>
-      {figuresLine}
     </span>
   )
 }
 
-function CompactContent({ title, summary: { label, tone, issueTone, progress, doneShare }, isOpen, partLoad }: CardContentProps) {
-  const isProgressShown = AT_WORK_TONES.has(tone) || tone === "owner"
+function CompactContent({ title, summary: { label, tone, issueTone, progress }, isOpen, partLoad }: CardContentProps) {
   // Open, the state is a sign alone
   return <>
-    <ReducedTitle title={title} tones={[tone]} doneShare={doneShare} isOpen={isOpen} className="text-2xl leading-[27px]" dotClassName="h-5 w-5" />
+    <ReducedTitle title={title} tones={[tone]} isOpen={isOpen} className="text-2xl leading-[27px]" dotClassName="h-5 w-5" />
     {isOpen ? <SpokenState label={label} issueTone={issueTone} /> : (
       <span className="mt-auto flex w-full min-w-0 items-center gap-2 text-[22px] leading-7">
         {issueTone && <StateDot tone={issueTone} className="h-5 w-5" />}
         {partLoad
           ? <LoadNote partLoad={partLoad} />
           : <span className={cn("min-w-0 truncate", LABEL_CLASS[issueTone ?? tone])}>{issueTone ? ISSUE_LABELS[issueTone] : label}</span>}
-        {isProgressShown && progress && <span className="ml-auto shrink-0 tabular-nums text-ink-muted">{progress}</span>}
+        {progress && <span className="ml-auto shrink-0 tabular-nums text-ink-muted">{progressLabel(progress)}</span>}
       </span>
     )}
   </>
 }
 
-function MinimalContent({ title, summary: { label, tone, issueTone, doneShare }, isOpen }: CardContentProps) {
+function MinimalContent({ title, summary: { label, tone, issueTone }, isOpen }: CardContentProps) {
   return <>
-    <ReducedTitle title={title} tones={issueTone ? [tone, issueTone] : [tone]} doneShare={doneShare} isOpen={isOpen}
+    <ReducedTitle title={title} tones={issueTone ? [tone, issueTone] : [tone]} isOpen={isOpen}
       className="text-[40px] leading-[44px]" dotClassName={(issueTone ?? tone) in FAR_FILL_CLASS ? "h-10 w-10" : "h-7 w-7"} />
     <SpokenState label={label} issueTone={issueTone} />
   </>
@@ -204,12 +203,12 @@ function SpokenState({ label, issueTone }: Pick<CardSummary, "label" | "issueTon
 const CONTENTS = { full: FullContent, compact: CompactContent, minimal: MinimalContent }
 
 // The signs sit in the first line, so that the second one has the card's whole width
-function ReducedTitle({ title, tones, doneShare, isOpen, className, dotClassName }: {
-  title: string; tones: readonly StateTone[]; doneShare: number | null; isOpen: boolean; className: string; dotClassName: string
+function ReducedTitle({ title, tones, isOpen, className, dotClassName }: {
+  title: string; tones: readonly StateTone[]; isOpen: boolean; className: string; dotClassName: string
 }) {
   return (
     <span data-card-title className={cn("w-full font-medium", isOpen ? "truncate" : "line-clamp-2 break-words", TITLE_CLASS[tones[0]], className)}>
-      {tones.map((tone) => <StateDot key={tone} tone={tone} share={doneShare} className={cn("mr-2 align-[-0.1em]", dotClassName)} />)}
+      {tones.map((tone) => <StateDot key={tone} tone={tone} className={cn("mr-2 align-[-0.1em]", dotClassName)} />)}
       {title}
     </span>
   )

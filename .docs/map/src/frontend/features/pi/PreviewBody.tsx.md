@@ -5,13 +5,19 @@ Draws a session's app preview, as a sandboxed frame or as its starting, stopped 
 The desktop's preview tab and whole-window view and the phone's full-screen view share it, so the app and its errors look the same in all three.
 
 Consumes:
-- The workspace preview answer (state, url, error) and the caller's start action
+- The workspace preview answer (state, url, error, data notice, whether it copies the development data) and the caller's start and replace-data actions
 - The preview gate's copy page of `src/backend/preview_gate.py`: its path `COPY_PATH` and the message types must match on both sides
 
 Provides:
 - An iframe of the preview URL once ready, reloaded by remounting when the caller's reload round changes
-- Start buttons and the error log for stopped and failed previews
+- A start button for a stopped or failed preview, and the error log of a failed one
+- The notice about replaced data above every state, apart from the error
+- The confirmation asked before the preview's data is replaced, for its own controls and the preview tab's; a failed preview that copies data offers to start with fresh data
 - A preview opened as a copy loads through that page, and without it after a timeout
+
+Facts:
+- While the data is being replaced it reads as starting and shows no frame, since the page still there is about to go
+- The confirmation is in the top layer because the preview shown as the app lies above every dialog
 
 ## Directory
 

@@ -22,13 +22,11 @@ interface PlanGraphProps {
   onClear?: () => void
   /** null when `work` holds all ended plans. */
   unloadedPlans?: UnloadedPlans | null
-  /** The plan the graph is about, which starts with its waves in sight; null for a graph of many. */
-  focusPlanId?: string | null
 }
 
 /** Fills its parent's box. */
 export function PlanGraph({
-  work, factsById, shownPlanIds, selectedId, onOpen, onClear, unloadedPlans = null, focusPlanId,
+  work, factsById, shownPlanIds, selectedId, onOpen, onClear, unloadedPlans = null,
 }: PlanGraphProps): ReactElement {
   const nowMs = useNowMs(CLOCK_TICK_MS, work.nodes.some(({ state }) => state === "running"))
   // A ref, so that `open` stays the same function: a new one renders every card
@@ -44,7 +42,7 @@ export function PlanGraph({
   return (
     <div className="relative h-full">
       <PlanGraphSurface work={work} shownPlanIds={shownPlanIds} factsById={factsById} nowMs={nowMs} selectedId={selectedId} onSelect={open}
-        unloadedPlans={unloadedPlans} focusPlanId={focusPlanId} />
+        unloadedPlans={unloadedPlans} />
       {shownPlanIds.size === 0 && (
         <p className="absolute left-4 top-3 text-xs text-ink-subtle">
           No plans here yet.

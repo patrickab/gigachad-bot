@@ -1,5 +1,4 @@
 // One entry of a sidebar list on a line: state dot, title, details, and icon buttons that take the details' place on hover or focus.
-// Also the card that has such a line as its head, for an entry with more to show below it.
 "use client"
 
 import type { ReactNode } from "react"
@@ -32,20 +31,23 @@ export interface ListRowProps {
   /** Whether what it opens is on screen beside the list. */
   isShown?: boolean
   isMuted?: boolean
+  /** Gives a long title a second line before it is cut. */
+  wraps?: boolean
+  /** Holds something the user has not seen yet. */
+  isUnread?: boolean
   /** Absent for a line that opens nothing. */
   onOpen?: () => void
   className?: string
 }
 
-const LINE_CLASS = "flex h-7 min-w-0 items-center gap-2"
 /** Hidden by width, so that they stay reachable by keyboard. */
 const ACTIONS_CLASS = "flex h-7 w-0 shrink-0 items-center overflow-hidden opacity-0 group-hover/line:w-auto group-hover/line:opacity-100 group-has-[:focus-visible]/line:w-auto group-has-[:focus-visible]/line:opacity-100 [@media(hover:none)]:w-auto [@media(hover:none)]:opacity-100"
 
-export function ListRow({ title, mark, meta, end, note, actions = [], label, isShown = false, isMuted = false, onOpen, className }: ListRowProps) {
-  const detailsClass = cn("shrink-0 text-[10px] text-ink-subtle", actions.length > 0 && "[@media(hover:hover)]:group-hover/line:hidden [@media(hover:hover)]:group-has-[:focus-visible]/line:hidden")
-  const line = <><span className={LINE_CLASS}>
-    {mark !== undefined && <span className="flex w-3 shrink-0 justify-center">{mark}</span>}
-    <span className={cn("min-w-0 flex-1 truncate", mark !== undefined && "pl-1")}>{title}</span>
+export function ListRow({ title, mark, meta, end, note, actions = [], label, isShown = false, isMuted = false, wraps = false, isUnread = false, onOpen, className }: ListRowProps) {
+  const detailsClass = cn("shrink-0 text-[10px] text-ink-subtle", wraps && "leading-7", actions.length > 0 && "[@media(hover:hover)]:group-hover/line:hidden [@media(hover:hover)]:group-has-[:focus-visible]/line:hidden")
+  const line = <><span className={cn("flex min-w-0 gap-2", wraps ? "min-h-7 items-start" : "h-7 items-center")}>
+    {mark !== undefined && <span className={cn("flex w-3 shrink-0 justify-center", wraps && "h-7 items-center")}>{mark}</span>}
+    <span className={cn("min-w-0 flex-1", wraps ? "my-1.5 line-clamp-2 break-words leading-4" : "truncate", mark !== undefined && "pl-1", isUnread && "font-semibold")}>{title}</span>
     {meta && <span className={cn("max-w-28 truncate", detailsClass)}>{meta}</span>}
     {end !== undefined && <span className={cn("min-w-6 text-right tabular-nums", detailsClass)}>{end}</span>}
   </span>
@@ -67,14 +69,4 @@ export function ListRow({ title, mark, meta, end, note, actions = [], label, isS
       </span>}
     </div>
   )
-}
-
-/** The card around a `StatusCardHead` and what belongs below it. */
-export function StatusCard({ name, className, children }: { name: string; className?: string; children: ReactNode }) {
-  return <div role="group" aria-label={name} className={cn("flex min-w-0 flex-col gap-0.5 rounded-lg bg-surface-elevated px-3 py-1.5 text-[11px] text-ink-muted", className)}>{children}</div>
-}
-
-/** The line at the top of a `StatusCard`. */
-export function StatusCardHead(row: Omit<ListRowProps, "className">) {
-  return <ListRow {...row} className="px-0 font-medium hover:bg-transparent has-[:focus-visible]:bg-hover" />
 }

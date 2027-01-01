@@ -66,14 +66,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanGraphSurface`](#interface-PlanGraphSurface) | function | ×1 | ×1 | Fills its parent's box. | `src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx:60-169` |
+| [`PlanGraphSurface`](#interface-PlanGraphSurface) | function | ×1 | ×1 | Fills its parent's box. | `src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx:58-158` |
 
 <a id="interface-PlanGraphSurface"></a>
 
-**`PlanGraphSurface`** · `src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx:60-169` · function · ×1 files · ×1 uses
+**`PlanGraphSurface`** · `src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx:58-158` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect, unloadedPlans = null, focusPlanId = null }: PlanGraphSurfaceProps): ReactElement
+export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect, unloadedPlans = null }: PlanGraphSurfaceProps): ReactElement
 ```
 
 Fills its parent's box.
