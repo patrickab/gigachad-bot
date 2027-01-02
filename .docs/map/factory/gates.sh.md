@@ -79,6 +79,7 @@ Facts:
 - A change of src/frontend/components/content/HtmlFrame.tsx also reaches python, whose test compares its content policy with the widget page's
 - A change of src/c4/layout.ts also reaches the frontend, whose test compares its frame sizes with the diagram service's
 - A change of src/frontend/lib/repo-map/ or lib/wheelGestures.ts also reaches packages (memory-store), whose map explorer imports them
+- A change of packages/harness-bridge/src/handedOnEnvironment.json also reaches python, as the backend's `!` commands read that allow-list
 - With --changed, a change of src/c4/wire.ts or layout.ts, of a repo_map types.ts or below packages/harness-bridge type-checks the frontend project too, which compiles against them
 - With --changed, a change under genai-host, pi-extensions or packages, or of a .ts or .json file below perf/ or agents/, type-checks both the genai-host and the pi-extensions projects
 - --affected does not narrow the TypeScript projects and packages that types checks, unless the change reaches no step beside ty's baseline

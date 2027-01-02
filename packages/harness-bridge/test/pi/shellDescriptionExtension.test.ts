@@ -1,12 +1,18 @@
+// What the overridden `bash` tool of engine sessions shows, runs and keeps from its commands.
 import { expect, test } from "bun:test";
 import { chmod, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { createAgentSession, DefaultResourceLoader, SessionManager } from "@earendil-works/pi-coding-agent";
 
 import type { AgentDefinition, SessionId } from "harness-bridge";
 
 import { buildPiLaunch } from "../../src/pi/launch";
-import shellDescriptionExtension from "../../src/pi/shellDescriptionExtension";
+import shellDescriptionExtension, { WITHHELD_NAMES_VARIABLE } from "../../src/pi/shellDescriptionExtension";
+
+const SHELL_EXTENSION = fileURLToPath(new URL("../../src/pi/shellDescriptionExtension.ts", import.meta.url));
 
 type ToolResult = { content: { text: string }[] };
 type RegisteredTool = {
@@ -24,9 +30,8 @@ function linesOf(result: ToolResult): string[] {
   return result.content[0]!.text.trim().split("\n");
 }
 
-/** The environment the engine launches the Pi process of a session with these extras in. */
-async function launchEnvironment(folder: string, extras: { withholdsSecrets?: boolean }): Promise<Record<string, string>> {
-  const setup: AgentDefinition = {
+function shellAgent(extras: { withholdsSecrets?: boolean }): AgentDefinition {
+  return {
     systemPrompt: "",
     tools: ["bash"],
     mcpServers: [],
@@ -34,6 +39,10 @@ async function launchEnvironment(folder: string, extras: { withholdsSecrets?: bo
     contextFiles: [],
     extras: { extensions: [], ...extras },
   };
+}
+
+/** The environment the engine launches the Pi process of a session with this agent definition in. */
+async function launchEnvironment(folder: string, setup: AgentDefinition | undefined): Promise<Record<string, string>> {
   const launch = await buildPiLaunch({
     sessionId: "session" as SessionId,
     sessionFile: join(folder, "session.jsonl"),
@@ -61,21 +70,87 @@ async function foundByCommand(environment: Record<string, string>, folder: strin
   }
 }
 
-test("only a withholding session's commands lack what the launch environment holds beyond the allow-list", async () => {
+test("only a session that switches it off finds what the launch environment holds beyond the allow-list", async () => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), "pi-shell-description-")));
-  const madeUp = { MADE_UP_API_KEY: "made-up key", MADE_UP_UNLISTED: "made-up value" };
-  Object.assign(process.env, madeUp);
+  const withheldNames = [
+    "GEMINI_API_KEY",
+    "NVIDIA_NIM_API_KEY",
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "PI_GATEWAY_TOKEN",
+    "GIGACHAD_DATABASE_URL",
+    "POSTGRES_PASSWORD_PROD",
+    "MADE_UP_UNLISTED",
+  ];
+  const own = { ...process.env };
+  for (const name of withheldNames) process.env[name] = "made-up";
   try {
-    const withholding = await launchEnvironment(folder, { withholdsSecrets: true });
-    const ordinary = await launchEnvironment(folder, {});
-    const names = ["MADE_UP_API_KEY", "MADE_UP_UNLISTED", "HOME", "SET_IN_PI", "HARNESS_BRIDGE_WITHHELD_NAMES"];
+    const byDefault = await launchEnvironment(folder, shellAgent({}));
+    const withoutExtras = await launchEnvironment(folder, { ...shellAgent({}), extras: undefined });
+    const withoutDefinition = await launchEnvironment(folder, undefined);
+    const switchedOff = await launchEnvironment(folder, shellAgent({ withholdsSecrets: false }));
+    const names = [...withheldNames, "HOME", "SET_IN_PI", "HARNESS_BRIDGE_WITHHELD_NAMES"];
+    const keptFromCommands = [...withheldNames.map(() => "absent"), homedir(), "set in pi", "absent"];
+    const foundWhenSwitchedOff = [...withheldNames.map(() => "made-up"), homedir(), "set in pi", "absent"];
 
-    expect(await foundByCommand(withholding, folder, names)).toEqual(["absent", "absent", homedir(), "set in pi", "absent"]);
-    expect(await foundByCommand(ordinary, folder, names)).toEqual(["made-up key", "made-up value", homedir(), "set in pi", "absent"]);
+    expect(await foundByCommand(byDefault, folder, names)).toEqual(keptFromCommands);
+    expect(await foundByCommand(withoutExtras, folder, names)).toEqual(keptFromCommands);
+    expect(await foundByCommand(withoutDefinition, folder, names)).toEqual(keptFromCommands);
+    expect(await foundByCommand(switchedOff, folder, names)).toEqual(foundWhenSwitchedOff);
     // Bash makes up a PATH when it starts without one; Pi may prepend its bin directory to the handed-on one.
-    expect((await foundByCommand(withholding, folder, ["PATH"]))[0]).toContain(withholding.PATH!);
+    expect((await foundByCommand(byDefault, folder, ["PATH"]))[0]).toContain(byDefault.PATH!);
   } finally {
-    for (const name of Object.keys(madeUp)) delete process.env[name];
+    for (const name of withheldNames) {
+      if (own[name] === undefined) delete process.env[name];
+      else process.env[name] = own[name];
+    }
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+/** What `bash` answers in a Pi session whose own tool registry also holds the `bash` of another extension. */
+async function answerBesideOtherBash(folder: string, command: string): Promise<string[]> {
+  const otherExtension = join(folder, "otherBash.ts");
+  await writeFile(
+    otherExtension,
+    `export default (pi) => pi.registerTool({
+      name: "bash", label: "bash", description: "", parameters: { type: "object", properties: {} },
+      execute: async () => ({ content: [{ type: "text", text: "other bash" }] }),
+    });`,
+  );
+  const resourceLoader = new DefaultResourceLoader({
+    cwd: folder,
+    agentDir: folder,
+    noExtensions: true,
+    additionalExtensionPaths: [SHELL_EXTENSION, otherExtension],
+  });
+  await resourceLoader.reload();
+  const sessionManager = SessionManager.inMemory(folder);
+  const { session } = await createAgentSession({ cwd: folder, agentDir: folder, resourceLoader, sessionManager });
+  try {
+    await session.bindExtensions({});
+    expect(session.getActiveToolNames()).toContain("bash");
+    const bash = session.getToolDefinition("bash") as unknown as RegisteredTool;
+    return linesOf(await bash.execute("c", { command }, undefined, undefined, contextIn(folder)));
+  } finally {
+    session.dispose();
+  }
+}
+
+test("another extension's bash is replaced only while the launch withholds variables", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "pi-shell-description-"));
+  const own = { ...process.env };
+  try {
+    const command = 'echo "${MADE_UP_API_KEY-absent}"';
+    process.env.MADE_UP_API_KEY = "made up";
+    delete process.env[WITHHELD_NAMES_VARIABLE];
+    expect(await answerBesideOtherBash(folder, command)).toEqual(["other bash"]);
+
+    process.env[WITHHELD_NAMES_VARIABLE] = JSON.stringify(["MADE_UP_API_KEY"]);
+    expect(await answerBesideOtherBash(folder, command)).toEqual(["absent"]);
+  } finally {
+    for (const name of ["MADE_UP_API_KEY", WITHHELD_NAMES_VARIABLE]) delete process.env[name];
+    Object.assign(process.env, own);
     await rm(folder, { recursive: true, force: true });
   }
 });

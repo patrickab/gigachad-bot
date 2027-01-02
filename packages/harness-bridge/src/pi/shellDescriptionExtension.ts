@@ -1,5 +1,6 @@
 // Pi extension that gives the `bash` tool an optional `description` input, the model's few words on what the command
-// is for, shown as the call's title. Its commands lack the variables the session's launch names as withheld.
+// is for, shown as the call's title. Its commands lack the variables the session's launch names as withheld; while any
+// are named it also replaces another extension's `bash`, if it loads before that one.
 
 // Loaded from a copy, so it may import packages but no file of this project.
 import { homedir } from "node:os";
@@ -17,7 +18,10 @@ export default function shellDescriptionExtension(pi: ExtensionAPI): void {
   // Not at load time: Pi exits at startup when two loading extensions register one tool.
   pi.on("session_start", async () => {
     const current = pi.getAllTools().find((tool) => tool.name === "bash");
-    if (current?.sourceInfo.source !== "builtin") return;
+    const isWithholding = process.env[WITHHELD_NAMES_VARIABLE] !== undefined;
+    // Another extension's `bash` would run its commands with the withheld variables.
+    const isReplaceable = current?.sourceInfo.source === "builtin" || (current !== undefined && isWithholding);
+    if (!isReplaceable) return;
     // On first use: the service imports this file for its constant.
     const { createBashToolDefinition } = await import("@earendil-works/pi-coding-agent");
     pi.registerTool(describedBash(pi, createBashToolDefinition));

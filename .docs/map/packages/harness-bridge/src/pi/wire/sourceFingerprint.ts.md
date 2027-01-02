@@ -3,12 +3,14 @@
 Fingerprints the sources a Pi service runs, to tell a service from other sources apart.
 
 Provides:
-- A content hash over this package's whole `src` and the launch's extra modules
+- A content hash over the `.ts` and `.json` files of this package's `src` and over the launch's extra modules
 
 Invariants:
 - Imports Node modules only: the service loads it before the sources it fingerprints
 
 Facts:
+- `.json` files count because the sources read data from them, such as the allow-list of environment variables
+- A source file of another extension is not covered, so a change to it alone replaces no service
 - Installed packages and files an extra module imports are not covered
 - A checkout elsewhere with equal sources has the same fingerprint
 

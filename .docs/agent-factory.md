@@ -245,7 +245,7 @@ Deeper behavior from here on.
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
   through (a refusal keeps the core's `detail`). It stores no factory state and imports no factory module. The CLI
   inherits the backend's environment (unit `PATH` as genai-host's) minus its database and service variables. The runners
-  it starts inherit of that only the variables `packages/harness-bridge/src/handedOnEnvironment.ts` lists, as with every
+  it starts inherit of that only the variables `packages/harness-bridge/src/handedOnEnvironment.json` lists, as with every
   caller: a gate, hook or preview that needs a secret reads it from its file. A backend restart loses a call in flight (`.docs/deployment.md`). Its own parts:
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`

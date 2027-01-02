@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import contextlib
 from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
+import re
 import signal
 import sys
 from typing import TYPE_CHECKING
@@ -18,6 +20,8 @@ if TYPE_CHECKING:
 
 OWNER_VARIABLE = "GIGACHAD_PROCESS_OWNER"
 _PROC = Path("/proc")
+# harness-bridge's allow-list for agents' shell commands.
+_HANDED_ON_FILE = Path(__file__).parents[3] / "packages/harness-bridge/src/handedOnEnvironment.json"
 
 # With these a user's program would reach the backend's database, in production the real one, and believe it is the backend.
 BACKEND_ONLY_ENV = frozenset({
@@ -79,6 +83,22 @@ def user_program_environment() -> dict[str, str]:
     if "PATH" in environment:
         environment["PATH"] = _path_without_backend_virtualenv(environment["PATH"])
     return environment
+
+
+def handed_on_environment() -> dict[str, str]:
+    """The part of `user_program_environment` that agents' shell commands get: the listed variables, so no secrets."""
+    allow_list = json.loads(_HANDED_ON_FILE.read_text())
+    names = set(allow_list["names"])
+    prefixes = tuple(allow_list["prefixes"])
+    secret_like_name = re.compile(allow_list["secretLikeName"], re.IGNORECASE)
+    git_config_key_name = re.compile(allow_list["gitConfigKeyName"])
+
+    def is_handed_on(name: str) -> bool:
+        if name in names or git_config_key_name.search(name):
+            return True
+        return name.startswith(prefixes) and not secret_like_name.search(name)
+
+    return {name: value for name, value in user_program_environment().items() if is_handed_on(name)}
 
 
 def _path_without_backend_virtualenv(path: str) -> str:

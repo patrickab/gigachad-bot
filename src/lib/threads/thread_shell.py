@@ -1,4 +1,7 @@
-"""Shell commands the user runs in an agent thread with `!` or `!!`; the output of `!` goes to the agent with the next message."""
+"""Shell commands the user runs in an agent thread with `!` or `!!`; the output of `!` goes to the agent with the next message.
+
+A command gets only the environment variables that the agent's own shell commands get.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +15,7 @@ import signal
 from typing import TYPE_CHECKING, override
 from uuid import uuid4
 
-from lib.foundation.process_owner import user_program_environment
+from lib.foundation.process_owner import handed_on_environment
 from lib.threads.thread_ui_parts import PENDING_CONTEXT_KEY, WIDGET_ERROR_TOOL, UiPart
 
 if TYPE_CHECKING:
@@ -120,7 +123,7 @@ async def _start_shell(command: str, cwd: Path, tail: _OutputTail, is_read_only:
             stdin=asyncio.subprocess.DEVNULL,
             stdout=write_end,
             stderr=asyncio.subprocess.STDOUT,
-            env=user_program_environment(),
+            env=handed_on_environment(),
             start_new_session=True,
         )
     finally:

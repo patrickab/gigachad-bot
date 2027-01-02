@@ -562,6 +562,8 @@ set_reached_steps() {
         packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
         # The frontend's reasoning selector is tested against these cases too.
         packages/completion-bridge/test/reasoningLevelCases.json) reached_steps="packages types genai-host frontend" ;;
+        # The backend's `!` commands read this allow-list too.
+        packages/harness-bridge/src/handedOnEnvironment.json) reached_steps="packages types genai-host python" ;;
         packages/*) reached_steps="packages types genai-host" ;;
         # The contracts of the agents' hand-overs: packages that depend on agents/ compile them, genai-host loads them.
         agents/*.ts|agents/package.json) reached_steps="types genai-host packages openapi" ;;

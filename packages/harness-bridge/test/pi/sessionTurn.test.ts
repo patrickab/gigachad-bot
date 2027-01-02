@@ -20,6 +20,7 @@ import type {
 import { eventsUntil, isLiveEvent } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import { decodeTurnId } from "../../src/pi/ids";
+import { engineExtensionPaths } from "../../src/pi/launch";
 import {
   askDialog,
   FAKE_PI_COMMANDS,
@@ -32,7 +33,15 @@ import {
   heldInput,
   reply,
 } from "../support/fakePi";
-import { connectFakePi, createFakeSession, findSessionFile, pidsMatching, sendText, waitFor } from "../support/piSessions";
+import {
+  commandLineOf,
+  connectFakePi,
+  createFakeSession,
+  findSessionFile,
+  pidsMatching,
+  sendText,
+  waitFor,
+} from "../support/piSessions";
 import { usePi } from "../support/quietService";
 
 const EXIT_BEFORE_SETTLE_EXTENSION = `
@@ -190,6 +199,16 @@ test("a created session is listed before it ran", async () => {
   expect(items).toEqual([session]);
   expect(session).toMatchObject({ harness: PI_BARE, model: MODEL, workspace, status: "idle", harnessSessionId: session.id });
   expect((await engine.transcript(session.id)).items).toEqual([]);
+});
+
+test("a session's Pi loads the service's shell extension ahead of the definition's own", async () => {
+  const loading = await newSessionWithExtension("ownExtension", "export default function own() {}");
+  await engine.awaitTurn(await send(loading, "hello"));
+
+  const [pid] = await pidsMatching(loading);
+  const piArguments = (await commandLineOf(pid!)).split("\0");
+  const firstExtension = piArguments[piArguments.indexOf("--extension") + 1];
+  expect(firstExtension).toBe(engineExtensionPaths(stateDir).shellDescription);
 });
 
 test("a session created on a non-default model and level runs its first turn on them", async () => {
