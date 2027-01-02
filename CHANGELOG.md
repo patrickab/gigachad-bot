@@ -2,6 +2,12 @@
 
 # 2027-01-02
 
+## chore(git): ignore the scratch folder of agents
+
+*Interactive session*
+
+- Throwaway files of agents, such as browser profiles and test scripts in `.factory-scratch/`, no longer show up as new files in a session's diff
+
 ## fix(security): keep secrets out of chat sessions' shells
 
 *Brainstorm plan chat-shells-without-secrets*

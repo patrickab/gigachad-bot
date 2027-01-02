@@ -42,3 +42,6 @@ src/frontend/public/ambient/night-ocean.webm
 
 # Pi project settings and session state
 .pi/
+
+# Throwaway files of agents: scripts, browser profiles, measurements
+.factory-scratch/
