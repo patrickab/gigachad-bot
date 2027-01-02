@@ -88,6 +88,8 @@ interface ChatInputProps {
   /** Whether a file other than a video for `storeVideo` may be attached; one that may not is reported to `onRefused`. */
   accept?: (file: File) => boolean
   onRefused?: (files: File[]) => void
+  /** Gets each stored attachment the user takes out of the draft. Pass a stable function. */
+  onDiscardAttachment?: (attachment: Attachment) => void
 }
 
 /** Attachments already in the chat with their context actions. */
@@ -143,8 +145,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   storeVideo,
   accept,
   onRefused,
+  onDiscardAttachment,
 }, ref) {
-  const drafts = useDraftAttachments(chatId, slug, draftKey)
+  const drafts = useDraftAttachments(chatId, slug, draftKey, onDiscardAttachment)
   const { attachments, upload } = drafts
   const isUploading = drafts.pendingUploads.length > 0
   const editorRef = useRef<ComposerEditorHandle>(null)

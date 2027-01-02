@@ -26,6 +26,7 @@ import {
   withAlpha,
 } from "./canvas-lib";
 import { $, insertHtml } from "./dom";
+import { listenToTwoFingerGesture } from "../twoFingerGesture";
 import { listenToWheelGestures } from "../wheelGestures";
 
 /** A directory opens once its circle has this radius on screen. */
@@ -600,17 +601,23 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { hasFitKey = 
     isDrag: boolean;
   }
 
-  function bindPointer(): void {
+  /** Returns what ends the listeners outside the surface. */
+  function bindPointer(): () => void {
     let press: Press | null = null;
+    const endPress = (): void => {
+      press = null;
+      surface.classList.remove("is-dragging");
+    };
     surface.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0) return;
+      // A second finger pinches
+      if (event.button !== 0 || !event.isPrimary) return;
       animation = null;
       press = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, cameraAtStart: { ...camera }, isDrag: false };
       surface.setPointerCapture(event.pointerId);
     });
     surface.addEventListener("pointermove", (event) => {
       if (press === null || press.pointerId !== event.pointerId) {
-        hover(event);
+        if (event.pointerType !== "touch") hover(event);
         return;
       }
       const dx = event.clientX - press.startX;
@@ -624,14 +631,25 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { hasFitKey = 
     const release = (event: PointerEvent, isClick: boolean): void => {
       if (press === null || press.pointerId !== event.pointerId) return;
       const wasDrag = press.isDrag;
-      press = null;
-      surface.classList.remove("is-dragging");
+      endPress();
       if (isClick && !wasDrag) click(event);
     };
     surface.addEventListener("pointerup", (event) => release(event, true));
     surface.addEventListener("pointercancel", (event) => release(event, false));
     surface.addEventListener("pointerleave", () => setHovered(-1));
     listenToWheelGestures(surface, { onPan: panBy, onZoom: zoomBy });
+    return listenToTwoFingerGesture(surface, {
+      begin: () => {
+        endPress();
+        animation = null;
+        return camera;
+      },
+      update: (cameraAtStart, { ratio, cx, cy, mx, my }) => {
+        camera = cameraAtStart;
+        zoomAround(cx, cy, ratio);
+        panBy({ x: cx - mx, y: cy - my });
+      },
+    });
   }
 
   function panBy(delta: { x: number; y: number }): void {
@@ -1055,7 +1073,7 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { hasFitKey = 
     buildLegend();
     showFocusControl();
     bindControls();
-    bindPointer();
+    const endTwoFingerGesture = bindPointer();
     if (hasFitKey) document.addEventListener("keydown", handleKey);
     const resizeObserver = new ResizeObserver(fitSurfaceToRegion);
     resizeObserver.observe(region);
@@ -1064,6 +1082,7 @@ export function mountCanvas(region: HTMLElement, app: CanvasHost, { hasFitKey = 
     if (app.state.graph !== null) showDocument(app.state.graph);
     return () => {
       unsubscribe();
+      endTwoFingerGesture();
       resizeObserver.disconnect();
       document.removeEventListener("keydown", handleKey);
       region.replaceChildren();

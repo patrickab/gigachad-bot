@@ -1,11 +1,13 @@
 // The frame of a phone page: header with back link, title and actions, a scrolling body, and the channel nav on a screen
 // without a back link. Back returns to the phone screen before this one, else to the screen one level up.
+// A login without host access is offered no Factory channel, and its Workbench channel holds the canvases only.
 "use client"
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, type MouseEvent, type ReactNode } from "react"
 import { ChevronDown, ChevronLeft, Factory, FlaskConical, Folder, MessageSquare, Plus, type LucideIcon } from "lucide-react"
+import { useIsHostAccessDenied } from "@/contexts/SettingsContext"
 import { loadBackendConfigAtStart } from "@/lib/client"
 import { startInteraction } from "@/lib/perf"
 import { loadUserSettingsAtStart } from "@/lib/settings/userSettings"
@@ -35,6 +37,7 @@ const CHANNELS_AFTER_NEW: Channel[] = [
   { label: "Workbench", href: WORKBENCH_HREF, icon: FlaskConical, alsoAt: CANVASES_HREF },
   { label: "Factory", href: FACTORY_HREF, icon: Factory },
 ]
+const CHANNELS_AFTER_NEW_WITHOUT_HOST_ACCESS: Channel[] = [{ label: "Workbench", href: CANVASES_HREF, icon: FlaskConical }]
 
 export function MobileScreen({ title, subtitle, onTitle, back, actions, children }: MobileScreenProps) {
   const router = useRouter()
@@ -99,6 +102,7 @@ function ChannelLink({ channel: { label, href, icon: Icon, alsoAt } }: { channel
 }
 
 function ChannelNav() {
+  const channelsAfterNew = useIsHostAccessDenied() ? CHANNELS_AFTER_NEW_WITHOUT_HOST_ACCESS : CHANNELS_AFTER_NEW
   return (
     <nav aria-label="Channels" className="flex shrink-0 items-center border-t border-divider bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       {CHANNELS_BEFORE_NEW.map((channel) => <ChannelLink key={channel.href} channel={channel} />)}
@@ -107,7 +111,7 @@ function ChannelNav() {
           <Plus className="h-5 w-5" aria-hidden="true" />
         </span>
       </Link>
-      {CHANNELS_AFTER_NEW.map((channel) => <ChannelLink key={channel.href} channel={channel} />)}
+      {channelsAfterNew.map((channel) => <ChannelLink key={channel.href} channel={channel} />)}
     </nav>
   )
 }

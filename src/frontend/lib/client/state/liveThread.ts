@@ -5,12 +5,13 @@ import {
   fetchThreadToolStatus, fetchThreadUiParts, type ThreadItemsRange,
 } from "../api"
 import type {
-  EngineEvent, NoticeAction, NoticeLevel, PendingMessage, ThreadItem, ThreadSummary, ToolNotice, ToolStatusLine, TranscriptItem, UiPart,
+  EngineEvent, NoticeAction, NoticeLevel, PendingMessage, ThreadItem, ThreadSummary, ToolNotice, TranscriptItem,
 } from "@/lib/domain/threads"
 import { createStore, type Store } from "@/lib/store"
 import { isHidden, onForeground, scheduleFrame } from "../setup"
 import type { ConnectionState } from "../streams/connection"
 import { subscribeThread } from "../streams/threadSocket"
+import { createResource, type Resource } from "./resource"
 import { applyThreadEvents, emptyThreadState, loadThreadState, withLiveProgress, withEarlierItems, withToolStatusLines, withUiParts } from "./transcript"
 import type { ThreadState } from "./threadTypes"
 import { countEndedTurn, markUsageReconnected, threadUsageResource } from "./threadUsage"
@@ -58,6 +59,9 @@ interface RestRead {
   /** The newest version of every item changed since the read began, by item id: the answer may hold an older one. */
   changedItems: Map<string, TranscriptItem>
 }
+
+/** What a shown `error` can come from. */
+type ReadKind = "subscription" | "reload" | "summary" | "history" | "uiParts" | "toolStatus" | "earlier"
 
 /** The engine's answer for a capability the thread's harness lacks. */
 const CAPABILITY_UNSUPPORTED_STATUS = 409
@@ -170,24 +174,21 @@ function createLiveThread(threadId: string): LiveThread {
   /** Each counts the reads of its kind: the answer of an outdated one is dropped. */
   let reloadGeneration = 0
   let summaryGeneration = 0
-  let uiPartsGeneration = 0
-  let toolStatusGeneration = 0
   let historyGeneration = 0
-  /** The UI-only parts last read, null before the first answer. */
-  let uiParts: UiPart[] | null = null
-  let toolStatusLines: ToolStatusLine[] = []
+  const uiParts = createResource((signal) => fetchThreadUiParts(threadId, signal))
+  const toolStatusLines = createResource((signal) => fetchThreadToolStatus(threadId, signal))
+  /** Ends the reads of both with the subscription. */
+  let announcedReads = new AbortController()
   /** Per shown notice the timer that removes it. */
   const noticeTimers = new Map<string, ReturnType<typeof setTimeout>>()
   let pendingEvents: EngineEvent[] = []
   let reloadRetryTimer: ReturnType<typeof setTimeout> | undefined
   let reloadRetryDelayMs = RELOAD_RETRY_INITIAL_MS
-  /** `error` holds the socket's failure of this thread's subscription, cleared once the thread reads again. */
-  let hasStreamError = false
+  /** Whose failure `error` last showed: its next success clears it. */
+  let failedRead: ReadKind | null = null
   let cancelFlush: (() => void) | null = null
   /** The imported history last shown; null until a read answers, so the next reload retries a failed first read. */
   let history: ThreadItem[] | null = null
-  /** The failure of the last read of older items while `error` shows it, cleared once one succeeds. */
-  let earlierError: string | null = null
   let restRead: RestRead | null = null
   /** The views that want the rest in the background: they share the read, the last one to stop aborts it. */
   let backgroundViews = 0
@@ -201,6 +202,15 @@ function createLiveThread(threadId: string): LiveThread {
   }
 
   const update = (patch: Partial<LiveThreadState>) => store.set({ ...store.get(), ...patch })
+
+  const showError = (read: ReadKind, error: string, patch: Partial<LiveThreadState> = {}) => {
+    failedRead = read
+    update({ ...patch, error })
+  }
+
+  /** The patch that removes `error` if one of `reads`, which just succeeded, caused it. */
+  const clearedError = (...reads: ReadKind[]): Partial<LiveThreadState> =>
+    failedRead !== null && reads.includes(failedRead) ? { error: null } : {}
 
   const dismissNotice = (noticeId: string) => {
     noticeTimers.delete(noticeId)
@@ -267,26 +277,25 @@ function createLiveThread(threadId: string): LiveThread {
     cancelFlush?.()
     cancelFlush = null
     update({ isLoaded: false })
-    refreshUiParts()
-    refreshToolStatus()
+    readAnnounced("uiParts", uiParts)
+    readAnnounced("toolStatus", toolStatusLines)
     return readThread().then(
       ({ summary, thread, historyItems }) => {
         if (generation !== reloadGeneration) return
-        hasStreamError = false
         // A history re-read may have answered while this reload ran: show the newest
         if (summary.imported) history ??= historyItems
         const withNewestHistory = history && !thread.earlier ? withHistory(thread, historyItems, history) : thread
-        const placed = withToolStatusLines(withUiParts(withNewestHistory, threadId, uiParts ?? []), threadId, toolStatusLines)
+        const placed = withToolStatusLines(withUiParts(withNewestHistory, threadId, uiParts.get() ?? []), threadId, toolStatusLines.get() ?? [])
         const { revision } = store.get()
         const isFirstLoad = revision === 0
-        update({ summary, thread: withLiveProgress(placed, threadId, store.get().thread), isLoaded: true, hasLoadedUiParts: uiParts !== null, revision: revision + 1, error: null, isMissing: false })
+        update({ summary, thread: withLiveProgress(placed, threadId, store.get().thread), isLoaded: true, hasLoadedUiParts: uiParts.get() !== undefined, revision: revision + 1, error: null, isMissing: false })
         flush()
         // A readout reads the sums itself when it mounts
         if (!isFirstLoad) threadUsageResource(threadId).invalidate()
       },
       (error: unknown) => {
         if (generation !== reloadGeneration) return
-        update({ error: messageOf(error), isMissing: error instanceof ApiError && error.status === 404 })
+        showError("reload", messageOf(error), { isMissing: error instanceof ApiError && error.status === 404 })
         if (isTransientFailure(error)) scheduleReloadRetry()
       },
     )
@@ -306,9 +315,7 @@ function createLiveThread(threadId: string): LiveThread {
       if (generation !== reloadGeneration) return
       flush()
       const merged = withEarlierItems(store.get().thread, threadId, withChangedItems(items, changedItems.values()), earlier)
-      const clearedError = earlierError !== null && store.get().error === earlierError ? { error: null } : {}
-      earlierError = null
-      update({ thread: earlier || !history ? merged : withHistory(merged, [], history), ...clearedError })
+      update({ thread: earlier || !history ? merged : withHistory(merged, [], history), ...clearedError("earlier") })
     }
     const started: RestRead = { changedItems, done: read().finally(() => { if (restRead === started) restRead = null }) }
     restRead = started
@@ -325,8 +332,7 @@ function createLiveThread(threadId: string): LiveThread {
       await readRest()
     } catch (error) {
       if (generation !== reloadGeneration) return
-      earlierError = messageOf(error)
-      update({ error: earlierError })
+      showError("earlier", messageOf(error))
     }
   }
 
@@ -358,12 +364,10 @@ function createLiveThread(threadId: string): LiveThread {
       (summary) => {
         if (generation !== summaryGeneration) return
         // An answer means the thread is reachable again
-        const clearedError = hasStreamError ? { error: null } : {}
-        hasStreamError = false
-        update({ summary, ...clearedError })
+        update({ summary, ...clearedError("summary", "subscription") })
         if (summary.imported) refreshHistory()
       },
-      (error: unknown) => { if (generation === summaryGeneration) update({ error: messageOf(error) }) },
+      (error: unknown) => { if (generation === summaryGeneration) showError("summary", messageOf(error)) },
     )
   }
 
@@ -376,41 +380,44 @@ function createLiveThread(threadId: string): LiveThread {
         const shownHistory = history ?? []
         history = items
         // A running reload shows `history` once it answers
-        if (!store.get().isLoaded || store.get().thread.earlier) return
+        if (!store.get().isLoaded || store.get().thread.earlier) return update(clearedError("history"))
         const thread = withHistory(store.get().thread, shownHistory, items)
-        update({ thread: withUiParts(thread, threadId, uiParts ?? []) })
+        update({ thread: withUiParts(thread, threadId, uiParts.get() ?? []), ...clearedError("history") })
       },
-      (error: unknown) => { if (generation === historyGeneration) update({ error: messageOf(error) }) },
+      (error: unknown) => { if (generation === historyGeneration) showError("history", messageOf(error)) },
     )
   }
 
-  const refreshUiParts = () => {
-    const generation = ++uiPartsGeneration
-    fetchThreadUiParts(threadId).then(
-      (parts) => {
-        if (generation !== uiPartsGeneration) return
-        uiParts = parts
-        // Without items a part would stand alone, the first load places it
-        if (store.get().revision === 0) return
-        update({ thread: withUiParts(store.get().thread, threadId, parts), hasLoadedUiParts: true })
-      },
-      (error: unknown) => { if (generation === uiPartsGeneration) update({ error: messageOf(error) }) },
-    )
+  /** Read `resource` as of now; its subscriber shows the answer. */
+  const readAnnounced = <T>(kind: ReadKind, resource: Resource<T>) => {
+    const { signal } = announcedReads
+    resource.invalidate()
+    resource.load(signal).catch((error: unknown) => { if (!signal.aborted) showError(kind, messageOf(error)) })
   }
 
-  const refreshToolStatus = () => {
-    const generation = ++toolStatusGeneration
-    fetchThreadToolStatus(threadId).then(
-      (lines) => {
-        if (generation !== toolStatusGeneration) return
-        toolStatusLines = lines
-        update({ thread: withToolStatusLines(store.get().thread, threadId, lines) })
-      },
-      (error: unknown) => { if (generation === toolStatusGeneration) update({ error: messageOf(error) }) },
-    )
+  const showUiParts = () => {
+    // Without items a part would stand alone, the first load places it
+    if (store.get().revision === 0) return
+    update({ thread: withUiParts(store.get().thread, threadId, uiParts.get() ?? []), hasLoadedUiParts: true, ...clearedError("uiParts") })
   }
 
-  const subscribe = () => subscribeThread(threadId, {
+  const showToolStatus = () => {
+    update({ thread: withToolStatusLines(store.get().thread, threadId, toolStatusLines.get() ?? []), ...clearedError("toolStatus") })
+  }
+
+  const subscribe = () => {
+    announcedReads = new AbortController()
+    // Without a subscriber this forgets what an earlier subscription read: parts gained since would count as new
+    uiParts.invalidate()
+    toolStatusLines.invalidate()
+    const stops = [uiParts.subscribe(showUiParts), toolStatusLines.subscribe(showToolStatus), subscribeToSocket()]
+    return () => {
+      stops.forEach((stop) => stop())
+      announcedReads.abort()
+    }
+  }
+
+  const subscribeToSocket = () => subscribeThread(threadId, {
     onEvent: (event) => {
       // Shown on arrival, not with its batch, so notices keep the order they arrived in beside `tool_notice` frames
       showNotices(noticesAddedBy(event))
@@ -425,13 +432,12 @@ function createLiveThread(threadId: string): LiveThread {
       else void reload()
     },
     onSummaryChanged: refreshSummary,
-    onUiPartsChanged: refreshUiParts,
-    onToolStatusChanged: refreshToolStatus,
+    onUiPartsChanged: () => readAnnounced("uiParts", uiParts),
+    onToolStatusChanged: () => readAnnounced("toolStatus", toolStatusLines),
     onToolNotice: (notice: ToolNotice) => showNotices([liveNoticeOf(notice)]),
     onError: (_status, message) => {
       if (stopResting) return empty()
-      hasStreamError = true
-      update({ error: errorLine(message) })
+      showError("subscription", errorLine(message))
     },
     onConnection: (connection) => {
       const previous = store.get().connection
@@ -473,18 +479,12 @@ function createLiveThread(threadId: string): LiveThread {
     resetReloadRetry()
     reloadGeneration += 1
     summaryGeneration += 1
-    uiPartsGeneration += 1
-    toolStatusGeneration += 1
     historyGeneration += 1
     history = null
-    earlierError = null
     restRead = null
-    uiParts = null
-    toolStatusLines = []
     for (const timer of noticeTimers.values()) clearTimeout(timer)
     noticeTimers.clear()
     pendingEvents = []
-    hasStreamError = false
     cancelFlush?.()
     cancelFlush = null
     store.set(initialState())

@@ -19,7 +19,7 @@ vi.mock("@/features/factory/panel/FactorySidebar", () => ({
 }))
 
 const work = vi.hoisted(() => ({ isFactorySession: null as boolean | null }))
-vi.mock("../../useThreadWork", () => ({
+vi.mock("@/features/threads/useThreadWork", () => ({
   useThreadWork: () => ({ origin: "t", otherOwnIds: [], waves: [], brainstorm: null, isRead: work.isFactorySession !== null, error: null, refresh: () => {}, ...work }),
 }))
 

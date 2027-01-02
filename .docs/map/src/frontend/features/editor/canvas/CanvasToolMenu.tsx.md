@@ -8,8 +8,8 @@ The tools a pen with its buttons does not need, behind one menu, and the button 
 
 ## Imports
 
+- [`src/frontend/components/ui/ActionMenu.tsx`](../../../components/ui/ActionMenu.tsx.md)
 - [`src/frontend/components/ui/ToolbarButtons.tsx`](../../../components/ui/ToolbarButtons.tsx.md)
-- [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](../architecture/ArchitectureMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/diagram/useDiagram.ts`](diagram/useDiagram.ts.md)
 - [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](ink/canvasInk.ts.md)
 - [`src/frontend/features/editor/canvas/selection/useRubberBand.ts`](selection/useRubberBand.ts.md)

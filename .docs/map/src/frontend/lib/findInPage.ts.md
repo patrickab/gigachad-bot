@@ -32,7 +32,6 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
 - [`src/frontend/components/ui/FindBar.tsx`](../components/ui/FindBar.tsx.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
 - [`src/frontend/features/editor/diff/useDiffScroll.ts`](../features/editor/diff/useDiffScroll.ts.md)
@@ -43,9 +42,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CAMERA_REVEAL_EVENT`](#interface-CAMERA_REVEAL_EVENT) | constant | ×2 | ×2 | Sent by `revealHit` to a box that clips a hit without scrolling. A surface with a camera calls `preventDefault` and… | `src/frontend/lib/findInPage.ts:13` |
 | [`MAIN_OPENED_EVENT`](#interface-MAIN_OPENED_EVENT) | constant | ×2 | ×2 | Sent on the window once the user opened something in a tab. | `src/frontend/lib/findInPage.ts:16` |
 | [`REVEAL_EVENT`](#interface-REVEAL_EVENT) | constant | ×2 | ×3 | Sent to a scroll container right before `revealHit` moves it: one that follows its end or holds a place has to let go. | `src/frontend/lib/findInPage.ts:7` |
+| [`CAMERA_REVEAL_EVENT`](#interface-CAMERA_REVEAL_EVENT) | constant | ×1 | ×1 | Sent by `revealHit` to a box that clips a hit without scrolling. A surface with a camera calls `preventDefault` and… | `src/frontend/lib/findInPage.ts:13` |
 | [`Direction`](#interface-Direction) | type | ×1 | ×1 |  | `src/frontend/lib/findInPage.ts:89` |
 | [`FoldedHit`](#interface-FoldedHit) | interface | ×1 | ×3 | The `ordinal`-th hit in the text of a folded turn. | `src/frontend/lib/findInPage.ts:42-49` |
 | [`FoldingColumn`](#interface-FoldingColumn) | interface | ×1 | ×1 | A column of turns, each in an element with its key as `data-turn-key`. | `src/frontend/lib/findInPage.ts:33-39` |
@@ -66,17 +65,6 @@ Facts:
 | [`turnKeyOf`](#interface-turnKeyOf) | function | ×1 | ×3 |  | `src/frontend/lib/findInPage.ts:55-57` |
 | [`FoldedTurn`](#interface-FoldedTurn) | interface | ×0 | ×0 | A turn of which the page shows nothing or only the head. | `src/frontend/lib/findInPage.ts:24-30` |
 
-<a id="interface-CAMERA_REVEAL_EVENT"></a>
-
-**`CAMERA_REVEAL_EVENT`** · `src/frontend/lib/findInPage.ts:13` · constant · ×2 files · ×2 uses
-
-```ts
-export const CAMERA_REVEAL_EVENT
-```
-
-Sent by `revealHit` to a box that clips a hit without scrolling. A surface with a camera calls `preventDefault` and
-glides by `detail`, in screen px; zero ends a glide to a former hit.
-
 <a id="interface-MAIN_OPENED_EVENT"></a>
 
 **`MAIN_OPENED_EVENT`** · `src/frontend/lib/findInPage.ts:16` · constant · ×2 files · ×2 uses
@@ -96,6 +84,17 @@ export const REVEAL_EVENT
 ```
 
 Sent to a scroll container right before `revealHit` moves it: one that follows its end or holds a place has to let go.
+
+<a id="interface-CAMERA_REVEAL_EVENT"></a>
+
+**`CAMERA_REVEAL_EVENT`** · `src/frontend/lib/findInPage.ts:13` · constant · ×1 files · ×1 uses
+
+```ts
+export const CAMERA_REVEAL_EVENT
+```
+
+Sent by `revealHit` to a box that clips a hit without scrolling. A surface with a camera calls `preventDefault` and
+glides by `detail`, in screen px; zero ends a glide to a former hit.
 
 <a id="interface-Direction"></a>
 

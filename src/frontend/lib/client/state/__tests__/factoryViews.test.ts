@@ -1,8 +1,12 @@
 // Tests of the declared factory reads: how long each rests, which views share one read, and what an agent's page asks.
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { factoryRead, FACTORY_VIEWS, type FactoryViewRead } from "@/lib/client"
+import { revalidateStale } from "../resource"
 
 const REPO = "/git/repo"
+
+const callFactory = vi.hoisted(() => vi.fn())
+vi.mock("../../api", async (importOriginal) => ({ ...await importOriginal<object>(), callFactory }))
 
 type DeclareRead = (scope: never) => FactoryViewRead
 const DECLARED_READS = Object.entries<Record<string, DeclareRead>>(FACTORY_VIEWS).flatMap(([view, reads]) =>
@@ -27,5 +31,21 @@ describe("FACTORY_VIEWS", () => {
     expect(factoryRead(FACTORY_VIEWS.plansPanel.fastLaneTasks(REPO))).toBe(factoryRead(FACTORY_VIEWS.board.tasks(REPO)))
     expect(factoryRead(FACTORY_VIEWS.olderTasks.tasks(REPO))).not.toBe(factoryRead(FACTORY_VIEWS.board.tasks(REPO)))
     expect(factoryRead(FACTORY_VIEWS.board.tasks("/git/other"))).not.toBe(factoryRead(FACTORY_VIEWS.board.tasks(REPO)))
+  })
+})
+
+describe("factoryRead", () => {
+  it("leaves a failed first read to its own refresh, shown or not", async () => {
+    callFactory.mockRejectedValue(new Error("down"))
+    const hidden = factoryRead(FACTORY_VIEWS.board.tasks("/git/hidden"))
+    const shown = factoryRead(FACTORY_VIEWS.board.tasks("/git/shown"))
+    const stopShowing = shown.show(0)
+    await Promise.all([hidden.refresh(), shown.refresh()])
+    callFactory.mockClear()
+
+    revalidateStale()
+
+    expect(callFactory).not.toHaveBeenCalled()
+    stopShowing()
   })
 })

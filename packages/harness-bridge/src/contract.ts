@@ -778,7 +778,10 @@ export interface Engine {
   setVisibility(id: SessionId, visibility: SessionVisibility): Promise<void>;
   /** Changes the title, also in the harness's own UI; `updatedAt` stays. A blank one rejects `invalid_input`. */
   rename(id: SessionId, title: string): Promise<void>;
-  /** Answers the turn the message is part of: on an idle session a new one, whatever the `delivery`. */
+  /**
+   * Answers the turn the message is part of: on an idle session a new one, whatever the `delivery`.
+   * A message the harness refuses to start a turn with, e.g. without a login, rejects `conflict` without a reason.
+   */
   send(
     id: SessionId,
     input: {

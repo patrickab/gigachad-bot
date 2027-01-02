@@ -3,7 +3,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { addThread, holdAnswers, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
 import type { TranscriptItem, UiPart } from "@/lib/domain/threads"
-import { liveThread } from "../liveThread"
+import { dropRestingThreads, liveThread } from "../liveThread"
 import { applyThreadEvents, loadThreadState, withUiParts } from "../transcript"
 import type { ThreadItem } from "../threadTypes"
 
@@ -105,6 +105,24 @@ describe("a live thread's UI-only parts", () => {
 
     await vi.waitFor(() => expect(store.get().hasLoadedUiParts).toBe(true))
     expect(layout(store.get().thread.transcript.items)).toEqual(["u1", "c1", "part:started"])
+  })
+
+  it("does not count those of an earlier opening as loaded once the thread was emptied", async () => {
+    addStartedThread(THREAD_ID)
+    const { store, attach } = liveThread(THREAD_ID)
+    const release = attach()
+    socket()
+    await vi.waitFor(() => expect(store.get().hasLoadedUiParts).toBe(true))
+    release()
+    dropRestingThreads()
+
+    const answerUiParts = holdAnswers("GET /ui-parts")
+    releases.push(attach())
+    socket()
+    await vi.waitFor(() => expect(store.get().isLoaded).toBe(true))
+    expect(store.get().hasLoadedUiParts).toBe(false)
+    answerUiParts()
+    await vi.waitFor(() => expect(store.get().hasLoadedUiParts).toBe(true))
   })
 
   it("reads them with the items and again on ui_parts_changed", async () => {

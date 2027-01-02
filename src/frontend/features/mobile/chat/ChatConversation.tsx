@@ -58,6 +58,7 @@ const ChatMessageView = memo(function ChatMessageView({ message, isStreaming }: 
         </Fragment>
       ))}
       <AnswerContent content={message.content} isStreaming={isStreaming} />
+      <ErrorText className="whitespace-pre-wrap break-words">{message.failure}</ErrorText>
     </div>
   )
 })

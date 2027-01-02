@@ -1,12 +1,28 @@
-// Tests the systemd scopes around tool processes and browsers, and the end of the terminal server.
+// Tests the environment of terminal processes, the systemd scopes around tool processes and browsers, and the end of the terminal server.
 import { expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { inBrowserScope, inUserScope } from "../../src/tools/childEnv";
+import { commandEnvironment, inBrowserScope, inUserScope } from "../../src/tools/childEnv";
 import { endTerminals } from "../../src/tools/process";
 import { temporaryFolder } from "../support/fixtures";
 
 const COMMAND = ["agent-browser", "--version"];
+
+test("a terminal process finds what an agent's shell finds, but no secret and none of genai-host's own settings", () => {
+  const buildSettings = { PATH: "/usr/bin", CARGO_HOME: "/cargo", RUSTUP_TOOLCHAIN: "stable", DISPLAY: ":0", GIGACHAD_STORE: "/store" };
+  const withheld = {
+    GIGACHAD_TOOLS_TOKEN: "made-up",
+    OPENAI_API_KEY: "made-up",
+    UNLISTED: "made-up",
+    GENAI_HOST_PORT: "8301",
+    GIGACHAD_TOOLS_PORT: "8321",
+    GIGACHAD_BACKEND_URL: "http://127.0.0.1:8002",
+    GIGACHAD_TOOLS_STATE_DIR: "/state",
+    GIGACHAD_DEPS_SYNCED: "1",
+  };
+
+  expect(commandEnvironment({ ...buildSettings, ...withheld })).toEqual({ ...buildSettings, PI_SKIP_VERSION_CHECK: "1" });
+});
 
 test("a command runs in its own user scope where the user manager is reachable", () => {
   expect(inUserScope(COMMAND, { XDG_RUNTIME_DIR: "/run/user/1000" }, "/usr/bin/systemd-run")).toEqual([

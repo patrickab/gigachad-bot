@@ -160,7 +160,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WaveFold`](#interface-WaveFold) | interface | ×38 | ×220 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:349-405` |
-| [`WaveFile`](#interface-WaveFile) | interface | ×32 | ×91 |  | `packages/agent-factory/src/wave/wave-record.ts:316-318` |
+| [`WaveFile`](#interface-WaveFile) | interface | ×33 | ×92 |  | `packages/agent-factory/src/wave/wave-record.ts:316-318` |
 | [`waveFinal`](#interface-waveFinal) | constant | ×32 | ×68 |  | `packages/agent-factory/src/wave/wave-record.ts:78` |
 | [`WaveEvent`](#interface-WaveEvent) | type | ×16 | ×69 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:135-225` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×14 | ×39 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:280` |
@@ -226,7 +226,7 @@ Everything of a `WaveView` that needs no task state, and the last stage event's 
 
 <a id="interface-WaveFile"></a>
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:316-318` · interface · ×32 files · ×91 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:316-318` · interface · ×33 files · ×92 uses
 
 ```ts
 export interface WaveFile extends FoldedWave

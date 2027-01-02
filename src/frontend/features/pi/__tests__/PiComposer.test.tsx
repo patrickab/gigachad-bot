@@ -7,15 +7,16 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
+import { EnclosingDocument, useSavesOnMove } from "@/features/editor/openDocuments"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { addComment, clearComments } from "@/components/content/passages/commentStore"
 import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { clearChips, stageChip } from "@/features/conversation/composer/composerChips"
-import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
+import { deleteAttachment, fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import { inboxOrder } from "../SessionInbox"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
-import type { ExtensionDialog, PiCommand } from "../types"
+import type { DialogRequest, ThreadCommand } from "@/lib/domain/threads"
 
 vi.mock("../SessionInbox", () => ({ inboxOrder: vi.fn(async () => []) }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: vi.fn() }))
@@ -30,9 +31,12 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchSkills: vi.fn(async () => [{ name: "repomix", description: "Regenerate the docs" }]),
   pastePiVideo: vi.fn(async (video: File) => `.pi/pastes/20261119-120000-${video.name}`),
   uploadFile: vi.fn(),
+  deleteAttachment: vi.fn(async () => {}),
 }))
 
 const SESSION = "s1"
+/** What every dialog request holds besides its kind and title. */
+const ASKED = { session: SESSION, message: null, timeoutMs: null }
 
 /** A `localStorage` with room for `freeChars` more characters. */
 function stubNearlyFullStorage(freeChars: number) {
@@ -59,7 +63,7 @@ function plainAndHtmlClipboard(text: string) {
   return { files: [], items, types: Object.keys(byType), getData: (type: string) => byType[type] ?? "" }
 }
 
-interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: ExtensionDialog; commands?: PiCommand[]; areCommandsLoading?: boolean }
+interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: DialogRequest; commands?: ThreadCommand[]; areCommandsLoading?: boolean }
 
 function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn(), statusLines = {} as Record<string, string> } = {}) {
   const onSubmit = vi.fn<(submit: PiSubmit) => void | Promise<SendOutcome>>()
@@ -118,7 +122,7 @@ describe("PiComposer", () => {
     const opened = vi.fn()
     const onSubmit = vi.fn(async () => "sent" as const)
     const piItem = (threadId: string) => ({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId, repo: "/git/proj" } })
-    const inTab = (threadId: string, { dialog, item = piItem(threadId) }: { dialog?: ExtensionDialog; item?: object } = {}) => {
+    const inTab = (threadId: string, { dialog, item = piItem(threadId) }: { dialog?: DialogRequest; item?: object } = {}) => {
       return <TabContext.Provider value={fakeTabContext({ workspaceItem: item as Tab["workspaceItem"] }, { setWorkspaceItem: (item) => opened(item?.pi?.threadId) })}>
         <PiComposer leading={createPortal(<button type="button">In a dialog</button>, document.body)} sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={dialog} statusLines={{}} insertion={null} onInserted={vi.fn()} onSubmit={onSubmit} onAbort={async () => []} onAnswerDialog={vi.fn()} />
       </TabContext.Provider>
@@ -144,7 +148,7 @@ describe("PiComposer", () => {
     expect(onSubmit).not.toHaveBeenCalled()
 
     // The chat docked at a document, and a dialog of the agent, keep the tab
-    for (const kept of [inTab("front", { item: { kind: "workbench", path: "/git/proj/a.md", projectSlug: null } }), inTab("front", { dialog: { id: "d", method: "confirm", title: "Go on?" } as ExtensionDialog })]) {
+    for (const kept of [inTab("front", { item: { kind: "workbench", path: "/git/proj/a.md", projectSlug: null } }), inTab("front", { dialog: { ...ASKED, requestId: "d", kind: "confirm", title: "Go on?" } })]) {
       rerender(kept)
       await press({ ctrlKey: true })
       await press({ altKey: true })
@@ -220,6 +224,20 @@ describe("PiComposer", () => {
       unmount()
       await settle("sent")
       expect(opened).not.toHaveBeenCalled()
+    })
+
+    it.each([true, false])("opens the next session only once a file edited in this one is stored: %s", async (isStored) => {
+      const stored = Promise.withResolvers<boolean>()
+      function DiffEditor() {
+        useSavesOnMove("checkout-diff:front", () => stored.promise)
+        return null
+      }
+      render(<EnclosingDocument path="front"><DiffEditor /></EnclosingDocument>)
+      const { opened, press } = renderInTab()
+      await press({ ctrlKey: true })
+      expect(opened).not.toHaveBeenCalled()
+      await act(async () => stored.resolve(isStored))
+      expect(opened.mock.calls).toEqual(isStored ? [["after"]] : [])
     })
 
     it("sends no draft while the key is held on from the session before", async () => {
@@ -342,7 +360,7 @@ describe("PiComposer", () => {
   it("answers an open question only with typed text while comments wait", async () => {
     const { onAnswerDialog, textbox, send, update } = renderComposer()
     addWaitingComment()
-    update({ disabled: false, insertion: null, dialog: { id: "d1", method: "input", title: "Which branch?" } })
+    update({ disabled: false, insertion: null, dialog: { ...ASKED, requestId: "d1", kind: "input", title: "Which branch?", placeholder: null, prefill: null, multiline: false } })
     await act(async () => { pressKey(textbox, "Enter", { ctrlKey: true }) })
     expect(onAnswerDialog).not.toHaveBeenCalled()
     expect(screen.getByRole("region", { name: "Comments" })).toHaveTextContent("1 comment")
@@ -419,7 +437,7 @@ describe("PiComposer", () => {
     typeInto(textbox, "/dep")
     expect(await screen.findByText("Loading the thread's commands…")).toBeInTheDocument()
 
-    update({ disabled: false, insertion: null, commands: [{ name: "deploy", source: "extension" }] })
+    update({ disabled: false, insertion: null, commands: [{ name: "deploy", description: "", source: "extension" }] })
 
     expect(await screen.findByRole("option", { name: /\/deploy/ })).toBeInTheDocument()
     expect(screen.queryByText("Loading the thread's commands…")).toBeNull()
@@ -558,11 +576,27 @@ describe("PiComposer", () => {
     expect(screen.getByRole("button", { name: "Preview img-01 (2).png" })).toBeInTheDocument()
   })
 
+  it("deletes the upload of an image taken out of the draft, also when its upload still ran", async () => {
+    const upload = (name: string) => ({ name, mime: "image/png", url: `https://host/api/assets/attachment/chat/pi%3As1/${name}`, active: true })
+    const { promise: stored, resolve: finishUpload } = Promise.withResolvers<ReturnType<typeof upload>>()
+    vi.mocked(uploadFile).mockReturnValueOnce(stored)
+    const { textbox } = renderComposer({ insertion: { id: 14, text: "", attachments: [upload("img-01.png")] } })
+
+    fireEvent.click(await screen.findByRole("button", { name: "Remove img-01.png" }))
+    expect(deleteAttachment).toHaveBeenLastCalledWith("pi:s1", "img-01.png", null)
+
+    const screenshot = new File(["s"], "shot.png", { type: "image/png" })
+    fireEvent.paste(textbox, { clipboardData: { files: [screenshot], items: [{ type: "image/png", getAsFile: () => screenshot }], getData: () => "" } })
+    fireEvent.click(await screen.findByRole("button", { name: /^(Remove|Cancel).*shot\.png/ }))
+    await act(async () => finishUpload(upload("img-02.png")))
+    expect(deleteAttachment).toHaveBeenLastCalledWith("pi:s1", "img-02.png", null)
+  })
+
   it("does not offer the OCR drawing, whose markdown output it would refuse", () => {
     renderComposer()
     fireEvent.click(screen.getByRole("button", { name: "Add attachment" }))
-    expect(screen.getByRole("button", { name: "Drawing" })).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Drawing (OCR)" })).toBeNull()
+    expect(screen.getByRole("menuitem", { name: "Drawing" })).toBeTruthy()
+    expect(screen.queryByRole("menuitem", { name: "Drawing (OCR)" })).toBeNull()
   })
 
   describe("focus in the draft", () => {
@@ -589,7 +623,7 @@ describe("PiComposer", () => {
       const { textbox: draft, update } = renderComposer()
       expect(draft).not.toHaveFocus()
 
-      update({ disabled: false, insertion: null, dialog: { id: "d1", method: "select", title: "Pick a branch", options: ["main", "dev"] } })
+      update({ disabled: false, insertion: null, dialog: { ...ASKED, requestId: "d1", kind: "select", title: "Pick a branch", options: ["main", "dev"] } })
 
       expect(screen.getByRole("listbox", { name: "Pick a branch" })).toBeInTheDocument()
       expect(draft).toHaveFocus()

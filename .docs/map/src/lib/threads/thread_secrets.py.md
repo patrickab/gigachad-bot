@@ -39,6 +39,7 @@ Facts:
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/backend/routes/vault_access.py`](../../backend/routes/vault_access.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
+- [`src/lib/threads/child_sessions.py`](child_sessions.py.md)
 - [`src/lib/threads/passkeys.py`](passkeys.py.md)
 - [`src/lib/threads/secret_allow_list.py`](secret_allow_list.py.md)
 - [`src/lib/threads/user_threads.py`](user_threads.py.md)
@@ -47,7 +48,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadSecrets`](#interface-ThreadSecrets) | class | ×4 | ×9 | The secret requests of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_secrets.py:89-255` |
+| [`ThreadSecrets`](#interface-ThreadSecrets) | class | ×5 | ×10 | The secret requests of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_secrets.py:89-255` |
 | [`fetch_reference`](#interface-fetch_reference) | function | ×3 | ×4 | The value behind `bw://&lt;item>/&lt;field>` or `op://&lt;vault>/&lt;item>/&lt;field>`, fetched from its password manager now. | `src/lib/threads/thread_secrets.py:275-281` |
 | [`SecretReferenceRefused`](#interface-SecretReferenceRefused) | class | ×2 | ×7 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:53-54` |
 | [`SecretRequestNotFound`](#interface-SecretRequestNotFound) | class | ×2 | ×4 | The thread has no such request, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:45-46` |
@@ -71,7 +72,7 @@ Facts:
 
 <a id="interface-ThreadSecrets"></a>
 
-**`ThreadSecrets`** · `src/lib/threads/thread_secrets.py:89-255` · class · ×4 files · ×9 uses
+**`ThreadSecrets`** · `src/lib/threads/thread_secrets.py:89-255` · class · ×5 files · ×10 uses
 
 ```python
 class ThreadSecrets

@@ -5,10 +5,10 @@ import { PanelLeft, PictureInPicture2 } from "lucide-react"
 import { KeyScopeHandle } from "@/contexts/KeyScope"
 import { useStore } from "@/hooks/useStore"
 import { CoverCenterButton } from "../CoverCenterButton"
-import { snapViewKind, viewTabItem } from "./defineSnapView"
+import { closeSavedView, snapViewKind, viewTabItem } from "./defineSnapView"
 import { useDetachDrag } from "./detachDrag"
 import { Ledge } from "./Ledge"
-import { closeView, floatView, openViews, SIDEBAR_DOCK, type OpenView } from "./openViews"
+import { floatView, openViews, SIDEBAR_DOCK, type OpenView } from "./openViews"
 import { returnToDefaultView } from "./sidebarTools"
 import { BarButton, SnapBar } from "./SnapBar"
 import { SnapSlot, useOpenItem } from "./SnapContent"
@@ -30,8 +30,7 @@ export function SidebarView({ view, onCollapse }: { view: OpenView; onCollapse: 
   const showLarge = () => {
     const item = viewTabItem(kind, view)
     if (!item) return
-    closeView(view.id)
-    openItem(item)
+    void closeSavedView(view, kind, () => openItem(item))
   }
   if (kind.hasLedge) return (
     <div className="relative flex min-h-0 flex-1 flex-col">

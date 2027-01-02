@@ -7,7 +7,7 @@ import { MobileScreen } from "@/features/mobile/MobileScreen"
 import { CANVASES_HREF } from "@/features/mobile/routes"
 import { canvasName } from "@/features/mobile/canvas/CanvasList"
 import { CanvasViewer } from "@/features/mobile/canvas/CanvasViewer"
-import { useCanvasDocument } from "@/features/mobile/canvas/useCanvasDocument"
+import { isDiskCanvas, useDiskCanvas, useStoredCanvas, type CanvasLoad } from "@/features/mobile/canvas/useCanvasDocument"
 import { AlertNote, useFilePainted, useShownSurface } from "@/features/mobile/ui"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 
@@ -31,7 +31,18 @@ function CanvasScreen() {
 }
 
 function LoadedCanvas({ canvasKey }: { canvasKey: string }) {
-  const { document, error, retry } = useCanvasDocument(canvasKey)
+  return isDiskCanvas(canvasKey) ? <DiskCanvas canvasKey={canvasKey} /> : <StoredCanvas canvasKey={canvasKey} />
+}
+
+function StoredCanvas({ canvasKey }: { canvasKey: string }) {
+  return <ShownCanvas canvasKey={canvasKey} {...useStoredCanvas(canvasKey)} />
+}
+
+function DiskCanvas({ canvasKey }: { canvasKey: string }) {
+  return <ShownCanvas canvasKey={canvasKey} {...useDiskCanvas(canvasKey)} />
+}
+
+function ShownCanvas({ canvasKey, document, error, retry }: CanvasLoad & { canvasKey: string }) {
   useShownSurface("canvas", { isReady: false })
   useFilePainted(!!document, !!error)
   if (error) return <LoadFailure message={error} onRetry={retry} />

@@ -9,7 +9,7 @@ import type { FactoryViewOf } from "@/features/factory/panel/usePlanPages"
 import { useStore } from "@/hooks/useStore"
 import { cn } from "@/lib/utils"
 import { useProjectThread } from "../projectThread"
-import { useThreadWork } from "../useThreadWork"
+import { useThreadWork } from "@/features/threads/useThreadWork"
 import { openItem, useOpenItemId } from "./openItem"
 import { factoryView } from "./snapFactoryView"
 

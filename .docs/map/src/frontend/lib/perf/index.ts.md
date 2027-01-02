@@ -69,6 +69,7 @@ Facts:
 - [`src/frontend/features/mobile/ui.tsx`](../../features/mobile/ui.tsx.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../../features/navigation/TabManager.tsx.md)
+- [`src/frontend/features/navigation/itemKinds.ts`](../../features/navigation/itemKinds.ts.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
@@ -80,11 +81,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelInteraction`](interactions.ts.md#interface-cancelInteraction) | re-export | ×32 | ×56 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`cancelInteraction`](interactions.ts.md#interface-cancelInteraction) | re-export | ×33 | ×58 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`interactionPainted`](interactions.ts.md#interface-interactionPainted) | re-export | ×23 | ×40 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
-| [`startInteraction`](interactions.ts.md#interface-startInteraction) | re-export | ×20 | ×30 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`startInteraction`](interactions.ts.md#interface-startInteraction) | re-export | ×20 | ×28 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`showSurface`](view.ts.md#interface-showSurface) | re-export | ×6 | ×6 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:14` |
-| [`InteractionName`](interactions.ts.md#interface-InteractionName) | re-export | ×3 | ×3 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:13` |
+| [`InteractionName`](interactions.ts.md#interface-InteractionName) | re-export | ×4 | ×4 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:13` |
 | [`Surface`](view.ts.md#interface-Surface) | re-export | ×3 | ×3 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:15` |
 | [`setStreaming`](#interface-setStreaming) | function | ×3 | ×6 | Note whether an answer streams in the view in front. | `src/frontend/lib/perf/index.ts:29-32` |
 | [`handOutTrace`](interactions.ts.md#interface-handOutTrace) | re-export | ×2 | ×2 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
@@ -96,7 +97,7 @@ Facts:
 
 <a id="interface-cancelInteraction"></a>
 
-**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×32 files · ×56 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×33 files · ×58 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-cancelInteraction)
 
@@ -108,7 +109,7 @@ Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interfac
 
 <a id="interface-startInteraction"></a>
 
-**`startInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×20 files · ×30 uses
+**`startInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×20 files · ×28 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-startInteraction)
 
@@ -120,7 +121,7 @@ Defined in [`src/frontend/lib/perf/view.ts`](view.ts.md#interface-showSurface)
 
 <a id="interface-InteractionName"></a>
 
-**`InteractionName`** · `src/frontend/lib/perf/index.ts:13` · re-export · ×3 files · ×3 uses
+**`InteractionName`** · `src/frontend/lib/perf/index.ts:13` · re-export · ×4 files · ×4 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-InteractionName)
 

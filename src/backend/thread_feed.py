@@ -12,12 +12,12 @@ from typing import Literal, cast
 from uuid import UUID
 
 from fastapi import WebSocket
-import psycopg
 from psycopg_pool import ConnectionPool
 from pydantic import JsonValue, TypeAdapter, ValidationError
 from starlette import status
 
 from backend import sync
+from backend.http_plumbing import heartbeat
 from lib.foundation import background
 from lib.foundation.upstream import ContractModel, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.threads import engine, thread_sends
@@ -46,11 +46,10 @@ class _ThreadConnection:
 
     def __init__(self, websocket: WebSocket, pool: ConnectionPool, user_id: UUID) -> None:
         self.websocket = websocket
-        self.pool = pool
         self.owners = ThreadOwners(pool, user_id)
         self.imports = ThreadImports(pool)
         self.user_id = user_id
-        # Every frame goes through here, so only one task writes to the socket. None closes it.
+        # Every frame but the heartbeat goes through here, so they keep their order. None closes the socket.
         self.outbox: asyncio.Queue[Frame | None] = asyncio.Queue()
         self.subscriptions: dict[str, asyncio.Task[None]] = {}
 
@@ -101,7 +100,7 @@ class _ThreadConnection:
             async for event in engine.with_short_outputs(events):
                 last_event_type = event.get("type")
                 if last_event_type == "pending.updated":
-                    event = await _with_typed_texts(self.pool, thread_id, event)
+                    event = _with_typed_texts(event)
                 self.post({"type": "event", "threadId": thread_id, "event": event})
                 if last_event_type in SUMMARY_EVENT_TYPES:
                     announce_changed(self.user_id, thread_id)
@@ -116,9 +115,6 @@ class _ThreadConnection:
                 self.post(_error_frame(thread_id, exc.status, str(exc)))
         except engine.ThreadNotFound:
             self.post(_error_frame(thread_id, 404, THREAD_NOT_FOUND))
-        except psycopg.Error as exc:
-            log.warning("events of thread %s failed: %s", thread_id, exc)
-            self.post(_error_frame(thread_id, 503, "The database is unavailable"))
         except (UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed) as exc:
             log.warning("events of thread %s failed: %s", thread_id, exc)
             failure_status = 502 if isinstance(exc, UpstreamContractError) else 503
@@ -128,11 +124,10 @@ class _ThreadConnection:
                 del self.subscriptions[thread_id]
 
 
-async def _with_typed_texts(pool: ConnectionPool, thread_id: str, event: engine.Event) -> engine.Event:
+def _with_typed_texts(event: engine.Event) -> engine.Event:
     """A `pending.updated` event with the waiting messages as the user typed them."""
     pending = cast("list[dict[str, str]]", event["pending"])
-    texts = await thread_sends.typed_texts(pool, thread_id, [message["text"] for message in pending])
-    return event | {"pending": [message | {"text": text} for message, text in zip(pending, texts, strict=True)]}
+    return event | {"pending": [message | {"text": thread_sends.typed_text(message["text"])} for message in pending]}
 
 
 class SubscribeFrame(ContractModel):
@@ -323,16 +318,17 @@ async def serve(websocket: WebSocket, pool: ConnectionPool, user_id: UUID) -> No
         for relay in _change_relays:
             await relay.start(pool)
         await _summary_watch.start(pool)
-        async for text in websocket.iter_text():
-            try:
-                frame = ClientFrame.validate_json(text)
-            except ValidationError:
-                await websocket.close(code=status.WS_1003_UNSUPPORTED_DATA)
-                return
-            if isinstance(frame, SubscribeFrame):
-                await connection.subscribe(frame.thread_id, frame.cursor)
-            else:
-                connection.unsubscribe(frame.thread_id)
+        async with heartbeat(websocket):
+            async for text in websocket.iter_text():
+                try:
+                    frame = ClientFrame.validate_json(text)
+                except ValidationError:
+                    await websocket.close(code=status.WS_1003_UNSUPPORTED_DATA)
+                    return
+                if isinstance(frame, SubscribeFrame):
+                    await connection.subscribe(frame.thread_id, frame.cursor)
+                else:
+                    connection.unsubscribe(frame.thread_id)
     finally:
         _connections_by_user[user_id].discard(connection)
         connection.close()

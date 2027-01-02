@@ -1,7 +1,6 @@
 // The change feed's cursor: where a fresh page starts and where a dropped stream resumes.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { getDeviceId } from "../../http/deviceId"
 
 class FakeEventSource {
   static instances: FakeEventSource[] = []
@@ -9,7 +8,7 @@ class FakeEventSource {
   onerror: (() => void) | null = null
   closed = false
 
-  constructor(readonly url: string) {
+  constructor(readonly url: string, readonly options: EventSourceInit = {}) {
     FakeEventSource.instances.push(this)
   }
 
@@ -18,7 +17,7 @@ class FakeEventSource {
   }
 
   emit(name: string, data: unknown): void {
-    this.handlers.get(name)?.({ data: JSON.stringify(data) } as MessageEvent<string>)
+    this.handlers.get(name)?.({ type: name, data: JSON.stringify(data) } as MessageEvent<string>)
   }
 
   close(): void {
@@ -29,9 +28,11 @@ class FakeEventSource {
 const change = (seq: number, resource_key = "notes/a.md") =>
   ({ seq, resource_kind: "document", resource_key, version: 1, device_id: "other-device" })
 
+/** The feed as a newly loaded page has it, with that page's device id. */
 async function load() {
   vi.resetModules()
-  return import("../changes")
+  const { getDeviceId } = await import("../../http/deviceId")
+  return { ...await import("../changes"), getDeviceId }
 }
 
 const settled = async (promise: Promise<void>) => {
@@ -130,8 +131,22 @@ describe("sync stream cursor", () => {
     expect(FakeEventSource.instances[1].url).toMatch(/\/sync\/stream\?since=7$/)
   })
 
-  it("delivers this device's changes only to a subscriber that asked for them", async () => {
+  it("leaves the connection it shares with requests when it falls silent", async () => {
     const { subscribeToChanges } = await load()
+    subscribeToChanges(() => {})
+    const [silent] = FakeEventSource.instances
+    silent.emit("cursor", { seq: 41 })
+    silent.emit("ping", {})
+
+    vi.advanceTimersByTime(46_000)
+    const [, fresh] = FakeEventSource.instances
+    expect(silent.closed).toBe(true)
+    expect(fresh.url).toMatch(/\/sync\/stream\?since=41$/)
+    expect(fresh.options.withCredentials).toBe(!silent.options.withCredentials)
+  })
+
+  it("delivers this device's changes only to a subscriber that asked for them", async () => {
+    const { subscribeToChanges, getDeviceId } = await load()
     const plain: number[] = []
     const own: number[] = []
     subscribeToChanges((event) => plain.push(event.seq))
@@ -143,5 +158,19 @@ describe("sync stream cursor", () => {
     stream.emit("change", change(3))
     expect(plain).toEqual([3])
     expect(own).toEqual([2, 3])
+  })
+
+  it("delivers a change to every page of the browser but the one that made it", async () => {
+    const received: string[] = []
+    const writer = await load()
+    writer.subscribeToChanges(() => received.push("writer"))
+    const otherTab = await load()
+    otherTab.subscribeToChanges(() => received.push("other tab"))
+
+    for (const stream of FakeEventSource.instances) {
+      stream.emit("cursor", { seq: 1 })
+      stream.emit("change", { ...change(2), device_id: writer.getDeviceId() })
+    }
+    expect(received).toEqual(["other tab"])
   })
 })

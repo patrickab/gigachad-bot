@@ -103,7 +103,7 @@ describe("thread turn actions", () => {
 
     await waitFor(() => expect(bodiesOf("POST", "/threads/t1/send")).toHaveLength(1))
     expect(bodiesOf("POST", "/threads/t1/remove-turn")).toEqual([{ turn: "turn-1", restoreFiles: true }])
-    expect(bodiesOf("POST", "/threads/t1/send")).toEqual([{ text: "first, edited", images: [{ mimeType: "image/png", data: btoa(IMAGE_BYTES) }], mode: "prompt" }])
+    expect(bodiesOf("POST", "/threads/t1/send")).toEqual([{ text: "first, edited", images: [{ mimeType: "image/png", data: btoa(IMAGE_BYTES) }], mode: "prompt", message_key: expect.any(String) }])
     const removedBeforeSent = backend.requests.findIndex((request) => request.path.endsWith("/remove-turn")) < backend.requests.findIndex((request) => request.path.endsWith("/send"))
     expect(removedBeforeSent).toBe(true)
     expect(bodiesOf("POST", "/threads")).toEqual([])

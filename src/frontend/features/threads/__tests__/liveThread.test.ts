@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { addThread, backend, holdAnswers, installFakeThreadBackend, resetFakeThreadBackend, socket, threadReads } from "@/__tests__/threadBackend"
 import { assistantItem, AT, userItem } from "@/__tests__/threadFixtures"
 import { errorLine, liveThread, type LiveThreadState } from "@/lib/client"
+import type { ThreadServerFrame } from "@/lib/domain/threads"
 import { useThreadActions, useThreadSelector, useWholeTranscript } from "../useThread"
 
 const user = (id: string, turn: string) => userItem(id, turn, id)
@@ -100,6 +101,27 @@ describe("going back to a thread", () => {
     await vi.waitFor(() => expect(threadReads("/items")).toEqual(["missed", "missed"]))
     await vi.waitFor(() => expect(view.current.items).toHaveLength(1))
     expect(liveThread("missed").store.get().error).toBeNull()
+  })
+})
+
+describe("a failed background refresh", () => {
+  it.each<[string, string, ThreadServerFrame]>([
+    ["summary", "GET ", { type: "threads_changed", threadIds: ["bg"] }],
+    ["UI parts", "GET /ui-parts", { type: "ui_parts_changed", threadId: "bg" }],
+    ["tool status", "GET /tool-status", { type: "tool_status_changed", threadId: "bg" }],
+  ])("of the %s shows its error until the next one succeeds", async (_read, route, notice) => {
+    addThread("bg", { items: [user("u1", "t1")] })
+    const view = mountThread("bg")
+    await vi.waitFor(() => expect(view.current.items).toHaveLength(1))
+    const error = () => liveThread("bg").store.get().error
+
+    backend.answers.set(route, () => Response.json({ detail: "down" }, { status: 503 }))
+    socket().frame(notice)
+    await vi.waitFor(() => expect(error()).not.toBeNull())
+
+    backend.answers.delete(route)
+    socket().frame(notice)
+    await vi.waitFor(() => expect(error()).toBeNull())
   })
 })
 

@@ -11,27 +11,33 @@ import { Passages } from "@/components/content/passages/Passages"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useMarkTabActivity, useReadTabActive, useTabActive, useTabShown } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+import { deleteThreadUpload } from "@/features/conversation/attachments"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { updateComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
 import { piDraftKey } from "./composerInput"
+import { UnsentEditError } from "./useThreadTurnActions"
 import { forkOf, ThreadAsk } from "./ThreadAsk"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
-  type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type ModelRef,
-  type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, liveThread,
-  type PiFileScope, type ThreadItem,
+  type LiveThreadState, type LiveNotice, type ContextUsage, type Harness, type ModelRef,
+  type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, liveThread,
+  type PiFileScope,
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, sessionSkillText, SKILL_CALL } from "@/lib/domain/threads"
 import { useStore } from "@/hooks/useStore"
 import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
-import { owedLeads, sendModeOf, withLead } from "@/lib/workbenchLead"
-import { typedPrompt } from "@/features/threads/skillText"
+import { owedLeads, withLead } from "@/lib/workbenchLead"
+import { imageRefusal, SHELL_REFUSAL } from "@/features/threads/composerAction"
+import { runNoticeAction } from "@/features/threads/noticeAction"
+import { selectHasOutput, selectMessageCount, selectOwnMessage, selectQuestion } from "@/features/threads/recordedContent"
+import { piModelOf } from "@/features/threads/piModels"
+import { returnedPrompt, typedPrompt } from "@/features/threads/skillText"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
-import { useThreadActions, useThreadSelector, useWholeTranscript } from "@/features/threads/useThread"
+import { LOST_IMAGES_NOTICE, useThreadActions, useThreadSelector, useWholeTranscript } from "@/features/threads/useThread"
 import { useThreadCommands } from "@/features/threads/useThreadCommands"
 import { PendingMessages } from "@/features/threads/PendingMessages"
 import { compactAfterTurn, useFailedCompaction, useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
@@ -39,17 +45,14 @@ import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand, parseSideQuestion } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
-import { imageRefusal, PiComposer, returnedMessage, takenBackMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
-import { piModelOf } from "./piModels"
+import { PiComposer, returnedMessage, takenBackMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
 import type { HarnessChoice, PiModelControls, PiPanelHeader, PiUsageStats } from "./PiTopBar"
 import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
-import type { ExtensionDialog, PiCommand } from "./types"
 import { describeError } from "@/lib/utils"
 
 /** `summary` is null until the thread is first read. */
 export type ThreadHeaderProps = PiPanelHeader & { summary: ThreadSummary | null }
 
-const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 const OFFLINE_NOTICE = "Disconnected, retrying"
 
 /** `choice` offering no other harness: the engine refuses to move a started thread to another one. */
@@ -111,13 +114,8 @@ function toneOf(summary: ThreadSummary | null, isConnected: boolean): StatusTone
   return summary.status === "idle" ? "ready" : "active"
 }
 
-function piCommandOf(command: ThreadCommand): PiCommand {
-  const source = command.source === "prompt" || command.source === "skill" ? command.source : "extension"
-  return { name: command.name, description: command.description, source }
-}
-
 /** `text` as the call of a listed command (`/name args`) or of a skill the session offers (`$name args`), null for any other text. */
-function commandCallOf(text: string, commands: PiCommand[]): { name: string; args: string; source: PiCommand["source"] } | null {
+function commandCallOf(text: string, commands: ThreadCommand[]): { name: string; args: string; source: ThreadCommand["source"] } | null {
   const match = /^([/$])(\S+)\s*([\s\S]*)$/.exec(text.trim())
   const called = match && (match[1] === "$" ? `skill:${match[2]}` : match[2])
   const command = commands.find(({ name }) => name === called)
@@ -131,19 +129,9 @@ function composerNotice(notice: LiveNotice, runCommand: (name: string, args: str
   return { id, text, tone: level, action: { label: action.label, run: () => runNoticeAction(action, runCommand) } }
 }
 
-function runNoticeAction(action: NoticeAction, runCommand: (name: string, args: string) => void) {
-  if (action.kind === "command") runCommand(action.name, action.args ?? "")
-  else window.open(action.url, "_blank", "noopener,noreferrer")
-}
-
-function composerDialog(dialog: Dialog | null): ExtensionDialog | undefined {
-  if (!dialog) return undefined
-  const { request } = dialog
-  const id = request.requestId
-  if (request.kind === "select") return { id, method: "select", title: request.title, options: request.options }
-  if (request.kind === "confirm") return { id, method: "confirm", title: request.title, message: request.message ?? undefined }
-  if (request.multiline) return { id, method: "editor", title: request.title, prefill: request.prefill ?? undefined }
-  return { id, method: "input", title: request.title, placeholder: request.placeholder ?? undefined }
+/** Whether the harness or one of its extensions runs the command itself, which then takes no images. */
+function isHarnessCommand(source: ThreadCommand["source"]): boolean {
+  return source === "builtin" || source === "extension"
 }
 
 // Each selector answers a field or a primitive, so the view re-renders only when it changes
@@ -165,23 +153,6 @@ const selectIsEmpty = ({ isLoaded, thread: { transcript } }: LiveThreadState) =>
 const selectIsShown = ({ isLoaded, revision }: LiveThreadState) => isLoaded || revision > 0
 const selectIsWhole = ({ isLoaded, thread }: LiveThreadState) => isLoaded && thread.earlier === null
 const selectIsStreaming = (state: LiveThreadState) => state.thread.transcript.streaming !== null
-const selectMessageCount = ({ thread: { transcript } }: LiveThreadState) =>
-  transcript.items.filter(({ kind }) => kind === "user" || kind === "assistant").length
-const selectQuestion = ({ thread: { transcript } }: LiveThreadState) =>
-  transcript.items.findLast(({ kind }) => kind === "user")?.itemId ?? null
-const selectOwnMessage = (state: LiveThreadState) => state.thread.pending.at(-1)?.id ?? selectQuestion(state)
-
-function isModelOutput(item: ThreadItem): boolean {
-  if (item.kind === "assistant" || item.kind === "reasoning") return item.text.trim() !== ""
-  return item.kind === "toolCall"
-}
-
-/** Whether the model answered anything after the newest question. */
-function selectHasOutput({ thread: { transcript: { items, streaming } } }: LiveThreadState): boolean {
-  if (streaming && isModelOutput(streaming)) return true
-  const latest = items.findLast((item) => item.kind === "user" || isModelOutput(item))
-  return latest !== undefined && latest.kind !== "user"
-}
 
 /** Records for the performance measurements when the thread's content is painted. Draws nothing. */
 function ThreadRecording({ threadId, sendWatch }: { threadId: string; sendWatch: SendWatch }) {
@@ -295,8 +266,7 @@ export function ThreadView({
   }, [isMessageHeld, sendWatch])
   const harnesses = useHarnesses()
   const secrets = useThreadSecrets(threadId)
-  const { commands: threadCommands, isLoading: areCommandsLoading, requestCommands, awaitCommands } = useThreadCommands(threadId)
-  const commands = useMemo(() => threadCommands.map(piCommandOf), [threadCommands])
+  const { commands, isLoading: areCommandsLoading, requestCommands, awaitCommands } = useThreadCommands(threadId)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [returned, setReturned] = useState<PiInsertion | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
@@ -339,7 +309,8 @@ export function ThreadView({
 
   const [compactionFailure, forgetCompactionFailure] = useFailedCompaction(threadId)
 
-  // A failed edit gives its text back to the composer unless the user has typed a draft meanwhile
+  // A failed edit that removed nothing gives its text back to the composer unless the user has typed a draft meanwhile.
+  // Once its turns are removed, text and images go in behind any draft
   const reportingTurnActions = useMemo<ThreadTurnActions | undefined>(() => {
     if (!turnActions) return undefined
     const { onRemoveFrom, onEdit } = turnActions
@@ -347,7 +318,10 @@ export function ThreadView({
       onRemoveFrom: onRemoveFrom && ((prompt) => void Promise.resolve(onRemoveFrom(prompt)).catch(showError)),
       onEdit: onEdit && ((prompt, text) => void Promise.resolve(onEdit(prompt, text)).catch((reason) => {
         showError(reason)
-        updateComposerDraft(piDraftKey(threadId), (draft) => draft || typedPrompt(text))
+        if (reason instanceof UnsentEditError) {
+          const { unsent } = reason
+          setReturned(takenBackMessage(returnedPrompt(unsent.text), unsent.images))
+        } else updateComposerDraft(piDraftKey(threadId), (draft) => draft || typedPrompt(text))
       })),
     }
   }, [turnActions, showError, threadId])
@@ -367,8 +341,8 @@ export function ThreadView({
     return "refused"
   }
 
-  /** Sends `fullText` as a message, or without the waiting comments as the command it calls. */
-  const sendPrompt = async (fullText: string, images: OutgoingImage[], mode: PiSubmit["mode"], textWithoutComments = fullText): Promise<SendOutcome> => {
+  /** Sends `fullText` as a message, or without the waiting comments as the command it calls. `onArrived` runs once the message with its images arrived. */
+  const sendPrompt = async (fullText: string, images: OutgoingImage[], mode: PiSubmit["mode"], onArrived: () => void, textWithoutComments = fullText): Promise<SendOutcome> => {
     const hasImages = images.length > 0
     const isCall = fullText.trim().startsWith("/") || SKILL_CALL.test(fullText)
     // Without images an unreadable list leaves the text a message; with them it could name an extension command, which takes none
@@ -376,24 +350,23 @@ export function ThreadView({
       if (hasImages) throw reason
       return []
     })
-    const listed = readCommands.map(piCommandOf)
-    const called = commandCallOf(fullText, listed)
+    const called = commandCallOf(fullText, readCommands)
     const isCommand = called !== null && called.source !== "skill"
     const text = isCommand ? textWithoutComments : fullText
-    const commandCall = isCommand ? commandCallOf(text, listed) : called
+    const commandCall = isCommand ? commandCallOf(text, readCommands) : called
     const sent = text === fullText ? "sent" : "sentWithoutComments"
     if (commandCall && !hasImages) {
-      if (commandCall.source === "extension") sendWatch.end()
+      if (isHarnessCommand(commandCall.source)) sendWatch.end()
       await actions.command(commandCall.name, commandCall.args)
       return sent
     }
-    if (commandCall?.source === "extension") return refuseImages(`/${commandCall.name}`)
+    if (commandCall && isHarnessCommand(commandCall.source)) return refuseImages(`/${commandCall.name}`)
     // A led command would no longer open the message, and so not be expanded
     const isLeadOwed = !commandCall && lead !== sentLead.current
     const ledText = withLead(text, isLeadOwed ? lead : undefined)
     // The session's own skill is unknown to the library: Pi expands it by its full name.
-    const sentText = commandCall?.source === "skill" ? sessionSkillText(text, listed).trim() : ledText
-    await followUps.send(sentText, images, sendModeOf(mode, isRunning))
+    const sentText = commandCall?.source === "skill" ? sessionSkillText(text, readCommands).trim() : ledText
+    await followUps.send(sentText, images, mode, { onArrived })
     if (ledText !== text) {
       sentLead.current = lead ?? null
       leadSent?.()
@@ -416,14 +389,16 @@ export function ThreadView({
         return "sent"
       }
       const outgoing = images.map(({ mimeType, data }) => ({ mimeType, data }))
+      const deleteUploads = () => images.forEach(({ attachment }) => deleteThreadUpload(attachment))
       if (onSideQuestion && isBtwCommand(action.text)) {
         const question = textWithoutComments ?? action.text
         if (outgoing.length > 0 && parseSideQuestion(question) === null) return refuseImages("/btw without a question")
         sendWatch.end()
         await onSideQuestion(question, outgoing)
+        deleteUploads()
         return question === action.text ? "sent" : "sentWithoutComments"
       }
-      return await sendPrompt(action.text, outgoing, mode, textWithoutComments)
+      return await sendPrompt(action.text, outgoing, mode, deleteUploads, textWithoutComments)
     } catch (reason) {
       if (isSend) sendWatch.end()
       showError(reason)
@@ -466,14 +441,19 @@ export function ThreadView({
   const editTakenBack = (messages: TakenBackMessage[]) => {
     if (messages.length === 0) return
     sendWatch.end()
-    const text = messages.map((message) => typedPrompt(message.text)).filter(Boolean).join("\n\n")
+    const text = messages.map((message) => returnedPrompt(message.text)).filter(Boolean).join("\n\n")
     setReturned(takenBackMessage(text, messages.flatMap(({ images }) => images)))
   }
 
   /** Stops the turn. Answers no texts for the draft: what comes back goes in with its images. */
   const interrupt = async (): Promise<string[]> => {
-    const { returned: messages, error: failure } = await actions.interrupt()
+    const { returned: messages, error: failure, lost } = await actions.interrupt()
     if (failure !== null) showError(failure)
+    void lost?.then((lostMessages) => {
+      if (lostMessages.length === 0) return
+      editTakenBack(lostMessages)
+      showError(LOST_IMAGES_NOTICE)
+    })
     editTakenBack([...messages, ...followUps.takeBack()])
     return []
   }
@@ -536,7 +516,7 @@ export function ThreadView({
             commands={commands}
             areCommandsLoading={areCommandsLoading}
             onType={requestCommands}
-            dialog={composerDialog(dialog)}
+            dialog={dialog?.request}
             pending={<PendingMessages threadId={threadId} held={followUps.texts} onEdit={(message) => editTakenBack([message])} />}
             notices={notices}
             statusLines={statusLines}

@@ -318,11 +318,24 @@ vim.diagnostic.set = function(namespace, bufnr, diagnostics, opts)
   return set_diagnostics(namespace, bufnr, diagnostics, opts)
 end
 
+-- Neovim appends a stack trace to an error raised as a string, not to one raised as a table
+local function refuse_save(reason)
+  error(setmetatable({}, { __tostring = function() return "Save failed: " .. reason end }))
+end
+
+-- A refused save without what Neovim puts around it, any other failure of a write whole
+local function write_failure_text(failure)
+  local text = tostring(failure)
+  local refusal = text:match("Save failed: .*")
+  if refusal == nil then return text end
+  return (refusal:gsub("\nstack traceback:.*", ""))
+end
+
 local function run_cell(buffer, advance)
   saved = false
   local ok, failure = pcall(vim.cmd.write)
   if not saved then
-    if not ok then vim.api.nvim_echo({ { tostring(failure), "ErrorMsg" } }, true, {}) end
+    if not ok then vim.api.nvim_echo({ { write_failure_text(failure), "ErrorMsg" } }, true, {}) end
     return
   end
   local window = vim.api.nvim_get_current_win()
@@ -394,7 +407,7 @@ local function track(name, id, virtual)
       if is_marking_edited then return end
       local text = buffer_text(buffer)
       local ok, stored = pcall(vim.rpcrequest, channel, "save", ids[buffer], text)
-      if not ok then error("Save failed: " .. tostring(stored), 0) end
+      if not ok then refuse_save(tostring(stored)) end
       if stored.text ~= buffer_text(buffer) then apply_text(buffer, stored.text) end
       vim.bo[buffer].modified = false
       report_soon(buffer)
@@ -412,7 +425,7 @@ function _G.gigachad_write(id)
   local buffer = buffer_of(id)
   if not vim.bo[buffer].modified then return nil end
   local ok, failure = pcall(vim.api.nvim_buf_call, buffer, function() vim.cmd("silent write") end)
-  if not ok then return tostring(failure) end
+  if not ok then return write_failure_text(failure) end
   return nil
 end
 

@@ -1,7 +1,8 @@
 // Which views are open beside the tabs and where: floating over the app, docked in a tab's side panel, or docked in the left sidebar (one at a time).
-// A reload brings them back; another browser tab has its own.
+// A reload, and in the native app a restart, brings them back; another browser tab has its own.
 import { onFileMove, onFileRemoval } from "@/lib/client"
-import { isInside, sessionKey } from "@/lib/paths"
+import { isInside } from "@/lib/paths"
+import { readSessionState, writeSessionState } from "@/lib/storage"
 import { createStore } from "@/lib/store"
 
 export interface SnapRect { x: number; y: number; width: number; height: number }
@@ -41,7 +42,7 @@ export const SIDEBAR_DOCK = "sidebar"
 /** `dockedIn` of a view that shows nowhere but keeps e.g. unsaved text: a closed one that its tab renders, or one a tool covers in the left sidebar. */
 export const PUT_AWAY = "away"
 
-const STORAGE_KEY = sessionKey("gigachad:snap-views")
+const SAVED_VIEWS = "gigachad:snap-views"
 const DEFAULT_SIZE = { width: 560, height: 420 }
 export const MIN_VIEW_SIZE = { width: 320, height: 240 }
 const EDGE_GAP_PX = 24
@@ -96,11 +97,7 @@ function update(views: readonly OpenView[]) {
   const next = uncovered(views)
   keepClosedStages(next)
   openViews.set(next)
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    // Unavailable or full: the views then last until the reload
-  }
+  writeSessionState(SAVED_VIEWS, JSON.stringify(next))
 }
 
 function nextRect(openCount: number): SnapRect {
@@ -313,12 +310,8 @@ function parseOpenViews(raw: string | null): OpenView[] {
  * - `showsFile` tells whether a view's path is a file's, unlike e.g. a plugin's name
  */
 export function watchOpenViews({ projectOf, showsFile }: { projectOf: (path: string, current: string | null) => string | null; showsFile: (view: OpenView) => boolean }): () => void {
-  try {
-    const saved = parseOpenViews(sessionStorage.getItem(STORAGE_KEY))
-    if (saved.length > 0 && openViews.get().length === 0) openViews.set(saved)
-  } catch {
-    // Unavailable: start without windows
-  }
+  const saved = parseOpenViews(readSessionState(SAVED_VIEWS))
+  if (saved.length > 0 && openViews.get().length === 0) openViews.set(saved)
   const stopMoves = onFileMove(({ from, to }) => {
     const views = openViews.get()
     const isMoved = (view: OpenView) => view.path === from && showsFile(view)

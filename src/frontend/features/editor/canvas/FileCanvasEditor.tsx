@@ -1,9 +1,10 @@
 // Full-screen editor of a canvas file, autosaved to that file. A file that is no readable canvas is never written.
 // - After a save refused because the file changed elsewhere, only Ctrl+S or Ctrl+Enter replace the file
 // - A drawing that could not be saved is kept in the browser and restored when the canvas is opened again
+// - Another `path` is the same canvas renamed: the drawing stays and is saved there
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { readUnsavedEdit, storeUnsavedEdit } from "@/lib/storage"
 import { CanvasEditor } from "./CanvasEditor"
@@ -15,7 +16,7 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { isRefusedOverStored, useRootFileDocument, type DocumentCodec } from "@/hooks/useRootFileDocument"
+import { isFileGone, isRefusedOverStored, useRootFileDocument, type DocumentCodec } from "@/hooks/useRootFileDocument"
 import { useDebouncedSave } from "@/hooks/useDebouncedSave"
 import { writeRootFile } from "@/lib/client"
 import { cancelInteraction } from "@/lib/perf"
@@ -36,10 +37,21 @@ interface FileCanvasEditorProps {
 export function FileCanvasEditor({ path, slug, onClose }: FileCanvasEditorProps) {
   // The kept copy this window wrote or restored: a save forgets no copy another window kept since
   const ownKeptText = useRef<string | null>(null)
-  const keepDrawing = useCallback((base: string, text: string) => {
-    storeUnsavedEdit("file-canvas", path, { base, text })
-    ownKeptText.current = text
+  // A save can end after a rename, its kept copy then belongs to the new path
+  const keptPath = useRef(path)
+  useLayoutEffect(() => {
+    const previousPath = keptPath.current
+    if (previousPath === path) return
+    keptPath.current = path
+    const kept = readUnsavedEdit("file-canvas", previousPath)
+    if (!kept) return
+    storeUnsavedEdit("file-canvas", path, kept)
+    storeUnsavedEdit("file-canvas", previousPath, null)
   }, [path])
+  const keepDrawing = useCallback((base: string, text: string) => {
+    storeUnsavedEdit("file-canvas", keptPath.current, { base, text })
+    ownKeptText.current = text
+  }, [])
   const write = useCallback(async (content: string, base: string) => {
     try {
       return await writeRootFile(path, content, base)
@@ -50,7 +62,7 @@ export function FileCanvasEditor({ path, slug, onClose }: FileCanvasEditorProps)
     }
   }, [path, keepDrawing])
   const { value: canvasDoc, loadError, reload, setValue, restoreEdit, persist, saved } = useRootFileDocument({
-    path, codec: CANVAS_CODEC, write, blankWhenMissing: true,
+    path, codec: CANVAS_CODEC, write, blankWhenMissing: true, followsRename: true,
   })
   useEffect(() => {
     if (loadError) cancelInteraction("open_file")
@@ -66,13 +78,14 @@ export function FileCanvasEditor({ path, slug, onClose }: FileCanvasEditorProps)
   const save = (doc: CanvasDocument, isRequested: boolean) => {
     if (isRefused.current && !isRequested) return keepRefused(doc)
     persist(doc, !isRequested).then(() => {
-      const isOwnCopy = readUnsavedEdit("file-canvas", path)?.text === ownKeptText.current
-      if (isOwnCopy) storeUnsavedEdit("file-canvas", path, null)
+      const isOwnCopy = readUnsavedEdit("file-canvas", keptPath.current)?.text === ownKeptText.current
+      if (isOwnCopy) storeUnsavedEdit("file-canvas", keptPath.current, null)
       isRefused.current = false
       setSaveError("")
     }, (cause: unknown) => {
-      if (isRefusedOverStored(cause)) isRefused.current = true
-      const hint = isRefused.current ? " Autosave has stopped, Ctrl+S replaces the file with this canvas." : ""
+      if (isRefusedOverStored(cause) || isFileGone(cause)) isRefused.current = true
+      const takeover = isFileGone(cause) ? "." : ", Ctrl+S replaces the file with this canvas."
+      const hint = isRefused.current ? ` Autosave has stopped${takeover}` : ""
       setSaveError(errorMessage(cause, "unknown error") + hint)
     })
   }

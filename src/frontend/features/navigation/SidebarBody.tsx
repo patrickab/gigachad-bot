@@ -15,10 +15,10 @@ import { useShowsSessions } from "@/contexts/useShowsSessions"
 import { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
 import { useProject } from "@/contexts/ProjectContext"
 import { useHostAccess } from "@/contexts/SettingsContext"
-import { fileItem, itemOf, piThreadOf, tabSurface, useTab, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { fileItem, shownItem, useTab, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { SessionInbox } from "@/features/pi/SessionInbox"
-import { sessionRowId, useReadFront, type ReadFront } from "@/features/pi/usePiSidebar"
+import { useReadFront, type ReadFront } from "@/features/pi/usePiSidebar"
 import {
   createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree, renameDocument,
 } from "@/lib/client"
@@ -28,12 +28,13 @@ import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ArchiveSelector } from "./ArchiveSelector"
 import { rootChatOf, useBranches } from "./BranchContext"
 import { ChatBranchPreview } from "./ChatBranchPreview"
+import { ITEM_KINDS } from "./itemKinds"
 import { ProviderUsage } from "./ProviderUsage"
 import { useCodeMounts, useMountActivationReads } from "./useCodeMounts"
 import { useDeleteChat } from "./useDeleteChat"
-import { useProjectActions } from "./useProjectActions"
+import { useProjectActions, type ProjectRenameHandlers } from "./useProjectActions"
 import { useWorkspaceDocuments } from "./useWorkspaceDocuments"
-import { directoryEntries, markRows, owningProject, pluginRowId, projectItems, workspaceItems } from "./workspaceTree"
+import { directoryEntries, markRows, owningProject, projectItems, workspaceItems } from "./workspaceTree"
 
 const NO_PLUGINS = {}
 const PLUGIN_POLL_MS = 10_000
@@ -45,9 +46,8 @@ const renameFile = async (scope: string, path: string, name: string) => {
   await renameDocument(scope, path, name)
 }
 
-export interface SidebarBodyProps {
+export interface SidebarBodyProps extends ProjectRenameHandlers {
   onProjectSelect: (slug: string) => void
-  onProjectRenamed: (oldSlug: string, newSlug: string) => void
   onNewChat: (slug: string | null) => void
   /** The kinds of files that open in a workbench. */
   workbenches: readonly WorkbenchKind[]
@@ -60,15 +60,15 @@ export interface SidebarBodyProps {
 /** The question of the chat in front that was revealed last. Apart from the tree's props, as it changes with the tab. */
 const ActiveQuestionContext = createContext<number | null>(null)
 
-export function SidebarBody({ onProjectSelect, onProjectRenamed, onNewChat, workbenches, onItemOpen, onAddFileMount, renderSettings, activeQaIndex }: SidebarBodyProps & { onAddFileMount: () => void }) {
+export function SidebarBody({ onProjectSelect, saveProjectDocuments, onProjectRenamed, onNewChat, workbenches, onItemOpen, onAddFileMount, renderSettings, activeQaIndex }: SidebarBodyProps & { onAddFileMount: () => void }) {
   const hostAccess = useHostAccess()
   const readFront = useReadFront()
   useMountActivationReads(useTab().tab.id)
   // The same element while its props are the same, so React skips it on a tab switch
   const tree = useMemo(() => <WorkspaceTree
-    onProjectSelect={onProjectSelect} onProjectRenamed={onProjectRenamed} onNewChat={onNewChat} workbenches={workbenches} onItemOpen={onItemOpen}
+    onProjectSelect={onProjectSelect} saveProjectDocuments={saveProjectDocuments} onProjectRenamed={onProjectRenamed} onNewChat={onNewChat} workbenches={workbenches} onItemOpen={onItemOpen}
     onAddFileMount={onAddFileMount} hostAccess={hostAccess} readFront={readFront}
-  />, [onProjectSelect, onProjectRenamed, onNewChat, workbenches, onItemOpen, onAddFileMount, hostAccess, readFront])
+  />, [onProjectSelect, saveProjectDocuments, onProjectRenamed, onNewChat, workbenches, onItemOpen, onAddFileMount, hostAccess, readFront])
 
   return <>
     {hostAccess && <SessionInbox onOpenItem={onItemOpen} />}
@@ -81,18 +81,10 @@ export function SidebarBody({ onProjectSelect, onProjectRenamed, onNewChat, work
 
 /** Ids of the rows that stand for what `tab` shows. A chat's row does not while one of its questions is revealed. */
 function frontRowIds(tab: Tab, activeQaIndex: number | null): ReadonlySet<string> {
-  const isWholeChatShown = tabSurface(tab) === "chat" && activeQaIndex === null
-  const plugin = itemOf(tab, "plugin")
-  const threadId = piThreadOf(tab)
-  const ids = [
-    tab.projectSlug,
-    isWholeChatShown ? tab.historyFile : null,
-    itemOf(tab, "canvas")?.path,
-    (itemOf(tab, "document") ?? itemOf(tab, "workbench"))?.path,
-    plugin && tab.projectSlug && pluginRowId(tab.projectSlug, plugin.path),
-    threadId && sessionRowId(threadId),
-  ]
-  return new Set(ids.filter((id) => typeof id === "string"))
+  const item = shownItem(tab)
+  const chatRow = activeQaIndex === null ? tab.historyFile : null
+  const shownRow = item ? ITEM_KINDS[item.kind].sidebarRow(item) : chatRow
+  return new Set([tab.projectSlug, shownRow].filter((id) => id !== null))
 }
 
 /** The branches of the chat in front, above the row of the chat `file` they come from. */
@@ -144,7 +136,7 @@ function WorkspaceTree({ onAddFileMount, hostAccess, readFront, ...props }: Work
       paths.set(Object.fromEntries(entries.filter(([id]) => id.startsWith("/"))))
     },
   }
-  const projectActions = useProjectActions(props.onProjectRenamed)
+  const projectActions = useProjectActions(props)
   const { renameOf } = useInlineRename()
   const documents = useWorkspaceDocuments({ ...props, projects, moveHistory: branches.moveHistory })
   const code = useCodeMounts({ ...props, hostAccess, readFront, expandedFolders: paths.expanded, isExpanded: controller.isExpanded, projects, showsSessions })
@@ -189,7 +181,7 @@ function WorkspaceTree({ onAddFileMount, hostAccess, readFront, ...props }: Work
           headerActions={<>
             <ArchiveSelector noun="projects" entries={archiveEntries} onRestore={restore} />
             {hostAccess && <button aria-label="Add file mount" onClick={onAddFileMount}
-              className="rounded p-1 text-ink-faint opacity-0 hover:text-ink group-hover/row:opacity-100 focus-visible:opacity-100">
+              className="rounded p-1 text-ink-faint hidden-until-hover hover:text-ink group-hover/row:opacity-100 focus-visible:opacity-100">
               <FolderPlus className="h-3 w-3" />
             </button>}
           </>}

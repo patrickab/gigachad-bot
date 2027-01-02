@@ -49,7 +49,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/tool-sizes.ts`](../../scripts/tool-sizes.ts.md)
 - [`packages/agent-factory/src/actions/actions-test-kit.ts`](actions-test-kit.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](../plan/architect-runner.ts.md)

@@ -13,6 +13,7 @@ import time
 from urllib.parse import quote, urlencode
 
 import httpx
+from pydantic import BaseModel
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
@@ -49,11 +50,8 @@ from lib.model_access.generated_models import (
     SubagentRow,
     Topic,
     TopicNode,
-    ZettelkastenDone,
-    ZettelkastenEntry,
     ZettelkastenImage,
     ZettelkastenImageData,
-    ZettelkastenNote,
 )
 
 DEFAULT_URL = address("development", "genaiHost").url
@@ -194,6 +192,19 @@ async def _request[Result](
         raise GenaiHostBadResponse(str(exc)) from exc
 
 
+async def relay[Result](
+    method: str,
+    path: str,
+    result: type[Result],
+    *,
+    body: BaseModel | None = None,
+    params: Mapping[str, str] | None = None,
+) -> Result:
+    """Forward a caller's request, whose *body* already has the shape genai-host's route takes."""
+    json = None if body is None else body.model_dump()
+    return await _request(method, path, result, json=json, params=params)
+
+
 async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
     """Hand genai-host the value answering the thread's secret request *request_id*. It is never logged."""
     await send_request("PUT", f"/tools/secret-values/{request_id}", json={"threadId": thread_id, "value": value})
@@ -323,52 +334,6 @@ async def ask_cheap_model(request: str, contract: str) -> CheapAnswer:
     """
     body = {"request": request, "contract": contract}
     return await _request("POST", "/cheap/answers", CheapAnswer, json=body, timeout=CHEAP_ANSWER_SECONDS)
-
-
-async def zettelkasten_notes(query: str) -> list[ZettelkastenEntry]:
-    """The notes that match every regular expression in *query*, all of them for an empty one."""
-    return await _request("GET", "/zettelkasten/notes", list[ZettelkastenEntry], params={"query": query})
-
-
-async def zettelkasten_note(name: str) -> ZettelkastenNote:
-    return await _request("GET", "/zettelkasten/note", ZettelkastenNote, params={"name": name})
-
-
-async def zettelkasten_mark_read(name: str) -> ZettelkastenDone:
-    return await _request("POST", "/zettelkasten/read", ZettelkastenDone, json={"name": name})
-
-
-async def zettelkasten_delete(name: str) -> ZettelkastenDone:
-    return await _request("POST", "/zettelkasten/delete", ZettelkastenDone, json={"name": name})
-
-
-async def zettelkasten_edit(name: str, source: str, replaced: str) -> ZettelkastenDone:
-    """Replace the file of the note *name*; a 409 when it no longer is *replaced*."""
-    return await _request("POST", "/zettelkasten/edit", ZettelkastenDone, json={"name": name, "source": source, "replaced": replaced})
-
-
-async def zettelkasten_move(name: str, folder: str) -> ZettelkastenDone:
-    """Move the note *name* into *folder*, "" for unsorted."""
-    return await _request("POST", "/zettelkasten/move", ZettelkastenDone, json={"name": name, "folder": folder})
-
-
-async def zettelkasten_folders() -> list[str]:
-    """The names of all folders, the empty ones too."""
-    return await _request("GET", "/zettelkasten/folders", list[str])
-
-
-async def zettelkasten_create_folder(folder: str) -> ZettelkastenDone:
-    return await _request("POST", "/zettelkasten/folders/create", ZettelkastenDone, json={"folder": folder})
-
-
-async def zettelkasten_rename_folder(folder: str, to: str) -> ZettelkastenDone:
-    """Rename *folder*; its notes keep their names."""
-    return await _request("POST", "/zettelkasten/folders/rename", ZettelkastenDone, json={"folder": folder, "to": to})
-
-
-async def zettelkasten_delete_folder(folder: str) -> ZettelkastenDone:
-    """Delete an empty folder."""
-    return await _request("POST", "/zettelkasten/folders/delete", ZettelkastenDone, json={"folder": folder})
 
 
 async def zettelkasten_save_image(name: str, data: str) -> ZettelkastenImage:

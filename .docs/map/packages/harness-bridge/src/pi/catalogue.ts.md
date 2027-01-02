@@ -8,6 +8,7 @@ Consumes:
 - Pi's JSONL session files below the sessions dir (default `<agentDir>/sessions`), whose first line is a session header
 - Pi's key order in a line (type, id, parent id, timestamp, then the message role, or a custom message's `customType` before its content): lines are classified by their first 256 bytes, others are parsed whole
 - The engine's turn marker, turn-handled, turn-interrupted, step-stop and injected-context records, pi-context-prune's prune note, and the output request text it strips from titles
+- The `<agent-notice parts="…">` blocks the app puts into a prompt for the agent alone (written by `thread_shell.py` of the backend), which are cut from titles
 
 Provides:
 - The one mapping from a session id to its session file
@@ -72,7 +73,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×23 |  | `packages/harness-bridge/src/pi/catalogue.ts:29-48` |
-| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:483-657` |
+| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:487-661` |
 | [`INDEX_WRITE_INTERVAL_MS`](#interface-INDEX_WRITE_INTERVAL_MS) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:83` |
 | [`LastTurnState`](#interface-LastTurnState) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:27` |
 
@@ -86,7 +87,7 @@ export type CatalogueEntry
 
 <a id="interface-SessionCatalogue"></a>
 
-**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:483-657` · class · ×2 files · ×2 uses
+**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:487-661` · class · ×2 files · ×2 uses
 
 ```ts
 export class SessionCatalogue

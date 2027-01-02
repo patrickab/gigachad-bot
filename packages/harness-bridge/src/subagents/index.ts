@@ -13,7 +13,7 @@ export type { NewSubagent, Subagent, SubagentId, SubagentRun, Subagents, Subagen
 
 export const RUNNING_LIMIT = 4;
 const RETRY_INTERVAL_MS = 30_000;
-/** The engine also answers `unavailable` for a run that can never start, e.g. on a model without a login. */
+/** The engine also answers `unavailable` for a run that can never start, e.g. read-only without bubblewrap. */
 const START_ATTEMPTS = 3;
 /** The engine may not be reachable now, which says nothing about the run. */
 const PASSING_ERRORS: ReadonlySet<string> = new Set(["unavailable", "outdated", "client_outdated", "unauthorized"]);

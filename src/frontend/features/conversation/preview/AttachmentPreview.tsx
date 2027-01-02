@@ -2,7 +2,7 @@
 // the tab's file panel.
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import dynamic from "next/dynamic"
 import type { Attachment } from "@/lib/domain/types"
 import { mediaSource } from "@/lib/client"
@@ -11,6 +11,7 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { useTabActive } from "@/contexts/TabContext"
 import { useNeovimSetting, type NeovimSetting } from "@/contexts/SettingsContext"
 import { FilePanel } from "@/features/editor/FilePanel"
+import { useLeaveOnceSaved } from "@/features/editor/openDocuments"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { PDF_MIME, RawAttachment, RenderedAttachment, isMarkdownAttachment, renderableMarkdown, type ContentChange } from "./AttachmentView"
 import { useAttachmentLabel } from "@/features/conversation/useAttachmentLabel"
@@ -46,17 +47,20 @@ function AttachmentPanel({ attachment, onClose, onContentChange }: {
   const neovim = useNeovimSetting()
   const label = useAttachmentLabel(attachment)
   const views = viewsOf(attachment, neovim)
-  const [chosenView, setView] = useState<PreviewView | null>(null)
+  // A changed Neovim setting counts for the next preview: another view here would drop unsaved text
+  const [chosenView, setView] = useState<PreviewView | null>(views[0] ?? null)
   const view = chosenView && views.includes(chosenView) ? chosenView : views[0]
   const markdown = renderableMarkdown(attachment)
+  const editorId = useId()
+  const leaveOnceSaved = useLeaveOnceSaved(editorId)
   const viewPicker = views.length > 1 && (
-    <ViewSwitch value={view} onChange={setView} options={views.map((option) => [option, viewLabel(option, attachment)] as const)} />
+    <ViewSwitch value={view} onChange={(next) => void leaveOnceSaved(() => setView(next))} options={views.map((option) => [option, viewLabel(option, attachment)] as const)} />
   )
 
   return (
-    <FilePanel label={label} onClose={onClose} actions={viewPicker}>
+    <FilePanel label={label} onClose={() => void leaveOnceSaved(onClose)} actions={viewPicker}>
       {view === "raw" ? <RawAttachment attachment={attachment} />
-        : view === "neovim" && attachment.content != null ? <LazyNeovimAttachment attachment={attachment} content={attachment.content} onContentChange={onContentChange} onClose={onClose} />
+        : view === "neovim" && attachment.content != null ? <LazyNeovimAttachment editorId={editorId} attachment={attachment} content={attachment.content} onContentChange={onContentChange} onClose={onClose} />
           : view === "rendered" && markdown != null ? <RenderedAttachment attachment={attachment} markdown={markdown} onContentChange={isMarkdownAttachment(attachment) ? onContentChange : undefined} />
             : <div className="flex flex-1 items-center justify-center text-sm text-ink-subtle">No preview available</div>}
     </FilePanel>

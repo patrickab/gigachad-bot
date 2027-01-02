@@ -39,12 +39,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`createDocument`](#interface-createDocument) | function | ×4 | ×3 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:59-61` |
 | [`writeBinaryDocument`](#interface-writeBinaryDocument) | function | ×4 | ×3 |  | `src/frontend/lib/client/api/documents.ts:74-77` |
-| [`writeDocument`](#interface-writeDocument) | function | ×3 | ×3 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:68-72` |
 | [`addDocument`](#interface-addDocument) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:30-32` |
 | [`addRootFilesToProject`](#interface-addRootFilesToProject) | function | ×2 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:14-16` |
 | [`listAllDocuments`](#interface-listAllDocuments) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:22-24` |
 | [`listNotes`](#interface-listNotes) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:26-28` |
 | [`listProjectDocuments`](#interface-listProjectDocuments) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:18-20` |
+| [`writeDocument`](#interface-writeDocument) | function | ×2 | ×2 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:68-72` |
 | [`RenamedDocument`](#interface-RenamedDocument) | type | ×1 | ×0 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/client/api/documents.ts:51` |
 | [`moveDocument`](#interface-moveDocument) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/documents.ts:40-43` |
 | [`moveDocumentToFolder`](#interface-moveDocumentToFolder) | function | ×0 | ×0 | Move the stored project file `path` into the file-root `folder`, every project then references the file on disk. | `src/frontend/lib/client/api/documents.ts:46-48` |
@@ -68,18 +68,6 @@ Store the new document `name`, rejected with 409 when the name is taken.
 ```ts
 export async function writeBinaryDocument(slug: string, filename: string, blob: Blob): Promise<ProjectDocument>
 ```
-
-<a id="interface-writeDocument"></a>
-
-**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:68-72` · function · ×3 files · ×3 uses
-
-```ts
-export async function writeDocument(slug: string, name: string, content: string, base: string | undefined): Promise<ProjectDocument & { content?: string }>
-```
-
-Save the document `name`, over the stored one when it exists.
-- With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
-  answered; an `ApiError` of status 409 when they cannot be, nothing is written then
 
 <a id="interface-addDocument"></a>
 
@@ -122,6 +110,18 @@ export async function listNotes(signal?: AbortSignal): Promise<ProjectDocument[]
 ```ts
 export async function listProjectDocuments(slug: string, signal?: AbortSignal): Promise<ProjectDocument[]>
 ```
+
+<a id="interface-writeDocument"></a>
+
+**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:68-72` · function · ×2 files · ×2 uses
+
+```ts
+export async function writeDocument(slug: string, name: string, content: string, base: string | undefined): Promise<ProjectDocument & { content?: string }>
+```
+
+Save the document `name`, over the stored one when it exists.
+- With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
+  answered; an `ApiError` of status 409 when they cannot be, nothing is written then
 
 <a id="interface-RenamedDocument"></a>
 

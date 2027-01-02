@@ -2,6 +2,28 @@
 
 # 2027-01-02
 
+## refactor(app): keep unsaved work and give shared rules one home
+
+*Interactive session*
+
+- **Unsaved text is kept:** documents are saved before another file, chat or session replaces them, and stay open if the save fails. Desktop tabs come back after a restart.
+- **Chats and sessions are more reliable:** a reload no longer loses your question, chats follow changes from your other devices, and sessions stopped by a usage limit resume.
+- **The phone matches the desktop:** chats have the same tools and settings, `!` commands run, and session lists show merges.
+- **Touch and zoom:** hidden buttons are visible on tablets, and PDFs and the repository map can be pinched.
+- **Connections and updates:** the app notices dead connections after sleep, and desktop updates no longer restart it while you work.
+
+<details><summary>What changed</summary>
+
+- One rule decides the view of a file, one registry describes the kinds of tabs, and factory plans and tasks show the same state everywhere
+- Server reads share one set of rules for time limits, retries and errors
+- Code shared by phone and desktop sessions lives in `features/threads`, enforced by the linter
+- A file deleted outside the app is written anew only when you save it again yourself
+- Settings, models and prompts changed elsewhere reach every open window
+- Migrations 0071 (synced settings) and 0072 (plan kept after a failed merge)
+- Test results no longer depend on a colour terminal
+
+</details>
+
 ## chore(git): ignore the scratch folder of agents
 
 *Interactive session*

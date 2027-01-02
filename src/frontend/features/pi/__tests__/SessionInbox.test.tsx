@@ -8,11 +8,13 @@ import { openWorkspace, threadSummary } from "@/__tests__/threadFixtures"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import { markThreadRead, sessionRowsResource, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
+import { EnclosingDocument, useSavesOnMove } from "@/features/editor/openDocuments"
 import { frontThread } from "../frontThread"
 import { inboxOrder, SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], subagents: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), read: vi.fn<(threadId: string) => Promise<void>>(async () => {}), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], subagents: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, workspaceFailure: null as Error | null, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), read: vi.fn<(threadId: string) => Promise<void>>(async () => {}), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
@@ -21,7 +23,10 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     return { version: 1, waveRows: api.waves }
   },
   fetchPiRepositories: async () => [],
-  readThreadWorkspace: async (threadId: string): Promise<ThreadWorkspaceState> => ({ workspace: api.workspaces[threadId] ?? null, preview: null }),
+  readThreadWorkspace: async (threadId: string): Promise<ThreadWorkspaceState> => {
+    if (api.workspaceFailure) throw api.workspaceFailure
+    return { workspace: api.workspaces[threadId] ?? null, preview: null }
+  },
   readUnmergedThreads: async (signal?: AbortSignal) => {
     if (api.unmergedHangs) return new Promise<string[]>((_, reject) => { signal?.addEventListener("abort", () => reject(signal.reason)) })
     if (api.unmergedFailure) throw api.unmergedFailure
@@ -63,6 +68,7 @@ afterEach(() => {
   api.unmerged = []
   api.subagents = []
   api.unmergedFailure = null
+  api.workspaceFailure = null
   api.unmergedHangs = false
   api.factory.mockReset()
   api.archive.mockReset()
@@ -157,6 +163,21 @@ it("shows the card again and says so when archiving fails", async () => {
   expect(screen.getByText(/no backend/)).toBeInTheDocument()
 })
 
+it("keeps a session and its tab when a file edited in it cannot be stored, and says so", async () => {
+  function DiffEditor() {
+    useSavesOnMove("checkout-diff:front", async () => false)
+    return null
+  }
+  render(<EnclosingDocument path="front"><DiffEditor /></EnclosingDocument>)
+  api.threads = [thread("front", MINUTE)]
+  const { dropItem } = await renderInbox(["front"])
+  await archiveCard("front")
+  expect(screen.getByText(/could not be saved/)).toBeInTheDocument()
+  expect(cards()).toEqual(["front"])
+  expect(api.archive).not.toHaveBeenCalled()
+  expect(dropItem).not.toHaveBeenCalled()
+})
+
 it("renames a session in place, and keeps the typed name when that fails", async () => {
   api.threads = [thread("other", MINUTE)]
   api.rename.mockRejectedValueOnce(new Error("no backend"))
@@ -243,6 +264,21 @@ it("lists a failed merge nobody works on among those that need the user", async 
   expect(needs.getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Merge failed", "Waits for your answer", "Merge failed"])
 })
 
+it("moves sessions out of a folded group once their unmerged work tells of a failed or running merge, and reads no others", async () => {
+  api.threads = [thread("quiet", MINUTE), thread("stuck", 2 * MINUTE), thread("landing", 3 * MINUTE)]
+  api.unmerged = ["stuck", "landing"]
+  api.workspaces = { stuck: { ...workspace("open"), last_land: { ok: false, commit: null, reason: "gates", detail: null } }, landing: workspace("landing") }
+  localStorage.setItem(DEVICE_SETTINGS.inboxGroups.key, JSON.stringify(["Recent"]))
+  try {
+    await renderInbox(["stuck", "landing"])
+    expect(within(screen.getByRole("region", { name: "Needs you" })).getByRole("img", { name: "Merge failed" })).toBeInTheDocument()
+    expect(within(screen.getByRole("region", { name: "Running" })).getByRole("img", { name: "Merging" })).toBeInTheDocument()
+    expect(threadWorkspaceResource("quiet").get()).toBeUndefined()
+  } finally {
+    localStorage.removeItem(DEVICE_SETTINGS.inboxGroups.key)
+  }
+})
+
 it("does not ask for the user when there was nothing to merge", async () => {
   api.threads = [thread("empty", MINUTE)]
   api.workspaces = { empty: { ...workspace("open"), last_land: { ok: false, commit: null, reason: "empty", detail: null } } }
@@ -311,6 +347,21 @@ it("asks before it archives a session with unmerged work, and archives it only o
   await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Archive" })) })
   await waitFor(() => expect(api.archive).toHaveBeenCalledWith("parked", true))
   await waitFor(() => expect(cards()).toEqual([]))
+})
+
+it.each([
+  { state: "reviewing" as const, failure: null, isCalledOff: true },
+  { state: "landing" as const, failure: null, isCalledOff: false },
+  { state: "reviewing" as const, failure: new Error("Engine unavailable"), isCalledOff: false },
+])("names the review and merge an archive calls off: $state, read failure $failure", async ({ state, failure, isCalledOff }) => {
+  api.workspaceFailure = failure
+  api.threads = [thread("busy", MINUTE)]
+  api.unmerged = ["busy"]
+  api.workspaces = { busy: openWorkspace({ state }) }
+  await renderInbox(["busy"])
+  await archiveCard("busy")
+  const question = await screen.findByText(/has unmerged changes/)
+  expect(question.textContent?.includes("Its review and merge are called off.")).toBe(isCalledOff)
 })
 
 it("asks about work that became unmerged after the list was read, and brings the row back on Cancel", async () => {

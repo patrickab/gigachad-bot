@@ -1,6 +1,7 @@
 // Subscribes components to the data layer's shared resources.
 // - Startup reads carry a label: a failure reaches the shared banner with its retry and time limit
-// - Quiet reads leave a failed value unloaded until a tab switch or `enabled` turning on reads it again
+// - Quiet reads leave a failed value unloaded until stale data is revalidated (a tab switch, a return to the foreground,
+//   a reconnect of the thread socket) or `enabled` turns on again
 "use client"
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
@@ -21,13 +22,17 @@ function useQuietRead(load: (signal: AbortSignal) => Promise<unknown>, enabled: 
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
-    // Read once the change feed holds its head, so no later change is missed.
-    const read = () => syncCursorReady().then(() => load(controller.signal)).catch((cause: unknown) => {
-      if (controller.signal.aborted) return
-      setFailure({ load, error: describeError(cause) })
-      retryWhenStale(read, controller.signal)
-    })
-    void read()
+    const read = async () => {
+      try {
+        await load(controller.signal)
+      } catch (cause) {
+        if (controller.signal.aborted) return
+        setFailure({ load, error: describeError(cause) })
+        retryWhenStale(() => void read(), controller.signal)
+      }
+    }
+    // Read once the change feed holds its head, so no later change is missed. A retry loads at once: it joins the resource's own.
+    void syncCursorReady().then(read)
     return () => controller.abort()
   }, [enabled, load])
   return failure?.load === load ? failure.error : null
@@ -83,6 +88,27 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
   }, [resource, attempt, areReadsDue])
   const retry = useCallback(() => setAttempt((current) => current + 1), [])
   return { value, error, retry }
+}
+
+/**
+ * `resource`'s value for a view that hears of changes itself and then calls `readAgain`, which settles with the read and never
+ * rejects. Loads nothing on its own. `error` says why the last read failed; the value read before stays.
+ */
+export function useAnnouncedResource<T>(resource: Resource<T>): { value: T | undefined; error: string | null; readAgain: () => Promise<void> } {
+  const value = useSyncExternalStore(resource.subscribe, resource.get, resource.get)
+  const [failure, setFailure] = useState<{ resource: Resource<T>; value: T | undefined; error: string } | null>(null)
+  const readAgain = useCallback(async () => {
+    resource.invalidate()
+    try {
+      await resource.load()
+      setFailure(null)
+    } catch (cause) {
+      setFailure({ resource, value: resource.get(), error: describeError(cause) })
+    }
+  }, [resource])
+  // A value that arrived since, e.g. by another view's read, outdates the failure
+  const isFailureCurrent = failure?.resource === resource && failure.value === value
+  return { value, error: isFailureCurrent ? failure.error : null, readAgain }
 }
 
 /** The members of `family` under `keys` as one store whose snapshot changes only when a member's value does. */

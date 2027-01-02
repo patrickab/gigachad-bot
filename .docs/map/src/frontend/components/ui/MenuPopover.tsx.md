@@ -40,12 +40,9 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/content/VisualActions.tsx`](../content/VisualActions.tsx.md)
-- [`src/frontend/components/content/pdf/PdfZoomControls.tsx`](../content/pdf/PdfZoomControls.tsx.md)
+- [`src/frontend/components/ui/ActionMenu.tsx`](ActionMenu.tsx.md)
 - [`src/frontend/components/ui/PillPopover.tsx`](PillPopover.tsx.md)
-- [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
 - [`src/frontend/features/chat/ToolsMenu.tsx`](../../features/chat/ToolsMenu.tsx.md)
-- [`src/frontend/features/conversation/composer/ComposerControls.tsx`](../../features/conversation/composer/ComposerControls.tsx.md)
-- [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](../../features/editor/architecture/ArchitectureMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
 - [`src/frontend/features/latex/LatexBuildStatus.tsx`](../../features/latex/LatexBuildStatus.tsx.md)
@@ -53,19 +50,18 @@ Facts:
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
 - [`src/frontend/features/sharing/ShareButton.tsx`](../../features/sharing/ShareButton.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../../features/workbench/DocumentChat.tsx.md)
-- [`src/frontend/features/zettelkasten/MoveMenu.tsx`](../../features/zettelkasten/MoveMenu.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MenuPopover`](#interface-MenuPopover) | function | ×10 | ×20 | A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger. | `src/frontend/components/ui/MenuPopover.tsx:104-149` |
-| [`useMenuPopover`](#interface-useMenuPopover) | function | ×4 | ×4 | Open state of a trigger and its menu, closed by a press outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:30-38` |
+| [`MenuPopover`](#interface-MenuPopover) | function | ×7 | ×14 | A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger. | `src/frontend/components/ui/MenuPopover.tsx:104-149` |
+| [`useMenuPopover`](#interface-useMenuPopover) | function | ×3 | ×3 | Open state of a trigger and its menu, closed by a press outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:30-38` |
 | [`closeMenuOnEscape`](#interface-closeMenuOnEscape) | function | ×1 | ×1 | Handles a key pressed inside an open menu's box: Escape runs `close` and reaches nothing around the menu. | `src/frontend/components/ui/MenuPopover.tsx:14-19` |
 
 <a id="interface-MenuPopover"></a>
 
-**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:104-149` · function · ×10 files · ×20 uses
+**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:104-149` · function · ×7 files · ×14 uses
 
 ```tsx
 export function MenuPopover({ trigger, children, className }: {
@@ -82,7 +78,7 @@ A trigger and its popover menu, closed by an outside press or Escape, which puts
 
 <a id="interface-useMenuPopover"></a>
 
-**`useMenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:30-38` · function · ×4 files · ×4 uses
+**`useMenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:30-38` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useMenuPopover({ escape = true }: { escape?: boolean } = {}): MenuPopoverState

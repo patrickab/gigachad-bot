@@ -8,15 +8,16 @@ Consumes:
 - The general file document hook for load, follow, echo guard, ordering and the base of each write
 - Parsing, serializing, merging and finding lost cell lines from `notebookSync.ts`
 - The Yjs `update` event of the bound model as the signal that something changed
-- A write that the backend refuses with 409 when the file no longer holds the text the save was made from
+- A write that the backend refuses with 409 when the file no longer holds the text the save was made from, with code `file_gone` when the file was deleted or moved
 - The app-wide lost-text messages of `components/ui/ReplacedTexts.tsx`, which outlive the editor
 
 Provides:
 - The content for the editor's first render, which never changes afterwards
 - Autosave after 800 ms of quiet, at the latest after 5 s, so a cell that streams output still gets saved
 - An immediate save that resolves false on failure
+- Whether the last failed save was refused because the file is gone
 - No write when the file already holds what the model does
-- A refused save is retried once
+- A save refused because the file holds other text is retried once; one refused as gone is not
 - A failed read is a load error until the notebook is open; afterwards the notebook stays shown and the failure is reported as a save error
 - After unmount, a failed save raises an `unsaved` message with the typed lines the file lacks, unless another save of the same model is still running or waiting on the debounce
 - After unmount, a merge of a disk change into the bound model that drops typed lines raises a `replaced` message with them
@@ -28,9 +29,10 @@ Invariants:
 - An open notebook must stay shown when a later read fails, else its unsaved changes are lost
 
 State:
-- The bound model, its detach function, the running saves, whether the editor is closed and whether the last finished save failed in refs; the last disk state in the file document hook
+- The bound model, its detach function, the running saves, whether the editor is closed, whether the last finished save failed and whether the last failure was a gone file in refs; the last disk state in the file document hook
 
 Facts:
+- Only a write refused with `file_gone` counts as gone: a save stopped because an earlier read already failed throws a plain error and does not
 - Disk text that does not parse counts as a failed read, also when it is only half written: saves write nothing until a read succeeds, and a save tries that read first
 - Unbinding the model flushes the pending save; unmounting does too, but saves the bound model at once if the last save failed
 - The `unsaved` message also appears, without text, when no typed line is lost
@@ -60,13 +62,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNotebookFile`](#interface-useNotebookFile) | function | ×1 | ×1 | Load, save and follow the notebook file at `path`. A new `path` is a rename and does not reload. | `src/frontend/features/notebook/useNotebookFile.ts:77-197` |
+| [`useNotebookFile`](#interface-useNotebookFile) | function | ×1 | ×1 | Load, save and follow the notebook file at `path`. A new `path` is a rename and does not reload. | `src/frontend/features/notebook/useNotebookFile.ts:78-203` |
 | [`NOTEBOOK_SAVE_DELAY_MS`](#interface-NOTEBOOK_SAVE_DELAY_MS) | constant | ×0 | ×0 | Quiet time after the last change before it is saved. | `src/frontend/features/notebook/useNotebookFile.ts:24` |
 | [`NOTEBOOK_SAVE_MAX_WAIT_MS`](#interface-NOTEBOOK_SAVE_MAX_WAIT_MS) | constant | ×0 | ×0 | Longest a change waits for that quiet, so a cell streaming output keeps saving. | `src/frontend/features/notebook/useNotebookFile.ts:26` |
 
 <a id="interface-useNotebookFile"></a>
 
-**`useNotebookFile`** · `src/frontend/features/notebook/useNotebookFile.ts:77-197` · function · ×1 files · ×1 uses
+**`useNotebookFile`** · `src/frontend/features/notebook/useNotebookFile.ts:78-203` · function · ×1 files · ×1 uses
 
 ```ts
 export function useNotebookFile(path: string)
@@ -77,6 +79,7 @@ Load, save and follow the notebook file at `path`. A new `path` is a rename and 
 - `initial`: the notebook to create the editor from, null while loading. Later changes only reach the bound model
 - `bindModel`: hands over the editor's model, whose changes are then saved by themselves, or null when it goes away
 - `save`: writes at once, resolves false when that failed
+- `isRefusedAsGone`: whether the last failed save was refused because the file is gone
 - Unmounting saves what is not stored yet. Typed text that is lost then is offered in a message of `ReplacedTexts`
 
 <a id="interface-NOTEBOOK_SAVE_DELAY_MS"></a>

@@ -3,19 +3,11 @@
 
 import { useCallback, useLayoutEffect, useSyncExternalStore, type SetStateAction } from "react"
 import type { Attachment } from "@/lib/domain/types"
+import { textDrafts as textStore, useDraftValue } from "@/lib/draftStore"
 import { clearComments, commentsFor, moveComments } from "@/components/content/passages/commentStore"
 import { commentsMessage } from "@/components/content/passages/passage"
 import { clearChips, moveChips, stagedChips, withChips } from "./composerChips"
-import { createDraftStore, useDraftValue } from "./draftStore"
 import { clearDraftAttachments, moveDraftAttachments } from "./useDraftAttachments"
-
-const textStore = createDraftStore<string>({
-  storagePrefix: "gigachad:draft:",
-  empty: "",
-  isEmpty: (text) => text === "",
-  parse: (stored) => stored,
-  serialize: (text) => text,
-})
 
 const isBlank = (text: string) => text.trim() === ""
 

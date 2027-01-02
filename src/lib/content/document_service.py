@@ -19,9 +19,9 @@ from lib.storage.data_store import (
     ABSENT,
     DataStore,
     InvalidStorageKey,
-    StorageConflictError,
     StorageNotFoundError,
     read_text,
+    retry_on_conflict,
     validate_key,
     write_text,
 )
@@ -35,8 +35,6 @@ from lib.storage.storage_namespace import (
     project_document,
     project_document_prefix,
 )
-
-_WRITE_ATTEMPTS = 3
 
 logger = logging.getLogger(__name__)
 
@@ -158,20 +156,16 @@ def _write_over(docs: DataStore, key: str, content: str, base: str) -> str:
 
     StorageConflictError when others keep writing in between.
     """
-    attempts_left = _WRITE_ATTEMPTS
-    while True:
+    def merge_and_write() -> str:
         try:
             current, revision = read_text(docs, key)
         except StorageNotFoundError:
             current, revision = None, ABSENT
         stored = text_over(key, content, base, current)
-        try:
-            write_text(docs, key, stored, expected=revision)
-            return stored
-        except StorageConflictError:
-            attempts_left -= 1
-            if not attempts_left:
-                raise
+        write_text(docs, key, stored, expected=revision)
+        return stored
+
+    return retry_on_conflict(merge_and_write, f"{key} changed on another device; reload before saving")
 
 
 def write(
@@ -180,20 +174,21 @@ def write(
     """Create or overwrite the text document *name* in *scope*, returning its key and the stored text.
 
     - With *base*, the text *content* was made from, changes the document got since are merged in (`text_over`)
+    - A new document is listed in its project
+    - A stored one is listed nowhere anew, and its project may be gone: another project can still list it
     - Copies of a project document attached to the project's chats are refreshed
     """
-    if scope.slug:
+    key = project_document(scope.slug, name) if scope.slug else scope.key_for(name)
+    if not docs.is_file(key):
         scope.require(store)
-        key = project_document(scope.slug, name)
-    else:
-        key = scope.key_for(name)
+        # Before the write: if listing failed after it, no later save would list the document
+        scope.link(store, key)
     if base is None:
         write_text(docs, key, content)
     else:
         content = _write_over(docs, key, content, base)
     if not scope.slug:
         return key, content
-    scope.link(store, key)
     encoded = content.encode("utf-8")
     for asset in assets.list(project_attachment_prefix(scope.slug), kind="upload"):
         if PurePosixPath(asset.logical_path).name == name:

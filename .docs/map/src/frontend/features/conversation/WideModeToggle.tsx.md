@@ -10,7 +10,7 @@ Provides:
 
 Facts:
 - Nothing shows where the top bar has no such slot
-- The button is invisible until hovered or focused
+- With a mouse the button is invisible until hovered or focused; on a device without hover it stays visible
 
 ## Directory
 

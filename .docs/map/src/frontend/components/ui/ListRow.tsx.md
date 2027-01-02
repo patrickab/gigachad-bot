@@ -1,12 +1,14 @@
 # `src/frontend/components/ui/ListRow.tsx`
 
-One-line entry of a sidebar list with state dot, title, details and hover actions, also as a card head.
+One-line entry of a sidebar list with state dot, title, details and hover actions.
 
 Provides:
-- The row, the status card and its head, and the title colour for shown entries
+- A row with optional second line, whose action buttons take the details' place on hover or keyboard focus
+- The title colour for shown and other entries
 
 Facts:
 - Actions are hidden by width, so they stay reachable by keyboard
+- On a device without hover the actions always show, beside the details
 - A null mark keeps the dot's column free; leaving it out removes the column
 
 ## Directory

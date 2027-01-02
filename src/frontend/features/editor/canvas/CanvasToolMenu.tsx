@@ -2,8 +2,8 @@
 "use client"
 
 import { CircleDashed, Ellipsis, Eraser, Highlighter, Maximize, PenLine, type LucideIcon } from "lucide-react"
+import { ActionMenu, ActionMenuItem } from "@/components/ui/ActionMenu"
 import { ToolButton } from "@/components/ui/ToolbarButtons"
-import { ArchitectureMenu, ArchitectureMenuItem } from "@/features/editor/architecture/ArchitectureMenu"
 import type { DiagramTool } from "@/features/editor/canvas/diagram/useDiagram"
 import type { InkTool } from "@/features/editor/canvas/ink/canvasInk"
 import type { Band } from "@/features/editor/canvas/selection/useRubberBand"
@@ -37,7 +37,7 @@ export function CanvasToolMenu({ tool, onPick, onFit }: {
   onFit: () => void
 }) {
   return (
-    <ArchitectureMenu
+    <ActionMenu
       label="Drawing tools"
       align="right"
       trigger={(open, toggle) => <ToolButton icon={Ellipsis} label="Drawing tools" active={open} aria-expanded={open} aria-haspopup="menu" onClick={toggle} />}
@@ -50,17 +50,17 @@ export function CanvasToolMenu({ tool, onPick, onFit }: {
         return (
           <>
             {TOOLS.map(({ tool: name, label, icon: Icon }) => (
-              <ArchitectureMenuItem key={name} checked={name === tool} onClick={() => pick(name)}>
+              <ActionMenuItem key={name} checked={name === tool} onClick={() => pick(name)}>
                 <Icon aria-hidden className="h-4 w-4" />{label}
-              </ArchitectureMenuItem>
+              </ActionMenuItem>
             ))}
             <div role="separator" className="mx-2 my-1 border-t border-divider/50" />
-            <ArchitectureMenuItem onClick={() => { onFit(); close() }}>
+            <ActionMenuItem onClick={() => { onFit(); close() }}>
               <Maximize aria-hidden className="h-4 w-4" />Show everything
-            </ArchitectureMenuItem>
+            </ActionMenuItem>
           </>
         )
       }}
-    </ArchitectureMenu>
+    </ActionMenu>
   )
 }

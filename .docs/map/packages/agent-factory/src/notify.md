@@ -56,12 +56,16 @@ Pool messages take another way through the same look: `supervisor-inbox.ts` find
 | [`scoutNoticeKey`](notify/notify.ts.md#interface-scoutNoticeKey) | function | ×2 | ×2 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:360-362` |
 | [`waveCause`](notify/decisions.ts.md#interface-waveCause) | function | ×2 | ×5 | The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision). | `packages/agent-factory/src/notify/decisions.ts:96-101` |
 | [`LookedItems`](notify/notify.ts.md#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:52` |
+| [`NamespaceNotices`](notify/notify.ts.md#interface-NamespaceNotices) | type | ×1 | ×1 | The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the… | `packages/agent-factory/src/notify/notify.ts:55` |
 | [`OnBehalf`](notify/decisions.ts.md#interface-OnBehalf) | type | ×1 | ×2 | A decision taken on the owner's behalf: what was decided, the option rejected, the record id it belongs to. | `packages/agent-factory/src/notify/decisions.ts:34` |
 | [`contractCause`](notify/decisions.ts.md#interface-contractCause) | function | ×1 | ×1 | The latest rejection or block among the waves of `plan` that list the contract `name`. | `packages/agent-factory/src/notify/decisions.ts:110-121` |
+| [`foldedNotices`](notify/notify.ts.md#interface-foldedNotices) | function | ×1 | ×1 | One quiet line per plan (null: no plan) for the `folded` notices: how many, the waves and tasks they concern, where the… | `packages/agent-factory/src/notify/notify.ts:480-489` |
 | [`isBeingDeliveredTo`](notify/supervisor-inbox.ts.md#interface-isBeingDeliveredTo) | function | ×1 | ×1 | Whether a live process is delivering a message to `session`, from whichever post. | `packages/agent-factory/src/notify/supervisor-inbox.ts:59-62` |
 | [`lookNotices`](notify/notice-look.ts.md#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:224-290` |
 | [`markMessageFor`](notify/supervisor-inbox.ts.md#interface-markMessageFor) | function | ×1 | ×1 | Has the open notifiers of `session` look now. A hint: a repeated look finds the same messages without it. | `packages/agent-factory/src/notify/supervisor-inbox.ts:65-67` |
 | [`orchestratorQuestionCause`](notify/decisions.ts.md#interface-orchestratorQuestionCause) | function | ×1 | ×1 | The cause of `waves.message` on wave `id`: the orchestrator's open question named by `question`, else its newest. | `packages/agent-factory/src/notify/decisions.ts:104-107` |
+| [`peerNotices`](notify/notify.ts.md#interface-peerNotices) | function | ×1 | ×1 | What other sessions' work (`peers`: their tasks and wave files) did that `origin`'s `open` work on the same repository… | `packages/agent-factory/src/notify/notify.ts:506-531` |
+| [`pendingNotices`](notify/notify.ts.md#interface-pendingNotices) | function | ×1 | ×1 | The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,… | `packages/agent-factory/src/notify/notify.ts:394-456` |
 | [`readDecisions`](notify/decisions.ts.md#interface-readDecisions) | function | ×1 | ×1 | The decisions of `origin` in the order they were taken; none without a log. | `packages/agent-factory/src/notify/decisions.ts:137-146` |
 | [`recordDeliveredMessages`](notify/supervisor-inbox.ts.md#interface-recordDeliveredMessages) | function | ×1 | ×1 | Records that the messages of `claims` reached their session, then confirms them. | `packages/agent-factory/src/notify/supervisor-inbox.ts:129-138` |
 | [`releaseMessages`](notify/supervisor-inbox.ts.md#interface-releaseMessages) | function | ×1 | ×1 | Gives back the claims of messages that reached nobody: any look may claim them again. | `packages/agent-factory/src/notify/supervisor-inbox.ts:148-154` |
@@ -138,6 +142,14 @@ export type LookedItems
 
 Items a look read, by the name of the namespace (or other reader) they are for.
 
+**`NamespaceNotices`** · `packages/agent-factory/src/notify/notify.ts:55` · type · ×1 files · ×1 uses
+
+```ts
+export type NamespaceNotices
+```
+
+The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the namespaces.
+
 **`OnBehalf`** · `packages/agent-factory/src/notify/decisions.ts:34` · type · ×1 files · ×2 uses
 
 ```ts
@@ -153,6 +165,14 @@ export async function contractCause(plan: string, name: string): Promise<Cause>
 ```
 
 The latest rejection or block among the waves of `plan` that list the contract `name`.
+
+**`foldedNotices`** · `packages/agent-factory/src/notify/notify.ts:480-489` · function · ×1 files · ×1 uses
+
+```ts
+export function foldedNotices(origin: string, folded: readonly Notice[]): Notice[]
+```
+
+One quiet line per plan (null: no plan) for the `folded` notices: how many, the waves and tasks they concern, where the details are.
 
 **`isBeingDeliveredTo`** · `packages/agent-factory/src/notify/supervisor-inbox.ts:59-62` · function · ×1 files · ×1 uses
 
@@ -185,6 +205,33 @@ export async function orchestratorQuestionCause(id: string, question?: string): 
 ```
 
 The cause of `waves.message` on wave `id`: the orchestrator's open question named by `question`, else its newest.
+
+**`peerNotices`** · `packages/agent-factory/src/notify/notify.ts:506-531` · function · ×1 files · ×1 uses
+
+```ts
+export function peerNotices(origin: string, open: OpenWork, waves: readonly NoticeWave[], peers: { tasks: readonly TaskView[]; waves: readonly WaveFile[] }): Notice[]
+```
+
+What other sessions' work (`peers`: their tasks and wave files) did that `origin`'s `open` work on the same
+repository should know: a merge into a branch its work targets (after that work began), another session's wave
+blocked by `infra`, a contract of its `waves` changed by another session's `contracts.apply`.
+
+**`pendingNotices`** · `packages/agent-factory/src/notify/notify.ts:394-456` · function · ×1 files · ×1 uses
+
+```ts
+export function pendingNotices(
+  tasks: readonly TaskView[],
+  waves: readonly NoticeWave[],
+  looked: LookedItems,
+  receiver: string | null,
+  namespaceNotices: NamespaceNotices,
+): Notice[]
+```
+
+The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,
+`gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer, `stuckTests` the due reports of repeated tests), delivered or not: waves first, then tasks, then
+each namespace's by `namespaceNotices`.
+`receiver`: the session the notices of origin-less waves and tasks go to (a plan's, contract supervisor-notice-routing); null: they go to nobody.
 
 **`readDecisions`** · `packages/agent-factory/src/notify/decisions.ts:137-146` · function · ×1 files · ×1 uses
 

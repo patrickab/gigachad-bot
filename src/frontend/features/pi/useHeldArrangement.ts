@@ -1,6 +1,6 @@
 // Holds the inbox's order still while the pointer is over the list or the keyboard is in it, so that no row moves away from either.
 import { useEffect, useRef, useState } from "react"
-import type { InboxArrangement } from "./inboxGroups"
+import type { InboxArrangement } from "@/features/threads/inboxGroups"
 
 type HoldReason = "pointer" | "focus"
 interface Hold {

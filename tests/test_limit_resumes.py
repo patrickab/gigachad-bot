@@ -139,6 +139,19 @@ async def test_what_the_user_does_meanwhile_ends_the_wait(postgres_pool, limited
     assert _status_lines(postgres_pool) == []
 
 
+async def test_a_thread_moved_to_read_the_main_checkout_goes_on_too(postgres_pool, limited):
+    thread_owner(postgres_pool, "a")
+    limited.add("a")
+    resumes = LimitResumes(postgres_pool)
+    await resumes.tick()
+
+    limited.add("a", is_read_only=True)
+    limited.used_up_until = None
+    await resumes.tick()
+
+    assert limited.sent == [("a", CONTINUE_MESSAGE)]
+
+
 @pytest.mark.parametrize("is_quota_back_first", [False, True])
 async def test_a_newer_turn_stopped_by_the_same_limit_goes_on_too(postgres_pool, limited, is_quota_back_first):
     thread_owner(postgres_pool, "a")

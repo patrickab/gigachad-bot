@@ -6,6 +6,7 @@ import { Shapes } from "lucide-react"
 import { notesResource, projectDocumentsResource, projectsResource, watchDocumentLists } from "@/lib/client"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
 import { useResourceOnMount } from "@/hooks/useResource"
+import { kindOf } from "@/lib/paths"
 import { startInteraction } from "@/lib/perf"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
@@ -13,10 +14,6 @@ import { canvasHref } from "../routes"
 import { EmptyNote, LinkRow, SectionHeading, useShownSurface } from "../ui"
 
 const CANVAS_EXTENSION = ".canvas"
-
-export function isCanvasPath(path: string): boolean {
-  return path.endsWith(CANVAS_EXTENSION)
-}
 
 export function canvasName(nameOrPath: string): string {
   const fileName = nameOrPath.split("/").pop() ?? nameOrPath
@@ -53,7 +50,7 @@ function ProjectCanvases({ project }: { project: ProjectListItem }) {
 }
 
 function CanvasGroup({ title, documents }: { title: string; documents: ProjectDocument[] }) {
-  const canvases = documents.filter((document) => isCanvasPath(document.path))
+  const canvases = documents.filter((document) => kindOf(document.path) === "canvas")
   if (canvases.length === 0) return null
   return (
     <section aria-label={title}>

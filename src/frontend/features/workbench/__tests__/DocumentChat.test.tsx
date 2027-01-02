@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   markWorkbenchChatInformed: vi.fn<(path: string, threadId: string) => Promise<WorkbenchChatLink>>(),
   archiveThread: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
   readUnmergedThreads: vi.fn(async (): Promise<string[]> => []),
+  readThreadWorkspace: vi.fn(async () => ({ workspace: null, preview: null })),
   prepareWorkbench: vi.fn<(path: string) => Promise<{ path: string }>>(),
   fetchThread: vi.fn<(threadId: string) => Promise<ThreadSummary>>(),
   fetchThreadItems: vi.fn<(threadId: string) => Promise<{ items: TranscriptItem[]; earlier: { before: string; toolNames: string[] } | null }>>(),

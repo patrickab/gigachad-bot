@@ -4,7 +4,7 @@ Files on the phone: browse mounted folders and projects, read a file full screen
 
 The phone's files section and its document pages are built from these parts, so a user can find, read and correct a file without the desktop app. The desktop's diagram editor may not be imported by the phone UI, and the shared PDF viewer offers its zoom controls only on mouse hover, so diagrams are drawn and PDFs are zoomed here with touch in mind.
 
-`FileBrowser.tsx` lists the mounted folders and projects, one folder or one project, with a file search in the first two, and links to a file's page. `DiskFileScreen.tsx` is that page for a mounted file: it shows the file through `FileReader.tsx` and, for text, offers `SourceEditor.tsx` beside it. The editor saves over the text the edit began from: the backend merges changes made elsewhere in other lines and refuses the save when the same lines changed, after which the user saves again to keep their text or discards it for the file's. An unsaved edit stays on the device per file until it is saved or discarded. The Markdown view follows its file, the architecture view reads once, and the PDF view does not follow: a caller whose PDF gets a new path with every build passes a key naming the document, so the reader's place is kept.
+`FileBrowser.tsx` lists the mounted folders and projects, one folder or one project, with a file search in the first two, and links to a file's page. `DiskFileScreen.tsx` is that page for a mounted file: it shows the file through `FileReader.tsx` and, for text, offers `SourceEditor.tsx` beside it. A login without host access gets no buttons here that start an agent session, and the browser links documents that would open in the workbench to the file page instead. The editor saves over the text the edit began from: the backend merges changes made elsewhere in other lines and refuses the save when the same lines changed, after which the user saves again to keep their text or discards it for the file's. A file that was deleted or moved meanwhile is likewise refused at first and written anew only by saving again. An unsaved edit stays on the device per file until it is saved or discarded. The Markdown view follows its file, the architecture view reads once, and the PDF view does not follow: a caller whose PDF gets a new path with every build passes a key naming the document, so the reader's place is kept.
 
 ## Boundaries
 
@@ -30,7 +30,7 @@ The phone's files section and its document pages are built from these parts, so 
 | [`FileBrowser.tsx`](files/FileBrowser.tsx.md)                   | The phone's files screens: mounted folders and projects, one folder's entries, one project's documents, and search. |
 | [`FileReader.tsx`](files/FileReader.tsx.md)                     | Shows a file from disk on the phone, choosing the PDF view or the general file preview by its kind. |
 | [`MarkdownFileView.tsx`](files/MarkdownFileView.tsx.md)         | Shows a document file read-only on the phone: formatted Markdown, or a chart for a saved plot. |
-| [`PdfFileView.tsx`](files/PdfFileView.tsx.md)                   | Shows a PDF on the phone at screen width, zoomed by pinch or touch buttons. |
+| [`PdfFileView.tsx`](files/PdfFileView.tsx.md)                   | Shows a PDF file on the phone in the shared PDF viewer and records when the file has appeared. |
 | [`SourceEditor.tsx`](files/SourceEditor.tsx.md)                 | Plain text editor for a disk file at phone width, saved by a button. |
 | [`ViewControls.tsx`](files/ViewControls.tsx.md)                 | Floating touch buttons, such as zoom and fit, for the phone's file views. |
 | [`architectureGeometry.ts`](files/architectureGeometry.ts.md)   | Geometry of the phone's architecture diagram: fitting it on screen and drawing connections between boxes |
@@ -40,8 +40,8 @@ The phone's files section and its document pages are built from these parts, so 
 
 - [`src/frontend/components/content/`](../../components/content.md)
 - [`src/frontend/components/content/markdown/`](../../components/content/markdown.md)
-- [`src/frontend/components/content/pdf/`](../../components/content/pdf.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
+- [`src/frontend/contexts/`](../../contexts.md)
 - [`src/frontend/features/editor/`](../editor.md)
 - [`src/frontend/features/mobile/`](../mobile.md)
 - [`src/frontend/features/mobile/canvas/`](canvas.md)
@@ -62,20 +62,20 @@ The phone's files section and its document pages are built from these parts, so 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownFileView`](files/MarkdownFileView.tsx.md#interface-MarkdownFileView) | function | ×2 | ×2 |  | `src/frontend/features/mobile/files/MarkdownFileView.tsx:44-53` |
+| [`MarkdownFileView`](files/MarkdownFileView.tsx.md#interface-MarkdownFileView) | function | ×2 | ×2 |  | `src/frontend/features/mobile/files/MarkdownFileView.tsx:13-23` |
 | [`MarkdownFileView`](files/MarkdownFileView.tsx.md#interface-MarkdownFileView) | re-export | ×2 | ×2 | from src/frontend/features/mobile/files/MarkdownFileView.tsx | `src/frontend/features/mobile/files/index.ts:3` |
-| [`PdfFileView`](files/PdfFileView.tsx.md#interface-PdfFileView) | function | ×2 | ×2 | `documentKey` names the document when its `path` changes with its content: page and zoom are kept. | `src/frontend/features/mobile/files/PdfFileView.tsx:22-77` |
+| [`PdfFileView`](files/PdfFileView.tsx.md#interface-PdfFileView) | function | ×2 | ×2 | `documentKey` names the document when its `path` changes with its content: page and zoom are kept. | `src/frontend/features/mobile/files/PdfFileView.tsx:10-14` |
 | [`PdfFileView`](files/PdfFileView.tsx.md#interface-PdfFileView) | re-export | ×2 | ×2 | from src/frontend/features/mobile/files/PdfFileView.tsx | `src/frontend/features/mobile/files/index.ts:4` |
 | [`ArchitectureFileView`](files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:28-36` |
 | [`ArchitectureFileView`](files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/ArchitectureFileView.tsx | `src/frontend/features/mobile/files/index.ts:2` |
-| [`DiskFileScreen`](files/DiskFileScreen.tsx.md#interface-DiskFileScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/DiskFileScreen.tsx:18-38` |
+| [`DiskFileScreen`](files/DiskFileScreen.tsx.md#interface-DiskFileScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/DiskFileScreen.tsx:20-41` |
 | [`FileReader`](files/FileReader.tsx.md#interface-FileReader) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileReader.tsx:18-20` |
-| [`FilesHome`](files/FileBrowser.tsx.md#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:101-119` |
-| [`FolderScreen`](files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:136-144` |
-| [`ProjectScreen`](files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:175-200` |
+| [`FilesHome`](files/FileBrowser.tsx.md#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:109-127` |
+| [`FolderScreen`](files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:144-152` |
+| [`ProjectScreen`](files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:184-210` |
 | [`SourceEditor`](files/SourceEditor.tsx.md#interface-SourceEditor) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/SourceEditor.tsx:24-114` |
 
-**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:44-53` · function · ×2 files · ×2 uses
+**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:13-23` · function · ×2 files · ×2 uses
 
 ```tsx
 export function MarkdownFileView({ path }: { path: string })
@@ -85,7 +85,7 @@ export function MarkdownFileView({ path }: { path: string })
 
 Defined in [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](files/MarkdownFileView.tsx.md#interface-MarkdownFileView)
 
-**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:22-77` · function · ×2 files · ×2 uses
+**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:10-14` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PdfFileView({ path, documentKey = path }: { path: string; documentKey?: string })
@@ -107,7 +107,7 @@ export function ArchitectureFileView({ path }: { path: string })
 
 Defined in [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView)
 
-**`DiskFileScreen`** · `src/frontend/features/mobile/files/DiskFileScreen.tsx:18-38` · function · ×1 files · ×1 uses
+**`DiskFileScreen`** · `src/frontend/features/mobile/files/DiskFileScreen.tsx:20-41` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DiskFileScreen({ path }: { path: string })
@@ -119,19 +119,19 @@ export function DiskFileScreen({ path }: { path: string })
 export function FileReader({ path, title }: { path: string; title: string })
 ```
 
-**`FilesHome`** · `src/frontend/features/mobile/files/FileBrowser.tsx:101-119` · function · ×1 files · ×1 uses
+**`FilesHome`** · `src/frontend/features/mobile/files/FileBrowser.tsx:109-127` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilesHome()
 ```
 
-**`FolderScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:136-144` · function · ×1 files · ×1 uses
+**`FolderScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:144-152` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FolderScreen({ path }: { path: string })
 ```
 
-**`ProjectScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:175-200` · function · ×1 files · ×1 uses
+**`ProjectScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:184-210` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProjectScreen({ slug }: { slug: string })

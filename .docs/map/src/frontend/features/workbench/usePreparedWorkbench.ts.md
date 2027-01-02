@@ -35,16 +35,17 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../mobile/workbench/DocumentScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePreparedWorkbench`](#interface-usePreparedWorkbench) | function | ×1 | ×1 | A stored document moves to disk, its new path goes to `onMoved`. Other paths of the same `sessionKey`, a rename or a… | `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` |
+| [`usePreparedWorkbench`](#interface-usePreparedWorkbench) | function | ×2 | ×2 | A stored document moves to disk, its new path goes to `onMoved`. Other paths of the same `sessionKey`, a rename or a… | `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` |
 
 <a id="interface-usePreparedWorkbench"></a>
 
-**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` · function · ×1 files · ×1 uses
+**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` · function · ×2 files · ×2 uses
 
 ```ts
 export function usePreparedWorkbench(path: string, onMoved: (path: string) => void, sessionKey?: string)

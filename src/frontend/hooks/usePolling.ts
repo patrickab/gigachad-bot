@@ -3,6 +3,7 @@
 
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react"
 import { useAreReadsDue } from "@/contexts/FirstPaintContext"
+import { HUNG_REQUEST_MS } from "@/lib/client"
 
 interface PollingOptions {
   /** Null stops polling. */
@@ -62,6 +63,7 @@ export function useSharedPolling(load: () => void, intervalMs: number): void {
 /**
  * Run `load` at once and then every `intervalMs`, never twice at the same time.
  *
+ * - A run that hangs for `HUNG_REQUEST_MS` no longer holds back the next one
  * - Each start (activation, a new `intervalMs` or `restartKey`, the page showing again) begins with a run, even beside an earlier one still under way
  * - `load` gets a signal that aborts when polling stops, so a late result can be dropped
  * - `load` may be an inline closure: the latest one is called
@@ -80,14 +82,16 @@ export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | voi
   useEffect(() => {
     if (!polling || intervalMs === null) return
     const controller = new AbortController()
-    let inFlight = false
+    let latestRun: { startedAtMs: number } | null = null
     const run = async () => {
-      if (inFlight || (!runWhileHidden && document.hidden)) return
-      inFlight = true
+      if (!runWhileHidden && document.hidden) return
+      if (latestRun && Date.now() - latestRun.startedAtMs < HUNG_REQUEST_MS) return
+      const current = { startedAtMs: Date.now() }
+      latestRun = current
       try {
         await onLoad(controller.signal)
       } finally {
-        inFlight = false
+        if (latestRun === current) latestRun = null
       }
     }
     if (isRunDueAtStart()) void run()

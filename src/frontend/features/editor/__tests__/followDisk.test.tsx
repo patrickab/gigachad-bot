@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   writeRootFile: vi.fn(),
   writeDocument: vi.fn(),
   writeArchitectureSource: vi.fn(),
+  fileViewerRawETag: vi.fn<(path: string) => Promise<string | null>>(),
 }))
 vi.mock("@/lib/client/api", async () => ({
   ...api,
@@ -31,7 +32,10 @@ vi.mock("@/lib/client/streams/changes", () => ({
 }))
 
 // Only the WebSocket is faked, the follow code behind it is real
-vi.mock("@/lib/client/urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
+vi.mock("@/lib/client/urls", () => ({
+  fileWatchUrl: () => "ws://backend/files/watch",
+  fileViewerRawUrl: (path: string, version: number) => `/raw?path=${path}&version=${version}`,
+}))
 
 const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), send: (_command: { type: string; content?: string; path?: string }): boolean => false, save: async (_text: string, _path: string, _base: string): Promise<unknown> => undefined }))
 neovim.send = (command) => command.type === "set_content" && neovim.setContent(command.content, command.path)
@@ -122,6 +126,21 @@ it("a followed change reaches a clean plain editor", async () => {
 
   await changeOnDisk(PATH, "two")
   expect(screen.getByRole("textbox", { name: "Document text" })).toHaveValue("two")
+})
+
+it("an image is loaded again only when a report comes with changed content", async () => {
+  const path = "/repo/plot.png"
+  api.fileViewerRawETag.mockReset().mockResolvedValue('"first"')
+  render(<DocumentEditor path={path} slug="" onClose={vi.fn()} />)
+  const image = screen.getByRole("img", { name: "plot.png" })
+  const firstSource = image.getAttribute("src")
+
+  await changeOnDisk(path, "")
+  expect(image).toHaveAttribute("src", firstSource)
+
+  api.fileViewerRawETag.mockResolvedValue('"second"')
+  await changeOnDisk(path, "")
+  expect(image).not.toHaveAttribute("src", firstSource)
 })
 
 it("a dirty plain editor keeps its text, and follows again once saved", async () => {

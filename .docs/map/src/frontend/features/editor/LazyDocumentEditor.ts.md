@@ -23,17 +23,18 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/features/editor/RootFileView.tsx`](RootFileView.tsx.md)
 - [`src/frontend/features/editor/snapViews.tsx`](snapViews.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyDocumentEditor`](#interface-LazyDocumentEditor) | constant | ×2 | ×3 |  | `src/frontend/features/editor/LazyDocumentEditor.ts:6` |
+| [`LazyDocumentEditor`](#interface-LazyDocumentEditor) | constant | ×3 | ×4 |  | `src/frontend/features/editor/LazyDocumentEditor.ts:6` |
 
 <a id="interface-LazyDocumentEditor"></a>
 
-**`LazyDocumentEditor`** · `src/frontend/features/editor/LazyDocumentEditor.ts:6` · constant · ×2 files · ×3 uses
+**`LazyDocumentEditor`** · `src/frontend/features/editor/LazyDocumentEditor.ts:6` · constant · ×3 files · ×4 uses
 
 ```ts
 export const LazyDocumentEditor

@@ -24,7 +24,7 @@ import { readFileUnlessMissing, writeFileByRename } from "../../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import { providerAndModelId, sessionLaunchPaths } from "../launch";
 import { markNewSession, readMarks } from "../marks";
-import type { PiRecord } from "../piProcess";
+import { PiRefusal, type PiRecord } from "../piProcess";
 import { activeBranch, type PiEntry } from "../sessionFile";
 import { readConversation, type Conversation } from "../transcriptItems";
 import { TURN_LEFT_WITHOUT_END, type CreateSessionInput, type ListOptions } from "../wire/operations";
@@ -230,7 +230,9 @@ export class Sessions {
     } catch (error) {
       // The live session ends the refused turn in event order; ending it here first would log its end after it.
       await live.inEventOrder(async () => {});
-      throw error;
+      if (!(error instanceof PiRefusal)) throw error;
+      // Not `unavailable`, which tells a sender that the prompt may have arrived
+      throw new EngineError("conflict", `The turn of session ${live.id} could not start: ${error.message}`);
     }
   }
 

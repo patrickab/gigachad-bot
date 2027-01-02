@@ -246,10 +246,14 @@ def test_stopping_the_turn_declines_what_it_asked_for(secrets, alice, monkeypatc
     async def interrupt(_thread_id) -> None:
         return None
 
+    async def pending_messages(_thread_id) -> list[engine.PendingMessage]:
+        return []
+
     monkeypatch.setattr(engine, "interrupt", interrupt)
+    monkeypatch.setattr(engine, "pending_messages", pending_messages)
     secrets.open("mine", "TOKEN", "use it")
     secrets.open("other", "TOKEN", "another thread")
 
-    assert _client(alice).post("/api/threads/mine/interrupt").status_code == 204
+    assert _client(alice).post("/api/threads/mine/interrupt").status_code == 200
 
     assert secrets.threads_with_open_requests(["mine", "other"]) == {"other"}

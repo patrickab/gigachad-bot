@@ -8,8 +8,10 @@ Consumes:
 - The repository's resolved settings and the user's factory models list
 - The factory's own check of commit titles, from the published answers module
 - The shared launch list, which carries the start after the dialog is gone
+- The desktop's text draft store for title and request, per repository
 
 Provides:
+- Typed title and request are kept across closing the dialog until the factory accepted the task; attached images are kept until Start
 - Only a chosen big model that differs from the repository's settings is sent as an override
 - A refused title is explained under the field: the required form, or for a title of that form its faults such as length or a factory ID
 
@@ -17,9 +19,12 @@ Invariants:
 - Start stays off until the settings are loaded, while the factory models list is empty, while the trimmed title has a commit title fault, and while the request is blank
 
 State:
-- The form is emptied on every opening, so a start the factory refuses loses the typed request from the form
+- Title and request in browser storage per repository; images in memory, lost on a reload
+- The chosen big model resets on every opening
 
 Facts:
+- A refused start leaves title and request in the dialog, but not the images
+- On acceptance, also of a retry, each draft is dropped only if it still holds what was sent
 - With images the dialog stays open until they are stored on the host; a failed store shows here, a refused start shows only on the board
 - A lone task always runs in the fast lane, so the dialog offers no review or merge choice
 
@@ -41,6 +46,7 @@ Facts:
 - [`src/frontend/hooks/useLoadWhile.ts`](../../hooks/useLoadWhile.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/draftStore.ts`](../../lib/draftStore.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
@@ -53,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or… | `src/frontend/features/factory/NewTaskDialog.tsx:25-129` |
+| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or… | `src/frontend/features/factory/NewTaskDialog.tsx:26-131` |
 
 <a id="interface-NewTaskDialog"></a>
 
-**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:25-129` · function · ×1 files · ×1 uses
+**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:26-131` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewTaskDialog({ repo, open, onClose }: {

@@ -1,7 +1,7 @@
 """Project plugins for the browser: lists them, serves their pages and runs their actions, for logins with host access.
 
 A page holds `WS .../live` open: it keeps the plugin's server running and reports `{"type": "changed"}` (read the data again) and
-`{"type": "reload"}` (load the page again).
+`{"type": "reload"}` (load the page again). `{"type": "ping"}` is its regular heartbeat.
 """
 
 import asyncio
@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, WebSocket
 from pydantic import BaseModel, JsonValue
 from starlette import status
 
-from backend.http_plumbing import http_errors
+from backend.http_plumbing import heartbeat, http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.plugin_service import PLUGIN_ERRORS, report_page
 from backend.routes.deps import get_file_roots, get_project_store
@@ -102,6 +102,7 @@ async def live(
         return
     await websocket.accept()
     try:
-        await report_page(websocket, plugin_service.host(), plugin, directory)
+        async with heartbeat(websocket):
+            await report_page(websocket, plugin_service.host(), plugin, directory)
     except UpstreamUnavailable:  # the page connects again
         await websocket.close(code=status.WS_1012_SERVICE_RESTART)

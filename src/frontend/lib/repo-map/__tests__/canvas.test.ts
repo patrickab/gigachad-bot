@@ -1,4 +1,4 @@
-// Tests where the repo map's drawing lies after a wheel: moved with two fingers, zoomed around the pointer.
+// Tests where the repo map's drawing lies after a wheel or a touch pinch: moved with two fingers, zoomed around the pointer.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { MapGraph } from "../types"
 import { mountCanvas } from "../canvas"
@@ -22,6 +22,10 @@ function drawnCamera() {
   return { scale, x, y }
 }
 
+// jsdom has no PointerEvent
+const touch = (type: string, pointerId: number, clientX: number, clientY: number) =>
+  surface.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX, clientY }), { pointerType: "touch", pointerId, isPrimary: pointerId === 1 }))
+
 const wheel = (init: WheelEventInit) => surface.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ...init }))
 
 beforeEach(() => {
@@ -35,6 +39,7 @@ beforeEach(() => {
   document.body.append(region)
   unmount = mountCanvas(region, { state: { graph: GRAPH, selectedId: null }, subscribe: () => () => {}, select: () => {} })
   surface = region.querySelector("canvas")!
+  surface.setPointerCapture = () => {}
 })
 
 afterEach(() => {
@@ -62,4 +67,18 @@ it("keeps the point under the pointer in place while a pinch zooms", () => {
   expect(after.scale).toBeGreaterThan(before.scale!)
   expect(worldAtPointer(after)[0]).toBeCloseTo(worldAtPointer(before)[0]!)
   expect(worldAtPointer(after)[1]).toBeCloseTo(worldAtPointer(before)[1]!)
+})
+
+it("zooms and moves with two fingers on a touch screen, the second ending the first one's drag", () => {
+  touch("pointerdown", 1, 300, 300)
+  touch("pointermove", 1, 320, 300)
+  const before = drawnCamera()
+  touch("pointerdown", 2, 420, 300)
+  touch("pointermove", 1, 290, 310)
+  touch("pointermove", 2, 490, 310)
+  const after = drawnCamera()
+  // The fingers went from 100 to 200 px apart, their centre from (370, 300) to (390, 310)
+  expect(after.scale).toBeCloseTo(before.scale! * 2)
+  expect(after.x).toBeCloseTo(390 - (370 - before.x!) * 2)
+  expect(after.y).toBeCloseTo(310 - (300 - before.y!) * 2)
 })

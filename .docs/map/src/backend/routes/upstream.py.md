@@ -3,7 +3,7 @@
 Turns failures of previews and of services the backend uses into HTTP errors, for routes that let them escape.
 
 Consumes:
-- The three failure kinds of the upstream library: unavailable, broken contract, refused request
+- The three failure kinds of the upstream library: unavailable, broken contract, refused request with an optional reason
 - The previews' `PreviewError`: a preview could not be set up, for example without a free port
 
 Provides:
@@ -13,7 +13,7 @@ Invariants:
 - A route that catches such a failure bypasses this mapping, as the repo-map proxy does to answer in plain text and the task preview routes do to answer 502
 
 Facts:
-- The error's text reaches the client as `detail`
+- The error's text reaches the client as `detail`; for a refusal that names its reason `detail` is instead `{code: <reason>, message: <text>}`
 - This file defines no route; the handlers work only in an app that is created with them
 
 ## Directory
@@ -35,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UPSTREAM_ERRORS`](#interface-UPSTREAM_ERRORS) | constant | ×3 | ×3 |  | `src/backend/routes/upstream.py:16-18` |
+| [`UPSTREAM_ERRORS`](#interface-UPSTREAM_ERRORS) | constant | ×3 | ×3 |  | `src/backend/routes/upstream.py:21-23` |
 
 <a id="interface-UPSTREAM_ERRORS"></a>
 
-**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:16-18` · constant · ×3 files · ×3 uses
+**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:21-23` · constant · ×3 files · ×3 uses
 
 ```python
 UPSTREAM_ERRORS

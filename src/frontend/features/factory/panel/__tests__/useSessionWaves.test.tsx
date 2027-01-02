@@ -165,7 +165,7 @@ describe("useSessionWaves failed reads", () => {
 
   it.each([
     ["a failed call", new Error("502 upstream"), "waves.list failed: 502 upstream"],
-    ["an answer of an unknown shape", { version: 1, waves: [], brainstorm: { repo: "/r", store: "r/b" } }, "waves.list: brainstormRef is missing"],
+    ["an answer of an unknown shape", { version: 1, waves: [], brainstorm: { repo: "/r", store: "r/b" } }, "waves.list: waveRows is missing"],
   ])("reports %s and keeps the stored list", async (_name, answer, message) => {
     localStorage.setItem(STORE_KEY, JSON.stringify(LIST))
     vi.spyOn(console, "error").mockImplementation(() => {})

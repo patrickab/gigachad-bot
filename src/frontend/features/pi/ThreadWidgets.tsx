@@ -17,7 +17,7 @@ import { useDetachDrag } from "@/components/ui/snap-view/detachDrag"
 import type { SnapRect } from "@/components/ui/snap-view/openViews"
 import { fileView } from "@/features/editor/snapViews"
 import { VisualOutputs } from "@/components/content/VisualActions"
-import { ThreadPlot } from "./ThreadPlot"
+import { ThreadPlot } from "@/features/threads/ThreadPlot"
 import { openZettelkastenNote } from "@/features/zettelkasten/snapZettelkastenView"
 import { filePreviewOf, newestWidgets, PLOT_UI_PART_TOOL, plotTitleOf, PREVIEW_UI_PART_TOOL, shownFiles, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, writtenNoteOf, ZETTELKASTEN_UI_PART_TOOL, type UiPart } from "@/lib/domain/threads"
 

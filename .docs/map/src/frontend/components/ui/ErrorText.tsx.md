@@ -15,15 +15,19 @@ Provides:
 
 ## Imported by
 
+- [`src/frontend/components/content/AssistantChat.tsx`](../content/AssistantChat.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../content/PlotElement.tsx.md)
 - [`src/frontend/components/content/VisualActions.tsx`](../content/VisualActions.tsx.md)
 - [`src/frontend/components/content/passages/PassageCards.tsx`](../content/passages/PassageCards.tsx.md)
 - [`src/frontend/components/ui/SaveAsModal.tsx`](SaveAsModal.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
+- [`src/frontend/features/chat/ChatPair.tsx`](../../features/chat/ChatPair.tsx.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../../features/chat/ChatPicker.tsx.md)
+- [`src/frontend/features/chat/messages/ChatMessage.tsx`](../../features/chat/messages/ChatMessage.tsx.md)
 - [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../features/conversation/composer/ChatInput.tsx.md)
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../../features/conversation/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentView.tsx`](../../features/conversation/preview/AttachmentView.tsx.md)
+- [`src/frontend/features/conversation/preview/NeovimAttachment.tsx`](../../features/conversation/preview/NeovimAttachment.tsx.md)
 - [`src/frontend/features/editor/EditorSidebar.tsx`](../../features/editor/EditorSidebar.tsx.md)
 - [`src/frontend/features/editor/OCRPanel.tsx`](../../features/editor/OCRPanel.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../../features/editor/RootFileView.tsx.md)
@@ -87,10 +91,7 @@ Provides:
 - [`src/frontend/features/pi/OtherSessions.tsx`](../../features/pi/OtherSessions.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
-- [`src/frontend/features/pi/PreviewBody.tsx`](../../features/pi/PreviewBody.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../../features/pi/SessionInbox.tsx.md)
-- [`src/frontend/features/pi/ThreadPlot.tsx`](../../features/pi/ThreadPlot.tsx.md)
-- [`src/frontend/features/pi/ThreadSubagents.tsx`](../../features/pi/ThreadSubagents.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../../features/pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
@@ -118,7 +119,10 @@ Provides:
 - [`src/frontend/features/store/StoreDetail.tsx`](../../features/store/StoreDetail.tsx.md)
 - [`src/frontend/features/store/StoreTabView.tsx`](../../features/store/StoreTabView.tsx.md)
 - [`src/frontend/features/store/piPackages.tsx`](../../features/store/piPackages.tsx.md)
+- [`src/frontend/features/threads/PreviewBody.tsx`](../../features/threads/PreviewBody.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../../features/threads/SecretRequestCard.tsx.md)
+- [`src/frontend/features/threads/ThreadPlot.tsx`](../../features/threads/ThreadPlot.tsx.md)
+- [`src/frontend/features/threads/ThreadSubagents.tsx`](../../features/threads/ThreadSubagents.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../../features/workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../../features/workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](../../features/workbench/WorkbenchChat.tsx.md)
@@ -130,11 +134,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](#interface-ErrorText) | function | ×110 | ×362 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](#interface-ErrorText) | function | ×114 | ×372 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 
 <a id="interface-ErrorText"></a>
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×110 files · ×362 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×114 files · ×372 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })

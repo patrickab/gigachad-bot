@@ -6,16 +6,18 @@ Each page holds one socket. The backend checks ownership per subscription, relay
 
 Consumes:
 - The engine's per-thread and all-threads event streams
+- The engine client's shortening of long tool outputs in a thread's events
 - Postgres notifications of thread, secret, UI part, tool status, tool notice and decision changes
 
 Provides:
 - `subscribed`, `event`, `resync`, `error`, `threads_changed`, per-thread change and `tool_notice` frames
 - A `decided_changed` frame without content, to every socket on every worker
-- Long tool outputs shortened and waiting messages shown as typed in relayed events
+- A regular `ping` frame as heartbeat
+- Waiting messages shown as typed in relayed events
 - A close with 1012 when a change may have been missed, so the browser reconnects and reads again
 
 Invariants:
-- Only one task writes to a socket
+- Every frame but the heartbeat goes through the socket's one outbox and writer task, so these keep their order
 - For an engine thread, `subscribed` is sent only after its event stream stands; a read-only import gets it at once and no events
 
 State:
@@ -37,6 +39,7 @@ Facts:
 
 ## Imports
 
+- [`src/backend/http_plumbing.py`](http_plumbing.py.md)
 - [`src/backend/sync.py`](sync.py.md)
 - [`src/lib/foundation/background.py`](../lib/foundation/background.py.md)
 - [`src/lib/foundation/upstream.py`](../lib/foundation/upstream.py.md)
@@ -59,16 +62,16 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`THREAD_NOT_FOUND`](#interface-THREAD_NOT_FOUND) | constant | ×1 | ×2 |  | `src/backend/thread_feed.py:35` |
 | [`CURSOR_EXPIRED`](#interface-CURSOR_EXPIRED) | constant | ×0 | ×0 |  | `src/backend/thread_feed.py:36` |
-| [`ClientFrame`](#interface-ClientFrame) | constant | ×0 | ×0 |  | `src/backend/thread_feed.py:149` |
+| [`ClientFrame`](#interface-ClientFrame) | constant | ×0 | ×0 |  | `src/backend/thread_feed.py:144` |
 | [`Frame`](#interface-Frame) | constant | ×0 | ×0 |  | `src/backend/thread_feed.py:41` |
 | [`INVALID_INPUT`](#interface-INVALID_INPUT) | constant | ×0 | ×0 |  | `src/backend/thread_feed.py:37` |
-| [`NoticeView`](#interface-NoticeView) | class | ×0 | ×0 |  | `src/backend/thread_feed.py:206-211` |
+| [`NoticeView`](#interface-NoticeView) | class | ×0 | ×0 |  | `src/backend/thread_feed.py:201-206` |
 | [`SUMMARY_EVENT_TYPES`](#interface-SUMMARY_EVENT_TYPES) | constant | ×0 | ×0 |  | `src/backend/thread_feed.py:39` |
-| [`SubscribeFrame`](#interface-SubscribeFrame) | class | ×0 | ×0 |  | `src/backend/thread_feed.py:138-141` |
-| [`UnsubscribeFrame`](#interface-UnsubscribeFrame) | class | ×0 | ×0 |  | `src/backend/thread_feed.py:144-146` |
-| [`announce_changed`](#interface-announce_changed) | function | ×0 | ×0 | Tell the user's sockets in this process that these threads' summaries changed. | `src/backend/thread_feed.py:311-314` |
+| [`SubscribeFrame`](#interface-SubscribeFrame) | class | ×0 | ×0 |  | `src/backend/thread_feed.py:133-136` |
+| [`UnsubscribeFrame`](#interface-UnsubscribeFrame) | class | ×0 | ×0 |  | `src/backend/thread_feed.py:139-141` |
+| [`announce_changed`](#interface-announce_changed) | function | ×0 | ×0 | Tell the user's sockets in this process that these threads' summaries changed. | `src/backend/thread_feed.py:306-309` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/thread_feed.py:31` |
-| [`serve`](#interface-serve) | function | ×0 | ×0 | Handle the user's accepted socket until the browser leaves; a frame of no known shape closes it. | `src/backend/thread_feed.py:317-343` |
+| [`serve`](#interface-serve) | function | ×0 | ×0 | Handle the user's accepted socket until the browser leaves; a frame of no known shape closes it. | `src/backend/thread_feed.py:312-339` |
 
 <a id="interface-THREAD_NOT_FOUND"></a>
 
@@ -88,7 +91,7 @@ CURSOR_EXPIRED
 
 <a id="interface-ClientFrame"></a>
 
-**`ClientFrame`** · `src/backend/thread_feed.py:149` · constant · ×0 files · ×0 uses
+**`ClientFrame`** · `src/backend/thread_feed.py:144` · constant · ×0 files · ×0 uses
 
 ```python
 ClientFrame
@@ -112,7 +115,7 @@ INVALID_INPUT
 
 <a id="interface-NoticeView"></a>
 
-**`NoticeView`** · `src/backend/thread_feed.py:206-211` · class · ×0 files · ×0 uses
+**`NoticeView`** · `src/backend/thread_feed.py:201-206` · class · ×0 files · ×0 uses
 
 ```python
 class NoticeView(ContractModel)
@@ -128,7 +131,7 @@ SUMMARY_EVENT_TYPES
 
 <a id="interface-SubscribeFrame"></a>
 
-**`SubscribeFrame`** · `src/backend/thread_feed.py:138-141` · class · ×0 files · ×0 uses
+**`SubscribeFrame`** · `src/backend/thread_feed.py:133-136` · class · ×0 files · ×0 uses
 
 ```python
 class SubscribeFrame(ContractModel)
@@ -136,7 +139,7 @@ class SubscribeFrame(ContractModel)
 
 <a id="interface-UnsubscribeFrame"></a>
 
-**`UnsubscribeFrame`** · `src/backend/thread_feed.py:144-146` · class · ×0 files · ×0 uses
+**`UnsubscribeFrame`** · `src/backend/thread_feed.py:139-141` · class · ×0 files · ×0 uses
 
 ```python
 class UnsubscribeFrame(ContractModel)
@@ -144,7 +147,7 @@ class UnsubscribeFrame(ContractModel)
 
 <a id="interface-announce_changed"></a>
 
-**`announce_changed`** · `src/backend/thread_feed.py:311-314` · function · ×0 files · ×0 uses
+**`announce_changed`** · `src/backend/thread_feed.py:306-309` · function · ×0 files · ×0 uses
 
 ```python
 def announce_changed(user_id: UUID, *thread_ids: str) -> None
@@ -162,7 +165,7 @@ log
 
 <a id="interface-serve"></a>
 
-**`serve`** · `src/backend/thread_feed.py:317-343` · function · ×0 files · ×0 uses
+**`serve`** · `src/backend/thread_feed.py:312-339` · function · ×0 files · ×0 uses
 
 ```python
 async def serve(websocket: WebSocket, pool: ConnectionPool, user_id: UUID) -> None

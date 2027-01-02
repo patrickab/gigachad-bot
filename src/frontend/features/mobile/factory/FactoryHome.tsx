@@ -11,7 +11,8 @@ import { FINISHED_STATES, shownState, WAITING_STATES } from "@/features/factory/
 import { useFactoryTasks, useOlderTasks } from "@/features/factory/useFactoryTasks"
 import { piSessionRepository, usePiRepositoriesRead } from "@/features/threads/sessionCheckouts"
 import { SessionDot } from "@/components/ui/SessionDot"
-import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
+import { useWatchedStandings } from "@/features/threads/sessionStandings"
+import { sessionStatusMark, useSessionRows } from "@/features/threads/threadSessions"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useNowMs } from "@/hooks/useNowMs"
 import { callFactory } from "@/lib/client"
@@ -133,16 +134,15 @@ function LinkButton({ href }: { href: string }) {
 /** The agent sessions that started any of `tasks`, newest first. */
 function Supervisors({ tasks }: { tasks: FactoryTask[] }) {
   const { rows } = useSessionRows()
-  const statuses = useSessionStatuses(rows)
   const nowMs = useNowMs()
   const origins = new Set(tasks.flatMap((task) => task.origin ?? []))
   const supervisors = rows.filter(({ thread }) => origins.has(thread.threadId) || (thread.harnessSessionId != null && origins.has(thread.harnessSessionId)))
+  const { statusOf } = useWatchedStandings(supervisors)
   if (supervisors.length === 0) return null
   return <>
     <SectionHeading count={supervisors.length}>Supervisors</SectionHeading>
     {supervisors.map((row) => {
-      const status = statuses.get(row.key)
-      const mark = status ? sessionStatusMark(status, nowMs) : null
+      const mark = sessionStatusMark(statusOf(row), nowMs)
       return <LinkRow key={row.key} href={threadHref(row.thread.threadId)} onClick={() => startSessionOpening(row.thread.threadId)} label={row.title} detail={mark?.label ?? "Idle"}
         trailing={mark ? <SessionDot state={mark.state} /> : undefined} />
     })}

@@ -2,7 +2,7 @@
 // The schema leaves the engine's data in the answers (items, context usage) untyped, so those are cast unchecked.
 import type { components } from "../generated/openapi"
 import type {
-  ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest, PasskeyApprovalAnswer,
+  ContextBreakdown, ContextUsage, Harness, ImageRef, Interruption, Json, ModelRef, OpenSecretRequest, PasskeyApprovalAnswer,
   OutgoingImage, PendingMessage, SendMode, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadConfiguration, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
@@ -160,7 +160,8 @@ export function runThreadShell(threadId: ThreadId, command: string, context: boo
   return dataOf(apiClient.POST("/api/threads/{thread_id}/shell", { params: threadParams(threadId), body: { command, context } }))
 }
 
-export function interruptThread(threadId: ThreadId): Promise<void> {
+/** Stop the running turn; the answer alone still holds the messages that waited. A host with an older backend answers nothing. */
+export function interruptThread(threadId: ThreadId): Promise<Interruption | undefined> {
   return dataOf(apiClient.POST("/api/threads/{thread_id}/interrupt", { params: threadParams(threadId) }))
 }
 
@@ -245,8 +246,8 @@ export function fetchThreadContextBreakdown(threadId: ThreadId, signal?: AbortSi
 }
 
 /** The tool-server status lines set now on the thread. */
-export async function fetchThreadToolStatus(threadId: ThreadId): Promise<ToolStatusLine[]> {
-  const { lines } = await dataOf(apiClient.GET("/api/threads/{thread_id}/tool-status", { params: threadParams(threadId) }))
+export async function fetchThreadToolStatus(threadId: ThreadId, signal?: AbortSignal): Promise<ToolStatusLine[]> {
+  const { lines } = await dataOf(apiClient.GET("/api/threads/{thread_id}/tool-status", { params: threadParams(threadId), signal }))
   return lines
 }
 
@@ -275,8 +276,8 @@ export async function fetchThreadContextUsage(threadId: ThreadId): Promise<Conte
 }
 
 /** The thread's open secret requests, oldest first. */
-export async function fetchThreadSecrets(threadId: ThreadId): Promise<OpenSecretRequest[]> {
-  const { requests } = await dataOf(apiClient.GET("/api/threads/{thread_id}/secrets", { params: threadParams(threadId) }))
+export async function fetchThreadSecrets(threadId: ThreadId, signal?: AbortSignal): Promise<OpenSecretRequest[]> {
+  const { requests } = await dataOf(apiClient.GET("/api/threads/{thread_id}/secrets", { params: threadParams(threadId), signal }))
   return requests
 }
 
@@ -302,8 +303,8 @@ export function declineThreadSecret(threadId: ThreadId, requestId: string): Prom
 }
 
 /** The thread's UI-only tool output, oldest first. */
-export async function fetchThreadUiParts(threadId: ThreadId): Promise<UiPart[]> {
-  const { parts } = await dataOf(apiClient.GET("/api/threads/{thread_id}/ui-parts", { params: threadParams(threadId) }))
+export async function fetchThreadUiParts(threadId: ThreadId, signal?: AbortSignal): Promise<UiPart[]> {
+  const { parts } = await dataOf(apiClient.GET("/api/threads/{thread_id}/ui-parts", { params: threadParams(threadId), signal }))
   return parts as UiPart[]
 }
 

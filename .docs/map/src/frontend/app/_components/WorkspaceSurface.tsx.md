@@ -10,6 +10,7 @@ Consumes:
 - The user's host access
 - The table of item kinds and the registry of view kinds
 - The layout of the main area, tab root and tab stack, to run a canvas under the sidebars
+- The save of open document editors, before an item is closed or a followed link replaces it
 
 Provides:
 - Named places in the top bar into which the views render their controls
@@ -18,22 +19,28 @@ Provides:
 - The floating window of a factory agent
 - Tab activity marks for keystrokes on a canvas and edits in documents and workbenches
 - A `view` item drawn by its registered kind, with a button to float it
+- The close buttons of documents, workbenches, notebooks, diffs, views and plugins close only once the shown path's open editors have saved, and only if the tab still shows that path
+- A link followed in a document or the Markdown workbench replaces the item only once the shown file is saved and the tab still shows it
+- Escape on a workbench, notebook or project diff in the active tab closes it only once its text is saved
+- Editors in the surface count as shown inside the item's saved id (`savedItemId`: the path, for a session an id of the tab's own), without an item inside the tab's id
 
 Invariants:
 - Every item kind has a case that returns its bar and body
 - The surface's `left` and `right` are written only by `useSidebarInsets`, outside React; a `style` prop setting them would fight it
 
 State:
-- Which side chats are open, the bar's fit and the architecture's connection style
+- Which side chats are open, the bar's fit, the architecture's connection style and the canvas capture on its way to the canvas chat
 
 Facts:
-- The `document`, `diff` and `changelog` kinds share one case
-- A LaTeX workbench item learns its `texFolder` from the opened file's project
+- The `document` and `changelog` kinds share one case; `diff` has its own
+- A close an editor asks for itself (`onClose`) and leaving a canvas are not gated on a save here
+- The canvas's document editor is not keyed by path here: `DocumentEditor` keys its editors of files itself, so that a rename keeps them
+- The tex folder a LaTeX workbench reports is stored in the tab's item
 - A launcher that turns into its new thread, a legacy session into its thread and a stored document into a file are no openings by the user: their performance record is dropped, in the tab in front only
 - Whether the tab is in front is read when that happens, not taken from `isActive`: what the agent's tab is handed would change with it, and a switch of tabs would render that tab
-- A canvas with an absolute path and an architecture get no share button
+- A canvas on disk and an architecture get no share button
 - When the bar's controls cover the chat column even collapsed, it becomes a card
-- A closed (put away) document view takes its top bar actions along
+- The 'Open workbench' button of a Markdown file shows only while its own window or panel shows the document, not once that is closed (put away)
 
 ## Directory
 
@@ -76,6 +83,7 @@ Facts:
 - [`src/frontend/features/latex/LazyLatexWorkbench.ts`](../../features/latex/LazyLatexWorkbench.ts.md)
 - [`src/frontend/features/navigation/SidebarToggleButton.tsx`](../../features/navigation/SidebarToggleButton.tsx.md)
 - [`src/frontend/features/navigation/itemKinds.ts`](../../features/navigation/itemKinds.ts.md)
+- [`src/frontend/features/navigation/tabs.ts`](../../features/navigation/tabs.ts.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
@@ -107,13 +115,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:66` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:168-511` |
-| [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface under the sidebar cards, over the whole width of the app and tab, by setting its `left` and `right`… | `src/frontend/app/_components/WorkspaceSurface.tsx:139-166` |
+| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:67` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:170-511` |
+| [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface under the sidebar cards, over the whole width of the app and tab, by setting its `left` and `right`… | `src/frontend/app/_components/WorkspaceSurface.tsx:141-168` |
 
 <a id="interface-ModelProps"></a>
 
-**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:66` · type · ×1 files · ×1 uses
+**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:67` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ModelProps
@@ -121,7 +129,7 @@ export type ModelProps
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:168-511` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:170-511` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps)
@@ -129,7 +137,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
 
 <a id="interface-useSidebarInsets"></a>
 
-**`useSidebarInsets`** · `src/frontend/app/_components/WorkspaceSurface.tsx:139-166` · function · ×0 files · ×0 uses
+**`useSidebarInsets`** · `src/frontend/app/_components/WorkspaceSurface.tsx:141-168` · function · ×0 files · ×0 uses
 
 ```tsx
 export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runsUnderSidebars: boolean)

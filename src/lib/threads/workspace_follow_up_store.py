@@ -31,6 +31,7 @@ ReviewStep = Literal["starting", "reviewing", "telling"]
 MergeStep = Literal["waiting", "answering", "starting", "landing", "asking"]
 WakeStep = Literal["landed", "telling"]
 FollowUpStep = Literal[ReviewStep, MergeStep, WakeStep]
+_UNDER_WAY_MERGE_STEPS: tuple[MergeStep, ...] = ("starting", "landing")
 _LOCK_PREFIX = "workspace_follow_ups."
 _CONTINUATION_LOCK_SUFFIX = ".continuation"
 _FOLDER_LOCK_PREFIX = "folder."
@@ -67,6 +68,10 @@ class PendingMerge(_FollowUp):
     step: MergeStep = "waiting"
     turn: str | None = None  # the asking thread's turn that has to complete first
     skips_gates: bool = False
+
+    @property
+    def is_under_way(self) -> bool:
+        return self.step in _UNDER_WAY_MERGE_STEPS
 
     @property
     def awaits_first_landing(self) -> bool:
@@ -237,7 +242,8 @@ def due_worktree_requests(pool: ConnectionPool) -> dict[str, WorktreeRequest]:
             "SELECT thread_id, worktree_request FROM thread_workspaces asking"
             " WHERE worktree_request IS NOT NULL AND follow_up IS NULL AND NOT EXISTS ("
             "SELECT 1 FROM thread_workspaces merging WHERE merging.workspace_id = asking.workspace_id"
-            " AND merging.follow_up->>'kind' = 'fix' AND merging.follow_up->>'step' IN ('starting', 'landing'))"
+            " AND merging.follow_up->>'kind' = 'fix' AND merging.follow_up->>'step' = ANY(%s))",
+            (list(_UNDER_WAY_MERGE_STEPS),),
         ).fetchall()
     return {thread_id: WorktreeRequest.model_validate(request) for thread_id, request in rows}
 
@@ -263,13 +269,18 @@ def follow_up_of(pool: ConnectionPool, workspace_id: str) -> PendingFollowUp | N
 
 
 def insert_follow_up(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
-    """Store the workspace's one follow-up; `FollowUpPending` when any of its threads already has one."""
+    """Store the workspace's one follow-up; `FollowUpPending` when any of its threads already has one.
+
+    A merge takes over the plan a failed one left, which also stays stored in case this one does not start.
+    """
+    takes_over_plan = isinstance(follow_up, PendingMerge)
     try:
         with pool.connection() as connection:
             cursor = connection.execute(
-                "UPDATE thread_workspaces SET follow_up = %s, told_stuck_step = NULL"
+                "UPDATE thread_workspaces SET told_stuck_step = NULL,"
+                " follow_up = %s || CASE WHEN %s THEN coalesce(failed_merge_plan, '{}') ELSE '{}' END"
                 " WHERE thread_id = %s AND follow_up IS NULL",
-                (Jsonb(follow_up.model_dump()), thread_id),
+                (Jsonb(follow_up.model_dump()), takes_over_plan, thread_id),
             )
     except UniqueViolation as exc:
         raise FollowUpPending from exc
@@ -391,9 +402,9 @@ def call_off_merge(pool: ConnectionPool, thread_id: str) -> bool:
     """Whether a merge was called off: one that did not start yet, or the one to follow a review."""
     with pool.connection() as connection:
         cursor = connection.execute(
-            "UPDATE thread_workspaces SET follow_up = NULL, review_rounds = 0 WHERE thread_id = %s"
-            " AND follow_up->>'kind' = 'fix' AND follow_up->>'step' IN ('asking', 'waiting', 'answering')",
-            (thread_id,),
+            "UPDATE thread_workspaces SET follow_up = NULL, failed_merge_plan = NULL, review_rounds = 0 WHERE thread_id = %s"
+            " AND follow_up->>'kind' = 'fix' AND follow_up->>'step' <> ALL(%s)",
+            (thread_id, list(_UNDER_WAY_MERGE_STEPS)),
         )
         review_cursor = connection.execute(
             "UPDATE thread_workspaces SET follow_up = follow_up || %s, review_rounds = 0 WHERE thread_id = %s"
@@ -424,6 +435,31 @@ def _delete_follow_up(pool: ConnectionPool, thread_id: str) -> None:
         connection.execute("UPDATE thread_workspaces SET follow_up = NULL WHERE thread_id = %s", (thread_id,))
 
 
+async def end_failed_merge(pool: ConnectionPool, thread_id: str) -> None:
+    """End the thread's merge and keep the turn planned for after it for the next one."""
+    await asyncio.to_thread(_delete_failed_merge, pool, thread_id)
+
+
+def _delete_failed_merge(pool: ConnectionPool, thread_id: str) -> None:
+    merge_only_fields = list(PendingMerge.model_fields.keys() - _FollowUp.model_fields.keys())
+    with pool.connection() as connection:
+        connection.execute(
+            "UPDATE thread_workspaces SET follow_up = NULL, failed_merge_plan ="
+            " CASE WHEN follow_up->>'wake_notes' IS NOT NULL THEN follow_up - %s::text[] END"
+            " WHERE thread_id = %s AND follow_up->>'kind' = 'fix'",
+            (merge_only_fields, thread_id),
+        )
+
+
+async def drop_failed_merge_plan(pool: ConnectionPool, thread_id: str) -> None:
+    await asyncio.to_thread(_delete_failed_merge_plan, pool, thread_id)
+
+
+def _delete_failed_merge_plan(pool: ConnectionPool, thread_id: str) -> None:
+    with pool.connection() as connection:
+        connection.execute("UPDATE thread_workspaces SET failed_merge_plan = NULL WHERE thread_id = %s", (thread_id,))
+
+
 async def drop_planned_turn(pool: ConnectionPool, thread_id: str) -> bool:
     """Whether the agent was still to be woken after the landing, which it no longer is."""
     return await asyncio.to_thread(_delete_planned_turn, pool, thread_id)
@@ -438,7 +474,7 @@ def _delete_planned_turn(pool: ConnectionPool, thread_id: str) -> bool:
 
 
 def settle_with_ended_workspace(connection: Connection, workspace_id: str, *, is_landed: bool) -> None:
-    """End the workspace's follow-up; a landed merge whose agent is to be woken becomes its `PendingWake`."""
+    """End the workspace's follow-up and failed merges' plans; a landed merge that wakes its agent becomes a `PendingWake`."""
     if is_landed:
         merge_only_fields = list(PendingMerge.model_fields.keys() - PendingWake.model_fields.keys())
         wake = PendingWake().model_dump(exclude=set(_FollowUp.model_fields))
@@ -451,6 +487,10 @@ def settle_with_ended_workspace(connection: Connection, workspace_id: str, *, is
         "UPDATE thread_workspaces SET follow_up = NULL WHERE workspace_id = %s AND follow_up IS NOT NULL"
         " AND (%s OR follow_up->>'kind' <> 'continue')",
         (workspace_id, not is_landed),
+    )
+    connection.execute(
+        "UPDATE thread_workspaces SET failed_merge_plan = NULL WHERE workspace_id = %s AND failed_merge_plan IS NOT NULL",
+        (workspace_id,),
     )
 
 

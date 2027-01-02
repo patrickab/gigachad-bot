@@ -166,7 +166,7 @@ function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDe
         onClick={onOpen}
         className="flex w-full flex-col gap-2 rounded-xl p-4 text-left"
       >
-        <span className="break-words pr-6 text-sm font-semibold text-ink">{task.title}</span>
+        <span className="break-words pr-6 text-sm font-semibold text-ink [@media(hover:none)]:pr-12">{task.title}</span>
         <span className="flex min-w-0 items-center gap-2 text-[11px]">
           <StatusDot tone={taskTone(task)} />
           <span className={cn("min-w-0 flex-1 truncate", failed ? "text-danger" : "text-ink-subtle")}>{taskStatusLine(task)}</span>
@@ -186,7 +186,7 @@ function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDe
         </span>
       </button>
       {!confirming && (
-        <div className="absolute right-2 top-2 flex opacity-0 focus-within:opacity-100 group-hover:opacity-100">
+        <div className="absolute right-2 top-2 flex hidden-until-hover focus-within:opacity-100 group-hover:opacity-100">
           {archived !== null && (
             <IconButton
               icon={archived ? ArchiveRestore : Archive}

@@ -32,7 +32,7 @@ function isOverScrollableContent(target: Element): boolean {
 }
 
 export interface WheelGestures {
-  /** Leaves a wheel without ctrl to the page around the surface. */
+  /** Takes only a wheel with ctrl or cmd and leaves any other to the page around the surface. */
   isZoomOnly?: boolean
   /** A wheel over such a target belongs to something nested. */
   ignoreTarget?: (target: Element) => boolean
@@ -47,9 +47,10 @@ export function listenToWheelGestures(box: Element & GlobalEventHandlers, { isZo
   let isMouse = false
   let lastEventMs = -Infinity
   const handleWheel = (event: WheelEvent) => {
-    if (isZoomOnly && !event.ctrlKey) return
+    const isZoomKeyHeld = event.ctrlKey || (isZoomOnly && event.metaKey)
+    if (isZoomOnly && !isZoomKeyHeld) return
     if (ignoreTarget?.(event.target as Element)) return
-    if (!event.ctrlKey && isOverScrollableContent(event.target as Element)) return
+    if (!isZoomKeyHeld && isOverScrollableContent(event.target as Element)) return
     // Neither the page nor a canvas around this surface takes the wheel too
     event.preventDefault()
     event.stopPropagation()
@@ -59,7 +60,7 @@ export function listenToWheelGestures(box: Element & GlobalEventHandlers, { isZo
 
     const pixelsPerUnit = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : PIXELS_PER_LINE
     const delta = { x: event.deltaX * pixelsPerUnit, y: event.deltaY * pixelsPerUnit }
-    if (!event.ctrlKey && !isMouse) {
+    if (!isZoomKeyHeld && !isMouse) {
       onPan(delta)
       return
     }

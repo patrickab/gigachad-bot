@@ -12,6 +12,7 @@ Consumes:
 
 Provides:
 - Requests that resolve with Pi's answer or reject with its error text or its exit
+- A refused command rejects with an error class of its own (`PiRefusal`), which tells a caller that Pi did not carry it out; an exit rejects with a plain `Error`
 - Every other record as an event, in the order Pi wrote them
 - A close that waits for Pi's own exit and signals the whole process group only when Pi still runs after a second
 - Resource figures of the process and everything it started that stays in its scope: null once it exited, each figure null when it cannot be read
@@ -77,8 +78,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PiRecord`](#interface-PiRecord) | type | ×9 | ×26 | An event, or a command and its response. | `packages/harness-bridge/src/pi/piProcess.ts:14` |
-| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×5 |  | `packages/harness-bridge/src/pi/piProcess.ts:61-223` |
-| [`signalProcessGroup`](#interface-signalProcessGroup) | function | ×1 | ×2 | A group already gone is ignored; any other failure is only logged. | `packages/harness-bridge/src/pi/piProcess.ts:226-233` |
+| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×5 |  | `packages/harness-bridge/src/pi/piProcess.ts:64-226` |
+| [`PiRefusal`](#interface-PiRefusal) | class | ×1 | ×1 | Pi answered a command with a refusal: it definitely did not carry it out. | `packages/harness-bridge/src/pi/piProcess.ts:28` |
+| [`signalProcessGroup`](#interface-signalProcessGroup) | function | ×1 | ×2 | A group already gone is ignored; any other failure is only logged. | `packages/harness-bridge/src/pi/piProcess.ts:229-236` |
 
 <a id="interface-PiRecord"></a>
 
@@ -92,15 +94,25 @@ An event, or a command and its response.
 
 <a id="interface-PiProcess"></a>
 
-**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:61-223` · class · ×2 files · ×5 uses
+**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:64-226` · class · ×2 files · ×5 uses
 
 ```ts
 export class PiProcess
 ```
 
+<a id="interface-PiRefusal"></a>
+
+**`PiRefusal`** · `packages/harness-bridge/src/pi/piProcess.ts:28` · class · ×1 files · ×1 uses
+
+```ts
+export class PiRefusal extends Error
+```
+
+Pi answered a command with a refusal: it definitely did not carry it out.
+
 <a id="interface-signalProcessGroup"></a>
 
-**`signalProcessGroup`** · `packages/harness-bridge/src/pi/piProcess.ts:226-233` · function · ×1 files · ×2 uses
+**`signalProcessGroup`** · `packages/harness-bridge/src/pi/piProcess.ts:229-236` · function · ×1 files · ×2 uses
 
 ```ts
 export function signalProcessGroup(pid: number, signal: NodeJS.Signals): void

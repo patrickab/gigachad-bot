@@ -5,11 +5,11 @@ Shows that the running factory is behind its master branch, with a button to pro
 The factory runs from a promoted release, not straight from its repository's master. This wraps a row of the factory overview, which turns warm with a promote button when commits are waiting.
 
 Consumes:
-- The factory's release status and its promote action, always for the factory's own repository rather than the session's
+- The factory's release status and its promote action, both asked without a repository, so the factory picks it and not the session
 - The caller's word on whether the overview is shown
 
 Provides:
-- A row around the caller's controls; the button's label gives the number of commits waiting or why promoting is not possible
+- A row around the caller's controls; the text beside the button gives the number of commits waiting or why promoting is not possible
 - A popover listing the commits not promoted
 
 Invariants:
@@ -50,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryReleaseRow`](#interface-FactoryReleaseRow) | function | ×1 | ×2 | `children` as a row, tinted and with a promote button while the factory is behind its master. Without either it takes… | `src/frontend/features/factory/panel/FactoryRelease.tsx:56-85` |
+| [`FactoryReleaseRow`](#interface-FactoryReleaseRow) | function | ×1 | ×2 | `children` as a row, tinted and with a promote button while the factory is behind its master. Without either it takes… | `src/frontend/features/factory/panel/FactoryRelease.tsx:54-83` |
 
 <a id="interface-FactoryReleaseRow"></a>
 
-**`FactoryReleaseRow`** · `src/frontend/features/factory/panel/FactoryRelease.tsx:56-85` · function · ×1 files · ×2 uses
+**`FactoryReleaseRow`** · `src/frontend/features/factory/panel/FactoryRelease.tsx:54-83` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FactoryReleaseRow({ isShown, children }: {

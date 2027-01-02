@@ -183,6 +183,13 @@ test("each EngineError code answers the contract's status and error body", async
   }
 });
 
+test("the error body of a conflict names its reason", async () => {
+  const refusal = new EngineError("conflict", "a turn runs", undefined, undefined, "running");
+  const { call } = startBridge({ send: async () => Promise.reject(refusal) });
+  const response = await call("send", ["session-1", { message: [] }]);
+  expect(await response.json()).toEqual({ error: { code: "conflict", message: "a turn runs", conflict: "running" } });
+});
+
 test("a role becomes its place's definition: extras of the resolved harness only, extensions absolute against their file", async () => {
   const roles = rolesFolder({ "coding.role.md": CODING_ROLE });
   const globalFolder = temporaryFolder();

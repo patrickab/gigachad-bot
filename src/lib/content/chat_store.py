@@ -14,7 +14,16 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
 import uuid
 
-from lib.storage.data_store import ABSENT, DataStore, Meta, Revision, StorageConflictError, StorageNotFoundError, validate_key
+from lib.storage.data_store import (
+    ABSENT,
+    DataStore,
+    Meta,
+    Revision,
+    StorageConflictError,
+    StorageNotFoundError,
+    retry_on_conflict,
+    validate_key,
+)
 from lib.storage.json_docs import JsonDocs
 from lib.storage.storage_namespace import CHAT, MEMORY, META_JSON, PROJECT_JSON, library_pdf, project_json, upload_id
 
@@ -23,10 +32,6 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from lib.content.references import Released
-
-
-# Tries of a guarded read-modify-write before it gives up, one per concurrent writer.
-GUARDED_ATTEMPTS = 10
 
 
 class ParentDiverged(ValueError):
@@ -166,13 +171,10 @@ class ChatStore:
 
     def _on_stored_chats[T](self, operation: Callable[[], T]) -> T:
         """Run *operation*, again from its reads after each conflict with another writer."""
-        for _ in range(GUARDED_ATTEMPTS):
-            try:
-                return operation()
-            except StorageConflictError:
-                # The other writer may have moved or deleted a chat
-                self.invalidate_index()
-        raise StorageConflictError("The chat or its project kept changing on another device; try again")
+        # The other writer may have moved or deleted a chat, so the index is rebuilt
+        return retry_on_conflict(
+            operation, "The chat or its project kept changing on another device; try again", on_conflict=self.invalidate_index
+        )
 
     def load(self, filename: str) -> dict[str, Any] | None:
         """The chat with its revision, None when it is missing or unreadable."""
@@ -709,6 +711,8 @@ SEARCH_MATCH_CAP = 20
 SNIPPET_CONTEXT = 60
 # Chats read at once while searching.
 _SEARCH_BATCH = 50
+# The tags an answer's streamed text wraps its reasoning in.
+_REASONING_TAGS = re.compile(r"<thought>\n|\n</thought>")
 
 
 @dataclass(frozen=True)
@@ -751,6 +755,9 @@ def _search_messages(messages: object, pattern: re.Pattern[str]) -> list[dict[st
             text = message.get("content") if isinstance(message, dict) else None
             if not isinstance(text, str):
                 continue
+            if role == "assistant":
+                # A line break, so the words on both sides of a tag stay apart.
+                text = _REASONING_TAGS.sub("\n", text)
             for ordinal, found in enumerate(pattern.finditer(text)):
                 matches.append({"qaIndex": qa_index, "role": role, "ordinal": ordinal, "snippet": _snippet(text, found)})
                 if len(matches) >= SEARCH_MATCH_CAP:

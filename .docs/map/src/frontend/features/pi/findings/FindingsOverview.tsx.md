@@ -8,15 +8,18 @@ Consumes:
 - The backend's findings panel, the front thread and its session ids, and the shared finding actions
 
 Provides:
-- Browsing, filtering, searching, selecting and opening findings, and the track record per category
+- Browsing reported and explored findings by weight and category, filtering by weight, quick wins or category, and opening one
+- Fixing, dismissing and selecting findings, and starting a clean-up
+- The track record of reported findings per category
 
 State:
-- The scope as a device setting; filters and search only while mounted
+- The scope as a device setting; source, filters, chosen exploration and the open closed section only while mounted
 
 Facts:
 - The panel is read every 10 s while shown, and at once when a pending dismissal settles
 - A read belongs to its scope and session ids, so another scope's findings are not shown under this one
 - A session without findings shows the repository's, with a note
+- A finding whose dismissal is pending is hidden
 - Findings closed by the explainer are requested only while their section is open
 - A weight or category filter with nothing left under it no longer counts
 
@@ -38,7 +41,7 @@ Facts:
 - [`src/frontend/features/pi/findings/findingLevels.ts`](findingLevels.ts.md)
 - [`src/frontend/features/pi/frontThread.ts`](../frontThread.ts.md)
 - [`src/frontend/features/pi/projectThread.ts`](../projectThread.ts.md)
-- [`src/frontend/features/pi/useThreadWork.ts`](../useThreadWork.ts.md)
+- [`src/frontend/features/threads/useThreadWork.ts`](../../threads/useThreadWork.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)

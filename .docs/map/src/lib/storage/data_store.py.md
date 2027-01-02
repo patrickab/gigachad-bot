@@ -12,6 +12,7 @@ Provides:
 - Key validation that rejects absolute and traversing paths
 - Text helpers over a store
 - Creating a file only when its key is free, refused with FileExistsError otherwise
+- One retry for guarded read-modify-write writers: the operation runs again after each `StorageConflictError`, 10 times at most, then fails with the caller's message
 
 Invariants:
 - A batch of writes and deletes with a stale revision writes nothing; in the database any other failure undoes the whole batch too, in a workspace folder it can leave a part written
@@ -69,28 +70,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×19 | ×36 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
-| [`validate_key`](#interface-validate_key) | function | ×18 | ×44 | *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:154-170` |
-| [`DataStore`](#interface-DataStore) | class | ×16 | ×53 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
-| [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×16 | ×19 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:33-34` |
-| [`StorageConflictError`](#interface-StorageConflictError) | class | ×11 | ×21 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:21-22` |
-| [`ABSENT`](#interface-ABSENT) | constant | ×8 | ×14 |  | `src/lib/storage/data_store.py:45` |
-| [`Revision`](#interface-Revision) | class | ×6 | ×41 | Names one state of a stored file. Only its store can read the token. | `src/lib/storage/data_store.py:38-41` |
-| [`Entry`](#interface-Entry) | class | ×4 | ×18 | A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write. | `src/lib/storage/data_store.py:49-56` |
+| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×19 | ×36 | No file is stored under the key. | `src/lib/storage/data_store.py:48-49` |
+| [`validate_key`](#interface-validate_key) | function | ×18 | ×44 | *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:173-189` |
+| [`DataStore`](#interface-DataStore) | class | ×16 | ×53 | One user's files by key. | `src/lib/storage/data_store.py:89-136` |
+| [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×16 | ×19 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:52-53` |
+| [`StorageConflictError`](#interface-StorageConflictError) | class | ×9 | ×14 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:24-25` |
+| [`ABSENT`](#interface-ABSENT) | constant | ×8 | ×14 |  | `src/lib/storage/data_store.py:64` |
+| [`Revision`](#interface-Revision) | class | ×6 | ×41 | Names one state of a stored file. Only its store can read the token. | `src/lib/storage/data_store.py:57-60` |
+| [`Entry`](#interface-Entry) | class | ×4 | ×18 | A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write. | `src/lib/storage/data_store.py:68-75` |
 | [`Meta`](#interface-Meta) | constant | ×4 | ×21 |  | `src/lib/storage/data_store.py:14` |
-| [`read_text`](#interface-read_text) | function | ×4 | ×7 |  | `src/lib/storage/data_store.py:120-122` |
-| [`NameTaken`](#interface-NameTaken) | class | ×3 | ×6 | Something else already has the name or key an item was to get. | `src/lib/storage/data_store.py:25-26` |
-| [`create_text`](#interface-create_text) | function | ×2 | ×2 | Store a new file at *key*, FileExistsError when the key is taken. | `src/lib/storage/data_store.py:129-131` |
-| [`overwrite_text`](#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/storage/data_store.py:150-151` |
-| [`ByteStore`](#interface-ByteStore) | class | ×1 | ×1 | Files by key, in the database or in a workspace directory. | `src/lib/storage/data_store.py:59-67` |
-| [`StorageError`](#interface-StorageError) | class | ×1 | ×1 | The configured persistent storage could not complete an operation. | `src/lib/storage/data_store.py:17-18` |
-| [`overwrite_bytes`](#interface-overwrite_bytes) | function | ×1 | ×1 | Replace whatever *key* holds. | `src/lib/storage/data_store.py:141-147` |
-| [`read_text_or_none`](#interface-read_text_or_none) | function | ×1 | ×2 |  | `src/lib/storage/data_store.py:134-138` |
-| [`write_text`](#interface-write_text) | function | ×1 | ×3 |  | `src/lib/storage/data_store.py:125-126` |
+| [`read_text`](#interface-read_text) | function | ×4 | ×7 |  | `src/lib/storage/data_store.py:139-141` |
+| [`retry_on_conflict`](#interface-retry_on_conflict) | function | ×4 | ×4 | Run *operation*, again after each conflict with another writer. | `src/lib/storage/data_store.py:28-41` |
+| [`NameTaken`](#interface-NameTaken) | class | ×3 | ×6 | Something else already has the name or key an item was to get. | `src/lib/storage/data_store.py:44-45` |
+| [`create_text`](#interface-create_text) | function | ×2 | ×2 | Store a new file at *key*, FileExistsError when the key is taken. | `src/lib/storage/data_store.py:148-150` |
+| [`overwrite_text`](#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/storage/data_store.py:169-170` |
+| [`ByteStore`](#interface-ByteStore) | class | ×1 | ×1 | Files by key, in the database or in a workspace directory. | `src/lib/storage/data_store.py:78-86` |
+| [`StorageError`](#interface-StorageError) | class | ×1 | ×1 | The configured persistent storage could not complete an operation. | `src/lib/storage/data_store.py:20-21` |
+| [`overwrite_bytes`](#interface-overwrite_bytes) | function | ×1 | ×1 | Replace whatever *key* holds. | `src/lib/storage/data_store.py:160-166` |
+| [`read_text_or_none`](#interface-read_text_or_none) | function | ×1 | ×2 |  | `src/lib/storage/data_store.py:153-157` |
+| [`write_text`](#interface-write_text) | function | ×1 | ×3 |  | `src/lib/storage/data_store.py:144-145` |
+| [`GUARDED_ATTEMPTS`](#interface-GUARDED_ATTEMPTS) | constant | ×0 | ×0 |  | `src/lib/storage/data_store.py:17` |
 
 <a id="interface-StorageNotFoundError"></a>
 
-**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×19 files · ×36 uses
+**`StorageNotFoundError`** · `src/lib/storage/data_store.py:48-49` · class · ×19 files · ×36 uses
 
 ```python
 class StorageNotFoundError(StorageError, FileNotFoundError)
@@ -100,7 +103,7 @@ No file is stored under the key.
 
 <a id="interface-validate_key"></a>
 
-**`validate_key`** · `src/lib/storage/data_store.py:154-170` · function · ×18 files · ×44 uses
+**`validate_key`** · `src/lib/storage/data_store.py:173-189` · function · ×18 files · ×44 uses
 
 ```python
 def validate_key(key: str, *, allow_empty: bool = False) -> str
@@ -110,7 +113,7 @@ def validate_key(key: str, *, allow_empty: bool = False) -> str
 
 <a id="interface-DataStore"></a>
 
-**`DataStore`** · `src/lib/storage/data_store.py:70-117` · class · ×16 files · ×53 uses
+**`DataStore`** · `src/lib/storage/data_store.py:89-136` · class · ×16 files · ×53 uses
 
 ```python
 class DataStore(ByteStore, Protocol)
@@ -123,7 +126,7 @@ One user's files by key.
 
 <a id="interface-InvalidStorageKey"></a>
 
-**`InvalidStorageKey`** · `src/lib/storage/data_store.py:33-34` · class · ×16 files · ×19 uses
+**`InvalidStorageKey`** · `src/lib/storage/data_store.py:52-53` · class · ×16 files · ×19 uses
 
 ```python
 class InvalidStorageKey(ValueError)
@@ -133,7 +136,7 @@ The key is empty, absolute or leaves the storage root.
 
 <a id="interface-StorageConflictError"></a>
 
-**`StorageConflictError`** · `src/lib/storage/data_store.py:21-22` · class · ×11 files · ×21 uses
+**`StorageConflictError`** · `src/lib/storage/data_store.py:24-25` · class · ×9 files · ×14 uses
 
 ```python
 class StorageConflictError(StorageError)
@@ -143,7 +146,7 @@ A file changed after the caller read the revision it is trying to save.
 
 <a id="interface-ABSENT"></a>
 
-**`ABSENT`** · `src/lib/storage/data_store.py:45` · constant · ×8 files · ×14 uses
+**`ABSENT`** · `src/lib/storage/data_store.py:64` · constant · ×8 files · ×14 uses
 
 ```python
 ABSENT
@@ -151,7 +154,7 @@ ABSENT
 
 <a id="interface-Revision"></a>
 
-**`Revision`** · `src/lib/storage/data_store.py:38-41` · class · ×6 files · ×41 uses
+**`Revision`** · `src/lib/storage/data_store.py:57-60` · class · ×6 files · ×41 uses
 
 ```python
 class Revision
@@ -161,7 +164,7 @@ Names one state of a stored file. Only its store can read the token.
 
 <a id="interface-Entry"></a>
 
-**`Entry`** · `src/lib/storage/data_store.py:49-56` · class · ×4 files · ×18 uses
+**`Entry`** · `src/lib/storage/data_store.py:68-75` · class · ×4 files · ×18 uses
 
 ```python
 class Entry
@@ -179,15 +182,29 @@ Meta
 
 <a id="interface-read_text"></a>
 
-**`read_text`** · `src/lib/storage/data_store.py:120-122` · function · ×4 files · ×7 uses
+**`read_text`** · `src/lib/storage/data_store.py:139-141` · function · ×4 files · ×7 uses
 
 ```python
 def read_text(store: DataStore, key: str) -> tuple[str, Revision]
 ```
 
+<a id="interface-retry_on_conflict"></a>
+
+**`retry_on_conflict`** · `src/lib/storage/data_store.py:28-41` · function · ×4 files · ×4 uses
+
+```python
+def retry_on_conflict[Result](
+    operation: Callable[[], Result], give_up_message: str, *, on_conflict: Callable[[], None] | None = None,
+) -> Result
+```
+
+Run *operation*, again after each conflict with another writer.
+
+StorageConflictError with *give_up_message* once that keeps happening. *on_conflict* runs after every conflict.
+
 <a id="interface-NameTaken"></a>
 
-**`NameTaken`** · `src/lib/storage/data_store.py:25-26` · class · ×3 files · ×6 uses
+**`NameTaken`** · `src/lib/storage/data_store.py:44-45` · class · ×3 files · ×6 uses
 
 ```python
 class NameTaken(StorageError)
@@ -197,7 +214,7 @@ Something else already has the name or key an item was to get.
 
 <a id="interface-create_text"></a>
 
-**`create_text`** · `src/lib/storage/data_store.py:129-131` · function · ×2 files · ×2 uses
+**`create_text`** · `src/lib/storage/data_store.py:148-150` · function · ×2 files · ×2 uses
 
 ```python
 def create_text(store: DataStore, key: str, content: str) -> Revision
@@ -207,7 +224,7 @@ Store a new file at *key*, FileExistsError when the key is taken.
 
 <a id="interface-overwrite_text"></a>
 
-**`overwrite_text`** · `src/lib/storage/data_store.py:150-151` · function · ×2 files · ×3 uses
+**`overwrite_text`** · `src/lib/storage/data_store.py:169-170` · function · ×2 files · ×3 uses
 
 ```python
 def overwrite_text(store: DataStore, key: str, content: str) -> Revision
@@ -215,7 +232,7 @@ def overwrite_text(store: DataStore, key: str, content: str) -> Revision
 
 <a id="interface-ByteStore"></a>
 
-**`ByteStore`** · `src/lib/storage/data_store.py:59-67` · class · ×1 files · ×1 uses
+**`ByteStore`** · `src/lib/storage/data_store.py:78-86` · class · ×1 files · ×1 uses
 
 ```python
 class ByteStore(Protocol)
@@ -225,7 +242,7 @@ Files by key, in the database or in a workspace directory.
 
 <a id="interface-StorageError"></a>
 
-**`StorageError`** · `src/lib/storage/data_store.py:17-18` · class · ×1 files · ×1 uses
+**`StorageError`** · `src/lib/storage/data_store.py:20-21` · class · ×1 files · ×1 uses
 
 ```python
 class StorageError(RuntimeError)
@@ -235,7 +252,7 @@ The configured persistent storage could not complete an operation.
 
 <a id="interface-overwrite_bytes"></a>
 
-**`overwrite_bytes`** · `src/lib/storage/data_store.py:141-147` · function · ×1 files · ×1 uses
+**`overwrite_bytes`** · `src/lib/storage/data_store.py:160-166` · function · ×1 files · ×1 uses
 
 ```python
 def overwrite_bytes(store: DataStore, key: str, content: bytes) -> Revision
@@ -247,7 +264,7 @@ StorageConflictError when an existing file changes meanwhile; one created meanwh
 
 <a id="interface-read_text_or_none"></a>
 
-**`read_text_or_none`** · `src/lib/storage/data_store.py:134-138` · function · ×1 files · ×2 uses
+**`read_text_or_none`** · `src/lib/storage/data_store.py:153-157` · function · ×1 files · ×2 uses
 
 ```python
 def read_text_or_none(store: DataStore, key: str) -> str | None
@@ -255,8 +272,16 @@ def read_text_or_none(store: DataStore, key: str) -> str | None
 
 <a id="interface-write_text"></a>
 
-**`write_text`** · `src/lib/storage/data_store.py:125-126` · function · ×1 files · ×3 uses
+**`write_text`** · `src/lib/storage/data_store.py:144-145` · function · ×1 files · ×3 uses
 
 ```python
 def write_text(store: DataStore, key: str, content: str, *, expected: Revision | None = None) -> Revision
+```
+
+<a id="interface-GUARDED_ATTEMPTS"></a>
+
+**`GUARDED_ATTEMPTS`** · `src/lib/storage/data_store.py:17` · constant · ×0 files · ×0 uses
+
+```python
+GUARDED_ATTEMPTS
 ```

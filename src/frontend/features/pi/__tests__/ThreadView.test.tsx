@@ -4,7 +4,7 @@ import { useState } from "react"
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, pressKey, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import {
-  ApiError, fetchThreadCommands, fetchThreadSecrets, keepLocalFile, resetResources, sendPageRecords, uploadFile,
+  ApiError, deleteAttachment, fetchThreadCommands, fetchThreadSecrets, keepLocalFile, resetResources, sendPageRecords, uploadFile,
   type Harness, type LiveNotice, type PendingMessage, type TakenBackMessage, type ThreadItem, type Transcript,
 } from "@/lib/client"
 import { addComment } from "@/components/content/passages/commentStore"
@@ -14,6 +14,7 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { cancelInteraction, startInteraction, startPageRecording } from "@/lib/perf"
 import { owedLeads } from "@/lib/workbenchLead"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
+import { useThreadTurnActions } from "../useThreadTurnActions"
 
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
@@ -26,8 +27,9 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchPiFiles: vi.fn(async () => []),
   fetchThreadCommands: vi.fn(async () => []),
   fetchThreadSecrets: vi.fn(async () => []),
-  sendToThread: vi.fn((_threadId: string, ...message: Parameters<typeof fake.send>) => fake.send(...message)),
+  sendToThread: vi.fn((_threadId: string, ...[text, images, mode]: Parameters<typeof fake.send>) => fake.send(text, images, mode)),
   uploadFile: vi.fn(),
+  deleteAttachment: vi.fn(async () => {}),
   sendPageRecords: vi.fn(async () => {}),
 }))
 vi.mock("@/lib/client/state/liveThread", async (importOriginal) => ({
@@ -64,7 +66,8 @@ const fake = vi.hoisted(() => ({
   announceSecretsChanged: (() => {}) as (threadId: string) => void,
 }))
 vi.mock("@/features/threads/useThread", () => {
-  const actions = { interrupt: fake.interrupt, setModel: async () => {}, command: fake.command }
+  const actions = { interrupt: fake.interrupt, setModel: async () => {}, command: fake.command, removeTurn: async () => [] }
+  const capabilities = new Set(["checkpoints"])
   const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: fake.streaming as ThreadItem | null, status: fake.status, dialog: null })
   const state = () => ({
     summary: null,
@@ -74,6 +77,7 @@ vi.mock("@/features/threads/useThread", () => {
   return {
     useThreadSelector: (_threadId: string, select: (current: ReturnType<typeof state>) => unknown) => select(state()),
     useThreadActions: () => actions,
+    useThreadCapabilities: () => capabilities,
     useWholeTranscript: () => false,
   }
 })
@@ -346,6 +350,28 @@ describe("ThreadView", () => {
       expect(draftText(composerEditor())).toBe("my draft")
     })
 
+    it("puts a refused edit's text and image behind the draft once its turn is removed", async () => {
+      const [question, answer] = settledTurn()
+      const image = { id: "img-1", mimeType: "image/png", url: "/api/threads/t-edit/images/img-1" }
+      fake.items = [{ ...question, turnId: "turn-1", images: [image] } as ThreadItem, answer]
+      fake.send.mockRejectedValueOnce(new ApiError("The model takes no images", 400, "invalid"))
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("frog", { headers: { "Content-Type": "image/png" } })))
+      vi.mocked(uploadFile).mockImplementation(async (_chatId, file) => (
+        { name: file.name, mime: file.type, url: `/api/files/chat/back/att/${file.name}`, active: true }
+      ))
+      function EditingThreadView() {
+        const turnActions = useThreadTurnActions("t-edit")
+        return <ThreadView threadId="t-edit" cwd="/work/pdf" turnActions={turnActions} />
+      }
+      render(<EditingThreadView />)
+      typeInto(composerEditor(), "my draft")
+
+      editPrompt("Summarize it briefly")
+
+      expect(await screen.findByRole("button", { name: "Preview image-1.png" })).toBeTruthy()
+      expect(draftText(composerEditor())).toBe("my draft\n\nSummarize it briefly")
+    })
+
     it("shows a failed way back and leaves the draft empty", async () => {
       const laterPrompt: ThreadItem = { kind: "user", itemId: "u2", turnId: "turn-2", text: "And the toads?", images: [], contextLabels: [] }
       fake.items = [...settledTurn(), laterPrompt]
@@ -400,6 +426,40 @@ describe("ThreadView", () => {
       act(() => refuseRepeat(outdated))
       fireEvent.click(await screen.findByRole("button", { name: "Take back" }))
       await waitFor(() => expect(draftText(composerEditor())).toBe("go on"))
+    })
+
+    describe("the upload of a sent image", () => {
+      function renderWithUpload(threadId: string) {
+        const url = "https://host/api/assets/attachment/chat/pi%3Anew%3A-w-repo/img-01.png"
+        const upload = { name: "img-01 (2).png", mime: "image/png", url, active: true }
+        keepLocalFile(url, new File(["frog"], upload.name, { type: upload.mime }))
+        render(<ThreadView threadId={threadId} cwd="/work/pdf" insertion={{ id: 1, text: "", attachments: [upload] }} />)
+        return screen.findByRole("button", { name: "Preview img-01 (2).png" })
+      }
+
+      it("is deleted once its message arrived, not while that is held", async () => {
+        const { promise: repeatAnswer, resolve: acceptRepeat } = Promise.withResolvers<void>()
+        fake.send.mockRejectedValueOnce(new ApiError("The engine must be updated first", 503, "engine_outdated")).mockReturnValueOnce(repeatAnswer)
+        await renderWithUpload("held-upload")
+
+        sendText("see screenshot")
+        await waitFor(() => expect(fake.send).toHaveBeenCalledTimes(2))
+        expect(deleteAttachment).not.toHaveBeenCalled()
+
+        await act(async () => acceptRepeat())
+        expect(deleteAttachment).toHaveBeenCalledExactlyOnceWith("pi:new:-w-repo", "img-01.png", null)
+      })
+
+      it("stays when its message is refused", async () => {
+        fake.send.mockRejectedValueOnce(new ApiError("The model takes no images", 400, "invalid"))
+        await renderWithUpload("refused-upload")
+
+        sendText("see screenshot")
+        await screen.findByText("The model takes no images")
+        await waitFor(() => expect(draftText(composerEditor())).toBe("see screenshot"))
+        expect(screen.getByRole("button", { name: "Preview img-01 (2).png" })).toBeTruthy()
+        expect(deleteAttachment).not.toHaveBeenCalled()
+      })
     })
 
     describe("a screenshot message the outdated engine refused", () => {

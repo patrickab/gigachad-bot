@@ -44,3 +44,8 @@ export function relocatedProjectPath(path: string, oldSlug: string, newSlug: str
   // The closing slash makes the project's own folder count as one inside the workbench
   return relocatedWorkbenchPath(`${path}/`, oldSlug, newSlug).slice(0, -1)
 }
+
+/** Whether renaming the project `slug` moves the file at `path`: a stored, architecture or workbench file of it. */
+export function isPathOfProject(path: string, slug: string): boolean {
+  return path.startsWith(`graph/${slug}/`) || relocatedProjectPath(path, slug, "") !== path
+}

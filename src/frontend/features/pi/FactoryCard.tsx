@@ -8,7 +8,7 @@ import { Disclosure, StaticRow } from "@/components/ui/Disclosure"
 import { compactStateLabel, formatCost, formatDuration } from "@/lib/domain/factory"
 import { SEVERITIES, severityCountLabel, type Severity } from "@/lib/domain/severities"
 import { cardPoints, rowsWithoutPoints, splitConventionalTitle, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask } from "./factoryCard"
-import { WaveSummary } from "./FactoryNoticeRows"
+import { WaveSummary } from "@/features/threads/FactoryNoticeRows"
 
 interface FactoryCardProps {
   card: Card

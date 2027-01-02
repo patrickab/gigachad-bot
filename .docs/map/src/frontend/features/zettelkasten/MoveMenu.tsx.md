@@ -15,7 +15,7 @@ Provides:
 
 ## Imports
 
-- [`src/frontend/components/ui/MenuPopover.tsx`](../../components/ui/MenuPopover.tsx.md)
+- [`src/frontend/components/ui/ActionMenu.tsx`](../../components/ui/ActionMenu.tsx.md)
 - [`src/frontend/features/zettelkasten/useZettelkasten.ts`](useZettelkasten.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
@@ -28,12 +28,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MoveMenu`](#interface-MoveMenu) | function | ×2 | ×2 |  | `src/frontend/features/zettelkasten/MoveMenu.tsx:11-36` |
+| [`MoveMenu`](#interface-MoveMenu) | function | ×2 | ×2 |  | `src/frontend/features/zettelkasten/MoveMenu.tsx:11-30` |
 | [`folderLabel`](#interface-folderLabel) | constant | ×2 | ×2 |  | `src/frontend/features/zettelkasten/MoveMenu.tsx:9` |
 
 <a id="interface-MoveMenu"></a>
 
-**`MoveMenu`** · `src/frontend/features/zettelkasten/MoveMenu.tsx:11-36` · function · ×2 files · ×2 uses
+**`MoveMenu`** · `src/frontend/features/zettelkasten/MoveMenu.tsx:11-30` · function · ×2 files · ×2 uses
 
 ```tsx
 export function MoveMenu({ entry, library }: { entry: ZettelkastenEntry; library: ZettelkastenLibrary })

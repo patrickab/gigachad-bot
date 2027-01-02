@@ -24,6 +24,7 @@ Invariants:
 
 - [`src/backend/routes/library.py`](../../backend/routes/library.py.md)
 - [`src/backend/routes/logins.py`](../../backend/routes/logins.py.md)
+- [`src/backend/routes/pi.py`](../../backend/routes/pi.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/lib/model_access/genai_host.py`](genai_host.py.md)
 
@@ -50,11 +51,11 @@ Invariants:
 | [`RunningTerminalAnswer`](#interface-RunningTerminalAnswer) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:59-60` |
 | [`Topic`](#interface-Topic) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:30-34` |
 | [`TopicNode`](#interface-TopicNode) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:14-19` |
-| [`ZettelkastenDone`](#interface-ZettelkastenDone) | class | ×1 | ×14 |  | `src/lib/model_access/generated_models.py:241-242` |
-| [`ZettelkastenEntry`](#interface-ZettelkastenEntry) | class | ×1 | ×2 | A note as the list shows it: `name` is its file name without `.md`, `folder` "" while it is unsorted. | `src/lib/model_access/generated_models.py:203-218` |
+| [`ZettelkastenDone`](#interface-ZettelkastenDone) | class | ×1 | ×21 |  | `src/lib/model_access/generated_models.py:241-242` |
+| [`ZettelkastenEntry`](#interface-ZettelkastenEntry) | class | ×1 | ×3 | A note as the list shows it: `name` is its file name without `.md`, `folder` "" while it is unsorted. | `src/lib/model_access/generated_models.py:203-218` |
 | [`ZettelkastenImage`](#interface-ZettelkastenImage) | class | ×1 | ×2 | An image stored for the notes; `reference` is the Markdown that shows it in any of them. | `src/lib/model_access/generated_models.py:245-248` |
 | [`ZettelkastenImageData`](#interface-ZettelkastenImageData) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:251-253` |
-| [`ZettelkastenNote`](#interface-ZettelkastenNote) | class | ×1 | ×2 | A note with its text; `source` is the whole file, YAML header included. | `src/lib/model_access/generated_models.py:221-238` |
+| [`ZettelkastenNote`](#interface-ZettelkastenNote) | class | ×1 | ×3 | A note with its text; `source` is the whole file, YAML header included. | `src/lib/model_access/generated_models.py:221-238` |
 | [`CategoryNumbers`](#interface-CategoryNumbers) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:350-355` |
 | [`CommandEvidence`](#interface-CommandEvidence) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:311-314` |
 | [`DeviceCode`](#interface-DeviceCode) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:128-131` |
@@ -244,7 +245,7 @@ class TopicNode(ContractModel)
 
 <a id="interface-ZettelkastenDone"></a>
 
-**`ZettelkastenDone`** · `src/lib/model_access/generated_models.py:241-242` · class · ×1 files · ×14 uses
+**`ZettelkastenDone`** · `src/lib/model_access/generated_models.py:241-242` · class · ×1 files · ×21 uses
 
 ```python
 class ZettelkastenDone(ContractModel)
@@ -252,7 +253,7 @@ class ZettelkastenDone(ContractModel)
 
 <a id="interface-ZettelkastenEntry"></a>
 
-**`ZettelkastenEntry`** · `src/lib/model_access/generated_models.py:203-218` · class · ×1 files · ×2 uses
+**`ZettelkastenEntry`** · `src/lib/model_access/generated_models.py:203-218` · class · ×1 files · ×3 uses
 
 ```python
 class ZettelkastenEntry(ContractModel)
@@ -280,7 +281,7 @@ class ZettelkastenImageData(ContractModel)
 
 <a id="interface-ZettelkastenNote"></a>
 
-**`ZettelkastenNote`** · `src/lib/model_access/generated_models.py:221-238` · class · ×1 files · ×2 uses
+**`ZettelkastenNote`** · `src/lib/model_access/generated_models.py:221-238` · class · ×1 files · ×3 uses
 
 ```python
 class ZettelkastenNote(ContractModel)

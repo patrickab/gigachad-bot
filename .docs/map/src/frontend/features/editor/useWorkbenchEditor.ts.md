@@ -6,23 +6,25 @@ Used by surfaces that switch between files, such as the side panel. The first fi
 
 Consumes:
 - The Neovim session hook, its commands and its running/stopped status
-- The app's file change feed and rename events
+- The app's file change feed and its rename and removal events
 - The backend's file read and write routes
 
 Provides:
-- Changes from outside Neovim are pushed into its buffer and merged there into unsaved edits, on the file's change event or when the owner asks for a fresh read
+- Changes from outside Neovim are pushed into its buffer on the file's change event and merged there into unsaved edits
 - The text it holds per file follows the disk also while no session takes the change (stopped or Neovim off), for a rendered view and a restart
 - Jumping to a line in any file: the jump waits for the file's buffer and for the first file's text; in the shown file a stopped session refuses it with a notice
+- Saving all open files leaves out the deleted ones, so that ending a session does not bring them back
 - Refused commands of the owner and files that did not open reach the owner as a notice; a refused push of a disk change does not
 
 Invariants:
 - The session is named after its first file for good; only the buffer's path follows renames
 - The path Neovim shows is kept in a ref, because it must be right before the owner's path catches up
-- Writes run one after another, in the order they were saved
-- A failed open never removes a file from the synced texts: dropping the first file ends the session and its unsaved edits
+- Saves and reads of changed files run one at a time through one queue, in the order they were asked for, so no read answers with text a save has replaced meanwhile
+- A failed open never removes a file from the synced texts
 
 State:
 - Per open file its text on disk as last read or saved, held both as state and as a ref for callbacks between renders
+- The open files that were deleted and not seen or written since
 
 Facts:
 - The session connects while the first file is still being read; a failed read of that file ends it
@@ -59,12 +61,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:65-242` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:66-248` |
 | [`WorkbenchEditor`](#interface-WorkbenchEditor) | interface | ×1 | ×1 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:36-55` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:65-242` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:66-248` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
@@ -76,6 +78,7 @@ Edit the file at `path` in Neovim. Files shown before stay open as hidden buffer
 - `:w` writes the file, merged with what others wrote since. A refused write leaves the edits unsaved in Neovim
 - A change of an open file on disk is merged into its unsaved edits, which stay unsaved. Where both changed a line, the disk wins
 - A renamed file keeps its buffer and unsaved edits
+- `saveAll` does not bring a deleted file back and rejects when it has unsaved edits, a repeated `:w` writes it anew
 
 <a id="interface-WorkbenchEditor"></a>
 

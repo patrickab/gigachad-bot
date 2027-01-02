@@ -1,14 +1,14 @@
-// The comments waiting to be sent, per recipient (a composer's draft key, a document's chat): they survive a reload.
+// The comments waiting to be sent, per recipient (a composer's draft key, a document's chat): they survive a reload
+// and are shared by every browser tab.
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
+import { createDraftStore } from "@/lib/draftStore"
+import { storageKeysUnder } from "@/lib/storage"
 import type { PassageComment } from "./passage"
 
 const STORAGE_PREFIX = "gigachad:comments:"
 const NO_COMMENTS: readonly PassageComment[] = []
-const byRecipient = new Map<string, readonly PassageComment[]>()
-const listeners = new Set<() => void>()
 
 function isComment(value: unknown): value is PassageComment {
   const comment = value as Partial<PassageComment> | null
@@ -16,8 +16,7 @@ function isComment(value: unknown): value is PassageComment {
     && typeof comment.document?.key === "string" && typeof comment.anchor?.quote === "string"
 }
 
-function parse(raw: string | null): readonly PassageComment[] {
-  if (raw === null) return NO_COMMENTS
+function parse(raw: string): readonly PassageComment[] {
   try {
     const parsed: unknown = JSON.parse(raw)
     return Array.isArray(parsed) ? parsed.filter(isComment) : NO_COMMENTS
@@ -26,20 +25,16 @@ function parse(raw: string | null): readonly PassageComment[] {
   }
 }
 
-export function commentsFor(recipient: string): readonly PassageComment[] {
-  let comments = byRecipient.get(recipient)
-  if (!comments) {
-    comments = parse(readStorageOrMemory(STORAGE_PREFIX + recipient))
-    byRecipient.set(recipient, comments)
-  }
-  return comments
-}
+const store = createDraftStore<readonly PassageComment[]>({
+  storagePrefix: STORAGE_PREFIX,
+  empty: NO_COMMENTS,
+  isEmpty: (comments) => comments.length === 0,
+  parse,
+  serialize: (comments) => JSON.stringify(comments),
+})
 
-function setComments(recipient: string, comments: readonly PassageComment[]) {
-  byRecipient.set(recipient, comments.length === 0 ? NO_COMMENTS : comments)
-  writeStorageOrMemory(STORAGE_PREFIX + recipient, comments.length === 0 ? null : JSON.stringify(comments))
-  for (const listener of listeners) listener()
-}
+export const commentsFor = store.read
+const setComments = store.write
 
 export function addComment(recipient: string, comment: Omit<PassageComment, "id">): string {
   const id = crypto.randomUUID()
@@ -88,22 +83,10 @@ export function moveComments(from: string, to: string) {
 
 const DOCUMENT = "document:"
 
-function recipients(): string[] {
-  const stored = new Set(byRecipient.keys())
-  try {
-    for (let index = 0; index < localStorage.length; index++) {
-      const key = localStorage.key(index)
-      if (key?.startsWith(STORAGE_PREFIX)) stored.add(key.slice(STORAGE_PREFIX.length))
-    }
-  } catch {
-    // Storage is unavailable: what this page holds is all there is
-  }
-  return [...stored]
-}
-
 /** Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path. */
 export function relocateComments(relocated: (path: string) => string) {
-  for (const recipient of recipients()) {
+  for (const key of storageKeysUnder(STORAGE_PREFIX)) {
+    const recipient = key.slice(STORAGE_PREFIX.length)
     const comments = commentsFor(recipient)
     if (comments.length === 0) continue
     const followed = comments.map((comment) => {
@@ -116,11 +99,6 @@ export function relocateComments(relocated: (path: string) => string) {
   }
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  return () => { listeners.delete(listener) }
-}
-
 export function useComments(recipient: string): readonly PassageComment[] {
-  return useSyncExternalStore(subscribe, () => commentsFor(recipient), () => NO_COMMENTS)
+  return useSyncExternalStore(store.subscribe, () => commentsFor(recipient), () => NO_COMMENTS)
 }

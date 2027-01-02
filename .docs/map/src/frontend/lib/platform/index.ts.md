@@ -34,23 +34,25 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/MobileClient.tsx`](../../features/mobile/MobileClient.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../../features/mobile/sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
-- [`src/frontend/features/pi/notifications.ts`](../../features/pi/notifications.ts.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](../../features/settings/ServerAddress.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
+- [`src/frontend/features/threads/notifications.ts`](../../features/threads/notifications.ts.md)
 - [`src/frontend/lib/clientSetup.ts`](../clientSetup.ts.md)
 - [`src/frontend/lib/perf/view.ts`](../perf/view.ts.md)
 - [`src/frontend/lib/platform/browser.ts`](browser.ts.md)
 - [`src/frontend/lib/platform/desktop.ts`](desktop.ts.md)
+- [`src/frontend/lib/storage.ts`](../storage.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](#interface-platform) | constant | ×8 | ×19 |  | `src/frontend/lib/platform/index.ts:46` |
+| [`platform`](#interface-platform) | constant | ×10 | ×22 |  | `src/frontend/lib/platform/index.ts:46` |
 | [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:20-38` |
 | [`NotificationDetails`](#interface-NotificationDetails) | interface | ×1 | ×1 |  | `src/frontend/lib/platform/index.ts:10-18` |
 | [`DesktopMode`](desktop.ts.md#interface-DesktopMode) | re-export | ×0 | ×0 | from src/frontend/lib/platform/desktop.ts | `src/frontend/lib/platform/index.ts:6` |
@@ -58,7 +60,7 @@ Facts:
 
 <a id="interface-platform"></a>
 
-**`platform`** · `src/frontend/lib/platform/index.ts:46` · constant · ×8 files · ×19 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:46` · constant · ×10 files · ×22 uses
 
 ```ts
 export const platform: Platform

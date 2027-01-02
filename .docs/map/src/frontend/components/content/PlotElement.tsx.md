@@ -29,6 +29,7 @@ Facts:
 - The options of `next/dynamic` must be an object literal at the call
 - Fill mode needs a parent with a definite height
 - Trackpad pinches (trusted ctrl+wheel) are swallowed; touch pinches are replayed as synthetic wheel events, which that handler lets pass
+- The host carries the own-wheel attribute of `lib/wheelGestures.ts`, so the desktop app does not zoom itself on Ctrl+wheel or a pinch over the chart
 - A click on download before the chart is drawn does nothing
 - The export changes the live chart's background and restores it even when the export fails
 
@@ -49,6 +50,7 @@ Facts:
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/download.ts`](../../lib/download.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+- [`src/frontend/lib/wheelGestures.ts`](../../lib/wheelGestures.ts.md)
 - [`src/frontend/packages/chat-ui/src/useActionFeedback.ts`](../../packages/chat-ui/src/useActionFeedback.ts.md)
 
 ## Imported by
@@ -60,18 +62,18 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../../features/mobile/files/MarkdownFileView.tsx.md)
 - [`src/frontend/features/notebook/outputRenderers.tsx`](../../features/notebook/outputRenderers.tsx.md)
-- [`src/frontend/features/pi/ThreadPlot.tsx`](../../features/pi/ThreadPlot.tsx.md)
+- [`src/frontend/features/threads/ThreadPlot.tsx`](../../features/threads/ThreadPlot.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlotElement`](#interface-PlotElement) | constant | ×8 | ×10 | Memoized: a canvas renders its plots anew on every frame of a pan or zoom | `src/frontend/components/content/PlotElement.tsx:106-258` |
-| [`hasFormula`](#interface-hasFormula) | function | ×0 | ×0 | Whether any text in a figure, or in a part of one, holds a `$…$` formula. | `src/frontend/components/content/PlotElement.tsx:57-61` |
+| [`PlotElement`](#interface-PlotElement) | constant | ×8 | ×10 | Memoized: a canvas renders its plots anew on every frame of a pan or zoom | `src/frontend/components/content/PlotElement.tsx:107-260` |
+| [`hasFormula`](#interface-hasFormula) | function | ×0 | ×0 | Whether any text in a figure, or in a part of one, holds a `$…$` formula. | `src/frontend/components/content/PlotElement.tsx:58-62` |
 
 <a id="interface-PlotElement"></a>
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:106-258` · constant · ×8 files · ×10 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:107-260` · constant · ×8 files · ×10 uses
 
 ```tsx
 export const PlotElement
@@ -81,7 +83,7 @@ Memoized: a canvas renders its plots anew on every frame of a pan or zoom
 
 <a id="interface-hasFormula"></a>
 
-**`hasFormula`** · `src/frontend/components/content/PlotElement.tsx:57-61` · function · ×0 files · ×0 uses
+**`hasFormula`** · `src/frontend/components/content/PlotElement.tsx:58-62` · function · ×0 files · ×0 uses
 
 ```tsx
 export function hasFormula(figurePart: unknown): boolean

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Writes the files generated from the answer schemas and agents' contracts (Python models, published types), then the
 # frontend's copies (src/frontend/lib/factory-answers/) of what this checkout's agent factory publishes: answer types,
-# samples, detail texts and actions. Needs only the root node_modules, no installed factory release.
+# samples, detail texts and actions. Last the tables by which the frontend checks the answers, from those copies and the
+# frontend's own types (lib/domain). Needs only the root node_modules, no installed factory release.
 #
 #   scripts/sync-factory-answers.sh          writes the files: commit them with the change of their source
 #   scripts/sync-factory-answers.sh --check  writes nothing in the checkout, exits 1 and names each stale file
@@ -46,12 +47,21 @@ bun "$package/src/cli.ts" actions --json >"$fresh/actions.json"
         "$fresh/actions.json"
 } >"$fresh/action-names.ts"
 
-for file in "${answer_files[@]}" actions.json action-names.ts; do
+# Writes the fresh file $1 to the copies, or reports it when the one there is stale.
+settle() {
+    local file=$1
     if [[ $is_check -eq 0 ]]; then
         cp -- "$fresh/$file" "$copies/$file"
     elif ! cmp -s -- "$fresh/$file" "$copies/$file"; then
         printf '%s/%s is stale: run `scripts/sync-factory-answers.sh` and commit it\n' "$copies" "$file"
         status=1
     fi
+}
+
+for file in "${answer_files[@]}" actions.json action-names.ts; do
+    settle "$file"
 done
+# After the copies, which it reads
+bun packages/agent-factory/scripts/generate-answer-tables.ts >"$fresh/answer-tables.ts"
+settle answer-tables.ts
 exit "$status"

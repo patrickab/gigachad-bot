@@ -7,8 +7,15 @@ from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 import pytest
 
+from lib.storage.changes import latest_changes
 from lib.storage.user_settings import LaunchModel, UserSettings, UserSettingsStore
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.database import (  # noqa: F401
+    clean_database_fixture,
+    create_user,
+    create_user_and_device,
+    database_url_fixture,
+    postgres_pool_fixture,
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -20,6 +27,20 @@ def test_an_update_sets_the_named_fields_and_null_resets_one(postgres_pool):
     store.update(UserSettings.model_validate({"theme": None, "neovim": True}))
 
     assert store.load().model_dump(exclude_none=True) == {"neovim": True, "launch_model": {"harness": "claude", "model": "opus"}}
+
+
+def test_an_update_tells_the_users_devices_which_settings_changed_and_who_changed_them(postgres_pool):
+    user_id, device_id = create_user_and_device(postgres_pool)
+    store = UserSettingsStore(postgres_pool, user_id, device_id)
+
+    store.update(UserSettings(theme="light", glass=True))
+    store.update(UserSettings.model_validate({"theme": None}))
+
+    changes = latest_changes(postgres_pool, user_id, since=0)
+    assert [(change["resource_kind"], change["resource_key"], change["operation"], change["device_id"]) for change in changes] == [
+        ("setting", "glass", "write", device_id),
+        ("setting", "theme", "delete", device_id),
+    ]
 
 
 def wait_until_blocked(pool, connection_count: int) -> None:

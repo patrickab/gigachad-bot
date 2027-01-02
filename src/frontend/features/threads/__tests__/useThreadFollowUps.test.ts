@@ -8,8 +8,8 @@ import { threadSummary } from "@/__tests__/threadFixtures"
 import { sendToThread, type OutgoingImage, type TakenBackMessage } from "@/lib/client"
 import { compactAfterTurn, useFailedCompaction, useThreadFollowUps } from "../useThreadFollowUps"
 
-/** `answer lost`: the message arrived, but nothing says so; `refused`: for good. */
-type SendFailure = "outdated" | "unreachable" | "answer lost" | "refused"
+/** `answer lost`: the message arrived, but nothing says so; `refused`: for good; `refused turn`: by Pi, as a turn that fails. */
+type SendFailure = "outdated" | "unreachable" | "answer lost" | "refused" | "refused turn"
 let sendFailure: SendFailure | null = null
 
 /** Holds the answers to `/send` back until it resolves. */
@@ -41,8 +41,14 @@ async function answerSend(arrived: Response, { path, body }: FakeRequest): Promi
   if (sendFailure === "outdated") return refusal(503, { code: "engine_outdated", message: "The engine must be updated first" })
   if (sendFailure === "refused") return refusal(409, "The workspace ended")
   if (sendFailure === "unreachable") return refusal(503, "genai-host is not reachable")
+  if (sendFailure === "refused turn") {
+    const turn = `refused-${attempts.length}`
+    startTurn(threadId, turn)
+    failTurn(threadId, turn)
+    return refusal(409, "The provider login expired")
+  }
   if (key && arrivedKeys.has(key)) return arrived
-  if (key && summaryOf(threadId).status === "running") return refusal(409, "The thread is running")
+  if (key && summaryOf(threadId).status === "running") return refusal(409, { code: "running", message: "The thread is running" })
   if (key) arrivedKeys.add(key)
   sent.push({ threadId, text, mode })
   if (sendFailure === "answer lost") return refusal(503, "genai-host is not reachable")
@@ -52,6 +58,12 @@ async function answerSend(arrived: Response, { path, body }: FakeRequest): Promi
 function endTurn(threadId: string, turn: string) {
   summaryOf(threadId).status = "idle"
   socket().emit(threadId, { type: "turn.ended", turn, result: { status: "completed", usage: null } })
+}
+
+function failTurn(threadId: string, turn: string) {
+  summaryOf(threadId).status = "failed"
+  const result = { status: "failed", reason: "error", message: "The provider login expired", usage: null } as const
+  socket().emit(threadId, { type: "turn.ended", turn, result })
 }
 
 function startTurn(threadId: string, turn: string) {
@@ -165,6 +177,120 @@ describe("useThreadFollowUps", () => {
     expect(followUps.current.texts).toEqual([])
   })
 
+  it.each(["steer", "followUp"] as const)("sends a second message as %s when its turn started before the browser heard of it", async (queueMode) => {
+    const threadId = `quick-${queueMode}`
+    addThread(threadId, { summary: threadSummary(threadId, { status: "idle" }) })
+    const { result: followUps } = renderHook(() => useThreadFollowUps(threadId))
+    await act(() => followUps.current.send("first", [], queueMode))
+    summaryOf(threadId).status = "running"
+    await act(() => followUps.current.send("second", [], queueMode))
+    expect(sent).toEqual([{ threadId, text: "first", mode: "prompt" }, { threadId, text: "second", mode: queueMode }])
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  it("holds a first message that arrived without an answer and repeats it, so that it arrives once", async () => {
+    vi.useFakeTimers()
+    addThread("lost-first", { summary: threadSummary("lost-first", { status: "idle" }) })
+    const { result: followUps } = renderHook(() => useThreadFollowUps("lost-first"))
+    sendFailure = "answer lost"
+    await act(() => followUps.current.send("go on", [], "steer"))
+    const waiting = "genai-host is not reachable. Your message is sent again automatically."
+    expect(followUps.current).toMatchObject({ texts: ["go on"], waiting })
+
+    sendFailure = null
+    await pass(10_000)
+    expect(textsSentTo("lost-first")).toEqual(["go on"])
+    expect(attempts).toHaveLength(2)
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  let pageCount = 0
+
+  /** A view of the thread in a page loaded anew, which knows only what the device stored; the old page's timers are gone. */
+  async function reloadPage(threadId: string) {
+    unmounts.splice(0).forEach((unmount) => unmount())
+    vi.clearAllTimers()
+    pageCount += 1
+    // The query makes it a module of its own, with no follow-ups in memory
+    const page = await import(/* @vite-ignore */ `../useThreadFollowUps?page=${pageCount}`) as typeof import("../useThreadFollowUps")
+    const { result, unmount } = renderHook(() => page.useThreadFollowUps(threadId))
+    unmounts.push(unmount)
+    return result
+  }
+
+  /** An idle thread whose first message "go on" meets `failure`; timers are fake from then on. */
+  async function mountFirstFailed(threadId: string, failure: SendFailure, images: OutgoingImage[] = []) {
+    vi.useFakeTimers()
+    addThread(threadId, { summary: threadSummary(threadId, { status: "idle" }) })
+    const { result: followUps, unmount } = renderHook(() => useThreadFollowUps(threadId))
+    unmounts.push(unmount)
+    sendFailure = failure
+    await act(() => followUps.current.send("go on", images, "steer"))
+    sendFailure = null
+    return followUps
+  }
+
+  it.each([
+    ["arrived", "reloaded-arrived", "answer lost"],
+    ["did not arrive", "reloaded-lost", "unreachable"],
+  ] as const)("still holds a prompt without an answer that %s after a reload, and delivers it once", async (_, threadId, failure) => {
+    await mountFirstFailed(threadId, failure)
+    const followUps = await reloadPage(threadId)
+    expect(followUps.current.texts).toEqual(["go on"])
+
+    await pass(10_000)
+    expect(textsSentTo(threadId)).toEqual(["go on"])
+    expect(new Set(attemptedKeys()).size).toBe(1)
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+    expect((await reloadPage(threadId)).current.texts).toEqual([])
+  })
+
+  it("still holds a prompt that was on its way when the page was reloaded", async () => {
+    vi.useFakeTimers()
+    addThread("reloaded-in-flight", { summary: threadSummary("reloaded-in-flight", { status: "idle" }) })
+    const { result: oldPage, unmount } = renderHook(() => useThreadFollowUps("reloaded-in-flight"))
+    unmounts.push(unmount)
+    sendGate = new Promise(() => {})
+    await act(async () => void oldPage.current.send("go on", [], "steer"))
+    sendGate = null
+    expect((await reloadPage("reloaded-in-flight")).current.texts).toEqual(["go on"])
+    await pass(10_000)
+    expect(textsSentTo("reloaded-in-flight")).toEqual(["go on"])
+    expect(new Set(attemptedKeys()).size).toBe(1)
+  })
+
+  it("says after a reload that a held message lost its images", async () => {
+    await mountFirstFailed("reloaded-images", "unreachable", [{ mimeType: "image/png", data: btoa("frog") }])
+    const followUps = await reloadPage("reloaded-images")
+    expect(followUps.current.waiting).toContain("Its images were lost")
+  })
+
+  it("does not send a prompt in one page that another page took back", async () => {
+    const otherPage = await mountFirstFailed("two-pages", "unreachable")
+    const followUps = await reloadPage("two-pages")
+    expect(takeBackFrom(otherPage)).toEqual([{ text: "go on", images: [] }])
+    await pass(10_000)
+    expect(textsSentTo("two-pages")).toEqual([])
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  it("rejects a first message without an answer that the user stopped meanwhile, and does not repeat it", async () => {
+    vi.useFakeTimers()
+    addThread("stopped-first", { summary: threadSummary("stopped-first", { status: "idle" }) })
+    const { result: followUps } = renderHook(() => useThreadFollowUps("stopped-first"))
+    const gate = Promise.withResolvers<void>()
+    sendGate = gate.promise
+    sendFailure = "unreachable"
+    const sending = expect(followUps.current.send("go on", [], "steer")).rejects.toThrow("genai-host is not reachable")
+    await pass(0)
+    expect(takeBackFrom(followUps)).toEqual([])
+    gate.resolve()
+    await pass(30_000)
+    await sending
+    expect(attempts).toHaveLength(1)
+    expect(followUps.current.texts).toEqual([])
+  })
+
   it("holds a message the outdated engine refused, and queues the next one behind it", async () => {
     const followUps = mountFollowUps("behind")
     sendFailure = "outdated"
@@ -253,7 +379,7 @@ describe("useThreadFollowUps", () => {
     sendFailure = null
     await pass(10_000)
     expect(followUps.current.texts).toEqual(["ok"])
-    await act(() => followUps.current.send("later", [], "prompt"))
+    await act(() => followUps.current.send("later", [], "steer"))
     expect(followUps.current.texts).toEqual(["ok", "later"])
 
     await pass(10_000)
@@ -272,9 +398,8 @@ describe("useThreadFollowUps", () => {
     await sendRefused(followUps, "go on")
     await pass(10_000)
     expect(textsSentTo("resent")).toEqual(["go on"])
-    const [takenBack, direct, resent] = attemptedKeys()
-    expect(direct).toBeUndefined()
-    expect(resent).not.toBe(takenBack)
+    const [takenBack, ...resent] = attemptedKeys()
+    expect(resent).not.toContain(takenBack)
   })
 
   it("sends a text refused for good with its key again once a turn ends", async () => {
@@ -284,6 +409,16 @@ describe("useThreadFollowUps", () => {
     await pass(20)
     expect(textsSentTo("refused-again")).toEqual(["go on"])
     expect(new Set(attemptedKeys()).size).toBe(1)
+  })
+
+  it("repeats a held message once when Pi refuses it with a turn that fails, and keeps it as not sent", async () => {
+    const followUps = await mountFailed("refused-turn", "unreachable")
+    attempts.length = 0
+    sendFailure = "refused turn"
+    await pass(12_000)
+    expect(attempts).toHaveLength(1)
+    const waiting = "The provider login expired. Your message was not sent."
+    expect(followUps.current).toMatchObject({ texts: ["go on"], waiting, isSending: false })
   })
 
   /** A follow-up "go on" in flight when the user stops the turn; `answer` lets its send end. */
@@ -319,7 +454,7 @@ describe("useThreadFollowUps", () => {
     const listed = { texts: ["go on"], waiting: "genai-host is not reachable. Your message is not sent again.", isSending: false }
     expect(followUps.current).toMatchObject(listed)
 
-    await act(() => followUps.current.send("something else", [], "prompt"))
+    await act(() => followUps.current.send("something else", [], "steer"))
     await sendRefused(followUps, "held later")
     await pass(10_000)
     endTurn("stopped", "t3")
@@ -329,6 +464,16 @@ describe("useThreadFollowUps", () => {
 
     expect(takeBackFrom(followUps)).toEqual([{ text: "go on", images: [] }])
     expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  it("lists a message the user stopped on its way after a reload, without sending it", async () => {
+    await mountStoppedInFlight("stopped-reloaded")
+    sendGate = null
+    const followUps = await reloadPage("stopped-reloaded")
+    await pass(30_000)
+    expect(attempts).toHaveLength(1)
+    expect(takeBackFrom(followUps)).toEqual([{ text: "go on", images: [] }])
+    expect((await reloadPage("stopped-reloaded")).current.texts).toEqual([])
   })
 
   it("forgets a message whose send succeeded after the user stopped it", async () => {
@@ -344,7 +489,7 @@ describe("useThreadFollowUps", () => {
     sendGate = gate.promise
     await pass(10_000)
     takeBackFrom(followUps)
-    await act(() => followUps.current.send("next", [], "prompt"))
+    await act(() => followUps.current.send("next", [], "steer"))
     gate.resolve()
     await pass(20)
     sendFailure = null

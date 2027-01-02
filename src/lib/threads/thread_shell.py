@@ -10,6 +10,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import os
+import re
 import shutil
 import signal
 from typing import TYPE_CHECKING, override
@@ -27,8 +28,9 @@ MAX_OUTPUT_LINES = 2000
 MAX_OUTPUT_BYTES = 50 * 1024
 SHELL_TIMEOUT_SECONDS = 600.0
 OUTPUT_GRACE_SECONDS = 0.5
-_SHELL_BLOCK_START = "Ran `"
-_WIDGET_ERROR_BLOCK_START = "Script error in widget "
+# What `with_context` writes. The end names the parts too: an output can hold any text, but not the id it gets afterwards.
+# `skillText.ts` and the session titles of harness-bridge's `catalogue.ts` read the same form.
+_CONTEXT = re.compile(r'^<agent-notice parts="([^"]*)">\n.*?\n</agent-notice \1>(?:\n\n)?', re.DOTALL | re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -152,26 +154,18 @@ def shell_part(command: str, run: ShellRun, is_context: bool) -> UiPart:
 
 
 def with_context(parts: list[UiPart], text: str) -> str:
-    """The message to the agent: *parts*, then *text*."""
-    blocks = [_context_block(part) for part in parts]
-    return "\n\n".join([*blocks, text])
+    """The message to the agent: *parts* in a tag that names their ids, then *text*."""
+    if not parts:
+        return text
+    call_ids = " ".join(part.call_id for part in parts)
+    blocks = "\n\n".join(_context_block(part) for part in parts)
+    return f'<agent-notice parts="{call_ids}">\n{blocks}\n</agent-notice {call_ids}>\n\n{text}'
 
 
-def may_hold_context(message: str) -> bool:
-    """False when `split_context` would find no part in *message*, whichever parts were told."""
-    return _SHELL_BLOCK_START in message or _WIDGET_ERROR_BLOCK_START in message
-
-
-def split_context(told_parts: list[UiPart], message: str) -> tuple[list[UiPart], str]:
-    """The parts `with_context` put before the text of *message*, and the text."""
-    # Compared whole: an output can hold any text, a block's end too.
-    blocks = [(part, f"{_context_block(part)}\n\n") for part in told_parts]
-    found: list[UiPart] = []
-    while match := next((entry for entry in blocks if message.startswith(entry[1])), None):
-        blocks.remove(match)
-        found.append(match[0])
-        message = message.removeprefix(match[1])
-    return found, message
+def split_context(message: str) -> tuple[list[str], str]:
+    """The ids of the parts `with_context` put into *message*, and the message without them."""
+    call_ids = [call_id for ids in _CONTEXT.findall(message) for call_id in ids.split()]
+    return call_ids, _CONTEXT.sub("", message)
 
 
 def _context_block(part: UiPart) -> str:
@@ -179,5 +173,5 @@ def _context_block(part: UiPart) -> str:
         raise TypeError(f"A pending-context part holds an object, got {part.content!r} ({part.tool})")
     if part.tool == WIDGET_ERROR_TOOL:
         widget, title, message = (part.content[key] for key in ("widget", "title", "message"))
-        return f'{_WIDGET_ERROR_BLOCK_START}{widget} ("{title}"):\n```\n{message}\n```'
-    return f"{_SHELL_BLOCK_START}{part.content['command']}`\n```\n{part.content['output']}\n```"
+        return f'Script error in widget {widget} ("{title}"):\n```\n{message}\n```'
+    return f"Ran `{part.content['command']}`\n```\n{part.content['output']}\n```"

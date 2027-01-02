@@ -7,7 +7,8 @@ import { pacedRuns } from "../streams/pacedRuns"
 import { createResource, onResourcesReset } from "./resource"
 import { KEEP_EQUAL } from "./resources"
 import type { WavesListPart } from "agent-factory/answers"
-import { parseFactoryAnswer, type FactoryAnswers } from "@/lib/domain/factoryAnswers"
+import { parseFactoryAnswer, type FactoryAnswerAction, type FactoryAnswers } from "@/lib/domain/factoryAnswers"
+import { readOneAtATime } from "@/lib/domain/readOneAtATime"
 import { createBrainstormReader } from "./brainstormReader"
 
 /** The factory reads views share, by action, with the answer each gives. */
@@ -47,7 +48,7 @@ const listeners = new Set<() => void>()
 const notifyListeners = () => listeners.forEach((listener) => listener())
 
 /** The core's answer; one the parser rejects throws its problem line. */
-async function readListAnswer<A extends FactoryReadAction>(action: A, params: Readonly<Record<string, unknown>>): Promise<FactoryReadAnswers[A]> {
+export async function readFactoryAnswer<A extends FactoryAnswerAction>(action: A, params: Readonly<Record<string, unknown>>): Promise<FactoryAnswers[A]> {
   const value = await callFactory<unknown>(action, params)
   const waveListParts = action === "waves.list" ? params.parts as readonly WavesListPart[] | undefined : undefined
   const parsed = parseFactoryAnswer(action, value, waveListParts)
@@ -77,7 +78,7 @@ const answerReaders: { [A in FactoryReadAction]?: CreateAnswerReader<FactoryRead
 function createAnswerReader<A extends FactoryReadAction>(
   action: A, params: Readonly<Record<string, unknown>>, show: (answer: FactoryReadAnswers[A]) => void,
 ): AnswerReader<FactoryReadAnswers[A]> {
-  return answerReaders[action]?.(params, show) ?? { read: () => readListAnswer(action, params), same: KEEP_EQUAL.same }
+  return answerReaders[action]?.(params, show) ?? { read: () => readFactoryAnswer(action, params), same: KEEP_EQUAL.same }
 }
 
 function createFactoryRead<A extends FactoryReadAction>(
@@ -90,14 +91,11 @@ function createFactoryRead<A extends FactoryReadAction>(
     const answer = await read()
     readAtMs = Date.now()
     return answer
-  }, { same })
+  }, { same, retriesFailedFirstLoad: false })
   resource.subscribe(notifyListeners)
   let failure: unknown = null
   /** A notice may have come since the last read began, or that read failed. */
   let isOutdated = true
-  let reading: Promise<void> | null = null
-  /** The one more read that every ask during `reading` shares. */
-  let queued: Promise<void> | null = null
   let mountedReaderCount = 0
   let stopNotices: (() => void) | null = null
   /** The rest each visible reader wants. */
@@ -110,26 +108,14 @@ function createFactoryRead<A extends FactoryReadAction>(
     failure = cause
     notifyListeners()
   }
-  const settle = (cause: unknown) => {
-    reading = null
-    recordOutcome(cause)
-  }
-  const begin = (): Promise<void> => {
-    queued = null
+  const refresh = readOneAtATime((): Promise<void> => {
     isOutdated = false
-    reading = resource.load().then(() => {
-      settle(null)
+    return resource.load().then(() => {
+      recordOutcome(null)
       // Not awaited: the answer shows without its missing parts
       loadMissing?.().catch(recordOutcome)
-    }, settle)
-    return reading
-  }
-  const refresh = (): Promise<void> => {
-    if (queued) return queued
-    if (!reading) return begin()
-    queued = reading.then(begin)
-    return queued
-  }
+    }, recordOutcome)
+  })
 
   const leastRestMs = () => visibleReaders.size === 0 ? 0 : Math.min(...[...visibleReaders].map((reader) => reader.restMs))
   const readMissedNotice = () => isOutdated && visibleReaders.size > 0 ? refresh() : undefined

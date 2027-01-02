@@ -9,11 +9,12 @@ Most routes get stores limited to the requesting user, and the access checks on 
 ## Boundaries
 
 - A new route file has no effect until the app mounts its router; this package registers none itself (`__init__.py`)
-- Shapes used by several route files live in `schemas.py` and shared dependencies in `deps.py`; a few files also reuse helpers of a sibling, such as the canvas helpers for share links and the factory's refusal mapping
+- Shapes used by several route files live in `schemas.py` and shared dependencies in `deps.py`; a few files also reuse helpers of a sibling, such as the canvas helpers for share links, the factory's refusal mapping and the setup of newly mounted folders
 - `tool_server.py` accepts genai-host's bearer token as its only authentication, not a user's login (`tool_server.py`)
 - A thread route takes its id from the path through `owned_thread` of `deps.py`, which keeps a preview copy of the app from changing the real app's threads with any method but GET; preview buttons, secret answers and widget errors take `ThreadOpenToPreviews` instead (`deps.py`, `threads.py`); the read-only batch of workspace states takes ids in its body and checks each one's owner itself (`thread_workspace.py`)
 - The preview refusal goes by HTTP method, so a socket, a GET route that changes something or a route that gets a thread id another way, as in a scheduled task, is not covered by it (`deps.py`)
 - Handlers that block on the database or disk are plain functions or move the call to a thread, else they stall other requests (`projects.py`, `documents.py`)
+- The change streams and push sockets send a heartbeat through `backend/http_plumbing.py`, by which the page notices a connection that fell silent; a new long-lived one of this kind needs it too
 
 ## Where to change
 
@@ -101,9 +102,9 @@ Most routes get stores limited to the requesting user, and the access checks on 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UPSTREAM_ERRORS`](routes/upstream.py.md#interface-UPSTREAM_ERRORS) | constant | ×2 | ×2 |  | `src/backend/routes/upstream.py:16-18` |
+| [`UPSTREAM_ERRORS`](routes/upstream.py.md#interface-UPSTREAM_ERRORS) | constant | ×2 | ×2 |  | `src/backend/routes/upstream.py:21-23` |
 
-**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:16-18` · constant · ×2 files · ×2 uses
+**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:21-23` · constant · ×2 files · ×2 uses
 
 ```python
 UPSTREAM_ERRORS

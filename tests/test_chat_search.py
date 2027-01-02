@@ -93,6 +93,14 @@ def test_search_counts_pairs_as_the_frontend_does(alice_store) -> None:
     assert [(m["qaIndex"], m["role"]) for m in hits["shifted.json"]] == [(0, "assistant")]
 
 
+def test_search_matches_words_inside_reasoning_but_not_its_tags(alice_store) -> None:
+    write(alice_store, "chat/reasoned.json", {"messages": pair("q", "<thought>\nA second thought.\n</thought>Done.")})
+
+    [hit] = ChatStore(data_store=alice_store).search("thought", 20)
+
+    assert [(m["ordinal"], m["snippet"]) for m in hit["matches"]] == [(0, "A second thought. Done.")]
+
+
 def test_snippet_is_one_bounded_line(alice_store) -> None:
     text = "a" * 500 + "\n\nNeedle\t" + "b" * 500
     write(alice_store, "chat/long.json", {"messages": pair("q", text)})

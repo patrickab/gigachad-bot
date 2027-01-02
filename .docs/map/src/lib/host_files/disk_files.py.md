@@ -8,6 +8,7 @@ Consumes:
 
 Provides:
 - Create, write and merge-on-save (`write_over`, which writes nothing on `TextMergeConflict`), each recorded
+- Merge-on-save does not bring back a deleted file: without the file an empty base creates it, any other raises `FileGoneError`
 - Recording of writes and removals done elsewhere
 - `rewrite_text`: a locked, atomic in-place rewrite that keeps the file's mode and records nothing
 
@@ -43,12 +44,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiskFiles`](#interface-DiskFiles) | class | ×6 | ×13 |  | `src/lib/host_files/disk_files.py:44-86` |
-| [`rewrite_text`](#interface-rewrite_text) | function | ×2 | ×3 | Replace the UTF-8 text of *path* with what *change* makes of it, returning whether it differs. | `src/lib/host_files/disk_files.py:25-41` |
+| [`DiskFiles`](#interface-DiskFiles) | class | ×6 | ×13 |  | `src/lib/host_files/disk_files.py:48-93` |
+| [`rewrite_text`](#interface-rewrite_text) | function | ×2 | ×3 | Replace the UTF-8 text of *path* with what *change* makes of it, returning whether it differs. | `src/lib/host_files/disk_files.py:29-45` |
+| [`FileGoneError`](#interface-FileGoneError) | class | ×1 | ×1 | The file a text was made from is not there any more. | `src/lib/host_files/disk_files.py:21-22` |
 
 <a id="interface-DiskFiles"></a>
 
-**`DiskFiles`** · `src/lib/host_files/disk_files.py:44-86` · class · ×6 files · ×13 uses
+**`DiskFiles`** · `src/lib/host_files/disk_files.py:48-93` · class · ×6 files · ×13 uses
 
 ```python
 class DiskFiles
@@ -56,7 +58,7 @@ class DiskFiles
 
 <a id="interface-rewrite_text"></a>
 
-**`rewrite_text`** · `src/lib/host_files/disk_files.py:25-41` · function · ×2 files · ×3 uses
+**`rewrite_text`** · `src/lib/host_files/disk_files.py:29-45` · function · ×2 files · ×3 uses
 
 ```python
 def rewrite_text(path: Path, change: Callable[[str], str]) -> bool
@@ -67,3 +69,13 @@ Replace the UTF-8 text of *path* with what *change* makes of it, returning wheth
 - Line endings reach *change* as they are
 - Blocks while a save of the same file runs, so never call it on the event loop
 - Does not record the change
+
+<a id="interface-FileGoneError"></a>
+
+**`FileGoneError`** · `src/lib/host_files/disk_files.py:21-22` · class · ×1 files · ×1 uses
+
+```python
+class FileGoneError(Exception)
+```
+
+The file a text was made from is not there any more.

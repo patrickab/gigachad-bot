@@ -44,10 +44,11 @@ from backend.routes.deps import (
     owned_thread,
 )
 from backend.routes.factory import factory_result
+from backend.routes.file_roots import set_up_mounts
 from backend.thread_feed import THREAD_NOT_FOUND
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.content.project_store import ProjectStore
-from lib.factory_client import factory_agent_sessions, mounted_repositories
+from lib.factory_client import factory_agent_sessions
 from lib.factory_client.factory_workspaces import WorkspaceTargets
 from lib.foundation.upstream import ContractModel, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.host_files.file_roots import FileRoots
@@ -59,7 +60,6 @@ from lib.storage.postgres_pool import get_postgres_pool
 from lib.threads import (
     engine,
     passkeys,
-    repository_index,
     spare_threads,
     thread_imports,
     thread_sends,
@@ -309,14 +309,11 @@ async def get_harnesses() -> list[engine.Harness]:
 
 
 def _mount_thread_repositories(
-    summaries: list[engine.ThreadSummary], roots: FileRoots, projects: ProjectStore
-) -> list[str]:
-    """Mount the threads' repositories, each with a project, but those the user unmounted; answers the new mounts."""
+    summaries: list[engine.ThreadSummary], roots: FileRoots, projects: ProjectStore, after_answer: BackgroundTasks
+) -> None:
+    """Mount the threads' repositories, but those the user unmounted."""
     mounted = roots.mount_repositories_of(summary.cwd for summary in summaries)
-    for folder in mounted:
-        repository_index.add(folder)
-        projects.ensure_folder_project(str(folder))
-    return [str(folder) for folder in mounted]
+    set_up_mounts(mounted, projects, after_answer)
 
 
 @http_router.get("")
@@ -335,9 +332,7 @@ async def get_threads(
     Mounts the repositories of the threads as file roots with a project.
     """
     summaries = await user_threads.list_threads(owners, imports, secrets, thread_id)
-    mounted = await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
-    if mounted:
-        after_answer.add_task(mounted_repositories.register, mounted)
+    await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects, after_answer)
     return await user_threads.with_records(configs, summaries)
 
 
@@ -401,10 +396,18 @@ async def get_branches(cwd: str) -> WorkspaceTargets | None:
 
 
 @http_router.get("/unmerged")
-def get_unmerged(owners: Owners, pool: Pool) -> list[str]:
-    """The listed threads whose workspace holds work not merged into its target, also after its worktree was released."""
-    unmerged = thread_workspaces.unmerged_threads(pool)
-    return [thread_id for thread_id in owners.listed() if thread_id in unmerged]
+def get_unmerged(
+    owners: Owners, pool: Pool, thread_id: Annotated[list[str] | None, Query(alias="threadId")] = None
+) -> list[str]:
+    """The listed threads whose workspace holds work not merged into its target, also after its worktree was released.
+
+    *thread_id* asks for these alone.
+    """
+    listed = owners.listed()
+    if thread_id is not None:
+        listed = [listed_id for listed_id in listed if listed_id in thread_id]
+    unmerged = thread_workspaces.unmerged_threads(pool, listed)
+    return [listed_id for listed_id in listed if listed_id in unmerged]
 
 
 @http_router.get("/subagents")
@@ -682,11 +685,16 @@ async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts
     return ShellAnswer(output=run.output, exit_code=run.exit_code, truncated=run.is_truncated)
 
 
-@http_router.post("/{thread_id}/interrupt", status_code=204)
-async def post_interrupt(thread_id: EngineThread, secrets: Secrets) -> None:
-    """Stop the running turn and decline the secrets it asked for."""
-    await engine.interrupt(thread_id)
-    await asyncio.to_thread(secrets.decline_open, thread_id)
+@http_router.post("/{thread_id}/interrupt")
+async def post_interrupt(
+    thread_id: EngineThread, pool: Pool, secrets: Secrets, background: BackgroundTasks
+) -> thread_sends.Interruption:
+    """Stop the running turn, decline the secrets it asked for and answer the messages that waited, as typed."""
+    interruption = await thread_sends.interrupt(pool, thread_id)
+    if interruption.failure is None:
+        # After the answer, which alone holds the messages: a failure here must not lose them
+        background.add_task(secrets.decline_open, thread_id)
+    return interruption
 
 
 @http_router.put("/{thread_id}/model", status_code=204)
@@ -780,11 +788,10 @@ async def get_context_breakdown(thread_id: EngineThread) -> engine.ContextBreakd
 
 
 @http_router.get("/{thread_id}/pending")
-async def get_pending(thread_id: EngineThread, pool: Pool) -> list[engine.PendingMessage]:
+async def get_pending(thread_id: EngineThread) -> list[engine.PendingMessage]:
     """The messages waiting for delivery, oldest first, as the user typed them."""
     pending = await engine.pending_messages(thread_id)
-    texts = await thread_sends.typed_texts(pool, thread_id, [message.text for message in pending])
-    return [message.model_copy(update={"text": text}) for message, text in zip(pending, texts, strict=True)]
+    return [message.model_copy(update={"text": thread_sends.typed_text(message.text)}) for message in pending]
 
 
 @http_router.post("/{thread_id}/pending/{message_id}/take-back")

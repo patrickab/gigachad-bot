@@ -95,6 +95,25 @@ describe("canvas mutation feeds", () => {
     expect(second.isClosedByClient).toBe(true)
   })
 
+  it("leave a socket that fell silent together, also a canvas that joined after its last heartbeat", () => {
+    const board = follow("board.canvas", 3)
+    const silent = latestSocket()
+    silent.open()
+    silent.receive({ type: "subscribed", id: subscriptionOf(silent, "board.canvas").id })
+    silent.receive({ type: "ping" })
+    const notes = follow("notes.canvas", 10)
+    silent.receive({ type: "subscribed", id: subscriptionOf(silent, "notes.canvas").id })
+
+    vi.advanceTimersByTime(46_000)
+    const fresh = latestSocket()
+    fresh.open()
+    expect(FakeSocket.instances).toHaveLength(2)
+    expect(silent.isClosedByClient).toBe(true)
+    expect(sentFrames(fresh).map((frame) => frame.canvasKey).sort()).toEqual(["board.canvas", "notes.canvas"])
+    board.unsubscribe()
+    notes.unsubscribe()
+  })
+
   it("subscribes a refused canvas again on the same socket while the others go on", () => {
     const refused = follow("gone.canvas", 1)
     const notes = follow("notes.canvas", 0)

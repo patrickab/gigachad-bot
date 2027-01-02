@@ -43,13 +43,14 @@ Chats, agent threads, the editor and the factory screens all show model output. 
 - [`src/frontend/features/store/`](features/store.md)
 - [`src/frontend/features/workbench/`](features/workbench.md)
 - [`src/frontend/lib/`](lib.md)
+- [`src/frontend/lib/domain/`](lib/domain.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`copyText`](packages/chat-ui/src/copyText.ts.md#interface-copyText) | function | ×10 | ×10 | Rejects when the text could not be copied. | `src/frontend/packages/chat-ui/src/copyText.ts:4-12` |
-| [`fenceCode`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode) | function | ×6 | ×7 |  | `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` |
+| [`fenceCode`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode) | function | ×7 | ×9 |  | `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` |
 | [`fenceCode`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×7 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
 | [`useActionFeedback`](packages/chat-ui/src/useActionFeedback.ts.md#interface-useActionFeedback) | function | ×5 | ×5 | Runs an action and reports its outcome for a moment once it has settled; a rejection counts as failed. | `src/frontend/packages/chat-ui/src/useActionFeedback.ts:15-28` |
 | [`CodeBlock`](packages/chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×4 | ×4 | Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:26-59` |
@@ -111,7 +112,7 @@ export async function copyText(text: string): Promise<void>
 
 Rejects when the text could not be copied.
 
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` · function · ×6 files · ×7 uses
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` · function · ×7 files · ×9 uses
 
 ```ts
 export function fenceCode(language: string, code: string): string

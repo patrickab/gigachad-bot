@@ -2,6 +2,7 @@
 // Also a send that still prepares its attachments: the chat reports busy.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { composerEditor, draftText } from "@/components/ui/__tests__/composerDriver"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { TabContext } from "@/contexts/TabContext"
@@ -12,6 +13,7 @@ import type { Attachment, Message } from "@/lib/domain/types"
 import { useTabChat } from "../useTabChat"
 
 const { branchContext, resourceHooks, settingsContext, storedChat, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
+const { announceChatWrite, changeFeed } = await vi.hoisted(() => import("@/__tests__/fakeChangeFeed"))
 const { loadChatHistory, saveChat, parseFiles, streamRequests } = vi.hoisted(() => ({
   loadChatHistory: vi.fn<(historyFile: string) => Promise<unknown>>(),
   saveChat: vi.fn(async () => {}),
@@ -36,6 +38,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     }
   },
 }))
+vi.mock("@/lib/client/streams/changes", changeFeed)
 vi.mock("@/hooks/useResource", resourceHooks)
 vi.mock("@/features/navigation/BranchContext", branchContext)
 vi.mock("@/contexts/UndoDeleteContext", undoDeleteContext)
@@ -125,7 +128,8 @@ describe("a saved chat whose history is missing", () => {
     expect(await screen.findByText("Stored answer")).toBeTruthy()
     expect(screen.queryByRole("alert")).toBeNull()
     await act(async () => { expect(await tabChat.turns.handleSend("Now", [])).toBe(true) })
-    await waitFor(() => expect(saveChat).toHaveBeenCalledOnce())
+    // The question and its answer
+    await waitFor(() => expect(saveChat).toHaveBeenCalledTimes(2))
   })
 
   it("loads a chat again that the tab left for one that failed to load", async () => {
@@ -140,6 +144,21 @@ describe("a saved chat whose history is missing", () => {
 
     expect(await screen.findByText("Stored answer")).toBeTruthy()
     expect(screen.queryByRole("alert")).toBeNull()
+  })
+})
+
+describe("a saved chat another device continues", () => {
+  it("shows the new turn and keeps the text being typed", async () => {
+    loadChatHistory.mockResolvedValueOnce(storedChat(storedMessages))
+    renderTab("c1")
+    await screen.findByText("Stored answer")
+    act(() => tabChat.chatProps.chatInputRef.current?.updateText(() => "Half typed"))
+
+    loadChatHistory.mockResolvedValueOnce(storedChat([...storedMessages, { role: "user", content: "Theirs" }, { role: "assistant", content: "Their answer" }]))
+    act(() => announceChatWrite("c1.json"))
+
+    expect(await screen.findByText("Their answer")).toBeTruthy()
+    expect(draftText(composerEditor())).toBe("Half typed")
   })
 })
 

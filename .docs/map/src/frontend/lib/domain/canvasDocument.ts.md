@@ -85,7 +85,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×17 | ×62 |  | `src/frontend/lib/domain/canvasDocument.ts:107-116` |
+| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×17 | ×61 |  | `src/frontend/lib/domain/canvasDocument.ts:107-116` |
 | [`CanvasShape`](#interface-CanvasShape) | interface | ×11 | ×58 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
 | [`CanvasConnection`](#interface-CanvasConnection) | interface | ×7 | ×11 | An arrow that stays attached to the shapes `from` and `to`. | `src/frontend/lib/domain/canvasDocument.ts:98-105` |
 | [`CanvasAttachment`](#interface-CanvasAttachment) | type | ×6 | ×10 | A live window on a file or nested canvas, not part of the export. | `src/frontend/lib/domain/canvasDocument.ts:58` |
@@ -97,7 +97,6 @@ Facts:
 | [`parseCanvasDoc`](#interface-parseCanvasDoc) | function | ×4 | ×4 | Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything… | `src/frontend/lib/domain/canvasDocument.ts:291-301` |
 | [`A4_ASPECT`](#interface-A4_ASPECT) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
 | [`CanvasDrawing`](#interface-CanvasDrawing) | type | ×3 | ×7 | What is drawn on a canvas and gets selected, erased and handed to another canvas together. | `src/frontend/lib/domain/canvasDocument.ts:193` |
-| [`CanvasMutation`](#interface-CanvasMutation) | interface | ×3 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:146-152` |
 | [`withoutDrawn`](#interface-withoutDrawn) | function | ×3 | ×4 | Removes the drawn entities in `ids`; a shape takes its connections with it. | `src/frontend/lib/domain/canvasDocument.ts:214-221` |
 | [`A4_WIDTH`](#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
 | [`AttachmentKind`](#interface-AttachmentKind) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:59` |
@@ -105,18 +104,19 @@ Facts:
 | [`CANVAS_ASPECT`](#interface-CANVAS_ASPECT) | constant | ×2 | ×3 | Height / width of a nested canvas window. | `src/frontend/lib/domain/canvasDocument.ts:11` |
 | [`CANVAS_COLLECTIONS`](#interface-CANVAS_COLLECTIONS) | constant | ×2 | ×2 | The document's entity arrays, in the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:121` |
 | [`CanvasAcceptedBatch`](#interface-CanvasAcceptedBatch) | interface | ×2 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:154-158` |
+| [`CanvasMutation`](#interface-CanvasMutation) | interface | ×2 | ×7 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:146-152` |
 | [`CanvasText`](#interface-CanvasText) | interface | ×2 | ×3 | A note in a resizable box, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:64-73` |
 | [`DIAGRAM_COLORS`](#interface-DIAGRAM_COLORS) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:77` |
 | [`MIN_SHAPE_HEIGHT`](#interface-MIN_SHAPE_HEIGHT) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:82` |
 | [`MIN_SHAPE_WIDTH`](#interface-MIN_SHAPE_WIDTH) | constant | ×2 | ×3 | Resizing makes a shape no smaller. | `src/frontend/lib/domain/canvasDocument.ts:81` |
 | [`NestedCanvasAttachment`](#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:40-44` |
 | [`ShapeKind`](#interface-ShapeKind) | type | ×2 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:75` |
-| [`applyCanvasMutations`](#interface-applyCanvasMutations) | function | ×2 | ×4 | Copy of `document` with the upserts and deletes applied in order; unaffected collections stay the same arrays. | `src/frontend/lib/domain/canvasDocument.ts:166-182` |
 | [`COLLECTION_KIND`](#interface-COLLECTION_KIND) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:136-143` |
 | [`CanvasSnapshot`](#interface-CanvasSnapshot) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:160-163` |
 | [`ShapeFill`](#interface-ShapeFill) | type | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:76` |
 | [`TEXT_DEFAULT_HEIGHT`](#interface-TEXT_DEFAULT_HEIGHT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:13` |
 | [`TEXT_DEFAULT_WIDTH`](#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
+| [`applyCanvasMutations`](#interface-applyCanvasMutations) | function | ×1 | ×3 | Copy of `document` with the upserts and deletes applied in order; unaffected collections stay the same arrays. | `src/frontend/lib/domain/canvasDocument.ts:166-182` |
 | [`diffEntities`](#interface-diffEntities) | function | ×1 | ×1 | The entities that differ between two lists, ignoring those `same` calls equal. Changed and new ones come first in… | `src/frontend/lib/domain/canvasDocument.ts:332-349` |
 | [`drawingOf`](#interface-drawingOf) | function | ×1 | ×3 | The strokes and shapes in `ids`, with the connections that lead from one of these shapes to another. | `src/frontend/lib/domain/canvasDocument.ts:196-202` |
 | [`historyChanges`](#interface-historyChanges) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:365-372` |
@@ -133,7 +133,7 @@ Facts:
 
 <a id="interface-CanvasDocument"></a>
 
-**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:107-116` · interface · ×17 files · ×62 uses
+**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:107-116` · interface · ×17 files · ×61 uses
 
 ```ts
 export interface CanvasDocument
@@ -242,16 +242,6 @@ export type CanvasDrawing
 
 What is drawn on a canvas and gets selected, erased and handed to another canvas together.
 
-<a id="interface-CanvasMutation"></a>
-
-**`CanvasMutation`** · `src/frontend/lib/domain/canvasDocument.ts:146-152` · interface · ×3 files · ×8 uses
-
-```ts
-export interface CanvasMutation
-```
-
-One canvas change: upsert sets `value` on entity `id`, delete omits it.
-
 <a id="interface-withoutDrawn"></a>
 
 **`withoutDrawn`** · `src/frontend/lib/domain/canvasDocument.ts:214-221` · function · ×3 files · ×4 uses
@@ -314,6 +304,16 @@ The document's entity arrays, in the order mutations are derived in.
 export interface CanvasAcceptedBatch
 ```
 
+<a id="interface-CanvasMutation"></a>
+
+**`CanvasMutation`** · `src/frontend/lib/domain/canvasDocument.ts:146-152` · interface · ×2 files · ×7 uses
+
+```ts
+export interface CanvasMutation
+```
+
+One canvas change: upsert sets `value` on entity `id`, delete omits it.
+
 <a id="interface-CanvasText"></a>
 
 **`CanvasText`** · `src/frontend/lib/domain/canvasDocument.ts:64-73` · interface · ×2 files · ×3 uses
@@ -366,16 +366,6 @@ export type NestedCanvasAttachment
 export type ShapeKind
 ```
 
-<a id="interface-applyCanvasMutations"></a>
-
-**`applyCanvasMutations`** · `src/frontend/lib/domain/canvasDocument.ts:166-182` · function · ×2 files · ×4 uses
-
-```ts
-export function applyCanvasMutations(document: CanvasDocument, mutations: CanvasMutation[]): CanvasDocument
-```
-
-Copy of `document` with the upserts and deletes applied in order; unaffected collections stay the same arrays.
-
 <a id="interface-COLLECTION_KIND"></a>
 
 **`COLLECTION_KIND`** · `src/frontend/lib/domain/canvasDocument.ts:136-143` · constant · ×1 files · ×1 uses
@@ -415,6 +405,16 @@ export const TEXT_DEFAULT_HEIGHT
 ```ts
 export const TEXT_DEFAULT_WIDTH
 ```
+
+<a id="interface-applyCanvasMutations"></a>
+
+**`applyCanvasMutations`** · `src/frontend/lib/domain/canvasDocument.ts:166-182` · function · ×1 files · ×3 uses
+
+```ts
+export function applyCanvasMutations(document: CanvasDocument, mutations: CanvasMutation[]): CanvasDocument
+```
+
+Copy of `document` with the upserts and deletes applied in order; unaffected collections stay the same arrays.
 
 <a id="interface-diffEntities"></a>
 

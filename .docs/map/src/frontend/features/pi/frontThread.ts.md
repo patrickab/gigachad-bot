@@ -6,7 +6,7 @@ Consumes:
 - The tab contexts and the tab's file panel
 
 Provides:
-- A store with the thread's id (null before it started), folder, insert into its composer and opening of a file beside it
+- A store with the thread's id (null before it started), the folder it is shown under (the main checkout for one in a worktree), whether it started factory work, insert into its composer and opening of a file beside it
 - A component a thread's tab renders to publish itself while active
 
 Invariants:

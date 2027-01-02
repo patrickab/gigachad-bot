@@ -11,7 +11,8 @@ Provides:
 - Restore requests by entry key, only for archived entries; picking an active entry does nothing
 
 Facts:
-- The trigger is invisible until the surrounding `group/row` element is hovered or focused, so it needs a parent with that class
+- With a mouse the trigger is invisible until the surrounding `group/row` element is hovered or focused or the popover is open, so it needs a parent with that class
+- On a device without hover the trigger stays visible
 
 ## Directory
 

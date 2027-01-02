@@ -2,7 +2,7 @@
 
 The app's shell: holds the tabs, routes requests to open something to the right one, and runs the app-wide watchers.
 
-The sidebar, the pickers, links and notifications ask to open something; the shell turns each request into a tab switch, a new tab, a change of the current tab or, for a stored canvas, a floating view. Navigation, memory, snapped views and terminals live here so they are shared while each tab keeps its own workspace.
+The sidebar, the pickers, links and notifications ask to open something; the shell turns each request into a tab switch, a new tab, a change of the current tab or, for a stored canvas snapped elsewhere, that view. Navigation, memory, snapped views and terminals live here so they are shared while each tab keeps its own workspace.
 
 Consumes:
 - The tab manager's handle for opening, switching and relocating tabs
@@ -10,27 +10,32 @@ Consumes:
 - A composer draft handed over by another host, taken once at startup
 - File moves and document list changes from the data layer
 - The user's default settings for new tabs
+- The save of open document editors: the tab manager gets it to store unsaved text before a tab shows something else, and it runs before a view becomes a tab
+- The save of a project's open documents, which the sidebar gets to run before it renames the project
+- Each tab content's report that a reply starts or ends streaming into its chat
 
 Provides:
 - Opening a project returns to its last used tab, else its last tab, else starts a new chat
-- A stored canvas is shown where it is open already, else in a new floating window
+- A stored canvas is shown where it is open already (tab, sidebar, tab's side panel or window), else in a tab
+- Tells the tab manager which tabs have a reply streaming, so that another chat opens in a new tab instead of stopping the reply
 - Tabs, snapped views and passage comments follow renamed projects and moved files
 - Pi run notifications, click hints and the Alt+D project dashboard for the whole app
 - A Pi thread is marked read when its tab becomes the frontmost one while the page is visible
 - A handed-over draft whose project could not be looked up, because reading this host's projects failed, lands in a new chat that says so
 
 Invariants:
-- The callbacks passed to the tabs stay stable across renders unless the tab defaults change, because tab content and sidebar are memoized on them
+- The callbacks passed to the tab content and sidebar stay stable across renders unless the tab defaults change, because both are memoized
 
 State:
 - The last chat reveal, the notice for a new chat, the dashboard's project, the active tab and the open tab ids, in component state
-- The last used tab of each project, in a ref
+- The last used tab of each project, and the tabs with a streaming reply, in refs
 
 Facts:
 - The open link and the handed-over draft are handled once the tab manager reports its tabs restored (`onTabsRestored`): earlier its handle holds the placeholder tab
 - The chrome is an inline render function, so every render of the tab manager renders the chrome component again
 - The dashboard is mounted only while open and its code loads on first use
-- Closing a tab deletes the draft of its unsent new chat and closes its views
+- A closed tab's unsent new-chat draft is deleted; a tab the user closes also closes its views, one that goes with its deleted file leaves them floating
+- A view whose document cannot be saved stays a view instead of becoming a tab
 
 ## Directory
 
@@ -70,11 +75,11 @@ Facts:
 - [`src/frontend/features/pi/composerInput.ts`](../../features/pi/composerInput.ts.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../features/pi/factory/snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/findings/snapFindingsView.tsx`](../../features/pi/findings/snapFindingsView.tsx.md)
-- [`src/frontend/features/pi/notifications.ts`](../../features/pi/notifications.ts.md)
 - [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](../../features/pi/repo-map/snapRepoMapView.tsx.md)
 - [`src/frontend/features/plugins/snapPluginView.tsx`](../../features/plugins/snapPluginView.tsx.md)
 - [`src/frontend/features/projects/LazyProjectDashboard.ts`](../../features/projects/LazyProjectDashboard.ts.md)
 - [`src/frontend/features/schedules/snapScheduleView.tsx`](../../features/schedules/snapScheduleView.tsx.md)
+- [`src/frontend/features/threads/notifications.ts`](../../features/threads/notifications.ts.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../../features/workbench/snapWorkbenchView.tsx.md)
 - [`src/frontend/features/zettelkasten/snapZettelkastenView.tsx`](../../features/zettelkasten/snapZettelkastenView.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
@@ -96,11 +101,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppShell.tsx:59-300` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppShell.tsx:59-309` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:59-300` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:59-309` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

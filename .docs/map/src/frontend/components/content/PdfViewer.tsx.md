@@ -20,12 +20,15 @@ Invariants:
 - The range-loading options object must keep one identity, since react-pdf reloads the document when it changes
 - Each address gets its own document element: pages kept across an address change would render against a destroyed document
 - The scroller needs `overflow-anchor: none`, otherwise native scroll anchoring adds a second correction after width changes
+- Only the shown layer's pages box is handed to the zoom hook, never the hidden incoming one
 
 State:
 - The shown and the incoming document with their page ratios live in React state, side by side until the swap
 - The last loaded document per layer is kept in a ref, so a superseded load never lays out
 
 Facts:
+- While the zoom changes, the pages are stretched by a CSS transform inside a box of the stretched size and laid out anew once it rests
+- A change of the viewer's width lays the pages out at once but redraws them only after 150 ms at rest; until then their pictures scale
 - Replacing a file under the same address mixes ranges of two builds into an invalid PDF
 - The swap in place only happens under an unchanged `documentKey`; without one every new address starts over
 - An incoming document that fails to load replaces the shown one at once with its error
@@ -65,7 +68,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PdfPageBox`](#interface-PdfPageBox) | type | ×2 | ×2 | Page `width`, and the space above the first page and below the last, in px. | `src/frontend/components/content/PdfViewer.tsx:24` |
 | [`PdfReveal`](#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: the page's first text line that holds one of `words`, else `y` PDF points down from its top.… | `src/frontend/components/content/PdfViewer.tsx:27` |
-| [`PdfViewer`](#interface-PdfViewer) | function | ×1 | ×2 | Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same. | `src/frontend/components/content/PdfViewer.tsx:47-419` |
+| [`PdfViewer`](#interface-PdfViewer) | function | ×1 | ×2 | Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same. | `src/frontend/components/content/PdfViewer.tsx:47-421` |
 
 <a id="interface-PdfPageBox"></a>
 
@@ -89,7 +92,7 @@ A spot to bring into view: the page's first text line that holds one of `words`,
 
 <a id="interface-PdfViewer"></a>
 
-**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:47-419` · function · ×1 files · ×2 uses
+**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:47-421` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PdfViewer({

@@ -18,8 +18,8 @@ The dot of a session's state, the same wherever a session or its work shows: a p
 - [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../../features/mobile/sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../../features/mobile/thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
-- [`src/frontend/features/pi/ThreadAgents.tsx`](../../features/pi/ThreadAgents.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../features/pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/threads/ThreadAgents.tsx`](../../features/threads/ThreadAgents.tsx.md)
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](../../features/threads/WorkspaceSteps.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../features/threads/threadSessions.ts.md)
 

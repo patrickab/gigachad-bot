@@ -10,7 +10,7 @@ import asyncio
 from collections import Counter
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
-from functools import cached_property
+from functools import cached_property, partial
 import logging
 import math
 import time
@@ -37,6 +37,7 @@ from lib.machine_sync.login_sync import (
     active_chosen_at,
     date_changes,
     edited_logins,
+    edited_logins_after,
     mark_chosen,
     read_logins,
     recorded_account,
@@ -104,12 +105,17 @@ class AccountRefused(Exception):
 
 def _active_name(connection: Connection) -> str | None:
     """The name of the login Pi uses, renewed if it is about to end; None without a subscription login."""
+    _renew_active()
+    return _name_in(connection, read_logins())
+
+
+def _renew_active() -> None:
+    """Renew the login Pi uses if it is about to end, so that Anthropic can name it."""
     if not isinstance(shared_login(read_logins().get(CLAUDE)), OAuthLogin):
-        return None
+        return
     # The profile tells an ended login from a missing connection
     with suppress(UpstreamRequestFailed, UpstreamUnavailable):
         from_thread.run(genai_host.renew_login, CLAUDE, _USABLE)
-    return _name_in(connection, read_logins())
 
 
 def _name_in(connection: Connection, logins: dict[str, Any]) -> str | None:
@@ -141,14 +147,13 @@ def switch(pool: ConnectionPool, name: str) -> None:
     """
     # The other hosts get the login only once it is renewed: two hosts renewing it at once could end it
     with unchanging_logins(pool) as connection:
-        _active_name(connection)
-        with edited_logins() as logins:
+        _renew_active()
+        with edited_logins_after(partial(_name_in, connection)) as (logins, active_name):
             chosen = logins.get(PARKED_PREFIX + name)
             if chosen is None:
                 raise AccountUnknown(f"{name} is not among the accounts")
             before = logins.get(CLAUDE)
             _refuse_foreign(before)
-            active_name = _name_in(connection, logins)  # Pi may have signed in anew since
             _put_active(logins, chosen, name, active_name)
         try:
             from_thread.run(genai_host.renew_login, CLAUDE, _RENEWED_FOR)
@@ -181,13 +186,15 @@ def add_login(pool: ConnectionPool, raw_login: object) -> None:
     except ProfileUnavailable:
         name = unnamed_account(login)
     with unchanging_logins(pool) as connection:
-        # Without the active account's name the new login is parked, which loses neither
-        with suppress(ProfileUnavailable):
-            _active_name(connection)
-        with edited_logins() as logins:
-            active_name = None
+
+        def name_if_told(logins: dict[str, Any]) -> str | None:
             with suppress(ProfileUnavailable):
-                active_name = _name_in(connection, logins)
+                return _name_in(connection, logins)
+            # Without the active account's name the new login is parked, which loses neither
+            return None
+
+        _renew_active()
+        with edited_logins_after(name_if_told) as (logins, active_name):
             if CLAUDE not in logins or active_name == name:
                 _put_active(logins, login.model_dump(mode="json"), name, name)
             else:
@@ -225,10 +232,10 @@ def _name_parked(pool: ConnectionPool) -> None:
 def _move_to_account(pool: ConnectionPool, place: str, login: OAuthLogin, name: str) -> None:
     """Move *login* from *place* to account *name*, unless it left that place meanwhile."""
     with unchanging_logins(pool) as connection:
-        with edited_logins() as logins:
+        with edited_logins_after(partial(_name_in, connection)) as (logins, active_name):
             if shared_login(logins.get(place)) != login:
                 return
-            is_active = _name_in(connection, logins) == name
+            is_active = active_name == name
             account_place = CLAUDE if is_active else PARKED_PREFIX + name
             known = shared_login(logins.get(account_place))
             is_newest = not isinstance(known, OAuthLogin) or known.expires < login.expires

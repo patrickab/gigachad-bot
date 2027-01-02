@@ -1,7 +1,7 @@
 // Per-user settings against a faked API: what is shown, cached and stored, also when saves and loads cross.
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fetchUserSettings, updateUserSettings } from "@/lib/client"
+import { fetchUserSettings, updateUserSettings, type ChangeEvent } from "@/lib/client"
 import { startupThemeScript } from "@/lib/theme/startupTheme"
 import { loadUserSettings, setUserSetting, useUserSetting, useUserSettingsReady } from "../userSettings"
 
@@ -10,6 +10,18 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchUserSettings: vi.fn(async () => ({})),
   updateUserSettings: vi.fn(async (changes: object) => changes),
 }))
+
+const feed = vi.hoisted(() => ({ announce: (_event: ChangeEvent) => {} }))
+vi.mock("@/lib/client/streams/changes", () => ({
+  syncCursorReady: async () => {},
+  subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
+    feed.announce = listener
+    return () => { feed.announce = () => {} }
+  },
+}))
+
+const changed = (resource_kind: ChangeEvent["resource_kind"], resource_key: string): ChangeEvent =>
+  ({ seq: 1, resource_kind, resource_key, version: null, operation: "write", device_id: "other-device" })
 
 const cache = () => JSON.parse(localStorage.getItem("user-settings") ?? "null")
 
@@ -118,6 +130,24 @@ describe("user settings", () => {
     await waitFor(() => expect(result.current[0]).toEqual({ codex: ["gpt"] }))
     act(() => result.current[1]({ ...result.current[0], claudeAgent: ["opus"] }))
     await waitFor(() => expect(updateUserSettings).toHaveBeenCalledWith({ harness_models: { codex: ["gpt"], claudeAgent: ["opus"] } }))
+  })
+
+  it("reads the settings again when another device changes one, also during a load that may predate the change", async () => {
+    const predating = Promise.withResolvers<Awaited<ReturnType<typeof fetchUserSettings>>>()
+    vi.mocked(fetchUserSettings).mockReturnValueOnce(predating.promise).mockResolvedValueOnce({ theme: "light" })
+    const { result } = renderHook(() => useUserSetting("theme"))
+    const loaded = loadUserSettings()
+    await waitFor(() => expect(fetchUserSettings).toHaveBeenCalledOnce())
+    feed.announce(changed("setting", "theme"))
+    predating.resolve({ theme: "dark" })
+    await act(() => loaded)
+    await waitFor(() => expect(result.current[0]).toBe("light"))
+
+    vi.mocked(fetchUserSettings).mockResolvedValue({ theme: "dark" })
+    await act(async () => feed.announce(changed("document", "chat/a.json")))
+    expect(fetchUserSettings).toHaveBeenCalledTimes(2)
+    act(() => feed.announce(changed("setting", "theme")))
+    await waitFor(() => expect(result.current[0]).toBe("dark"))
   })
 
   it("keeps a change still being stored over a load that starts meanwhile", async () => {

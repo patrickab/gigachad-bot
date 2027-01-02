@@ -23,9 +23,9 @@ Facts:
 
 - [`src/frontend/features/conversation/composer/CompletionMenu.tsx`](../conversation/composer/CompletionMenu.tsx.md)
 - [`src/frontend/features/pi/composerInput.ts`](composerInput.ts.md)
-- [`src/frontend/features/pi/types.ts`](types.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 
 ## Imported by
 
@@ -43,7 +43,7 @@ Facts:
 **`useSkillCommands`** · `src/frontend/features/pi/useSkillCommands.ts:23-33` · function · ×1 files · ×1 uses
 
 ```ts
-export function useSkillCommands(sessionCommands: readonly PiCommand[], files: readonly string[], areSessionCommandsLoading: boolean): ComposerCommands
+export function useSkillCommands(sessionCommands: readonly ThreadCommand[], files: readonly string[], areSessionCommandsLoading: boolean): ComposerCommands
 ```
 
 The skill library is missing until it is read, and when that fails.

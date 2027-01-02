@@ -1,17 +1,29 @@
 # `src/frontend/features/workbench/WorkbenchChat.tsx`
 
-The chat drawer of a workbench, including putting quoted lines from the editor into the message draft.
+A workbench's chat: the file's thread, quotes and messages sent into it, and the chat as the tab's main view.
+
+The workbenches take their chat state from here, whether they show it in a panel beside the document or in place of it. A document opened from an agent thread shows that thread, without making it the document's chat until a message is sent from here.
 
 Consumes:
-- The chat state of a file or project, and the thread id the tab remembers
+- The chat of a file or project (`hooks/useDocumentChat`)
+- The thread id the tab remembers, and the agent thread the document was opened from
+- The agent tab's thread view and the session menu
 
 Provides:
-- Quoting text opens the drawer if it is closed
-- A page reload shows the same thread again, because the owner's tab keeps its id
+- Quoting text puts it into the message draft and brings the chat into view
+- Sending a text to the shown thread, which answers whether the thread took it
+- The id of the shown thread, opening one when there is none
+- An origin thread is shown until the item has a chat; the first message sent from here attaches it to the document
+- The chat as the tab's main view, with its model controls and session menu in the top bar
 
 Invariants:
-- The chat opens only once the drawer is open, which it is at first in every tab; browsing files starts no thread only after the user closed it
+- While the document only visits its origin thread, no thread is started for it
 - Each quote gets a new id, so quoting the same text twice inserts it twice
+
+Facts:
+- A page reload shows the same thread again, because the owner's tab keeps its id
+- An origin thread found deleted is dropped, and the document gets the chat of any other file
+- The first lines naming the file that a thread still owes are also offered to the thread's own tab, so whichever message goes out first carries them
 
 ## Directory
 

@@ -5,13 +5,14 @@ A saved chat on the phone: its messages, the message field and the choice of mod
 Consumes:
 - The chat session state, which loads, sends and saves
 - The draft store: the message on its way, the model picked for it, and the first message of a chat begun on the new-session screen
-- The phone thread view's message, reasoning and tool-call pieces, so chats and agent threads look alike
+- The phone thread view's message and reasoning pieces and the chat's tool-call rows
 - The shared split of an answer's stored content into reasoning and text
 - The user setting that remembers the last used model
 
 Provides:
 - Follows new text while the reader is at the bottom and leaves the view alone when scrolled up
 - Shows an answer's reasoning as closed folds and its text without the `<thought>` markup, in the order written, saved and while streaming
+- Shows why a reply failed below what arrived of it
 - Shows a message on its way dimmed until its reply begins
 - Sends the waiting first message of a newly begun chat by itself once the chat is loaded, on the draft's model
 - Marks `open_chat`, `new_session`, `send` and streaming for the performance records
@@ -60,11 +61,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:123-172` |
+| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:124-173` |
 
 <a id="interface-ChatConversation"></a>
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:123-172` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:124-173` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })

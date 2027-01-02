@@ -1,27 +1,31 @@
 # `src/frontend/features/editor/diff/useDiffNeovim.ts`
 
-Opens a changed file in Neovim against its committed version, saves it and follows changes on disk
+Opens a changed file in Neovim against its committed version, saves it and follows renames and changes on disk.
 
-Lets a person fix something directly from the folder diff. While the file is open, changes others make to it on disk are passed into the editor's buffer.
+Lets a person fix something directly from the folder diff. One hook tracks which file is edited, a second runs its Neovim session; while the file is open, changes others make to it on disk are passed into the editor's buffer.
 
 Consumes:
 - The backend's content of a changed file together with its HEAD version
-- File change events for the edited path
+- The shared loading, saving and following of one file from disk
+- The app's file rename events
+- The Neovim session hook and the registry of open document editors
 
 Provides:
-- The editing session with its opening and error state, and a callback to the diff when the editor closes
+- Which file is edited, with its opening and error state
+- The editing session of that file, with a callback when the editor closes
 - A change on disk also becomes the open document's content, so a restart of a stopped session opens the current text
-- A save is written over the base Neovim names; the stored text, which may hold a merged change, becomes the document's content and goes back to the buffer, and a refused one changes neither
+- A save is written over the base Neovim names; the stored text, which may hold a merged change, goes back to the buffer
+- A save refused as a conflict fails, and the stored text becomes the new base and is pushed into the buffer
 
 Invariants:
-- The text last read or written must be recorded on every save, otherwise the change event of the editor's own save is pushed back into the buffer
+- The session is named after the path at its opening: a new name would end the session, which a rename must not
+- A caller mounts the session once per edited file
 
 State:
-- The open document until the editor closes, and the text last known to be on disk
+- The edited file with its path, which follows renames, its text at opening and its HEAD text, until the editor is left
 
 Facts:
-- The edited path is `<root>/<file>`; the diff viewer derives the active file from it
-- Failures to read the file after a change on disk are ignored silently
+- A failed read of the file after a change on disk is not shown in the diff
 
 ## Directory
 
@@ -31,7 +35,7 @@ Facts:
 
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/openDocuments.ts`](../openDocuments.ts.md)
-- [`src/frontend/hooks/useFollowFiles.ts`](../../../hooks/useFollowFiles.ts.md)
+- [`src/frontend/hooks/useRootFileDocument.ts`](../../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
@@ -44,14 +48,43 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDiffNeovim`](#interface-useDiffNeovim) | function | ×1 | ×1 | `saveOpenDocument(saveId)` saves the edited file. `onReturn` runs when the editor closes. | `src/frontend/features/editor/diff/useDiffNeovim.ts:11-68` |
+| [`DiffNeovimOptions`](#interface-DiffNeovimOptions) | interface | ×1 | ×1 |  | `src/frontend/features/editor/diff/useDiffNeovim.ts:51-59` |
+| [`useDiffNeovim`](#interface-useDiffNeovim) | function | ×1 | ×1 | The Neovim session of `file`, which ends when this unmounts: mount it once per edit, a rename keeps it. | `src/frontend/features/editor/diff/useDiffNeovim.ts:62-91` |
+| [`useEditedDiffFile`](#interface-useEditedDiffFile) | function | ×1 | ×1 | Which file of the checkout `root` is edited. `editFile` takes a path in `root`. | `src/frontend/features/editor/diff/useDiffNeovim.ts:19-49` |
+| [`EditedDiffFile`](#interface-EditedDiffFile) | interface | ×0 | ×0 |  | `src/frontend/features/editor/diff/useDiffNeovim.ts:10-16` |
+
+<a id="interface-DiffNeovimOptions"></a>
+
+**`DiffNeovimOptions`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:51-59` · interface · ×1 files · ×1 uses
+
+```ts
+export interface DiffNeovimOptions
+```
 
 <a id="interface-useDiffNeovim"></a>
 
-**`useDiffNeovim`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:11-68` · function · ×1 files · ×1 uses
+**`useDiffNeovim`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:62-91` · function · ×1 files · ×1 uses
 
 ```ts
-export function useDiffNeovim(root: string, saveId: string, onReturn: () => void)
+export function useDiffNeovim({ file: { path, openedText, headText }, saveId, onSaveError, onQuit }: DiffNeovimOptions)
 ```
 
-`saveOpenDocument(saveId)` saves the edited file. `onReturn` runs when the editor closes.
+The Neovim session of `file`, which ends when this unmounts: mount it once per edit, a rename keeps it.
+
+<a id="interface-useEditedDiffFile"></a>
+
+**`useEditedDiffFile`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:19-49` · function · ×1 files · ×1 uses
+
+```ts
+export function useEditedDiffFile(root: string)
+```
+
+Which file of the checkout `root` is edited. `editFile` takes a path in `root`.
+
+<a id="interface-EditedDiffFile"></a>
+
+**`EditedDiffFile`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:10-16` · interface · ×0 files · ×0 uses
+
+```ts
+export interface EditedDiffFile
+```

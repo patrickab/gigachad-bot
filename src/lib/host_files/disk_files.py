@@ -18,6 +18,10 @@ if TYPE_CHECKING:
     from lib.storage.changes import UserScope
 
 
+class FileGoneError(Exception):
+    """The file a text was made from is not there any more."""
+
+
 def _save_lock(path: str | Path) -> AbstractContextManager[None]:
     return file_lock(f"disk-file:{Path(path).expanduser().resolve()}")
 
@@ -62,12 +66,15 @@ class DiskFiles:
         """Merge *content*, made from *base*, with what *path* holds now and return the stored text.
 
         - Raises TextMergeConflict and writes nothing when the two cannot be merged
+        - Without the file an empty *base* creates it, any other raises FileGoneError: a save must not bring back a deleted file
         - Blocks while another process or thread does this for the same file: never call it on the event loop
         """
         with _save_lock(path):
             try:
                 on_disk = self._roots.read(path)
-            except FileNotFoundError:
+            except FileNotFoundError as exc:
+                if base:
+                    raise FileGoneError(f"{path} was deleted or moved") from exc
                 on_disk = None
             stored = text_over(path, content, base, on_disk)
             written = self._roots.write(path, stored)

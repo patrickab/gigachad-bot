@@ -1,6 +1,6 @@
 // Shared values about threads' factory work: each thread's workspace with its preview, polled while a view watches it,
 // the threads with unmerged work, the threads whose subagents still work, and each thread's subagents with their reports.
-import type { Subagent, SubagentReport, ThreadWorkspaceState } from "@/lib/domain/threads"
+import type { Subagent, SubagentReport, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { readSubagentReport, readSubagentThreads, readThreadSubagents, readThreadWorkspace, readThreadWorkspaceChanges, readUnmergedThreads, type ThreadWorkspaceChanges } from "../api"
 import { createResource, resourceFamily, type ResourceFamily } from "./resource"
 import { KEEP_EQUAL } from "./resources"
@@ -98,8 +98,21 @@ const UNMERGED_CHECK_MS = 3_000
 
 /** Whether the thread's workspace holds work not merged yet, read anew. After a failed or slow read the last answer counts, false without one. */
 export async function holdsUnmergedWork(threadId: string): Promise<boolean> {
-  const threadIds = await unmergedThreadsResource.load(AbortSignal.timeout(UNMERGED_CHECK_MS)).catch(() => unmergedThreadsResource.get())
-  return threadIds?.includes(threadId) ?? false
+  const answer = await readUnmergedThreads(AbortSignal.timeout(UNMERGED_CHECK_MS), threadId).catch(() => null)
+  const held = unmergedThreadsResource.get()
+  if (answer === null) return held?.includes(threadId) ?? false
+  const isUnmerged = answer.includes(threadId)
+  // The held list takes the fresh answer, so what marks unmerged threads agrees with the question asked
+  if (held && held.includes(threadId) !== isUnmerged) {
+    unmergedThreadsResource.set(isUnmerged ? [...held, threadId] : held.filter((other) => other !== threadId))
+  }
+  return isUnmerged
+}
+
+/** The thread's workspace, read anew within the same limit; null without one and after a failed or slow read. */
+export async function readWorkspaceBeforeRemoval(threadId: string): Promise<ThreadWorkspace | null> {
+  const state = await readThreadWorkspace(threadId, AbortSignal.timeout(UNMERGED_CHECK_MS)).catch(() => null)
+  return state?.workspace ?? null
 }
 
 const BEAT_MS = 2_000

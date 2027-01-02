@@ -22,12 +22,12 @@ One Markdown file on disk, edited in its rendered page or as text. Both save by 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useMarkdownDocument`](#interface-useMarkdownDocument) | function | ×1 | ×1 | Edit the Markdown file at `path`. | `src/frontend/features/editor/useMarkdownDocument.ts:33-85` |
-| [`MarkdownDocument`](#interface-MarkdownDocument) | interface | ×0 | ×0 |  | `src/frontend/features/editor/useMarkdownDocument.ts:14-24` |
+| [`useMarkdownDocument`](#interface-useMarkdownDocument) | function | ×1 | ×1 | Edit the Markdown file at `path`. | `src/frontend/features/editor/useMarkdownDocument.ts:36-105` |
+| [`MarkdownDocument`](#interface-MarkdownDocument) | interface | ×0 | ×0 |  | `src/frontend/features/editor/useMarkdownDocument.ts:14-26` |
 
 <a id="interface-useMarkdownDocument"></a>
 
-**`useMarkdownDocument`** · `src/frontend/features/editor/useMarkdownDocument.ts:33-85` · function · ×1 files · ×1 uses
+**`useMarkdownDocument`** · `src/frontend/features/editor/useMarkdownDocument.ts:36-105` · function · ×1 files · ×1 uses
 
 ```ts
 export function useMarkdownDocument(path: string, report: (notice: string | null) => void): MarkdownDocument
@@ -36,12 +36,13 @@ export function useMarkdownDocument(path: string, report: (notice: string | null
 Edit the Markdown file at `path`.
 
 - An edit is merged with what others wrote since. On the same lines their text wins, and a message offers the user's to copy
-- Typed text is also stored when the document closes
+- Typed text is also stored when the document closes. When that fails, a message offers it to copy
+- A file that is gone is not written anew. Typed text stays in the editor until it is left, then it is offered to copy like a page edit
 - Another `path` is the same file renamed
 
 <a id="interface-MarkdownDocument"></a>
 
-**`MarkdownDocument`** · `src/frontend/features/editor/useMarkdownDocument.ts:14-24` · interface · ×0 files · ×0 uses
+**`MarkdownDocument`** · `src/frontend/features/editor/useMarkdownDocument.ts:14-26` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface MarkdownDocument

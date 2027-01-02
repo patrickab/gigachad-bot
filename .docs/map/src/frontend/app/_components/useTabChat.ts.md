@@ -6,17 +6,18 @@ It is called whatever the tab shows, so a chat keeps running while the tab shows
 
 Consumes:
 - The tab's history file, project and model settings from the tab context
-- Saved chats from the data layer
+- Saved chats from the data layer, and its word that another device changed one
 - The user's last used model, as the start value for a new tab
 - The backend's branching, which copies from the history file and not from the tab's messages
 
 Provides:
 - `chatProps`, the chat component's props except those the tab decides (send, reveal, composer lead and its own notice)
+- The open chat takes in what another device wrote, once no reply streams and its history is loaded
 - Seeds the tab's enabled tools once the user's settings are loaded
 - Shortcuts for save and open file, only while the tab is active and shows its chat
 - The reason a history load failed, with a retry that loads again
 - One busy state for attaching a file and for a send that prepares its attachments
-- An edited message that was not sent, or whose answer failed or was stopped, is put back into the composer, ahead of any draft; its attachments too when they could not be read
+- An edited message that was not sent, or whose answer failed, is put back into the composer, ahead of any draft; its attachments too when they could not be read
 - A branch at a turn, opened once created; a failure keeps the chat and is shown as the turn error
 - A failed save-as or quick save shown as the turn error; the save-as dialog closes either way
 - One composer notice that joins the turn error and the attach error, the latter also taking the file picker's failures
@@ -35,6 +36,8 @@ State:
 - Which history file is loaded and why the last load failed, in component state
 
 Facts:
+- A history is read only once the change feed delivers later changes (`syncCursorReady`), else a change made during the read is missed
+- A handed-back edit is written to the draft stores under the current draft key, as the composer may not be mounted and a save-as during the send moves the key
 - No shortcut may clear the messages: the history file and chat id would stay, and the next save would overwrite the saved chat
 - Alt+R belongs to the OCR panel, which opens over the chat; a handler for it here would run first, on window in the capture phase
 - The save before a branch can put another device's turns before the chosen one, so its position is looked up again
@@ -54,6 +57,7 @@ Facts:
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/attachments.ts`](../../features/chat/attachments.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](../../features/chat/chatStore.ts.md)
+- [`src/frontend/features/chat/useChatChanges.ts`](../../features/chat/useChatChanges.ts.md)
 - [`src/frontend/features/chat/useChatConfig.ts`](../../features/chat/useChatConfig.ts.md)
 - [`src/frontend/features/chat/useChatPersistence.ts`](../../features/chat/useChatPersistence.ts.md)
 - [`src/frontend/features/chat/useChatTurns.ts`](../../features/chat/useChatTurns.ts.md)
@@ -64,6 +68,7 @@ Facts:
 - [`src/frontend/features/conversation/attachments.ts`](../../features/conversation/attachments.ts.md)
 - [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../features/conversation/composer/ChatInput.tsx.md)
 - [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../../features/conversation/composer/useComposerDraft.ts.md)
+- [`src/frontend/features/conversation/composer/useDraftAttachments.ts`](../../features/conversation/composer/useDraftAttachments.ts.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](../../features/navigation/BranchContext.tsx.md)
 - [`src/frontend/features/settings/ReasoningSelector.tsx`](../../features/settings/ReasoningSelector.tsx.md)
 - [`src/frontend/hooks/useBusyCount.ts`](../../hooks/useBusyCount.ts.md)
@@ -82,11 +87,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 |  | `src/frontend/app/_components/useTabChat.ts:31-200` |
+| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 |  | `src/frontend/app/_components/useTabChat.ts:33-209` |
 
 <a id="interface-useTabChat"></a>
 
-**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:31-200` · function · ×1 files · ×1 uses
+**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:33-209` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void })

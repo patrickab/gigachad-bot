@@ -6,7 +6,7 @@ import { onForeground } from "../setup"
 import { isThreadSocketOpen } from "../streams/threadSocket"
 import { liveThread } from "./liveThread"
 import { KEEP_EQUAL } from "./resources"
-import { createResource, onResourcesReset } from "./resource"
+import { createResource, onResourcesReset, revalidateStale } from "./resource"
 import { observeThreadChanges } from "./threadChanges"
 import { loadThreadState } from "./transcript"
 import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadTypes"
@@ -188,10 +188,16 @@ function invalidateThreads(threadIds: readonly string[]) {
 let watchers = 0
 let stopWatching: (() => void) | null = null
 
+/** Catch up after a time without news. Failed reads too: nothing else reads e.g. the harnesses again. */
+function catchUp() {
+  invalidateList()
+  revalidateStale()
+}
+
 /** Keep the list live through the thread socket and on every return to the foreground. Returns the stop. */
 function startWatching(): () => void {
-  const stopObserving = observeThreadChanges({ onThreadsChanged: invalidateThreads, onOpen: invalidateList })
-  const stopForeground = onForeground(invalidateList)
+  const stopObserving = observeThreadChanges({ onThreadsChanged: invalidateThreads, onOpen: catchUp })
+  const stopForeground = onForeground(catchUp)
   return () => {
     stopObserving()
     stopForeground()

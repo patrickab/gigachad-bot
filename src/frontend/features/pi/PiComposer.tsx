@@ -3,8 +3,10 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { Loader2, X } from "lucide-react"
+import { useLeaveOnceSaved } from "@/features/editor/openDocuments"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { ChatInput, type ChatInputHandle, type ComposerMessage, type SendAnswer, type SendOutcome } from "@/features/conversation/composer/ChatInput"
+import { deleteThreadUpload } from "@/features/conversation/attachments"
 import { itemOf, threadItem, useSteadyTab } from "@/contexts/TabContext"
 import type { DraftPicker } from "@/features/conversation/composer/CompletionMenu"
 import { stageChip, stagedChips } from "@/features/conversation/composer/composerChips"
@@ -15,12 +17,14 @@ import { isInWindow } from "@/components/ui/snap-view/ModeKeys"
 import { isModeOpen } from "@/components/ui/snap-view/sidebarTools"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type SessionRow, type TakenBackMessage } from "@/lib/client"
+import type { DialogRequest, ThreadCommand } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { blobToDataUrl, describeError, filesOfBase64Images } from "@/lib/utils"
-import { composerAction, piDraftKey, type ComposerAction } from "./composerInput"
+import { actionName, composerAction, imageRefusal, type ComposerAction } from "@/features/threads/composerAction"
+import { piDraftKey } from "./composerInput"
 import { useSkillCommands } from "./useSkillCommands"
-import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
+import type { ImageContent } from "./types"
 
 export interface Notice {
   id: string
@@ -59,26 +63,21 @@ export interface PiSubmit {
 }
 
 /** A `select` or `confirm` dialog as the composer's draft picker, answered with the picked option. */
-function dialogPicker(dialog: ExtensionDialog | undefined, answer: PiComposerProps["onAnswerDialog"]): DraftPicker | undefined {
-  if (!dialog || (dialog.method !== "select" && dialog.method !== "confirm")) return undefined
-  const options = dialog.method === "select" ? dialog.options : CONFIRM_OPTIONS
+function dialogPicker(dialog: DialogRequest | undefined, answer: PiComposerProps["onAnswerDialog"]): DraftPicker | undefined {
+  if (!dialog || dialog.kind === "input") return undefined
+  const options = dialog.kind === "select" ? dialog.options : CONFIRM_OPTIONS
   return {
     label: dialog.title,
     items: (query) => options
       .filter((option) => option.toLowerCase().includes(query.trim().toLowerCase()))
       .map((option) => ({ key: option, label: option })),
-    onPick: (option) => answer(dialog.id, dialog.method === "confirm" ? { confirmed: option === "Yes" } : { value: option }),
-    onCancel: () => answer(dialog.id, { cancelled: true }),
+    onPick: (option) => answer(dialog.requestId, dialog.kind === "confirm" ? { confirmed: option === "Yes" } : { value: option }),
+    onCancel: () => answer(dialog.requestId, { cancelled: true }),
   }
 }
 
 export function imagesAmong(attachments: Attachment[]): Attachment[] {
   return attachments.filter(({ mime }) => mime.startsWith("image/"))
-}
-
-/** Why a send with images was refused; `what` names the command that has no place for them. */
-export function imageRefusal(what: string): string {
-  return `${what} takes no images`
 }
 
 export async function imageOf(attachment: Attachment): Promise<AttachedImage> {
@@ -149,11 +148,11 @@ interface PiComposerProps {
   files: PiFileScope
   running: boolean
   disabled: boolean
-  commands: PiCommand[]
+  commands: ThreadCommand[]
   areCommandsLoading?: boolean
   /** Each edit the user types, for an owner that loads `commands` only then. */
   onType?: () => void
-  dialog: ExtensionDialog | undefined
+  dialog: DialogRequest | undefined
   /** The messages the agent has not read yet, nearest above the draft. */
   pending?: ReactNode
   notices: Notice[]
@@ -179,7 +178,7 @@ interface PiComposerProps {
  * - While a run streams Enter steers, Alt+Enter queues a follow-up, Esc aborts and takes queued messages back into the draft
  * - Ctrl+Enter sends a prompt and opens the inbox's next session in this tab once it is sent
  * - On an empty composer Ctrl+Enter only opens the next session, Alt+Enter the previous one
- * - `select` and `confirm` dialogs pick in the composer's menu, `input` and `editor` dialogs take the next send as their answer
+ * - `select` and `confirm` dialogs pick in the composer's menu, `input` dialogs take the next send as their answer
  * - A send that has no place for its images is refused with a notice
  */
 export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, secretRequests, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
@@ -191,7 +190,8 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   const files = useScopeFiles(fileScope)
   const { complete, commandNames, completionNote } = useSkillCommands(commands, files, areCommandsLoading)
   const picker = useMemo(() => dialogPicker(dialog, onAnswerDialog), [dialog, onAnswerDialog])
-  const textDialog = dialog && (dialog.method === "input" || dialog.method === "editor") ? dialog : undefined
+  const textDialog = dialog?.kind === "input" ? dialog : undefined
+  const inputPlaceholder = textDialog?.multiline === false ? textDialog.placeholder ?? undefined : undefined
   const enclosingTab = useSteadyTab()
   useInsertion(insertion, !disabled, draftKey, onInserted, inputRef)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -209,7 +209,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   }
 
   useEffect(() => {
-    if (textDialog?.method === "editor" && textDialog.prefill) inputRef.current?.updateText(() => textDialog.prefill ?? "")
+    if (textDialog?.multiline && textDialog.prefill) inputRef.current?.updateText(() => textDialog.prefill ?? "")
   }, [textDialog, inputRef])
 
   const submit = async (submitted: PiSubmit): Promise<SendOutcome> => await onSubmit(submitted) ?? "sent"
@@ -243,11 +243,11 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
       if (images.length > 0) return refuseImages("An answer")
       // Enter meant for the waiting comments must not answer the question with nothing
       if (!textWithoutComments.trim()) return REFUSED
-      onAnswerDialog(textDialog.id, { value: textWithoutComments })
+      onAnswerDialog(textDialog.requestId, { value: textWithoutComments })
       return { leavesOut: ["comments"], outcome: "sent" }
     }
     const action = composerAction(withMentions(message.typed), textWithoutComments)
-    if (action.kind !== "prompt" && images.length > 0) return refuseImages(action.kind === "compact" ? "/compact" : "A shell command")
+    if (action.kind !== "prompt" && images.length > 0) return refuseImages(actionName(action))
     setRefusal(null)
     if (action.kind === "bash") return { leavesOut: ["chips", "comments"], outcome: submit({ action, images: [], mode }) }
     if (action.kind === "compact") return { leavesOut: ["comments"], outcome: submit({ action, images: [], mode }) }
@@ -286,9 +286,14 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     const index = inbox.findIndex((row) => row.key === threadId)
     return index < 0 ? (step > 0 ? inbox[0] : inbox.at(-1)) : inbox[index + step]
   }
+  // The launcher has no thread yet, and no editor
+  const leaveOnceSaved = useLeaveOnceSaved(threadId ?? sessionKey)
   const openSession = (target: SessionRow | undefined) => {
-    // Leaving the session would lose an upload started meanwhile
-    if (target && !isUploading()) enclosingTab?.setWorkspaceItem(threadItem(target.thread, null))
+    if (!target) return
+    void leaveOnceSaved(() => {
+      // Leaving the session would lose an upload started meanwhile
+      if (!isUploading()) enclosingTab?.setWorkspaceItem(threadItem(target.thread, null))
+    })
   }
   /** Stays when the send was refused, and when the user left or typed on meanwhile. */
   const openOnceSent = async (sending: Promise<SendOutcome>, next: Promise<SessionRow | undefined>) => {
@@ -344,7 +349,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
         {textDialog && (
           <div className="flex items-center gap-2 text-ink-muted">
             <span className="truncate">{textDialog.title}</span>
-            <button type="button" aria-label="Cancel" onClick={() => onAnswerDialog(textDialog.id, { cancelled: true })} className="rounded p-0.5 hover:text-ink">
+            <button type="button" aria-label="Cancel" onClick={() => onAnswerDialog(textDialog.requestId, { cancelled: true })} className="rounded p-0.5 hover:text-ink">
               <X size={12} aria-hidden="true" />
             </button>
           </div>
@@ -360,7 +365,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
         sendWhileStreaming
         canOpenNext={!!threadId}
         onCancel={() => void handleAbort()}
-        placeholder={textDialog?.method === "input" ? textDialog.placeholder : undefined}
+        placeholder={inputPlaceholder}
         complete={textDialog ? undefined : complete}
         completionNote={completionNote}
         onType={onType}
@@ -369,6 +374,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
         storeVideo={storeVideo}
         accept={acceptsFile}
         onRefused={refuse}
+        onDiscardAttachment={deleteThreadUpload}
         leading={runningProcesses
           ? <span className="flex min-w-0 items-center">{leading}<button type="button" onClick={() => openAgentTerminal(sessionKey)} className="flex min-w-0 items-center gap-1 rounded px-1 text-xs text-ink-faint hover:bg-hover hover:text-ink transition-colors"><Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--md-link)]" /><span className="truncate">{runningProcesses}</span></button></span>
           : leading}

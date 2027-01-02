@@ -7,23 +7,21 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineText } from "@/components/ui/InlineText"
 import { ListRow } from "@/components/ui/ListRow"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
-import { heldSessionStanding } from "@/features/threads/sessionStandings"
+import { hasMergeToFollow, heldSessionStanding } from "@/features/threads/sessionStandings"
 import { piSessionFolder, piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
-import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
-import { useWatchedThreadWorkspace } from "@/features/threads/threadWorkspace"
+import { useWatchedThreadWorkspaces } from "@/features/threads/threadWorkspace"
 import { TimeLeft, timeLeftMs } from "@/features/threads/WorkspaceProgress"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import { useNowMs } from "@/hooks/useNowMs"
-import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { archiveSessionRow, renameSessionRow, sessionRowsResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
+import { renameSessionRow, sessionRowsResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { shortPath } from "@/lib/paths"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { pressSessionInFront } from "./factory/snapFactoryView"
-import { arrangeInbox, INBOX_GROUPS, inboxGroup, isInboxDue, useInboxSessions, type InboxGroup } from "./inboxGroups"
+import { arrangeInbox, INBOX_GROUPS, inboxGroup, isInboxDue, useInboxSessions, type InboxGroup } from "@/features/threads/inboxGroups"
 import { useHeldArrangement } from "./useHeldArrangement"
-import { PiStatusDot } from "./usePiSidebar"
+import { PiStatusDot, useReadFront, useSessionRemoval } from "./usePiSidebar"
 
 const parseShutGroups = (raw: unknown): InboxGroup[] => Array.isArray(raw) ? INBOX_GROUPS.filter((group) => raw.includes(group)) : []
 
@@ -50,12 +48,8 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   const { listed, statusOf, workspaces, unmerged } = useInboxSessions()
   const repositories = usePiRepositories()
   const now = useNowMs()
-  const { tab, dropItem } = useTab()
-  // Hidden at once, until the list shows them archived, so a session restored later comes back
-  const [archiving, setArchiving] = useState<ReadonlySet<string>>(() => new Set())
-  const archived = new Set(listed.filter((row) => row.thread.archived).map((row) => row.key))
-  useResetOnChange(JSON.stringify([...archived]), () => setArchiving((current) => new Set([...current].filter((key) => !archived.has(key)))))
-  const [error, setError] = useState("")
+  const { tab } = useTab()
+  const { hidden, error, setError, remove, dialog } = useSessionRemoval(useReadFront())
   const [shutGroups, updateShutGroups] = useStoredJson(DEVICE_SETTINGS.inboxGroups.key, parseShutGroups)
   const toggleGroup = (group: InboxGroup) => updateShutGroups((latest) => latest.includes(group) ? latest.filter((other) => other !== group) : [...latest, group])
   // The row whose name is being typed stays listed in the group it had: another list would remount it and lose the text
@@ -64,25 +58,9 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   const { held, listProps } = useHeldArrangement()
   const heldKeys = new Set(held ? [...held.values()].flat() : [])
   const isDue = (row: SessionRow) => heldKeys.has(row.key) || renaming?.key === row.key || isInboxDue(row, statusOf(row), unmerged.has(row.key), now)
-  const rows = listed.filter((row) => !archived.has(row.key) && !archiving.has(row.key) && isDue(row))
-  const { confirmRemoval, dialog } = useUnmergedConfirmation()
-  const release = (key: string) => setArchiving((current) => new Set([...current].filter((other) => other !== key)))
-  const archive = async (row: SessionRow) => {
-    setError("")
-    const hide = () => setArchiving((current) => new Set(current).add(row.key))
-    // A row the user is likely asked about stays in sight until the answer
-    if (!unmerged.has(row.key)) hide()
-    try {
-      if (!await confirmRemoval(row.key, row.title, "archive")) return release(row.key)
-      hide()
-      const thread = await archiveSessionRow(row, true)
-      // The front tab showing the archived thread falls back to the start page
-      if (piThreadOf(tab) === thread.threadId) dropItem()
-    } catch (cause) {
-      release(row.key)
-      setError(errorMessage(cause, "Could not archive this session"))
-    }
-  }
+  const rows = listed.filter((row) => !row.thread.archived && !hidden.has(row.key) && isDue(row))
+  // A row the user is likely asked about stays in sight until the answer
+  const archive = (row: SessionRow) => remove(row, "archive", { hidesAtOnce: !unmerged.has(row.key) })
   // False keeps the editor open with the typed name
   const rename = async (row: SessionRow, title: string) => {
     setError("")
@@ -94,9 +72,13 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
       return false
     }
   }
+  const arrangement = arrangeInbox(rows, groupOf, held)
+  const foldedKeys = new Set(shutGroups.flatMap((group) => arrangement.get(group) ?? []))
+  // A folded session too: its merge decides the group it belongs to
+  const watched = rows.filter((row) => !foldedKeys.has(row.key) || hasMergeToFollow(statusOf(row), unmerged.has(row.key)))
+  useWatchedThreadWorkspaces(watched.map((row) => row.key))
   if (rows.length === 0 && !error) return dialog
 
-  const arrangement = arrangeInbox(rows, groupOf, held)
   const rowOf = new Map(rows.map((row) => [row.key, row]))
   return <>{dialog}<section aria-label="Inbox" {...listProps(arrangement)} className="max-h-[40%] shrink-0 space-y-2 overflow-y-auto px-2 pb-2">
     <ErrorText className="px-2 py-1">{error}</ErrorText>
@@ -140,7 +122,6 @@ interface InboxRowProps {
 }
 
 function InboxRow({ row, status, workspace, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
-  useWatchedThreadWorkspace(row.key)
   const progress = workspace?.state === "landing" ? workspace.gate_progress ?? null : null
   const mark = <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} progress={progress} />
   if (isRenaming) {

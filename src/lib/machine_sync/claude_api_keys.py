@@ -24,8 +24,6 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-_SYNC_SECONDS = 30
-_TIMEOUT_SECONDS = 10
 _VISIBLE_ENDING = 4
 # Longer than any credit month
 _SPEND_EXCHANGED_DAYS = 62
@@ -100,6 +98,7 @@ class Exchange(BaseModel):
 
 
 _HELD = TypeAdapter(dict[str, HeldKey])
+_NEWER = TypeAdapter(Exchange)
 
 
 class KeyUnknown(Exception):
@@ -313,24 +312,7 @@ def _take_finding(connection: Connection, heard: Finding) -> None:
     )
 
 
-# Only the kind of an error: its text could quote an answer
 _failures = background.FailureLog(log, "%s did not tell its Claude API keys: %s")
-
-
-async def _ask(client: httpx.AsyncClient, pool: ConnectionPool, address: str, body: bytes) -> None:
-    """Take over what the host at *address* has newer."""
-    # Keys travel only in answers: sent unasked, one could reach a machine that merely looks like a host
-    try:
-        answer = await client.post(
-            f"https://{address}/api/machines/claude-api-keys", content=body, headers={"Content-Type": "application/json"}
-        )
-        answer.raise_for_status()
-        newer = Exchange.model_validate_json(answer.content)
-    except (httpx.HTTPError, ValidationError) as error:
-        _failures.failed(address, type(error).__name__)
-        return
-    _failures.succeeded(address)
-    await asyncio.to_thread(take_over, pool, newer)
 
 
 async def ask_other_hosts(pool: ConnectionPool) -> bool:
@@ -366,12 +348,11 @@ async def ask_other_hosts(pool: ConnectionPool) -> bool:
 
 async def sync_forever(pool: ConnectionPool) -> None:
     """Keep the keys and what they paid for the same on every host."""
-    async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-
-        async def look() -> None:
-            hosts = await machines.other_host_addresses()
-            if hosts:
-                body = _HELD.dump_json(await asyncio.to_thread(held, pool))
-                await asyncio.gather(*(_ask(client, pool, address, body) for address in hosts))
-
-        await background.repeat(look, _SYNC_SECONDS, "The Claude API keys could not be exchanged")
+    await machines.exchange_forever(
+        "/api/machines/claude-api-keys",
+        held=lambda: _HELD.dump_json(held(pool)),
+        answer_type=_NEWER,
+        take_over=lambda newer: take_over(pool, newer),
+        failures=_failures,
+        failure_message="The Claude API keys could not be exchanged",
+    )

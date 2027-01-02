@@ -26,7 +26,7 @@ def like_prefix(key: str) -> str:
 
 @dataclass(frozen=True)
 class UserScope:
-    """The user, and the device they act from, that database access is limited to."""
+    """The user, and the device (one loaded page) they act from, that database access is limited to."""
 
     pool: ConnectionPool
     user_id: UUID

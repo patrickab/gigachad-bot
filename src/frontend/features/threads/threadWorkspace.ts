@@ -1,30 +1,48 @@
 // A thread's workspace for desktop and phone: its state kept current, what that state is called, and the actions it allows.
 // Imports no component, so that the phone loads it without the desktop's popover.
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePageVisible, usePolling } from "@/hooks/usePolling"
 import { useQuietResource, useQuietResourceFamily, useResourceOnMount } from "@/hooks/useResource"
-import { holdsUnmergedWork, landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, unmergedThreadsResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
+import { holdsUnmergedWork, landThreadWorkspace, readWorkspaceBeforeRemoval, reviewThreadWorkspace, threadWorkspaceResource, unmergedThreadsResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
 /** The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed. */
 export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null } {
   const { value, error } = useResourceOnMount(threadWorkspaceResource(threadId))
-  useWatchedThreadWorkspace(threadId)
+  useWatchedThreadWorkspaces([threadId])
   return { state: value ?? null, error: value ? null : error }
 }
 
-/** Keeps the thread's workspace current while the caller is mounted and in view. */
-export function useWatchedThreadWorkspace(threadId: string): void {
+/** Keeps the workspaces of `threadIds` current while the caller is mounted and in view. */
+export function useWatchedThreadWorkspaces(threadIds: readonly string[]): void {
   const isPageVisible = usePageVisible()
   const isTabActive = useTabActive()
   const isInView = isPageVisible && isTabActive
+  const watchesRef = useRef(new Map<string, () => void>())
+
+  // Only what changed: each new watch reads its thread anew
+  useEffect(() => {
+    const watches = watchesRef.current
+    const watched = new Set(isInView ? threadIds : [])
+    for (const [threadId, stop] of watches) {
+      if (watched.has(threadId)) continue
+      stop()
+      watches.delete(threadId)
+    }
+    for (const threadId of watched) {
+      if (!watches.has(threadId)) watches.set(threadId, watchThreadWorkspace(threadId))
+    }
+  }, [threadIds, isInView])
 
   useEffect(() => {
-    if (!isInView) return
-    return watchThreadWorkspace(threadId)
-  }, [threadId, isInView])
+    const watches = watchesRef.current
+    return () => {
+      watches.forEach((stop) => stop())
+      watches.clear()
+    }
+  }, [])
 }
 
 const UNMERGED_POLL_MS = 30_000
@@ -40,8 +58,15 @@ export function useUnmergedThreads(): ReadonlySet<string> {
 /** What to tell the user before the thread is archived or deleted, null without unmerged work. */
 export async function unmergedWarning(threadId: string, title: string, action: "archive" | "delete"): Promise<string | null> {
   if (!await holdsUnmergedWork(threadId)) return null
-  const branch = threadWorkspaceResource(threadId).get()?.workspace?.branch
-  return `“${title}” has unmerged changes. They stay on ${branch ? `the branch ${branch}` : "its branch"}, but the session ${action === "archive" ? "leaves the inbox" : "cannot be restored"}.`
+  const workspace = await readWorkspaceBeforeRemoval(threadId)
+  const branch = (workspace ?? threadWorkspaceResource(threadId).get()?.workspace)?.branch
+  const warning = `“${title}” has unmerged changes. They stay on ${branch ? `the branch ${branch}` : "its branch"}, but the session ${action === "archive" ? "leaves the inbox" : "cannot be restored"}.`
+  return workspace && isWorkCalledOff(workspace) ? `${warning} Its review and merge are called off.` : warning
+}
+
+/** Whether removing the session calls off a review, a scheduled merge or a fix; while merging, the removal is refused instead. */
+function isWorkCalledOff({ state, follow_up: followUp }: ThreadWorkspace): boolean {
+  return state !== "landing" && (state === "reviewing" || followUp !== null)
 }
 
 /** Landed or released: the session works in the repository's main checkout until its next change. */
@@ -56,7 +81,7 @@ export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): W
   return followUp?.kind === "merge" ? "Merge scheduled" : null
 }
 
-/** The workspaces of `threadIds` that `useWatchedThreadWorkspace` holds, by thread; reads nothing itself. */
+/** The workspaces of `threadIds` that `useWatchedThreadWorkspaces` holds, by thread; reads nothing itself. */
 export function useHeldWorkspaces(threadIds: readonly string[]): ReadonlyMap<string, ThreadWorkspace> {
   const states = useQuietResourceFamily(threadWorkspaceResource, threadIds, false)
   return new Map(Object.entries(states).flatMap(([threadId, { workspace }]) => workspace ? [[threadId, workspace] as const] : []))
@@ -81,6 +106,9 @@ export const LANDING_FAILURES: Record<string, string> = {
   moved: "the target moved",
   failed: "the landing failed",
 }
+
+/** The factory's reason for a landing without any work. */
+export const NOTHING_TO_MERGE = "empty"
 
 interface WorkspaceStatus {
   label: string
@@ -109,7 +137,7 @@ export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
 
 function openWorkspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
   const { last_land: lastLanding, review } = workspace
-  if (lastLanding && !lastLanding.ok) return { label: "merge failed", tone: "error" }
+  if (lastLanding && !lastLanding.ok && lastLanding.reason !== NOTHING_TO_MERGE) return { label: "merge failed", tone: "error" }
   if (review?.state === "done") return review.verdict === "approve" ? { label: "approved", tone: "ready" } : { label: "changes requested", tone: "attention" }
   if (workspace.behind > 0) return { label: `${workspace.behind} behind`, tone: "idle" }
   return { label: "open", tone: "idle" }

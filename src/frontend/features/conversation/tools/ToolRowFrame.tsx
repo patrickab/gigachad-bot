@@ -1,9 +1,12 @@
-// The frame of every tool call's row, state, header and collapsing details, and the text of a run's result.
+// The frame of every tool call's row, state, header and collapsing details, and the text and collapsed view of a run's result.
 "use client"
 
 import { useId, useState, type MouseEvent, type ReactNode } from "react"
 import { Check, ChevronDown, CircleAlert, CircleSlash, LoaderCircle, type LucideIcon } from "lucide-react"
+import { WholeOutput } from "@/components/content/WholeOutput"
 import { Collapse } from "@/components/ui/Collapse"
+import { Disclosure } from "@/components/ui/Disclosure"
+import { PairedResult } from "./DiffView"
 import type { ToolCategory } from "./format"
 import type { TextContent, ToolRun } from "./types"
 import "./tools.css"
@@ -12,6 +15,23 @@ import "./tools.css"
 export function runResultText(run: ToolRun | undefined): string | null {
   if (!run?.result) return null
   return run.result.content.filter((block): block is TextContent => block.type === "text").map((block) => block.text).join("\n")
+}
+
+export function RowDetails({ children }: { children: ReactNode }) {
+  return <div className="space-y-1 px-2 py-1.5 text-[11px]">{children}</div>
+}
+
+/** A finished run's result, collapsed. */
+export function ResultDisclosure({ run }: { run: ToolRun | undefined }) {
+  const text = runResultText(run)
+  if (text === null || run?.running) return null
+  return (
+    <Disclosure summary="Result">
+      <WholeOutput text={text} shortened={run?.result?.shortened}>
+        {(wholeText) => <PairedResult text={wholeText} isEmpty={text.trim() === ""} isError={run?.isError === true} />}
+      </WholeOutput>
+    </Disclosure>
+  )
 }
 
 interface ToolRowFrameProps {

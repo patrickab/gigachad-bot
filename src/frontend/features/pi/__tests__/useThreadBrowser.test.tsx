@@ -18,7 +18,7 @@ vi.mock("@/features/threads/useThread", async () => {
   }
   return { useThreadSelector: (_id: string, select: (state: unknown) => unknown) => useSyncExternalStore(subscribe, () => select(fake.thread)) }
 })
-vi.mock("@/lib/client", () => ({ openThreadBrowser: fake.open }))
+vi.mock("@/lib/client", () => ({ openThreadBrowser: fake.open, onFileMove: () => () => {}, onFileRemoval: () => () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
 import { Globe } from "lucide-react"
@@ -204,6 +204,14 @@ it("opens with a running browser call after the user opened and closed the empty
   expect(panel()).toBeInTheDocument()
   // The top bar's toggle is only there while the panel is shut
   expect(screen.queryByRole("button", { name: "Open file panel" })).not.toBeInTheDocument()
+})
+
+it("has its key after a script alone called the browser", () => {
+  const script = { kind: "toolCall", toolName: "codemode", result: {}, nestedCalls: [{ toolName: "browser" }] }
+  fake.thread = { summary: { status: "idle" }, thread: { transcript: { items: [script] } } }
+  render(tab())
+  fireEvent.keyDown(document.body, { key: "b" })
+  expect(panel()).toBeInTheDocument()
 })
 
 it("shows and hides with its key, which leaves the browser open, and has none before the first browser call", () => {

@@ -30,7 +30,7 @@ The frontend reaches stored data, host files, agents and the agent factory throu
 | ------------------------------------------------------- | --- |
 | [`routes/`](backend/routes.md)                          | The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic. |
 | [`__init__.py`](backend/__init__.py.md)                 | Empty file that makes the backend folder an importable Python package. |
-| [`http_plumbing.py`](backend/http_plumbing.py.md)       | Shared HTTP helpers of the backend: error mapping, event streams, image decoding, content policy, caching, compression. |
+| [`http_plumbing.py`](backend/http_plumbing.py.md)       | Shared HTTP helpers of the backend: error mapping, event streams, heartbeats, content policy, caching, compression. |
 | [`identity.py`](backend/identity.py.md)                 | Works out who sends a request and whether they may act on the host machine. |
 | [`install_deps.py`](backend/install_deps.py.md)         | Installs Node.js and the locked frontend packages, and repairs outdated lock files in development. |
 | [`jupyter_service.py`](backend/jupyter_service.py.md)   | Separate process that runs the Jupyter Server and its notebook kernels for all backend workers. |

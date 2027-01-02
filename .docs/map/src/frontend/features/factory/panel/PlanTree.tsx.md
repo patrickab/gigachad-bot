@@ -41,12 +41,12 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TreeWork`](#interface-TreeWork) | interface | ×4 | ×7 | What the rows read of the repository's work. | `src/frontend/features/factory/panel/PlanTree.tsx:20-24` |
+| [`TreeWork`](#interface-TreeWork) | interface | ×4 | ×10 | What the rows read of the repository's work. | `src/frontend/features/factory/panel/PlanTree.tsx:20-24` |
 | [`PlanTree`](#interface-PlanTree) | function | ×1 | ×1 | `unloadedPart` stands in for the goals of an ended plan until they are read. | `src/frontend/features/factory/panel/PlanTree.tsx:203-255` |
 
 <a id="interface-TreeWork"></a>
 
-**`TreeWork`** · `src/frontend/features/factory/panel/PlanTree.tsx:20-24` · interface · ×4 files · ×7 uses
+**`TreeWork`** · `src/frontend/features/factory/panel/PlanTree.tsx:20-24` · interface · ×4 files · ×10 uses
 
 ```tsx
 export interface TreeWork

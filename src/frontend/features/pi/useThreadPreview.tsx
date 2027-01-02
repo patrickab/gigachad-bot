@@ -6,15 +6,15 @@ import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelLauncher, usePanelView, useRevealPanelTab } from "@/features/editor/FilePanel"
+import { previewPageUrl, usePreviewControl, useWorkspacePreview, type PreviewControl } from "@/features/threads/useWorkspacePreview"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { usePlainKeys } from "@/hooks/usePlainKeys"
 import type { WorkspacePreview } from "@/lib/domain/threads"
 import { PANEL_BUTTON_CLASS } from "./BrowserPanel"
 import { PreviewAppView } from "./PreviewAppView"
-import { PreviewBody, type PreviewActions } from "./PreviewBody"
+import { PreviewBody, type PreviewActions } from "@/features/threads/PreviewBody"
 import { PREVIEW_TAB_ID, PreviewTab } from "./ThreadPreviewPanel"
 import type { BrowserView, PageButton } from "./useThreadBrowser"
-import { previewPageUrl, usePreviewControl, useWorkspacePreview, type PreviewControl } from "./useWorkspacePreview"
 
 /** Whether the panel is there: also while the user's start is under way or failed. */
 function isPanelOpen(preview: WorkspacePreview, control: PreviewControl): boolean {

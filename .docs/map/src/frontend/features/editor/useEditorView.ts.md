@@ -8,11 +8,12 @@ Consumes:
 - The shared decision of what a text file's content is, which recognises plots, mind maps and diagrams
 
 Provides:
-- The current view, defaulted once per document when its text first loads and then left to the user
+- The current view, defaulted when the content first loads and then left to the user, also across a rename
+- The test for a tool-made artifact, also used by the canvas's document windows
 
 Facts:
 - A .plot.json file starts rendered before its text is loaded, also one that holds no figure
-- The caller has to pass no content until the text of the given path is loaded, or another document's text picks the default view
+- A change of path alone does not choose again: it counts as the same document renamed, so a host showing another document must remount or pass null content in between
 
 ## Directory
 
@@ -22,6 +23,7 @@ Facts:
 
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/domain/fileContent.ts`](../../lib/domain/fileContent.ts.md)
+- [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 
 ## Imported by
 
@@ -34,14 +36,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`followFileLink`](#interface-followFileLink) | function | ×2 | ×2 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:17-22` |
-| [`isToolArtifact`](#interface-isToolArtifact) | function | ×2 | ×2 | Whether the document is a plot, mind map or diagram a tool made, which opens rendered. | `src/frontend/features/editor/useEditorView.ts:11-14` |
-| [`EditorView`](#interface-EditorView) | type | ×1 | ×4 |  | `src/frontend/features/editor/useEditorView.ts:8` |
-| [`useEditorView`](#interface-useEditorView) | function | ×1 | ×1 | Edit or preview mode, chosen for each document when its content first loads. | `src/frontend/features/editor/useEditorView.ts:25-32` |
+| [`followFileLink`](#interface-followFileLink) | function | ×2 | ×2 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:18-23` |
+| [`isToolArtifact`](#interface-isToolArtifact) | function | ×2 | ×2 | Whether the document is a plot, mind map or diagram a tool made, which opens rendered. | `src/frontend/features/editor/useEditorView.ts:12-15` |
+| [`EditorView`](#interface-EditorView) | type | ×1 | ×4 |  | `src/frontend/features/editor/useEditorView.ts:9` |
+| [`useEditorView`](#interface-useEditorView) | function | ×1 | ×1 | Edit or preview mode, chosen when the document's content first loads. A new `path` is the same document renamed. | `src/frontend/features/editor/useEditorView.ts:26-32` |
 
 <a id="interface-followFileLink"></a>
 
-**`followFileLink`** · `src/frontend/features/editor/useEditorView.ts:17-22` · function · ×2 files · ×2 uses
+**`followFileLink`** · `src/frontend/features/editor/useEditorView.ts:18-23` · function · ×2 files · ×2 uses
 
 ```ts
 export function followFileLink(event: MouseEvent, onNavigate: ((path: string) => void) | undefined): void
@@ -51,7 +53,7 @@ A click on a rendered `#file:<path>` link hands `<path>` to `onNavigate` instead
 
 <a id="interface-isToolArtifact"></a>
 
-**`isToolArtifact`** · `src/frontend/features/editor/useEditorView.ts:11-14` · function · ×2 files · ×2 uses
+**`isToolArtifact`** · `src/frontend/features/editor/useEditorView.ts:12-15` · function · ×2 files · ×2 uses
 
 ```ts
 export function isToolArtifact(path: string, content: string): boolean
@@ -61,7 +63,7 @@ Whether the document is a plot, mind map or diagram a tool made, which opens ren
 
 <a id="interface-EditorView"></a>
 
-**`EditorView`** · `src/frontend/features/editor/useEditorView.ts:8` · type · ×1 files · ×4 uses
+**`EditorView`** · `src/frontend/features/editor/useEditorView.ts:9` · type · ×1 files · ×4 uses
 
 ```ts
 export type EditorView
@@ -69,10 +71,10 @@ export type EditorView
 
 <a id="interface-useEditorView"></a>
 
-**`useEditorView`** · `src/frontend/features/editor/useEditorView.ts:25-32` · function · ×1 files · ×1 uses
+**`useEditorView`** · `src/frontend/features/editor/useEditorView.ts:26-32` · function · ×1 files · ×1 uses
 
 ```ts
 export function useEditorView(path: string, content: string | null)
 ```
 
-Edit or preview mode, chosen for each document when its content first loads.
+Edit or preview mode, chosen when the document's content first loads. A new `path` is the same document renamed.

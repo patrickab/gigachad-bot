@@ -1,29 +1,21 @@
 # `src/frontend/lib/client/http/deviceId.ts`
 
-Creates and keeps the id that identifies this installation to the backend.
+Makes the id by which the backend tells one loaded page's writes from those of all others.
 
-The id goes out with the HTTP requests, not with event streams and WebSockets, so the feed of changes can tell this device's own writes from those of other devices.
-
-Consumes:
-- The platform's persistent storage
+Every loaded page counts as a device of its own, so that the tabs and windows of one browser hear of each other's changes. The id goes out with the HTTP requests, not with event streams and WebSockets.
 
 Provides:
 - The `X-Device-Id` header for HTTP requests, and the id for comparing change events
 
 State:
-- The id, in the platform's storage
+- A random id in module memory, made when the module loads and never stored
 
 Facts:
-- The id is read back after it is stored: with blocked storage there is none, rather than a new one per request
-- Without an id no change can be recognised as this device's own
+- A reload gives the page a new id, so the id does not name an installation or a browser
 
 ## Directory
 
 - [`src/frontend/lib/client/http/`](../http.md)
-
-## Imports
-
-- [`src/frontend/lib/client/setup.ts`](../setup.ts.md)
 
 ## Imported by
 
@@ -36,12 +28,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`deviceHeaders`](#interface-deviceHeaders) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/deviceId.ts:15-18` |
-| [`getDeviceId`](#interface-getDeviceId) | function | ×2 | ×2 | Undefined when storage keeps nothing (server render, blocked storage). | `src/frontend/lib/client/http/deviceId.ts:7-13` |
+| [`deviceHeaders`](#interface-deviceHeaders) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/deviceId.ts:10-12` |
+| [`getDeviceId`](#interface-getDeviceId) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/deviceId.ts:6-8` |
 
 <a id="interface-deviceHeaders"></a>
 
-**`deviceHeaders`** · `src/frontend/lib/client/http/deviceId.ts:15-18` · function · ×2 files · ×2 uses
+**`deviceHeaders`** · `src/frontend/lib/client/http/deviceId.ts:10-12` · function · ×2 files · ×2 uses
 
 ```ts
 export function deviceHeaders(): Record<string, string>
@@ -49,10 +41,8 @@ export function deviceHeaders(): Record<string, string>
 
 <a id="interface-getDeviceId"></a>
 
-**`getDeviceId`** · `src/frontend/lib/client/http/deviceId.ts:7-13` · function · ×2 files · ×2 uses
+**`getDeviceId`** · `src/frontend/lib/client/http/deviceId.ts:6-8` · function · ×2 files · ×2 uses
 
 ```ts
-export function getDeviceId(): string | undefined
+export function getDeviceId(): string
 ```
-
-Undefined when storage keeps nothing (server render, blocked storage).

@@ -1,7 +1,7 @@
 // Tests of the tree below an open plan: it tells the same of the work as the graph and the pages.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, within } from "@testing-library/react"
-import type { AgentType, WorkNode } from "agent-factory/answers"
+import type { AgentType } from "agent-factory/answers"
 import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import type { Brainstorm } from "@/lib/domain/brainstorm"
 
@@ -13,11 +13,8 @@ vi.mock("@/lib/client/api", async () => ({
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
-import { brainstormOf, graphNode, plan, REF, specification } from "./brainstormBuilders"
+import { brainstormOf, graphNode, idea, plan, REF, specification, workNode } from "./brainstormBuilders"
 import { BrainstormWithPage } from "./brainstormWithPage"
-
-const workNode = (kind: WorkNode["kind"], id: string, parent: string | null, state: WorkNode["state"], fields: Partial<WorkNode> = {}): WorkNode =>
-  ({ id, kind, title: id, parent, state, why: null, progress: null, after: [], actions: [], ...fields }) as WorkNode
 
 const agentNode = (role: AgentType, holderId: string, span: { start: string; end: string | null } | null) => graphNode("agent", `${role}:${holderId}`, [holderId], {
   span, agent: { role, tier: "big", model: null, thinking: null, cacheShare: null, handle: `${role}:${holderId}`, sessionIds: [] },
@@ -81,6 +78,40 @@ const rowOf = (tree: HTMLElement, id: string) => {
   if (!row) throw new Error(`no row of ${id}`)
   return row
 }
+
+describe("a plan beside its records", () => {
+  beforeEach(() => {
+    const records = {
+      idea: [idea("i", { title: "Origin" })],
+      plan: [
+        plan("p", { plan_name: "waiting-plan", factory_plans: ["repo/waiting-plan"], from: ["i"] }),
+        plan("q", { plan_name: "running-plan", factory_plans: ["repo/running-plan"] }),
+      ],
+      specification: [specification("sP", "waiting-plan"), specification("sQ", "running-plan"), specification("sOpen", "running-plan")],
+    }
+    const graphNodes = [
+      agentNode("architect", "p", { start: HOUR(1), end: HOUR(2) }),
+      graphNode("wave", "wBlocked", ["sQ"], { state: "blocked" }), graphNode("wave", "wDone", ["sQ"], { state: "merged" }),
+    ]
+    const work = { nodes: [
+      workNode("plan", "p", null, "waiting"), workNode("plan", "q", null, "running"),
+      workNode("wave", "wBlocked", "q", "stuck"), workNode("wave", "wDone", "q", "done"),
+    ] }
+    api.callFactory.mockResolvedValue({ ...brainstormOf(records, graphNodes), work })
+    render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
+  })
+
+  it("reads the same in the tree and on its idea's page", async () => {
+    expect(within(await screen.findByRole("group", { name: "waiting-plan" })).getAllByLabelText("Waiting").length).toBeGreaterThan(0)
+    fireEvent.click(within(screen.getByRole("region", { name: "Ideas" })).getAllByRole("button")[0])
+    fireEvent.click(screen.getByRole("button", { name: "Origin" }))
+    expect(within(screen.getByRole("article", { name: "Origin" })).getByLabelText("Waiting")).toBeInTheDocument()
+  })
+
+  it("counts a goal as landed whose blocked wave a merged one replaced", async () => {
+    expect(await screen.findByText("1/2 landed")).toBeInTheDocument()
+  })
+})
 
 describe("the tree of a plan's work", () => {
   it.each([

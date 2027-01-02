@@ -41,7 +41,7 @@ Facts:
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/snapViews.tsx`](../editor/snapViews.tsx.md)
-- [`src/frontend/features/pi/ThreadPlot.tsx`](ThreadPlot.tsx.md)
+- [`src/frontend/features/threads/ThreadPlot.tsx`](../threads/ThreadPlot.tsx.md)
 - [`src/frontend/features/threads/renderers.ts`](../threads/renderers.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
 - [`src/frontend/features/zettelkasten/snapZettelkastenView.tsx`](../zettelkasten/snapZettelkastenView.tsx.md)

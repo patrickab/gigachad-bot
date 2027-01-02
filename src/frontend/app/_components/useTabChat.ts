@@ -8,6 +8,7 @@ import { effectiveReasoningEffort, useReasoningLevels } from "@/features/setting
 import { useBranchActions } from "@/features/navigation/BranchContext"
 import { shownItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { createChatStore } from "@/features/chat/chatStore"
+import { useChatChanges } from "@/features/chat/useChatChanges"
 import { useChatConfig } from "@/features/chat/useChatConfig"
 import { useChatPersistence } from "@/features/chat/useChatPersistence"
 import { chatUnsaved, joinNotices, useChatTurns } from "@/features/chat/useChatTurns"
@@ -15,8 +16,9 @@ import { useSeedEnabledTools } from "@/features/chat/useEnabledTools"
 import { useFilePicker } from "@/features/chat/useFilePicker"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
 import { useSeedModel } from "@/features/chat/useSeedModel"
-import { tabDraftKey } from "@/features/conversation/composer/useComposerDraft"
-import { loadChatHistory } from "@/lib/client"
+import { tabDraftKey, updateComposerDraft } from "@/features/conversation/composer/useComposerDraft"
+import { addDraftAttachment } from "@/features/conversation/composer/useDraftAttachments"
+import { loadChatHistory, syncCursorReady } from "@/lib/client"
 import { normalizeMessageAttachments } from "@/features/chat/attachments"
 import { liveReferencePaths } from "@/features/conversation/attachments"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
@@ -73,6 +75,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   const { syncReferences, setTurnError } = turns
 
   useSeedModel(chatConfig.models)
+  useChatChanges({ historyFile: tab.historyFile ?? null, isBusy: isStreaming || historyLoading, catchUp: persistence.catchUp })
 
   useEffect(() => chat.cancel, [chat])
 
@@ -90,7 +93,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     setLoadedBranch(NOTHING_LOADED)
     // Project chats load by their own slug, so switching projects never reloads open tabs.
     const { slug } = parseHistoryFile(historyFile)
-    loadChatHistory(historyFile).then((data) => {
+    syncCursorReady().then(() => loadChatHistory(historyFile)).then((data) => {
       if (stale) return
       heldChat.current = tabChatId
       const loaded = data.messages.map((m) => normalizeMessageAttachments(m, data.chat_id, slug))
@@ -156,14 +159,20 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     }
   }, [tab.historyFile, chat, handleSaveUnsaved, createBranch, onOpenChat, setTurnError])
 
-  // An edit that left the chat without being sent goes back into the composer, ahead of any draft there
+  const draftKey = tabDraftKey(tab.id, projectSlug, tab.historyFile)
+  // A Save As during a send moves the draft to another key
+  const draftKeyRef = useRef(draftKey)
+  useEffect(() => { draftKeyRef.current = draftKey }, [draftKey])
+
+  // An edit to hand back goes ahead of the composer's draft, written to the store as the composer may not be mounted
   const { handleEditPair } = turns
   const onEditPair = useCallback((index: number, text: string) => {
     const attachments = chat.get().messages[index]?.attachments ?? []
     void handleEditPair(index, text).then((outcome) => {
       if (outcome === "sent" || outcome === "kept") return
-      if (outcome === "unread") attachments.forEach((attachment) => chatInputRef.current?.addAttachment(attachment))
-      chatInputRef.current?.updateText((draft) => (draft ? `${text}\n\n${draft}` : text))
+      if (outcome === "unread") attachments.forEach((attachment) => addDraftAttachment(draftKeyRef.current, attachment))
+      updateComposerDraft(draftKeyRef.current, (draft) => (draft ? `${text}\n\n${draft}` : text))
+      chatInputRef.current?.focus()
     })
   }, [chat, handleEditPair])
 
@@ -180,7 +189,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
       chat,
       chatId,
       historyFile: tab.historyFile ?? null,
-      draftKey: tabDraftKey(tab.id, projectSlug, tab.historyFile),
+      draftKey,
       historyLoading,
       loadFailure: loadError === null ? null : { message: loadError, onRetry: () => setLoadAttempt((attempt) => attempt + 1) },
       onEditPair,

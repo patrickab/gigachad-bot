@@ -111,7 +111,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveFile`](wave/wave-record.ts.md#interface-WaveFile) | interface | ×20 | ×66 |  | `packages/agent-factory/src/wave/wave-record.ts:316-318` |
+| [`WaveFile`](wave/wave-record.ts.md#interface-WaveFile) | interface | ×21 | ×67 |  | `packages/agent-factory/src/wave/wave-record.ts:316-318` |
 | [`listWaves`](wave/wave-store.ts.md#interface-listWaves) | function | ×20 | ×30 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:346-348` |
 | [`waveFinal`](wave/wave-record.ts.md#interface-waveFinal) | constant | ×20 | ×38 |  | `packages/agent-factory/src/wave/wave-record.ts:78` |
 | [`planNameOf`](wave/wave-store.ts.md#interface-planNameOf) | function | ×16 | ×23 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:429-431` |
@@ -290,7 +290,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`writePlanContract`](wave/contracts.ts.md#interface-writePlanContract) | function | ×1 | ×1 | The architect's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; no wave lists it. | `packages/agent-factory/src/wave/contracts.ts:582-584` |
 | [`writeWaveContract`](wave/contracts.ts.md#interface-writeWaveContract) | function | ×1 | ×1 | The orchestrator's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; the wave lists it… | `packages/agent-factory/src/wave/contracts.ts:574-579` |
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:316-318` · interface · ×20 files · ×66 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:316-318` · interface · ×21 files · ×67 uses
 
 ```ts
 export interface WaveFile extends FoldedWave

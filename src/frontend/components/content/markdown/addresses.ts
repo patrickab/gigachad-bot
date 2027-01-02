@@ -5,6 +5,8 @@ import type { HastNode } from "@/components/content/markdown/hast"
 
 const SCHEME = /^[a-z][a-z\d+.-]*:/i
 const IMAGE_SCHEME = /^https?:/i
+/** Raster formats alone: an SVG is a document of its own. */
+const RASTER_DATA_IMAGE = /^data:image\/(png|jpeg|gif|webp);base64,/i
 /** One slash only: browsers read `//host` and `/\host` as another host. */
 const ROOT_RELATIVE = /^\/(?![/\\])/
 /** What browsers skip in an address: `/<tab>/host` is `//host` to them. */
@@ -52,10 +54,10 @@ function checkedLink(node: HastNode): HastNode {
   return blocked({ title: `Blocked URL: ${properties.href}`, className: BLOCKED_LINK_CLASS }, [...node.children ?? [], { type: "text", value: " [blocked]" }])
 }
 
-function checkedImage(node: HastNode): HastNode {
+function checkedImage(node: HastNode, isSafeSource = isSafeImage): HastNode {
   const properties = node.properties ?? {}
   if (properties.srcSet !== undefined && !isSafeImageSet(properties.srcSet)) delete properties.srcSet
-  if (node.tagName === "img" && !isSafeImage(properties.src)) {
+  if (node.tagName === "img" && !isSafeSource(properties.src)) {
     return blocked({ className: BLOCKED_IMAGE_CLASS }, [{ type: "text", value: `[Image blocked: ${properties.alt || "No description"}]` }])
   }
   return node
@@ -71,6 +73,15 @@ function checkNodes(parent: HastNode, checked: (node: HastNode) => HastNode): vo
 /** Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. */
 export function rehypeSafeAddresses() {
   return (tree: HastNode) => checkNodes(tree, (node) => checkedLink(checkedImage(node)))
+}
+
+function isSafeOrRasterDataImage(src: unknown): boolean {
+  return isSafeImage(src) || RASTER_DATA_IMAGE.test(asBrowserReads(src))
+}
+
+/** Rehype plugin: `rehypeSafeAddresses` that also loads images held in base64 raster `data:` addresses. */
+export function rehypeSafeAddressesAndDataImages() {
+  return (tree: HastNode) => checkNodes(tree, (node) => checkedLink(checkedImage(node, isSafeOrRasterDataImage)))
 }
 
 /** Rehype plugin: `rehypeSafeAddresses` for links alone, where the host resolves the images. */

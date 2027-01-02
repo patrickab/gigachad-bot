@@ -2,8 +2,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { applyReferenceReads, buildAttachedSend, buildHiddenContent, composeUserMessage, deactivateSentImages, deleteOwnUpload, normalizeAttachment, withAttachments, withParsedAttachments } from "@/features/chat/attachments"
+import { applyReferenceReads, buildAttachedSend, buildHiddenContent, deactivateSentImages, deleteOwnUpload, normalizeAttachment, withAttachments, withParsedAttachments } from "@/features/chat/attachments"
 import { liveReferencePaths, readReferences, type AttachReference } from "@/features/conversation/attachments"
+import { composeUserMessage } from "@/lib/chatTurn"
 import { ApiError } from "@/lib/client"
 import type { Attachment, Message } from "@/lib/domain/types"
 

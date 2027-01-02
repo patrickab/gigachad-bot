@@ -1,15 +1,15 @@
 # `src/frontend/lib/client/streams/changes.ts`
 
-Streams changes to the user's documents, assets and mounts, so open views follow other devices.
+Streams changes to the user's documents, assets, mounts and settings, so open views follow other pages and devices.
 
 The backend numbers each change. The page starts at the newest number and resumes from the last one it saw, so after a reconnect it gets the latest missed change of each resource.
 
 Consumes:
 - The backend's `/api/sync/stream` event stream
-- The device id, to recognise this device's own writes
+- The page's device id, to recognise its own writes
 
 Provides:
-- Subscriptions to other devices' changes, optionally with this device's own
+- Subscriptions to other devices' changes, optionally with this page's own; every loaded page is a device of its own
 - A promise that resolves once the feed knows where it starts
 
 Invariants:
@@ -19,8 +19,9 @@ State:
 - One shared connection with the last sequence number, in module memory
 
 Facts:
-- This device's own writes are filtered out by default
+- This page's own writes are filtered out by default
 - If the first connection fails or names no start within 5 s, waiting reads go on and the next connection replays the latest change of each resource
+- A start that does not come in time breaks the connection off like a silent one, so the next one takes a fresh browser connection
 - A resumed connection ignores the announced head, because it still owes the replay up to it
 - Without EventSource (tests, server rendering) the promise resolves at once and subscriptions do nothing
 
@@ -45,13 +46,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`syncCursorReady`](#interface-syncCursorReady) | function | ×5 | ×5 | Resolves once the change feed delivers every later change. Await it before reading state that change events refresh, or… | `src/frontend/lib/client/streams/changes.ts:97-103` |
-| [`subscribeToChanges`](#interface-subscribeToChanges) | function | ×3 | ×5 | Hear of the changes other devices make, with `ownDevice` also of this device's own. Returns the unsubscribe. | `src/frontend/lib/client/streams/changes.ts:106-115` |
-| [`ChangeEvent`](#interface-ChangeEvent) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/changes.ts:7-16` |
+| [`syncCursorReady`](#interface-syncCursorReady) | function | ×9 | ×9 | Resolves once the change feed delivers every later change. Await it before reading state that change events refresh, or… | `src/frontend/lib/client/streams/changes.ts:97-103` |
+| [`subscribeToChanges`](#interface-subscribeToChanges) | function | ×4 | ×7 | Hear of the changes other devices make, with `ownDevice` also of this device's own. Returns the unsubscribe. | `src/frontend/lib/client/streams/changes.ts:106-115` |
+| [`ChangeEvent`](#interface-ChangeEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/changes.ts:8-17` |
 
 <a id="interface-syncCursorReady"></a>
 
-**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:97-103` · function · ×5 files · ×5 uses
+**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:97-103` · function · ×9 files · ×9 uses
 
 ```ts
 export function syncCursorReady(): Promise<void>
@@ -62,7 +63,7 @@ a change made during the read is missed. It never rejects, and resolves after a 
 
 <a id="interface-subscribeToChanges"></a>
 
-**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:106-115` · function · ×3 files · ×5 uses
+**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:106-115` · function · ×4 files · ×7 uses
 
 ```ts
 export function subscribeToChanges(listener: Listener, { ownDevice = false }: { ownDevice?: boolean } = {}): () => void
@@ -72,7 +73,7 @@ Hear of the changes other devices make, with `ownDevice` also of this device's o
 
 <a id="interface-ChangeEvent"></a>
 
-**`ChangeEvent`** · `src/frontend/lib/client/streams/changes.ts:7-16` · interface · ×0 files · ×0 uses
+**`ChangeEvent`** · `src/frontend/lib/client/streams/changes.ts:8-17` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ChangeEvent

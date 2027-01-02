@@ -82,6 +82,13 @@ const DETAILS = ANSWER_SAMPLES["brainstorm.details"]
 const slimWithCostText = { ...SLIM, settledPlans: { "plan-1": { ...SLIM.settledPlans["plan-1"], cost: "1" } } }
 const detailsWithPart = (part: object) => ({ ...DETAILS, plans: { "plan-1": { key: "k", part: { ...DETAILS.plans["plan-1"].part, ...part } } } })
 
+const [LISTED_WAVE] = LIST.waves
+const WHOLE_WAVE = { ...LISTED_WAVE, tasks: LISTED_WAVE.tasks.map((task) => ({ ...task, request: "" })), taskReviews: [], contracts: [] }
+const WAVE_TABLE = {
+  wave: "w1", tag: "p/w1", plan: "p", at: "2026-01-01T00:00:00.000Z", rows: [], byRole: {}, estimated: "",
+  flow: { coders: null, longestChain: null, idleMs: 0 },
+}
+
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
   ["the waves.list sample", "waves.list", LIST, null],
@@ -116,7 +123,7 @@ const CASES: Case[] = [
   ["graph nodes with span, commit and four token kinds", "brainstorm.get", graphWithNewFacts, null],
   ["a running agent's span", "waves.list", { ...LIST, brainstorm: graphWithRunningAgent }, null],
   ["a span null", "brainstorm.get", graphWithSpanNull, null],
-  ["a graph node's tokens without the cache kinds", "brainstorm.get", graphWithoutCacheKinds, "graph.nodes[0].tokens.cacheRead is missing"],
+  ["a graph node's tokens without the cache kinds", "brainstorm.get", graphWithoutCacheKinds, "graph.nodes[0].tokens.cacheWrite is missing"],
   ["a brainstorm with work", "brainstorm.get", withWork(WORK_PLAN, WORK_WAVE), null],
   ["a nested brainstorm with work", "waves.list", { ...LIST, brainstorm: withWork(WORK_PLAN, WORK_WAVE) }, null],
   ["a brainstorm without work", "brainstorm.get", brainstormWithoutWork, "work is missing"],
@@ -131,6 +138,11 @@ const CASES: Case[] = [
   ["a task's state a number", "tasks.list", { tasks: [{ ...taskRow(), state: 3 }] }, "tasks[0].state is number"],
   ["the captured map.agentView", "map.agentView", CAPTURED_MAP_AGENT_VIEW, null],
   ["an unreadable map with its note", "map.agentView", { ...CAPTURED_MAP_AGENT_VIEW, parts: [], note: "No map" }, null],
+  ["a whole task answered as its row alone", "tasks.get", taskRow(), "is missing"],
+  ["a whole wave", "waves.get", { wave: WHOLE_WAVE, agents: LIST.agents.rows }, null],
+  ["a whole wave without its task reviews", "waves.get", { wave: { ...WHOLE_WAVE, taskReviews: undefined } }, "wave.taskReviews is missing"],
+  ["a wave's table", "waves.table", WAVE_TABLE, null],
+  ["a wave's table without its flow", "waves.table", { ...WAVE_TABLE, flow: undefined }, "flow is missing"],
 ]
 
 const SESSION_ANSWER = { version: 2, waveRows: [{ ...LIST.waves[0], endedAt: null }], activeAgents: LIST.agents.rows, cost: null, brainstormRef: null }

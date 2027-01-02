@@ -31,12 +31,7 @@ Facts:
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../../../components/content/markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
-- [`src/frontend/hooks/useFollowFiles.ts`](../../../hooks/useFollowFiles.ts.md)
-- [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
-- [`src/frontend/hooks/useResetOnChange.ts`](../../../hooks/useResetOnChange.ts.md)
-- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
-- [`src/frontend/lib/domain/fileContent.ts`](../../../lib/domain/fileContent.ts.md)
-- [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
+- [`src/frontend/hooks/useFollowedFile.ts`](../../../hooks/useFollowedFile.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -48,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownFileView`](#interface-MarkdownFileView) | function | ×3 | ×2 |  | `src/frontend/features/mobile/files/MarkdownFileView.tsx:44-53` |
+| [`MarkdownFileView`](#interface-MarkdownFileView) | function | ×3 | ×2 |  | `src/frontend/features/mobile/files/MarkdownFileView.tsx:13-23` |
 
 <a id="interface-MarkdownFileView"></a>
 
-**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:44-53` · function · ×3 files · ×2 uses
+**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:13-23` · function · ×3 files · ×2 uses
 
 ```tsx
 export function MarkdownFileView({ path }: { path: string })

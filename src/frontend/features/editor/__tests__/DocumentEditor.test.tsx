@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   readFileRootRendered: vi.fn(() => new Promise<string>(() => {})),
   writeDocument: vi.fn(),
   writeRootFile: vi.fn(),
+  fileViewerRawETag: vi.fn(async () => null),
   sharedCanvasEndpoint: (secret: string) => secret,
   loadCanvasSnapshot: vi.fn(),
   submitCanvasMutations: vi.fn(),
@@ -54,6 +55,7 @@ vi.mock("@/features/editor/AssistedConsoleEditor", () => ({
 vi.mock("@/components/content/PlotElement", () => ({
   PlotElement: ({ figure }: { figure: unknown }) => <output data-testid="rendered-plot">{JSON.stringify(figure)}</output>,
 }))
+vi.mock("@/features/editor/pdf/LazyAnnotatedPdfViewer", () => ({ LazyAnnotatedPdfViewer: () => "PDF viewer" }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
   LaTeXMarkdown: ({ content }: { content: string }) => <output data-testid="rendered-markdown">{content}</output>,
 }))
@@ -159,6 +161,11 @@ describe("DocumentEditor tool artifacts", () => {
     expect(await screen.findByTestId("rendered-markdown")).toHaveTextContent(rendered)
     expect(screen.getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "false")
   })
+})
+
+it("shows a PDF in the PDF viewer, not as text", () => {
+  render(<DocumentEditor path="/repo/Scan.PDF" slug="" onClose={vi.fn()} />)
+  expect(screen.getByText("PDF viewer")).toBeInTheDocument()
 })
 
 describe("DocumentEditor text files", () => {

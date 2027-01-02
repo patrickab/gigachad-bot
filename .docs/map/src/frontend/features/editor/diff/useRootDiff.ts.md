@@ -2,7 +2,7 @@
 
 Keeps the changed files and patches of a git checkout up to date for the folder diff, without polling while idle
 
-Data source of the folder diff: it reads the list of changed files when the view becomes visible and whenever the backend's checkout watch reports a change or a further save, and fetches a file's patch when that file's stamp says it changed or the last request for it failed.
+Data source of the folder diff: while the view shows it reads the list of changed files, again on window focus, a new `revision` or a change or save the backend's checkout watch reports, and fetches a file's patch when that file's stamp says it changed or the last request for it failed.
 
 Consumes:
 - The backend's changed-files list with one stamp per file, and its patch per file
@@ -28,6 +28,7 @@ State:
 - A ref counting the running fetch's patches not shown yet, which blocks retries while above zero
 
 Facts:
+- A list request that never answers holds back every later one: polls and reports join the read under way
 - The 2 second poll runs only while the checkout is unwatched, the last list read failed or a listed file's patch failed; a permanently failing patch therefore keeps it running
 - A change report ends the unwatched state: it also comes after a reconnect, when the server says anew whether it watches
 - Opening a view usually reads the list twice: at once, and when the server reports that its watch runs
@@ -48,7 +49,7 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/diff.ts`](../../../lib/diff.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
-- [`src/frontend/lib/latexBuildQueue.ts`](../../../lib/latexBuildQueue.ts.md)
+- [`src/frontend/lib/domain/readOneAtATime.ts`](../../../lib/domain/readOneAtATime.ts.md)
 
 ## Imported by
 

@@ -2,7 +2,7 @@
 // highlighted; a press on a highlight opens its note.
 "use client"
 
-import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { lastLineBounds, useReleasedSelection } from "@/hooks/useSelectionAction"
@@ -84,7 +84,9 @@ export function Passages({ root, recipient, read, documentKey, isPartial = false
   }
   const { selected, clear } = useReleasedSelection(useMemo(() => ({ current: root }), [root]), readSelection)
 
-  // The marks are where the comments are now: what the agent is told follows them
+  // The marks are where the comments are now: what the agent is told follows them.
+  // Written only when this view's finding changes: tabs showing different texts would overwrite each other without end.
+  const findings = useRef(new Map<string, string>())
   const follow = useEffectEvent(() => {
     if (documentKey === undefined || isPartial) return
     const ranges = new Map(marks.map(({ id, range }) => [id, range]))
@@ -92,11 +94,14 @@ export function Passages({ root, recipient, read, documentKey, isPartial = false
       const { id, lines, isChanged = false } = comment
       if (scopes && !scopes.find(root, comment)) continue
       const range = ranges.get(id)
+      const now = range && linesAt ? linesAt(range) : lines
+      const finding = range ? JSON.stringify(linesAt ? now : null) : "gone"
+      if (findings.current.get(id) === finding) continue
+      findings.current.set(id, finding)
       if (!range) {
         if (!isChanged) updateComment(recipient, id, { isChanged: true })
         continue
       }
-      const now = linesAt ? linesAt(range) : lines
       if (isChanged || now?.start !== lines?.start || now?.end !== lines?.end) updateComment(recipient, id, { lines: now, isChanged: false })
     }
   })

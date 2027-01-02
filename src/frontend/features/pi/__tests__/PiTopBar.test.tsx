@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { PiTopBar, type PiCatalogProps, type PiPanelHeader, type PiTopBarSlots } from "../PiTopBar"
-import type { PiModel } from "../types"
+import type { PiModel } from "@/features/threads/piModels"
 
 vi.mock("@/lib/client/api", () => ({
   fetchPiCatalog: vi.fn(() => new Promise(() => {})),

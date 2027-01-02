@@ -35,7 +35,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PassageComment`](#interface-PassageComment) | interface | ×3 | ×17 |  | `src/frontend/components/content/passages/passage.ts:24-39` |
+| [`PassageComment`](#interface-PassageComment) | interface | ×3 | ×15 |  | `src/frontend/components/content/passages/passage.ts:24-39` |
 | [`commentsMessage`](#interface-commentsMessage) | function | ×3 | ×3 | `comments` as one message to an agent: each document named once, then its comments in reading order. | `src/frontend/components/content/passages/passage.ts:151-159` |
 | [`LineRange`](#interface-LineRange) | interface | ×2 | ×3 | 1-based and inclusive. | `src/frontend/components/content/passages/passage.ts:22` |
 | [`PassageAnchor`](#interface-PassageAnchor) | interface | ×2 | ×2 |  | `src/frontend/components/content/passages/passage.ts:12-19` |
@@ -49,7 +49,7 @@ Facts:
 
 <a id="interface-PassageComment"></a>
 
-**`PassageComment`** · `src/frontend/components/content/passages/passage.ts:24-39` · interface · ×3 files · ×17 uses
+**`PassageComment`** · `src/frontend/components/content/passages/passage.ts:24-39` · interface · ×3 files · ×15 uses
 
 ```ts
 export interface PassageComment

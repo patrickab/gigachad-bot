@@ -1,5 +1,6 @@
-// Small shared UI helpers: class names, key and target checks, reduced motion, error texts, compact readouts and base64 data.
+// Small shared UI helpers: class names, key and target checks, moving the focus, reduced motion, error texts, compact readouts and base64 data.
 
+import type { KeyboardEvent as ReactKeyboardEvent } from "react"
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
@@ -16,6 +17,15 @@ export function contextTone(tokens: number | null): string {
 /** True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser. */
 export function isKeyOwnedByTarget(event: Event): boolean {
   return event.target instanceof Element && event.target.closest("[data-owns-keys]") !== null
+}
+
+/** Moves the focus `step` places on among the `selector` elements of the handling element, round the ends. */
+export function moveFocus(event: ReactKeyboardEvent<HTMLElement>, selector: string, step: 1 | -1) {
+  const targets = [...event.currentTarget.querySelectorAll<HTMLElement>(selector)]
+  const at = targets.indexOf(document.activeElement as HTMLElement)
+  if (at < 0) return
+  event.preventDefault()
+  targets[(at + step + targets.length) % targets.length].focus()
 }
 
 export function describeError(error: unknown): string {

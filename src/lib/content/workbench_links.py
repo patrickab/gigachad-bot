@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from lib.content.workbench import kind_of
 from lib.host_files import latex
-from lib.storage.data_store import ABSENT, DataStore, Revision, StorageConflictError, StorageNotFoundError
+from lib.storage.data_store import ABSENT, DataStore, Revision, StorageNotFoundError, retry_on_conflict
 from lib.storage.json_docs import JsonDocs
 from lib.storage.storage_namespace import WORKBENCH_CHATS
 
@@ -19,9 +19,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from lib.host_files.file_roots import FileRoots
-
-_ATTEMPTS = 10
-
 
 @dataclass(frozen=True)
 class Link:
@@ -125,17 +122,14 @@ class ThreadLinks:
 
         *change* runs again on the new links when another writer was faster.
         """
-        for _ in range(_ATTEMPTS):
+        def update() -> Result:
             links, revision = self._read()
             changed, result = change(links)
-            if changed is None:
-                return result
-            try:
+            if changed is not None:
                 self._json.write(WORKBENCH_CHATS, changed, expected=revision)
-            except StorageConflictError:
-                continue
             return result
-        raise StorageConflictError(f"{WORKBENCH_CHATS} kept changing while it was updated")
+
+        return retry_on_conflict(update, f"{WORKBENCH_CHATS} kept changing while it was updated")
 
 
 def _root_key(files: Iterable[str], roots: FileRoots) -> str | None:

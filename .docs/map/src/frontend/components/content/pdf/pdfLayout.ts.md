@@ -30,13 +30,13 @@ Facts:
 - [`src/frontend/components/content/pdf/pdfCanvas.ts`](pdfCanvas.ts.md)
 - [`src/frontend/components/content/pdf/pdfPageRegions.ts`](pdfPageRegions.ts.md)
 - [`src/frontend/components/content/pdf/pdfText.ts`](pdfText.ts.md)
+- [`src/frontend/components/content/pdf/usePdfZoom.ts`](usePdfZoom.ts.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../../../features/editor/canvas/attachments/CanvasAttachmentWindow.tsx.md)
 - [`src/frontend/features/latex/LatexPdfPane.tsx`](../../../features/latex/LatexPdfPane.tsx.md)
 - [`src/frontend/features/latex/present/PresentationWindow.tsx`](../../../features/latex/present/PresentationWindow.tsx.md)
 - [`src/frontend/features/latex/present/PresenterView.tsx`](../../../features/latex/present/PresenterView.tsx.md)
 - [`src/frontend/features/latex/present/SlideView.tsx`](../../../features/latex/present/SlideView.tsx.md)
 - [`src/frontend/features/latex/present/slideEmbeds.ts`](../../../features/latex/present/slideEmbeds.ts.md)
-- [`src/frontend/features/mobile/files/PdfFileView.tsx`](../../../features/mobile/files/PdfFileView.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](../../../features/workbench/WorkbenchSplit.tsx.md)
 
 ## Interfaces
@@ -47,12 +47,13 @@ Facts:
 | [`PdfPage`](#interface-PdfPage) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:5` |
 | [`RENDER_WIDTH`](#interface-RENDER_WIDTH) | constant | ×4 | ×5 | Widest a page draws at zoom 1, in px. | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PAGE_GAP`](#interface-PAGE_GAP) | constant | ×3 | ×3 | Px between two pages. | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
-| [`PAGE_SIDE_GAP`](#interface-PAGE_SIDE_GAP) | constant | ×3 | ×3 | Px left and right of a fitted page. | `src/frontend/components/content/pdf/pdfLayout.ts:12` |
+| [`PAGE_SIDE_GAP`](#interface-PAGE_SIDE_GAP) | constant | ×2 | ×2 | Px left and right of a fitted page. | `src/frontend/components/content/pdf/pdfLayout.ts:12` |
 | [`readPageAspects`](#interface-readPageAspects) | function | ×2 | ×2 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:35-37` |
+| [`scrollTopAfterWidthChange`](#interface-scrollTopAfterWidthChange) | function | ×2 | ×2 | The `scrollTop` that shows the same spot of the same page once pages are `nextWidth` instead of `previousWidth` px wide. | `src/frontend/components/content/pdf/pdfLayout.ts:61-68` |
 | [`openPage`](#interface-openPage) | function | ×1 | ×2 | The 1-based `page` of `pdf`, null when the document was closed meanwhile. | `src/frontend/components/content/pdf/pdfLayout.ts:15-22` |
 | [`pageTop`](#interface-pageTop) | function | ×1 | ×1 | Top offset of 1-based `page` at `pageWidth`, relative to the first page. | `src/frontend/components/content/pdf/pdfLayout.ts:51-53` |
+| [`pagesHeight`](#interface-pagesHeight) | function | ×1 | ×1 | Height of all pages at `pageWidth`, each with the gap below it. | `src/frontend/components/content/pdf/pdfLayout.ts:56-58` |
 | [`readPageAspect`](#interface-readPageAspect) | function | ×1 | ×1 | Height / width of the 1-based `page`, null when it fails to load. | `src/frontend/components/content/pdf/pdfLayout.ts:25-32` |
-| [`scrollTopAfterWidthChange`](#interface-scrollTopAfterWidthChange) | function | ×1 | ×1 | The `scrollTop` that shows the same spot of the same page once pages are `nextWidth` instead of `previousWidth` px wide. | `src/frontend/components/content/pdf/pdfLayout.ts:56-63` |
 
 <a id="interface-PdfDocument"></a>
 
@@ -92,7 +93,7 @@ Px between two pages.
 
 <a id="interface-PAGE_SIDE_GAP"></a>
 
-**`PAGE_SIDE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:12` · constant · ×3 files · ×3 uses
+**`PAGE_SIDE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:12` · constant · ×2 files · ×2 uses
 
 ```ts
 export const PAGE_SIDE_GAP
@@ -109,6 +110,16 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 ```
 
 Every page's height / width, `fallback` for pages that fail to load.
+
+<a id="interface-scrollTopAfterWidthChange"></a>
+
+**`scrollTopAfterWidthChange`** · `src/frontend/components/content/pdf/pdfLayout.ts:61-68` · function · ×2 files · ×2 uses
+
+```ts
+export function scrollTopAfterWidthChange(scrollTop: number, aspects: number[], previousWidth: number, nextWidth: number): number
+```
+
+The `scrollTop` that shows the same spot of the same page once pages are `nextWidth` instead of `previousWidth` px wide.
 
 <a id="interface-openPage"></a>
 
@@ -130,6 +141,16 @@ export function pageTop(aspects: number[], pageWidth: number, page: number): num
 
 Top offset of 1-based `page` at `pageWidth`, relative to the first page.
 
+<a id="interface-pagesHeight"></a>
+
+**`pagesHeight`** · `src/frontend/components/content/pdf/pdfLayout.ts:56-58` · function · ×1 files · ×1 uses
+
+```ts
+export function pagesHeight(aspects: number[], pageWidth: number): number
+```
+
+Height of all pages at `pageWidth`, each with the gap below it.
+
 <a id="interface-readPageAspect"></a>
 
 **`readPageAspect`** · `src/frontend/components/content/pdf/pdfLayout.ts:25-32` · function · ×1 files · ×1 uses
@@ -139,13 +160,3 @@ export async function readPageAspect(pdf: PdfDocument, page: number): Promise<nu
 ```
 
 Height / width of the 1-based `page`, null when it fails to load.
-
-<a id="interface-scrollTopAfterWidthChange"></a>
-
-**`scrollTopAfterWidthChange`** · `src/frontend/components/content/pdf/pdfLayout.ts:56-63` · function · ×1 files · ×1 uses
-
-```ts
-export function scrollTopAfterWidthChange(scrollTop: number, aspects: number[], previousWidth: number, nextWidth: number): number
-```
-
-The `scrollTop` that shows the same spot of the same page once pages are `nextWidth` instead of `previousWidth` px wide.

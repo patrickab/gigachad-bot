@@ -22,9 +22,9 @@ export function readThreadWorkspaceChanges(versions: Record<ThreadId, string | n
   return dataOf(apiClient.POST("/api/threads/workspaces", { ...init, body: { versions } }))
 }
 
-/** The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included. */
-export function readUnmergedThreads(signal?: AbortSignal): Promise<ThreadId[]> {
-  return dataOf(apiClient.GET("/api/threads/unmerged", { signal }))
+/** The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included; `threadId` asks for that one alone. */
+export function readUnmergedThreads(signal?: AbortSignal, threadId?: ThreadId): Promise<ThreadId[]> {
+  return dataOf(apiClient.GET("/api/threads/unmerged", { params: { query: { threadId: threadId === undefined ? undefined : [threadId] } }, signal }))
 }
 
 /** The ids of the user's threads whose background subagents still work, also while the thread itself is idle. */

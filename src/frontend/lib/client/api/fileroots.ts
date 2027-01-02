@@ -1,6 +1,6 @@
 // Calls to the file routes: mounted folders, their trees and search, and reading, writing and attaching their files.
 import { fileViewerRawUrl } from "../urls"
-import { apiClient, dataOf } from "../http/request"
+import { apiClient, dataOf, sendUntyped } from "../http/request"
 import type { components } from "../generated/openapi"
 import type { DirectoryListing, RootFile } from "@/lib/domain/files"
 import type { Attachment } from "@/lib/domain/types"
@@ -70,6 +70,7 @@ export async function readFileRootRendered(path: string): Promise<string> {
  * Write a mounted file.
  * - With `base`, the text `content` was made from, changes the file got since are merged in and the stored text is answered;
  *   rejects with ApiError 409, without writing, when they touch the same lines or the file is a `.canvas` or `.ipynb`
+ * - With a `base` that is not empty a file that is gone is not written anew: rejects with ApiError 409 and code `file_gone`
  * - Without `base` the file is overwritten whatever it holds
  */
 export async function writeRootFile(path: string, content: string, base: string | undefined): Promise<string | undefined> {
@@ -80,6 +81,13 @@ export async function writeRootFile(path: string, content: string, base: string 
 export async function loadFileViewerText(path: string): Promise<string> {
   const { content } = await dataOf(apiClient.GET("/api/fileviewer/text", { params: { query: { path } } }))
   return content
+}
+
+/** The ETag of the file's raw bytes, asked for with only the first of them; null when the answer names none. */
+export async function fileViewerRawETag(path: string): Promise<string | null> {
+  const firstByte: RequestInit = { headers: { Range: "bytes=0-0" }, cache: "no-store" }
+  const { response } = await sendUntyped(fileViewerRawUrl(path), firstByte, "blob")
+  return response.headers.get("ETag")
 }
 
 /** Attach the file at `path` as a live reference, without a copy. */

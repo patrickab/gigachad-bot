@@ -51,19 +51,19 @@ The routes call it to read, write and delete this content, which lies mostly in 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
+| [`ProjectStore`](content/project_store.py.md#interface-ProjectStore) | class | ×10 | ×36 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-449` |
 | [`ArchitectureStore`](content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | The architecture workspace at one location of *files*. | `src/lib/content/architecture_workspace.py:154-241` |
-| [`ChatStore`](content/chat_store.py.md#interface-ChatStore) | class | ×4 | ×17 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:83-566` |
+| [`ChatStore`](content/chat_store.py.md#interface-ChatStore) | class | ×4 | ×17 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:88-568` |
 | [`References`](content/references.py.md#interface-References) | class | ×4 | ×7 | One user's references, and the release of derived data nothing uses any more. | `src/lib/content/references.py:272-463` |
 | [`ArchitectureError`](content/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/content/architecture_workspace.py:45-46` |
 | [`CanvasMutationStore`](content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | One user's canvases. | `src/lib/content/canvas_store.py:267-351` |
-| [`Relocate`](content/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/content/document_service.py:44` |
+| [`Relocate`](content/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/content/document_service.py:42` |
 | [`sync_pdf`](content/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Store a PDF in the library and return its markdown, or None and its extraction is queued. | `src/lib/content/attachments.py:81-87` |
 | [`ArchitectureNotFound`](content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:49-50` |
 | [`AttachResult`](content/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/content/attachments.py:40-50` |
 | [`CanvasBatch`](content/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/content/canvas_store.py:79-89` |
-| [`DocumentNameConflict`](content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:51-52` |
-| [`DocumentNotFound`](content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:47-48` |
+| [`DocumentNameConflict`](content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:49-50` |
+| [`DocumentNotFound`](content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:45-46` |
 | [`PostgresProjectRenamer`](content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×2 | ×3 | Renames projects of one user. | `src/lib/content/project_rename.py:235-314` |
 | [`Released`](content/references.py.md#interface-Released) | class | ×2 | ×3 | What a delete let go of, for `References.release` once the delete committed. | `src/lib/content/references.py:164-183` |
 | [`ShareLinks`](content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:94-131` |
@@ -72,33 +72,33 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`is_project_document`](content/references.py.md#interface-is_project_document) | function | ×2 | ×2 |  | `src/lib/content/references.py:136-138` |
 | [`kind_of`](content/attachments.py.md#interface-kind_of) | function | ×2 | ×5 | The kind of an attachment by its *mime* and suffix. An image is only known by its *mime*. | `src/lib/content/attachments.py:69-78` |
 | [`require_kind`](content/workbench.py.md#interface-require_kind) | function | ×2 | ×2 |  | `src/lib/content/workbench.py:36-40` |
-| [`under`](content/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/content/document_service.py:63-65` |
+| [`under`](content/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/content/document_service.py:61-63` |
 | [`Access`](content/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/content/share_links.py:29` |
 | [`C4Model`](content/c4_service.py.md#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; all but its parse errors passes through to the browser as is. | `src/lib/content/c4_service.py:35-40` |
 | [`C4ServiceUnavailable`](content/c4_service.py.md#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/content/c4_service.py:23-24` |
 | [`CanvasMutation`](content/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/content/canvas_store.py:59-75` |
 | [`CanvasNotFound`](content/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The user has no canvas under this key. | `src/lib/content/canvas_store.py:46-47` |
 | [`Change`](content/architecture_service.py.md#interface-Change) | class | ×1 | ×5 | What to change in the sources: first *edit* rewrites their texts, then *ops* apply. | `src/lib/content/architecture_service.py:20-30` |
-| [`ChatUploads`](content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that leaves the chat's folder raises `InvalidStorageKey`. | `src/lib/content/attachments.py:132-243` |
-| [`DocumentScope`](content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×6 | The notes (empty slug) or the documents of one project. | `src/lib/content/document_service.py:69-122` |
+| [`ChatUploads`](content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that leaves the chat's folder raises `InvalidStorageKey`. | `src/lib/content/attachments.py:132-251` |
+| [`DocumentScope`](content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×6 | The notes (empty slug) or the documents of one project. | `src/lib/content/document_service.py:67-120` |
 | [`Entity`](content/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:27` |
 | [`InvalidCanvasMutation`](content/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation whose id and value do not fit its kind. | `src/lib/content/canvas_store.py:54-55` |
 | [`InvalidCanvasSnapshot`](content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | The stored content is not a canvas this version can read. | `src/lib/content/canvas_store.py:50-51` |
-| [`InvalidDocumentName`](content/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/content/document_service.py:59-60` |
+| [`InvalidDocumentName`](content/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/content/document_service.py:57-58` |
 | [`Kind`](content/share_links.py.md#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/content/share_links.py:28` |
 | [`Kind`](content/workbench.py.md#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/content/workbench.py:17` |
-| [`Link`](content/workbench_links.py.md#interface-Link) | class | ×1 | ×1 | The threads of one file: the active one (None: a new one starts), all in the order they were linked, and in `moved`… | `src/lib/content/workbench_links.py:27-47` |
+| [`Link`](content/workbench_links.py.md#interface-Link) | class | ×1 | ×1 | The threads of one file: the active one (None: a new one starts), all in the order they were linked, and in `moved`… | `src/lib/content/workbench_links.py:24-44` |
 | [`MutationKind`](content/canvas_store.py.md#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:28` |
 | [`NEW_DOCUMENT_SUFFIXES`](content/workbench.py.md#interface-NEW_DOCUMENT_SUFFIXES) | constant | ×1 | ×1 |  | `src/lib/content/workbench.py:22` |
-| [`ParentDiverged`](content/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:32-33` |
+| [`ParentDiverged`](content/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:37-38` |
 | [`PostgresKeyRelocator`](content/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Moves single documents of one user together with every stored reference to them. | `src/lib/content/project_rename.py:317-372` |
-| [`ProjectNotFound`](content/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/content/document_service.py:55-56` |
+| [`ProjectNotFound`](content/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/content/document_service.py:53-54` |
 | [`SHARE_LINK`](content/share_links.py.md#interface-SHARE_LINK) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:33` |
 | [`ShareGrant`](content/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/content/share_links.py:82-86` |
 | [`ShareTarget`](content/share_links.py.md#interface-ShareTarget) | class | ×1 | ×2 | One shareable resource of a user: a document key or an asset path. | `src/lib/content/share_links.py:62-78` |
 | [`ShareTargetNotFound`](content/share_links.py.md#interface-ShareTargetNotFound) | class | ×1 | ×1 | The owner has no such resource to share. | `src/lib/content/share_links.py:36-37` |
 | [`Snapshot`](content/architecture_workspace.py.md#interface-Snapshot) | class | ×1 | ×1 | Workspace contents plus the revisions a commit must still match. | `src/lib/content/architecture_workspace.py:61-69` |
-| [`ThreadLinks`](content/workbench_links.py.md#interface-ThreadLinks) | class | ×1 | ×2 | One user's thread links. Changes of other writers are kept. | `src/lib/content/workbench_links.py:50-138` |
+| [`ThreadLinks`](content/workbench_links.py.md#interface-ThreadLinks) | class | ×1 | ×2 | One user's thread links. Changes of other writers are kept. | `src/lib/content/workbench_links.py:47-132` |
 | [`View`](content/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:30` |
 | [`annotation_canvas`](content/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | Key of the annotation canvas of the PDF with *sha256*, created on first use. It stays while the file *host* has that… | `src/lib/content/references.py:146-160` |
 | [`attach_host_file`](content/attachments.py.md#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its markdown if extracted, anything else with its text if UTF-8. | `src/lib/content/attachments.py:99-106` |
@@ -121,7 +121,7 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`sync_library_pdf`](content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:51-57` |
 | [`with_packed_points`](content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A smaller copy of *document* whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:372-383` |
 
-**`ProjectStore`** · `src/lib/content/project_store.py:91-451` · class · ×9 files · ×33 uses
+**`ProjectStore`** · `src/lib/content/project_store.py:91-449` · class · ×10 files · ×36 uses
 
 ```python
 class ProjectStore
@@ -137,7 +137,7 @@ class ArchitectureStore
 
 The architecture workspace at one location of *files*.
 
-**`ChatStore`** · `src/lib/content/chat_store.py:83-566` · class · ×4 files · ×17 uses
+**`ChatStore`** · `src/lib/content/chat_store.py:88-568` · class · ×4 files · ×17 uses
 
 ```python
 class ChatStore
@@ -169,7 +169,7 @@ class CanvasMutationStore
 
 One user's canvases.
 
-**`Relocate`** · `src/lib/content/document_service.py:44` · constant · ×3 files · ×5 uses
+**`Relocate`** · `src/lib/content/document_service.py:42` · constant · ×3 files · ×5 uses
 
 ```python
 Relocate
@@ -205,7 +205,7 @@ class AttachResult(BaseModel)
 class CanvasBatch
 ```
 
-**`DocumentNameConflict`** · `src/lib/content/document_service.py:51-52` · class · ×2 files · ×2 uses
+**`DocumentNameConflict`** · `src/lib/content/document_service.py:49-50` · class · ×2 files · ×2 uses
 
 ```python
 class DocumentNameConflict(Exception)
@@ -213,7 +213,7 @@ class DocumentNameConflict(Exception)
 
 Another document already has the destination name.
 
-**`DocumentNotFound`** · `src/lib/content/document_service.py:47-48` · class · ×2 files · ×3 uses
+**`DocumentNotFound`** · `src/lib/content/document_service.py:45-46` · class · ×2 files · ×3 uses
 
 ```python
 class DocumentNotFound(Exception)
@@ -287,7 +287,7 @@ The kind of an attachment by its *mime* and suffix. An image is only known by it
 def require_kind(path: str | Path) -> Kind
 ```
 
-**`under`** · `src/lib/content/document_service.py:63-65` · function · ×2 files · ×3 uses
+**`under`** · `src/lib/content/document_service.py:61-63` · function · ×2 files · ×3 uses
 
 ```python
 def under(key: str, prefix: str) -> bool
@@ -339,7 +339,7 @@ class Change
 
 What to change in the sources: first *edit* rewrites their texts, then *ops* apply.
 
-**`ChatUploads`** · `src/lib/content/attachments.py:132-243` · class · ×1 files · ×3 uses
+**`ChatUploads`** · `src/lib/content/attachments.py:132-251` · class · ×1 files · ×3 uses
 
 ```python
 class ChatUploads
@@ -347,7 +347,7 @@ class ChatUploads
 
 The files uploaded into one chat. A filename that leaves the chat's folder raises `InvalidStorageKey`.
 
-**`DocumentScope`** · `src/lib/content/document_service.py:69-122` · class · ×1 files · ×6 uses
+**`DocumentScope`** · `src/lib/content/document_service.py:67-120` · class · ×1 files · ×6 uses
 
 ```python
 class DocumentScope
@@ -377,7 +377,7 @@ class InvalidCanvasSnapshot(CanvasError)
 
 The stored content is not a canvas this version can read.
 
-**`InvalidDocumentName`** · `src/lib/content/document_service.py:59-60` · class · ×1 files · ×1 uses
+**`InvalidDocumentName`** · `src/lib/content/document_service.py:57-58` · class · ×1 files · ×1 uses
 
 ```python
 class InvalidDocumentName(ValueError)
@@ -397,7 +397,7 @@ Kind
 Kind
 ```
 
-**`Link`** · `src/lib/content/workbench_links.py:27-47` · class · ×1 files · ×1 uses
+**`Link`** · `src/lib/content/workbench_links.py:24-44` · class · ×1 files · ×1 uses
 
 ```python
 class Link
@@ -418,7 +418,7 @@ MutationKind
 NEW_DOCUMENT_SUFFIXES: dict[Kind, str]
 ```
 
-**`ParentDiverged`** · `src/lib/content/chat_store.py:32-33` · class · ×1 files · ×1 uses
+**`ParentDiverged`** · `src/lib/content/chat_store.py:37-38` · class · ×1 files · ×1 uses
 
 ```python
 class ParentDiverged(ValueError)
@@ -434,7 +434,7 @@ class PostgresKeyRelocator
 
 Moves single documents of one user together with every stored reference to them.
 
-**`ProjectNotFound`** · `src/lib/content/document_service.py:55-56` · class · ×1 files · ×1 uses
+**`ProjectNotFound`** · `src/lib/content/document_service.py:53-54` · class · ×1 files · ×1 uses
 
 ```python
 class ProjectNotFound(Exception)
@@ -480,7 +480,7 @@ class Snapshot
 
 Workspace contents plus the revisions a commit must still match.
 
-**`ThreadLinks`** · `src/lib/content/workbench_links.py:50-138` · class · ×1 files · ×2 uses
+**`ThreadLinks`** · `src/lib/content/workbench_links.py:47-132` · class · ×1 files · ×2 uses
 
 ```python
 class ThreadLinks

@@ -14,8 +14,9 @@ Invariants:
 - Declarations of equal action and params name equal topics: the shared read follows those of the first
 
 Facts:
-- A read caused by a factory notice rests at least 10 s before the next one, 30 s for the release status; a view can skip the rest through the read hook, as the release indicator does
+- A read caused by a factory notice rests at least 10 s before the next one, 30 s for the release status and a session's agents; a view can skip the rest through the read hook, as the release indicator does
 - Only the release status names a topic (`release`); the other reads are outdated by every notice
+- `release.status` is read without a `repo`: the factory then takes the directory its command line runs in, so no path of one machine is written into the frontend
 - `waves.list` is asked with only the parts a view shows; the agent window asks for one wave or plan whole
 - Board, phone and fast lane ask for rows
 
@@ -38,13 +39,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FACTORY_VIEWS`](#interface-FACTORY_VIEWS) | constant | ×8 | ×14 |  | `src/frontend/lib/client/state/factoryViews.ts:40-71` |
+| [`FACTORY_VIEWS`](#interface-FACTORY_VIEWS) | constant | ×8 | ×14 |  | `src/frontend/lib/client/state/factoryViews.ts:40-72` |
 | [`FactoryViewRead`](#interface-FactoryViewRead) | interface | ×2 | ×2 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:22-29` |
 | [`SESSION_WAVE_PARTS`](#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:16` |
 
 <a id="interface-FACTORY_VIEWS"></a>
 
-**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:40-71` · constant · ×8 files · ×14 uses
+**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:40-72` · constant · ×8 files · ×14 uses
 
 ```ts
 export const FACTORY_VIEWS

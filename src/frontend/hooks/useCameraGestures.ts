@@ -19,11 +19,15 @@ const COAST_FLICK_MS = 80 // a drag released later than this after its last move
 const FRAME_MS = 1000 / 60
 
 interface CameraGestureOptions {
+  /** False while there is no camera to read and move yet. */
+  isEnabled?: boolean
   /** The camera as shown now; `offset` is the world's origin in the box, in screen px. */
   read: () => { offset: Point; scale: number }
   /** One step of a gesture or glide. */
   move: (offset: Point, scale: number) => void
   clampScale: (scale: number) => number
+  /** Runs before a gesture handled here, or a hit of the find bar out of view, moves the camera. */
+  onTakeCamera?: () => void
   zoomAnchor?: ZoomAnchor
   /** Whether a target belongs to something nested, whose gestures are its own. */
   ignoreTarget?: (target: Element) => boolean
@@ -33,6 +37,7 @@ interface CameraGestureOptions {
 
 /** Zooms glide to their target and a flicked drag coasts to a stop, both at once with reduced motion; a new gesture ends either. */
 export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options: CameraGestureOptions) {
+  const { isEnabled = true } = options
   const optionsRef = useRef(options)
   useLayoutEffect(() => { optionsRef.current = options })
 
@@ -92,12 +97,14 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
   const ignoreTarget = useCallback((target: Element) => optionsRef.current.ignoreTarget?.(target) ?? false, [])
   const wheelPan = useCallback((delta: Point) => {
     stop()
-    const { read, move } = optionsRef.current
+    const { read, move, onTakeCamera } = optionsRef.current
+    onTakeCamera?.()
     const { offset, scale } = read()
     move({ x: offset.x - delta.x, y: offset.y - delta.y }, scale)
   }, [stop])
   const wheelZoom = useCallback((factor: number, at: Point) => {
-    const { read, clampScale } = optionsRef.current
+    const { read, clampScale, onTakeCamera } = optionsRef.current
+    onTakeCamera?.()
     // Steps of one spin add up on the target, the camera glides after it
     motion.current.coast = null
     motion.current.reveal = null
@@ -110,7 +117,7 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
     if (!motion.current.frame) step(FRAME_MS)
     run()
   }, [step, run])
-  useWheelGestures(boxRef, { ignoreTarget, isZoomOnly: options.isWheelZoomOnly, onPan: wheelPan, onZoom: wheelZoom })
+  useWheelGestures(boxRef, { isEnabled, ignoreTarget, isZoomOnly: options.isWheelZoomOnly, onPan: wheelPan, onZoom: wheelZoom })
 
   useEventListener(boxRef, CAMERA_REVEAL_EVENT, (event) => {
     event.preventDefault()
@@ -120,15 +127,18 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
       return
     }
     stop()
+    options.onTakeCamera?.()
     motion.current.reveal = { x, y }
     if (prefersReducedMotion()) step(Infinity)
     else run()
-  })
+  }, { active: isEnabled })
 
   useTwoFingerGesture(boxRef, {
+    enabled: isEnabled,
     ignoreTarget: (target) => target instanceof Element && ignoreTarget(target),
     begin: () => {
       stop()
+      options.onTakeCamera?.()
       return options.read()
     },
     update: (start, { ratio, cx, cy, mx, my }) => {

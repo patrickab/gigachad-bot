@@ -1,12 +1,14 @@
 # `src/frontend/features/settings/LazySettings.ts`
 
-Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle.
+Loads the settings menu's windows and the model settings on demand, outside the start page's bundle.
 
 Consumes:
-- The store's window and its list of tabs, both from `features/store/`
+- The store's window and its list of tabs, from `features/store/`
+- The prompt editor, model settings, machines window and vault access window of `features/settings/`
 
 Provides:
-- On-demand versions of the four views, rendered in the browser only
+- On-demand versions of these views, rendered in the browser only
+- The list of windows with a menu row of their own, each with label and icon (store, gigachad network, passkeys and secrets); the settings menu shows them to logins with host access
 - The store already filled with the app's tabs: a caller passes only what happens on closing
 
 Invariants:
@@ -28,54 +30,51 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/app/_components/AppChrome.tsx`](../../app/_components/AppChrome.tsx.md)
+- [`src/frontend/app/_components/AppSidebar.tsx`](../../app/_components/AppSidebar.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](ModelDropdown.tsx.md)
+- [`src/frontend/features/settings/SettingsMenu.tsx`](SettingsMenu.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyMachinesWindow`](#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:30-33` |
-| [`LazyModelSettingsPanel`](#interface-LazyModelSettingsPanel) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:12-15` |
-| [`LazyPromptEditor`](#interface-LazyPromptEditor) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:7-10` |
-| [`LazyStoreWindow`](#interface-LazyStoreWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:17-23` |
-| [`LazyVaultAccessWindow`](#interface-LazyVaultAccessWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:25-28` |
+| [`SettingsWindow`](#interface-SettingsWindow) | interface | ×3 | ×3 | A window the settings menu opens over the app. | `src/frontend/features/settings/LazySettings.ts:9-11` |
+| [`LazyModelSettingsPanel`](#interface-LazyModelSettingsPanel) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:18-21` |
+| [`PROMPT_EDITOR_WINDOW`](#interface-PROMPT_EDITOR_WINDOW) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:23-28` |
+| [`SETTINGS_PLACES`](#interface-SETTINGS_PLACES) | constant | ×1 | ×1 | The windows with a row of their own in the menu, for logins with host access. | `src/frontend/features/settings/LazySettings.ts:31-59` |
 
-<a id="interface-LazyMachinesWindow"></a>
+<a id="interface-SettingsWindow"></a>
 
-**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:30-33` · constant · ×1 files · ×1 uses
+**`SettingsWindow`** · `src/frontend/features/settings/LazySettings.ts:9-11` · interface · ×3 files · ×3 uses
 
 ```ts
-export const LazyMachinesWindow
+export interface SettingsWindow
 ```
+
+A window the settings menu opens over the app.
 
 <a id="interface-LazyModelSettingsPanel"></a>
 
-**`LazyModelSettingsPanel`** · `src/frontend/features/settings/LazySettings.ts:12-15` · constant · ×1 files · ×1 uses
+**`LazyModelSettingsPanel`** · `src/frontend/features/settings/LazySettings.ts:18-21` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyModelSettingsPanel
 ```
 
-<a id="interface-LazyPromptEditor"></a>
+<a id="interface-PROMPT_EDITOR_WINDOW"></a>
 
-**`LazyPromptEditor`** · `src/frontend/features/settings/LazySettings.ts:7-10` · constant · ×1 files · ×1 uses
-
-```ts
-export const LazyPromptEditor
-```
-
-<a id="interface-LazyStoreWindow"></a>
-
-**`LazyStoreWindow`** · `src/frontend/features/settings/LazySettings.ts:17-23` · constant · ×1 files · ×1 uses
+**`PROMPT_EDITOR_WINDOW`** · `src/frontend/features/settings/LazySettings.ts:23-28` · constant · ×1 files · ×1 uses
 
 ```ts
-export const LazyStoreWindow
+export const PROMPT_EDITOR_WINDOW: SettingsWindow
 ```
 
-<a id="interface-LazyVaultAccessWindow"></a>
+<a id="interface-SETTINGS_PLACES"></a>
 
-**`LazyVaultAccessWindow`** · `src/frontend/features/settings/LazySettings.ts:25-28` · constant · ×1 files · ×1 uses
+**`SETTINGS_PLACES`** · `src/frontend/features/settings/LazySettings.ts:31-59` · constant · ×1 files · ×1 uses
 
 ```ts
-export const LazyVaultAccessWindow
+export const SETTINGS_PLACES: readonly SettingsPlace[]
 ```
+
+The windows with a row of their own in the menu, for logins with host access.

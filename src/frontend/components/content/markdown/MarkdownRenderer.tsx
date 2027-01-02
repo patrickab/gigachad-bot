@@ -11,7 +11,7 @@ import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, us
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
-import { rehypeSafeAddresses, rehypeSafeLinks } from "@/components/content/markdown/addresses"
+import { rehypeSafeAddresses, rehypeSafeAddressesAndDataImages, rehypeSafeLinks } from "@/components/content/markdown/addresses"
 import { followAnchorLink } from "@/components/content/markdown/anchors"
 import { remarkBoxGlyphs, TASK_CHECKBOX } from "@/components/content/markdown/boxGlyphs"
 import { EDITABLE_TABLE_COMPONENTS, proseComponents } from "@/components/content/markdown/components"
@@ -81,7 +81,7 @@ const BlockLayer = lazy(() => import("@/components/content/markdown/BlockLayer")
 // Not `@streamdown/math`, whose import brings KaTeX along
 const PLUGINS = { math: { name: "katex" as const, type: "math" as const, remarkPlugin: [remarkMath, { singleDollarTextMath: true }] as PluginList[number], rehypePlugin: rehypeFormulas } }
 const LINK_SAFETY_OFF = { enabled: false }
-const [, SANITIZE_SCHEMA] = defaultRehypePlugins.sanitize as [unknown, { tagNames?: string[] }]
+const [sanitize, SANITIZE_SCHEMA] = defaultRehypePlugins.sanitize as [unknown, { tagNames?: string[]; protocols?: Record<string, string[]> }]
 if (!SANITIZE_SCHEMA?.tagNames) throw new Error("Streamdown's sanitize plugin no longer carries a schema with tagNames")
 const DEFAULT_REMARK_PLUGINS: PluginList = [
   ...Object.values(defaultRemarkPlugins), remarkBreaks, [remarkLiteralTags, SANITIZE_SCHEMA.tagNames], remarkHtmlMath, remarkBoxGlyphs,
@@ -92,6 +92,12 @@ const FILE_LINK_REMARK_PLUGINS: PluginList = [...DEFAULT_REMARK_PLUGINS, remarkI
 const HOST_RESOLVED_ADDRESSES: PluginList = Object.entries(defaultRehypePlugins).flatMap(([name, plugin]) => name === "harden" ? [] : [plugin])
 const SAFE_ADDRESSES: PluginList = [...HOST_RESOLVED_ADDRESSES, rehypeSafeAddresses]
 const SAFE_LINKS: PluginList = [...HOST_RESOLVED_ADDRESSES, rehypeSafeLinks]
+/** `SAFE_ADDRESSES` whose sanitizer keeps a `data:` source, which the address check then narrows to raster images. */
+const SAFE_ADDRESSES_AND_DATA_IMAGES: PluginList = [
+  ...SAFE_ADDRESSES.map((plugin) => plugin === defaultRehypePlugins.sanitize
+    ? [sanitize, { ...SANITIZE_SCHEMA, protocols: { ...SANITIZE_SCHEMA.protocols, src: [...SANITIZE_SCHEMA.protocols?.src ?? [], "data"] } }] as PluginList[number]
+    : plugin === rehypeSafeAddresses ? rehypeSafeAddressesAndDataImages : plugin),
+]
 
 /** The rehype chain whose address checks leave out what the host resolves itself. */
 function rehypePluginsFor(imageDirectory: string | undefined, fileLinks: FileLinks | undefined): PluginList {
@@ -135,6 +141,7 @@ function MarkdownRenderer({
   imageDirectory,
   fileLinks,
   outline,
+  showsDataImages,
 }: MarkdownProps) {
   const linksAndImages = useMemo<Components>(() => ({
     img: imageComponent(imageDirectory),
@@ -250,7 +257,7 @@ function MarkdownRenderer({
         controls={{ code: false, table: { copy: true, download: true }, mermaid: false }}
         plugins={PLUGINS}
         remarkPlugins={fileLinks ? FILE_LINK_REMARK_PLUGINS : DEFAULT_REMARK_PLUGINS}
-        rehypePlugins={rehypePluginsFor(imageDirectory, fileLinks)}
+        rehypePlugins={showsDataImages ? SAFE_ADDRESSES_AND_DATA_IMAGES : rehypePluginsFor(imageDirectory, fileLinks)}
         linkSafety={LINK_SAFETY_OFF}
         components={components}
       >

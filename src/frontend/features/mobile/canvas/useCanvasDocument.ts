@@ -1,14 +1,17 @@
 // Loads one canvas for the phone's read-only viewer. A stored canvas is kept current while shown; a disk canvas, whose key
-// starts with `/`, is read once.
+// starts with `/`, is read once. Mount once per key.
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { canvasEndpoint, loadCanvasSnapshot, loadFileViewerText, subscribeToCanvasMutationBatches } from "@/lib/client"
-import { applyCanvasMutations, parseCanvasDoc, type CanvasDocument, type CanvasMutation } from "@/lib/domain/canvasDocument"
+import { useCollaborativeCanvas } from "@/features/editor/canvas/useCollaborativeCanvas"
+import { canvasEndpoint, loadFileViewerText } from "@/lib/client"
+import { parseCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import { describeError } from "@/lib/utils"
 
-interface CanvasLoad {
+export interface CanvasLoad {
+  /** Null until loaded. */
   document: CanvasDocument | null
+  /** Set only while there is no document to show. */
   error: string | null
   retry: () => void
 }
@@ -17,41 +20,23 @@ export function isDiskCanvas(canvasKey: string): boolean {
   return canvasKey.startsWith("/")
 }
 
-/** The document is null until loaded; mount once per key. */
-export function useCanvasDocument(canvasKey: string): CanvasLoad {
+export function useStoredCanvas(canvasKey: string): CanvasLoad {
+  const { document, failureMessage, retry } = useCollaborativeCanvas(canvasEndpoint(canvasKey))
+  return { document, error: document ? null : failureMessage ?? null, retry }
+}
+
+export function useDiskCanvas(path: string): CanvasLoad {
   const [document, setDocument] = useState<CanvasDocument | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let isActive = true
-    let stopStream = () => {}
-    const show = (loaded: CanvasDocument) => { if (isActive) setDocument(loaded) }
-    const fail = (cause: unknown) => { if (isActive) setError(describeError(cause)) }
-
-    if (isDiskCanvas(canvasKey)) {
-      loadFileViewerText(canvasKey).then((text) => show(parseCanvasDoc(text))).catch(fail)
-    } else {
-      const endpoint = canvasEndpoint(canvasKey)
-      const follow = () => {
-        loadCanvasSnapshot(endpoint).then(({ revision, document: snapshot }) => {
-          if (!isActive) return
-          let current = snapshot
-          show(current)
-          const followBatch = ({ mutations }: { mutations: CanvasMutation[] }) => {
-            current = applyCanvasMutations(current, mutations)
-            show(current)
-          }
-          stopStream = subscribeToCanvasMutationBatches(endpoint, revision, followBatch, () => {}, follow)
-        }, fail)
-      }
-      follow()
-    }
-    return () => {
-      isActive = false
-      stopStream()
-    }
-  }, [canvasKey, attempt])
+    loadFileViewerText(path)
+      .then((text) => { if (isActive) setDocument(parseCanvasDoc(text)) })
+      .catch((cause: unknown) => { if (isActive) setError(describeError(cause)) })
+    return () => { isActive = false }
+  }, [path, attempt])
 
   const retry = useCallback(() => {
     setError(null)

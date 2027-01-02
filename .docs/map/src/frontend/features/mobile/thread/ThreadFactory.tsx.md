@@ -23,7 +23,7 @@ Facts:
 - [`src/frontend/features/factory/states.ts`](../../factory/states.ts.md)
 - [`src/frontend/features/mobile/factory/FactoryRows.tsx`](../factory/FactoryRows.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
-- [`src/frontend/features/pi/useThreadWork.ts`](../../pi/useThreadWork.ts.md)
+- [`src/frontend/features/threads/useThreadWork.ts`](../../threads/useThreadWork.ts.md)
 
 ## Imported by
 

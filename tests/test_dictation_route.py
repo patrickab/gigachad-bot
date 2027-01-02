@@ -1,7 +1,11 @@
 """The dictation route: how voxtype's output becomes the answered text, and its errors."""
 
+import asyncio
+import io
+import os
 from pathlib import Path
 
+from fastapi import UploadFile
 import pytest
 
 from backend.identity import get_request_identity
@@ -53,6 +57,24 @@ def test_a_failing_voxtype_answers_502_with_its_error(tmp_path, monkeypatch):
 
     assert answer.status_code == 502
     assert "bad wav" in answer.json()["detail"]
+
+
+def test_a_cancelled_dictation_ends_voxtype(tmp_path, monkeypatch):
+    pid_file = tmp_path / "pid"
+    _client(tmp_path, monkeypatch, f'echo $$ > "{pid_file}"; exec sleep 30')
+
+    async def cancel_while_transcribing() -> int:
+        request = asyncio.create_task(dictation.dictation(UploadFile(io.BytesIO(b"x"))))
+        while not (pid_file.exists() and pid_file.read_text().endswith("\n")):
+            await asyncio.sleep(0.01)
+        request.cancel()
+        await asyncio.wait([request])
+        return int(pid_file.read_text())
+
+    voxtype_pid = asyncio.run(asyncio.wait_for(cancel_while_transcribing(), 10))
+
+    with pytest.raises(ProcessLookupError):
+        os.kill(voxtype_pid, 0)
 
 
 def test_a_host_without_voxtype_answers_503(monkeypatch):

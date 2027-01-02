@@ -12,7 +12,7 @@ Much of the work survives a restart or a failure through files. A terminal proce
 
 - The server opens no second engine connection: it uses the one the host is given (genai-host/src/tools/host.ts)
 - An agent asking for a secret gets only a handle or a name, never the value, and one using a passkey never gets its key; tool modules reach secrets through the secret store, not through backend requests (genai-host/src/tools/host.ts, passkeys.ts)
-- Processes started for agents get an allow-listed environment, never a copy of genai-host's own (genai-host/src/tools/childEnv.ts)
+- Processes started for agents get an allow-listed environment, never a copy of genai-host's own: terminal commands what harness-bridge hands on to agents' shells without genai-host's own settings, browsers a narrower list (genai-host/src/tools/childEnv.ts)
 - A tool every chat may use must not reach the host's own services or data, so a chat's page fetch reaches public addresses only (genai-host/src/tools/chatTools.ts)
 - A subagent gets none of gigachad's own tools (genai-host/src/tools/host.ts)
 - genai-host imports no agent factory code: the limits of agent browsers it shares with the factory live in the machine-settings package
@@ -24,7 +24,7 @@ Much of the work survives a restart or a failure through files. A terminal proce
 - Offer a tool to chats, or change what a chat without host access gets: `genai-host/src/tools/chatTools.ts`
 - Give tools something new from the engine: `genai-host/src/tools/deps.ts`, `genai-host/src/tools/host.ts`
 - Change which secrets a role may use: `genai-host/src/tools/host.ts`
-- Let agent-started processes see another environment variable: `genai-host/src/tools/childEnv.ts`
+- Let agents' browsers see another environment variable, or keep one of genai-host's settings from their terminals: `genai-host/src/tools/childEnv.ts`
 - Change how long an agent's browser stays open: `genai-host/src/tools/browserSessions.ts`
 
 ## Parent
@@ -96,7 +96,7 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:23` |
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:59-70` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×1 | The running app's browsers. | `genai-host/src/tools/browserSessions.ts:113-117` |
-| [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 |  | `genai-host/src/tools/childEnv.ts:35-44` |
+| [`commandEnvironment`](tools/childEnv.ts.md#interface-commandEnvironment) | function | ×1 | ×1 | What a terminal process finds: the variables handed on to agents' shells, without genai-host's own settings. | `genai-host/src/tools/childEnv.ts:53-56` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:81-249` |
 | [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:123-130` |
 | [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-175` |
@@ -184,11 +184,13 @@ export const browserSessions: AgentBrowser
 
 The running app's browsers.
 
-**`childEnv`** · `genai-host/src/tools/childEnv.ts:35-44` · function · ×1 files · ×1 uses
+**`commandEnvironment`** · `genai-host/src/tools/childEnv.ts:53-56` · function · ×1 files · ×1 uses
 
 ```ts
-export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.env): Record<string, string>
+export function commandEnvironment(env: Environment = process.env): Environment
 ```
+
+What a terminal process finds: the variables handed on to agents' shells, without genai-host's own settings.
 
 **`createBrowserStream`** · `genai-host/src/tools/browserStream.ts:81-249` · function · ×1 files · ×1 uses
 

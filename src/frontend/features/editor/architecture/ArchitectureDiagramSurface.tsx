@@ -14,12 +14,13 @@ import { reconcile } from "@/components/diagram/nestedNodes"
 import { useSurfaceDrawing } from "@/features/editor/architecture/useSurfaceDrawing"
 import { isBeingCreated, isDraft, nextDraftId, type DiagramEdge, type DiagramGraph } from "@/features/editor/architecture/diagramGraph"
 import { centre, type EdgeStyle, type Rect } from "@/lib/domain/edgeRouting"
+import { ActionMenu, ActionMenuItem } from "@/components/ui/ActionMenu"
 import { IconButton } from "@/components/ui/IconButton"
 import { cn } from "@/lib/utils"
 import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import { ConnectionDetails, ElementDetails, titleOf } from "./ArchitectureDetails"
 import { ArchitectureEdge, EdgeGeometryContext } from "./ArchitectureEdge"
-import { ArchitectureButton, ArchitectureMenu, ArchitectureMenuItem } from "./ArchitectureMenu"
+import { ArchitectureButton } from "./ArchitectureMenu"
 import { ArchitectureNodeCard } from "./ArchitectureNodeCard"
 import { toFlowEdges, toFlowNodes, type GraphFlowEdge, type GraphFlowInstance, type GraphFlowNode, type NodePatch, type NodeRemoval } from "./architectureFlow"
 import { elementToDrawIn, freePlace, patchNode, savedDraftIds, settleDrag, takesNewNode } from "./graphEdits"
@@ -229,15 +230,15 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
   const viewTools = <>
     {canShowDetails && <ArchitectureButton icon={PanelRight} label="Details" iconOnly aria-pressed={detailsShown} onClick={() => onDetailsShownChange(!detailsShown)} />}
     {!readOnly && (
-      <ArchitectureMenu
+      <ActionMenu
         label="Connection style" align="right"
         trigger={(open, toggle) => <ArchitectureButton icon={MoreHorizontal} label="Connection style" iconOnly onClick={toggle} aria-haspopup="menu" aria-expanded={open} />}
       >
         {(close) => <>
-          <ArchitectureMenuItem checked={edgeStyle === "elbow"} onClick={() => { onEdgeStyleChange("elbow"); close() }}>Angled edges</ArchitectureMenuItem>
-          <ArchitectureMenuItem checked={edgeStyle === "curved"} onClick={() => { onEdgeStyleChange("curved"); close() }}>Curved edges</ArchitectureMenuItem>
+          <ActionMenuItem checked={edgeStyle === "elbow"} onClick={() => { onEdgeStyleChange("elbow"); close() }}>Angled edges</ActionMenuItem>
+          <ActionMenuItem checked={edgeStyle === "curved"} onClick={() => { onEdgeStyleChange("curved"); close() }}>Curved edges</ActionMenuItem>
         </>}
-      </ArchitectureMenu>
+      </ActionMenu>
     )}
   </>
 

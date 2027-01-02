@@ -3,7 +3,7 @@
 
 import { StatusDot } from "@/components/ui/StatusDot"
 import { ErrorText } from "@/components/ui/ErrorText"
-import type { ThreadWork } from "@/features/pi/useThreadWork"
+import type { ThreadWork } from "@/features/threads/useThreadWork"
 import { isWaveFinal } from "@/features/factory/states"
 import { WaveRow } from "../factory/FactoryRows"
 import { EmptyNote, SectionHeading } from "../ui"

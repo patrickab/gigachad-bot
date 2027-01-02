@@ -42,10 +42,10 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/ActionMenu.tsx`](../ActionMenu.tsx.md)
 - [`src/frontend/components/ui/Collapse.tsx`](../Collapse.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../ErrorText.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../FloatingWindow.tsx.md)
-- [`src/frontend/components/ui/MenuPopover.tsx`](../MenuPopover.tsx.md)
 - [`src/frontend/components/ui/Skeleton.tsx`](../Skeleton.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../StyledSelect.tsx.md)
 - [`src/frontend/components/ui/TreeGuides.tsx`](../TreeGuides.tsx.md)
@@ -76,7 +76,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileTreeItem`](#interface-FileTreeItem) | interface | ×8 | ×33 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:50-106` |
-| [`FileTree`](#interface-FileTree) | function | ×4 | ×7 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:492-521` |
+| [`FileTree`](#interface-FileTree) | function | ×4 | ×7 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:482-511` |
 | [`DEFAULT_DRAG_KIND`](#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:125` |
 | [`FileTreeCreateChoice`](#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:25-35` |
 | [`TreeActionButton`](#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:146-157` |
@@ -91,7 +91,7 @@ export interface FileTreeItem<T = unknown>
 
 <a id="interface-FileTree"></a>
 
-**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:492-521` · function · ×4 files · ×7 uses
+**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:482-511` · function · ×4 files · ×7 uses
 
 ```tsx
 export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel }: FileTreeProps<T>)

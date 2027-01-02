@@ -5,7 +5,7 @@ import { factoryTask as task } from "@/features/factory/__tests__/factoryTask"
 
 const REPO = "/git/repo"
 
-const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
+const api = vi.hoisted(() => ({ callFactory: vi.fn(), readUnmergedThreads: async () => [] }))
 
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))

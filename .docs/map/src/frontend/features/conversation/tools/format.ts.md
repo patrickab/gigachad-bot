@@ -33,6 +33,7 @@ Facts:
 - [`src/frontend/features/conversation/tools/RowFigures.tsx`](RowFigures.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](ToolRowFrame.tsx.md)
+- [`src/frontend/features/conversation/tools/renderers.ts`](renderers.ts.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../pi/ThreadTranscript.tsx.md)
 
 ## Interfaces
@@ -40,6 +41,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ToolCategory`](#interface-ToolCategory) | type | ×2 | ×2 |  | `src/frontend/features/conversation/tools/format.ts:6` |
+| [`toolBaseName`](#interface-toolBaseName) | function | ×2 | ×2 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:11-13` |
 | [`formatDuration`](#interface-formatDuration) | function | ×1 | ×2 | `0.4s`, `12s`, `20m 5s`, `1h 5m`. | `src/frontend/features/conversation/tools/format.ts:127-134` |
 | [`formatTokenEstimate`](#interface-formatTokenEstimate) | function | ×1 | ×1 | Rough size of `chars` characters in the model's context (`~850`, `~1.23k`), empty for none. | `src/frontend/features/conversation/tools/format.ts:140-143` |
 | [`formatToolCommand`](#interface-formatToolCommand) | function | ×1 | ×1 |  | `src/frontend/features/conversation/tools/format.ts:89-99` |
@@ -53,7 +55,6 @@ Facts:
 | [`readTargetWebUrl`](#interface-readTargetWebUrl) | function | ×1 | ×1 | The page a `read` of an http(s) URL fetched, without read selectors such as `:raw` or `:10-20`. | `src/frontend/features/conversation/tools/format.ts:115-124` |
 | [`safeJson`](#interface-safeJson) | function | ×1 | ×3 | JSON text of a value, empty when it cannot be serialized. | `src/frontend/features/conversation/tools/format.ts:66-72` |
 | [`shellOutcome`](#interface-shellOutcome) | function | ×1 | ×1 | How a failed shell command ended, from the status line Pi puts last in its output; null when it says nothing. | `src/frontend/features/conversation/tools/format.ts:27-31` |
-| [`toolBaseName`](#interface-toolBaseName) | function | ×1 | ×1 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:11-13` |
 
 <a id="interface-ToolCategory"></a>
 
@@ -62,6 +63,16 @@ Facts:
 ```ts
 export type ToolCategory
 ```
+
+<a id="interface-toolBaseName"></a>
+
+**`toolBaseName`** · `src/frontend/features/conversation/tools/format.ts:11-13` · function · ×2 files · ×2 uses
+
+```ts
+export function toolBaseName(name: string): string
+```
+
+The tool's own name: an MCP tool's (`mcp__<server>__<tool>`) without its server.
 
 <a id="interface-formatDuration"></a>
 
@@ -182,13 +193,3 @@ export function shellOutcome(output: string): string | null
 ```
 
 How a failed shell command ended, from the status line Pi puts last in its output; null when it says nothing.
-
-<a id="interface-toolBaseName"></a>
-
-**`toolBaseName`** · `src/frontend/features/conversation/tools/format.ts:11-13` · function · ×1 files · ×1 uses
-
-```ts
-export function toolBaseName(name: string): string
-```
-
-The tool's own name: an MCP tool's (`mcp__<server>__<tool>`) without its server.

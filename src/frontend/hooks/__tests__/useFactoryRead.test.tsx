@@ -254,9 +254,9 @@ describe("useFactoryRead", () => {
 
   it("reads a read with topics on its own notices, ones without topics and a reconnect, on no other", async () => {
     api.callFactory.mockResolvedValue(CAPTURED_RELEASE_STATUS)
-    renderHook(() => useFactoryRead(FACTORY_VIEWS.releaseIndicator.status(REPO)))
+    renderHook(() => useFactoryRead(FACTORY_VIEWS.releaseIndicator.status()))
     await settle()
-    const releaseRestMs = FACTORY_VIEWS.releaseIndicator.status(REPO).restMs
+    const releaseRestMs = FACTORY_VIEWS.releaseIndicator.status().restMs
     const readCount = () => api.callFactory.mock.calls.length
     const afterRest = () => act(async () => { await vi.advanceTimersByTimeAsync(releaseRestMs) })
 

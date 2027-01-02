@@ -1,5 +1,6 @@
 // Floating editor of prompt files: edit, reorder, create and delete, with `{{block}}` insertion.
-// Shows why a read or a change failed: a refused save keeps the text, a refused order is taken back.
+// Leaving a changed prompt saves it first. Shows why a read or a change failed: a refused save keeps
+// the window and the text, a refused order is taken back.
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
@@ -26,13 +27,30 @@ function slugify(s: string): string {
 const perform: (action: () => Promise<unknown>, failure: string) => Promise<unknown> = (action) => action()
 const failureText = (_action: () => Promise<unknown>, failure: string) => failure
 
+interface OpenPrompt {
+  slug: string | null
+  content: string
+  /** The content as the backend holds it. */
+  savedContent: string
+}
+
+const NO_PROMPT: OpenPrompt = { slug: null, content: "", savedContent: "" }
+
+const hasUnsavedText = ({ content, savedContent }: OpenPrompt) => content !== savedContent
+
 export function PromptEditor({ onClose }: { onClose: () => void }) {
   const { schedule, pending } = useUndoDelete()
   const [prompts, setPrompts] = useState<PromptMeta[]>([])
   const [blocks, setBlocks] = useState<Record<string, string>>({})
-  const [selected, setSelected] = useState<string | null>(null)
-  const [content, setContent] = useState("")
-  const [dirty, setDirty] = useState(false)
+  const [openText, setOpenText] = useState(NO_PROMPT)
+  /** `openText` for code that resumes after a save or a read, where the rendered value is out of date. */
+  const latestOpenText = useRef(NO_PROMPT)
+  const changeOpenText = useCallback((change: Partial<OpenPrompt>) => {
+    latestOpenText.current = { ...latestOpenText.current, ...change }
+    setOpenText(latestOpenText.current)
+  }, [])
+  const { slug: selected, content } = openText
+  const isDirty = hasUnsavedText(openText)
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState("")
   useEscapeLayer(() => setCreating(false), creating)
@@ -81,8 +99,33 @@ export function PromptEditor({ onClose }: { onClose: () => void }) {
     else setPrompts(storedPrompts.current)
   }
 
-  /** Waits for a running save. False when it was refused: the text stays, for the user to read why. */
-  const mayLeaveText = async () => await runningSave.current !== false
+  /** Resolves false when the save is refused. */
+  const saveText = async () => {
+    const { slug, content: sentContent } = latestOpenText.current
+    if (!slug) return true
+    const save = attempt(async () => {
+      await savePrompt(slug, sentContent)
+      if (latestOpenText.current.slug === slug) changeOpenText({ savedContent: sentContent })
+    }, "Could not save the prompt")
+    runningSave.current = save
+    setIsSaving(true)
+    const isSaved = await save
+    if (runningSave.current === save) {
+      runningSave.current = null
+      setIsSaving(false)
+    }
+    // Not awaited: leaving the text needs no fresh lists
+    if (isSaved) void attempt(reloadAfterChange, "Could not load the prompts")
+    return isSaved
+  }
+
+  /** Saves until nothing is unsaved. False when a save was refused: the text stays, for the user to read why. */
+  const mayLeaveText = async () => {
+    while (runningSave.current || hasUnsavedText(latestOpenText.current)) {
+      if (!await (runningSave.current ?? saveText())) return false
+    }
+    return true
+  }
 
   const close = async () => {
     if (await mayLeaveText()) onClose()
@@ -92,27 +135,11 @@ export function PromptEditor({ onClose }: { onClose: () => void }) {
     if (!await mayLeaveText()) return
     await attempt(async () => {
       const { content: raw } = await fetchPromptRaw(slug)
-      setSelected(slug)
-      setContent(raw)
-      setDirty(false)
+      // Text typed during the read is not replaced: the next leave saves it
+      if (hasUnsavedText(latestOpenText.current)) return
+      changeOpenText({ slug, content: raw, savedContent: raw })
       setCreating(false)
     }, "Could not open the prompt")
-  }
-
-  const handleSave = async () => {
-    if (!selected) return
-    const save = attempt(async () => {
-      await savePrompt(selected, content)
-      setDirty(false)
-    }, "Could not save the prompt")
-    runningSave.current = save
-    setIsSaving(true)
-    const isSaved = await save
-    if (runningSave.current === save) {
-      runningSave.current = null
-      setIsSaving(false)
-    }
-    if (isSaved) await attempt(reloadAfterChange, "Could not load the prompts")
   }
 
   const handleDelete = useCallback(() => {
@@ -122,11 +149,9 @@ export function PromptEditor({ onClose }: { onClose: () => void }) {
       await deletePrompt(slug)
       await reloadAfterChange()
     })
-    setSelected(null)
-    setContent("")
-    setDirty(false)
+    changeOpenText(NO_PROMPT)
     setError("")
-  }, [selected, prompts, schedule, reloadAfterChange, setError])
+  }, [selected, prompts, schedule, reloadAfterChange, changeOpenText, setError])
 
   const { run: create, pending: savingNew, error: createError, setError: setCreateError } = useAsyncAction(async (slug: string) => {
     const initial = `---\nname: ${newName.trim()}\nincludes:\n---\n\n`
@@ -150,9 +175,8 @@ export function PromptEditor({ onClose }: { onClose: () => void }) {
   }
 
   const insertBlock = useCallback((blockName: string) => {
-    setContent(prev => prev + `\n{{${blockName}}}`)
-    setDirty(true)
-  }, [])
+    changeOpenText({ content: `${latestOpenText.current.content}\n{{${blockName}}}` })
+  }, [changeOpenText])
 
   const selectedName = selected ? prompts.find(p => p.slug === selected)?.name ?? selected : undefined
   // Tells why the window stays when it is closed during a save, which takes long while the backend is out of reach
@@ -162,15 +186,15 @@ export function PromptEditor({ onClose }: { onClose: () => void }) {
       onClose={close}
       title="Prompts"
       icon={BookOpen}
-      page={selectedName && dirty ? `${selectedName} (${saveState})` : selectedName}
+      page={selectedName && isDirty ? `${selectedName} (${saveState})` : selectedName}
       actions={<>
         <IconButton icon={Plus} label="Create prompt" onClick={startCreating} />
         <IconButton icon={RefreshCw} label="Refresh prompts" onClick={refresh} />
         {selected && (
           <>
             <button
-              onClick={handleSave}
-              disabled={!dirty}
+              onClick={saveText}
+              disabled={!isDirty}
               className="button-primary flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs transition-colors disabled:opacity-40"
             >
               <Save className="h-3.5 w-3.5" /> Save
@@ -226,8 +250,8 @@ export function PromptEditor({ onClose }: { onClose: () => void }) {
             <div className="flex-1 flex min-h-0">
               <textarea
                 value={content}
-                onChange={e => { setContent(e.target.value); setDirty(true) }}
-                onKeyDown={e => { if (isModKey(e) && e.key === "s") { e.preventDefault(); handleSave() } }}
+                onChange={e => changeOpenText({ content: e.target.value })}
+                onKeyDown={e => { if (isModKey(e) && e.key === "s") { e.preventDefault(); saveText() } }}
                 spellCheck={false}
                 className="flex-1 resize-none bg-transparent p-4 text-xs text-ink font-mono outline-none leading-relaxed"
                 placeholder="Write your prompt..."

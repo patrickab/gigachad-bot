@@ -108,16 +108,16 @@ function BranchRow({ node, activeFile, activeQaIndex }: Active & { node: BranchN
           {hasBranches && node.qaCount > 0 && <span className="text-ink-muted ml-0.5 text-[10px]">@{node.qaCount - 1}</span>}
         </button>
         {!node.hasParentDiverged && (
-          <button aria-label={`Merge ${node.file}`} disabled={merge.pending} onClick={() => void merge.run()} className="p-0.5 rounded text-ink-faint hover:text-ink transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 shrink-0">
+          <button aria-label={`Merge ${node.file}`} disabled={merge.pending} onClick={() => void merge.run()} className="p-0.5 rounded text-ink-faint hover:text-ink transition-colors hidden-until-hover group-hover:opacity-100 group-focus-within:opacity-100 shrink-0">
             <GitMerge className="h-3 w-3" />
           </button>
         )}
         {node.hasParentDiverged && (
-          <span className="p-0.5 rounded text-ink-faint/40 shrink-0 cursor-not-allowed opacity-0 group-hover:opacity-100 transition-colors">
+          <span className="p-0.5 rounded text-ink-faint/40 shrink-0 cursor-not-allowed hidden-until-hover group-hover:opacity-100 transition-colors">
             <GitMerge className="h-3 w-3" />
           </span>
         )}
-        <button aria-label={`Delete ${node.file}`} onClick={() => deleteChat(node.file)} className="p-0.5 rounded text-ink-faint hover:text-danger transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 shrink-0">
+        <button aria-label={`Delete ${node.file}`} onClick={() => deleteChat(node.file)} className="p-0.5 rounded text-ink-faint hover:text-danger transition-colors hidden-until-hover group-hover:opacity-100 group-focus-within:opacity-100 shrink-0">
           <Trash2 className="h-3 w-3" />
         </button>
       </div>

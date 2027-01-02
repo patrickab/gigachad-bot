@@ -1,16 +1,13 @@
 // The search hit shown in a thread's transcript, one at a time for the whole app: picked in a search, scrolled to and painted in the
 // transcript, stepped with Enter and Shift+Enter and cleared with Escape.
-import { createElement, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import { scrollToTurn, type ConversationReveal } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextFinder, type TextHighlight } from "@/features/conversation/useTextHighlights"
+import { useSearchHitsBar } from "@/features/conversation/searchHits"
 import { liveThread, type LiveThreadState, type ThreadItem } from "@/lib/client"
-import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
-import { useReadTabActive } from "@/contexts/TabContext"
-import { useEventListener } from "@/hooks/useEventListener"
-import { splitSkill } from "@/features/threads/skillText"
+import { splitPrompt } from "@/features/threads/skillText"
 import { threadTurnKey } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
-import { SearchHitsBar } from "./PiSearchBar"
 import type { ThreadTranscriptSearch } from "./ThreadTranscript"
 
 const TURN_KEY_ATTRIBUTE = "data-turn-key"
@@ -88,12 +85,12 @@ export function findQuery(query: string): TextFinder | null {
   }
 }
 
-/** Counts the matches in `item`: those in the skill file it opens with are `hidden`, as the transcript folds it away. */
+/** Counts the matches in `item`: those in what the app added to a prompt are `hidden`, as the transcript does not show it. */
 function countMatches(item: ThreadItem, find: TextFinder): { hidden: number; shown: number } {
   if (item.kind === "assistant") return { hidden: 0, shown: find(item.text).length }
   if (item.kind !== "user") return { hidden: 0, shown: 0 }
-  const { skill, text } = splitSkill(item.text)
-  return { hidden: skill ? find(skill.raw).length : 0, shown: find(text).length }
+  const { skill, notices, text } = splitPrompt(item.text)
+  return { hidden: find(skill?.raw ?? "").length + find(notices).length, shown: find(text).length }
 }
 
 interface ThreadMatch {
@@ -146,15 +143,6 @@ export function locateThreadHit(items: readonly ThreadItem[], hit: ThreadSearchH
   return null
 }
 
-const FIELD_SELECTOR = "input, textarea, select, button, [contenteditable]:not([contenteditable='false'])"
-
-/** Whether a key pressed in `target` steps the search: in the page body or the transcript, but in no field or button. */
-function isSearchKeyTarget(target: EventTarget | null, transcript: HTMLElement | null): boolean {
-  if (!(target instanceof Element)) return true
-  const isInPlace = target === document.body || (transcript?.contains(target) ?? false)
-  return isInPlace && !target.closest(FIELD_SELECTOR)
-}
-
 const selectItems = (state: LiveThreadState) => state.thread.transcript.items
 const selectHasEarlier = (state: LiveThreadState) => state.isLoaded && state.thread.earlier !== null
 
@@ -190,15 +178,6 @@ export function useThreadSearch(threadId: string): ThreadTranscriptSearch | unde
     // Without a shown match the picked one is jumped to again
     focusThreadSearchHit(threadId, query, neighbouringHit(matches, hit, delta) ?? hit, shownHits)
   }, [threadId, query, hit, isLoaded, matches, shownHits])
-  const readIsTabActive = useReadTabActive()
-  const isOwnKeyTarget = useIsOwnKeyTarget()
-  useEventListener("window", "keydown", (event) => {
-    if (!readIsTabActive() || !isOwnKeyTarget(event.target) || !isSearchKeyTarget(event.target, scrollRef.current)) return
-    if (event.key === "Escape") clearThreadSearchHit()
-    else if (event.key === "Enter") step(event.shiftKey ? -1 : 1)
-    else return
-    event.preventDefault()
-  }, { active: search !== null })
   const searchSeq = search?.seq
   // Waits for the thread's items: nothing is loaded yet when a pick opens it
   const reveal = useMemo<ConversationReveal | null>(() => (highlight && turnKey !== undefined && searchSeq !== undefined ? {
@@ -214,11 +193,12 @@ export function useThreadSearch(threadId: string): ThreadTranscriptSearch | unde
   const hits = isLoaded ? shownHits : search?.hits
   const hitIndex = hit && hits ? hits.findIndex((other) => sameThreadHit(other, hit)) : -1
   const hitCount = search ? hits?.length : undefined
-  const header = useMemo(() => (hitCount === undefined ? undefined : createElement(SearchHitsBar, {
+  const header = useSearchHitsBar({
     index: hitIndex < 0 ? null : hitIndex,
     count: hitCount,
     onStep: step,
     onClear: clearThreadSearchHit,
-  })), [hitIndex, hitCount, step])
+    transcriptRef: scrollRef,
+  })
   return useMemo(() => ({ reveal, scrollRef, header }), [reveal, header])
 }

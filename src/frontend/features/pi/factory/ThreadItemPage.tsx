@@ -9,7 +9,7 @@ import { useStore } from "@/hooks/useStore"
 import { piDraftKey } from "../composerInput"
 import { frontThread } from "../frontThread"
 import { forkOf, ThreadAsk } from "../ThreadAsk"
-import { useThreadSessionIds } from "../useThreadWork"
+import { useThreadSessionIds } from "@/features/threads/useThreadWork"
 import type { FactoryItem } from "./factoryPaths"
 import { openItem } from "./openItem"
 

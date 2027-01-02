@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisco
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from sse_starlette.sse import EventSourceResponse
 
-from backend.http_plumbing import http_errors, live_stream
+from backend.http_plumbing import heartbeat, http_errors, live_stream
 from backend.routes.deps import get_canvas_store, get_user_scope
 from backend.routes.schemas import CanvasMutationBatchRequest, CanvasRevision, CanvasSnapshot
 from backend.sync import get_change_broker
@@ -180,13 +180,15 @@ async def canvas_socket(websocket: WebSocket, scope: UserScope = Depends(get_use
     - `{type: "subscribed", id}`, then `{type: "batch", id, batch}` for every batch after `sinceRevision`, without a gap
     - `{type: "error", id, status, message}` ends one subscription: subscribe again from the last revision received
     - `{type: "resync", id}` ends it too: load the snapshot again and subscribe from its revision
+    - `{type: "ping"}`, the regular heartbeat, belongs to no subscription
     """
     if not is_allowed_websocket(websocket):
         await websocket.close(code=POLICY_VIOLATION)
         return
     await websocket.accept()
     with suppress(WebSocketDisconnect):
-        await _serve(websocket, scope)
+        async with heartbeat(websocket):
+            await _serve(websocket, scope)
 
 
 @router.post("/{canvas_key:path}/mutations", response_model=CanvasRevision)

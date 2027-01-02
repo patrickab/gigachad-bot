@@ -6,7 +6,7 @@ import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { ApiError, buildLatex, fileViewerRawUrl } from "@/lib/client"
 import type { LatexBuild } from "@/lib/domain/latex"
 import { errorMessage } from "@/lib/utils"
-import { createBuildQueue } from "@/lib/latexBuildQueue"
+import { readOneAtATime } from "@/lib/domain/readOneAtATime"
 
 const SERVICE_UNAVAILABLE = 503
 
@@ -61,7 +61,7 @@ export function useLatexBuild(root: string | null, { folder }: { folder: string 
       setState((current) => current.root !== root ? current : { ...current, building: false, failure: { message: errorMessage(error, "Build failed"), notInstalled } })
     }
   }, [root])
-  const trigger = useMemo(() => createBuildQueue(run), [run])
+  const trigger = useMemo(() => readOneAtATime(run), [run])
   useFollowFiles([], () => { void trigger() }, root === null ? [] : [folder])
 
   const pdfUrl = state.pdfPath ? fileViewerRawUrl(state.pdfPath) : null

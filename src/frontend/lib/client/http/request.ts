@@ -5,6 +5,7 @@ import type { Client, ParseAs } from "openapi-fetch"
 import type { paths } from "../generated/openapi"
 import { clientPlatform } from "../setup"
 import { apiRoot } from "../urls"
+import { currentConnectionPool, isCredentialedPool, leaveConnectionPool } from "./connectionPool"
 import { deviceHeaders } from "./deviceId"
 import { createSSEStream } from "./sse"
 import type { SSEStreamResult } from "./sse"
@@ -36,19 +37,6 @@ function apiErrorOf(response: Response, errorBody: unknown): ApiError {
     return new ApiError(detail.message, response.status, code, extra)
   }
   return new ApiError(String(detail), response.status)
-}
-
-// Tailscale Serve can drop an HTTP/2 connection without a reset, and the browser reuses it until TCP gives up. Chrome keeps
-// credentialed and uncredentialed requests on separate connections, so switching between them takes a fresh one.
-let connectionPool = 0
-
-export function currentConnectionPool(): number {
-  return connectionPool
-}
-
-/** Send later requests over a fresh connection. Does nothing when `pool` was left already. */
-export function leaveConnectionPool(pool: number): void {
-  if (pool === connectionPool) connectionPool += 1
 }
 
 const IDEMPOTENT_METHODS = new Set(["GET", "HEAD", "PUT", "DELETE", "OPTIONS"])
@@ -118,8 +106,8 @@ async function send(request: Request): Promise<Response> {
   for (let delay = OFFLINE_RETRY_MIN_MS; ; delay = Math.min(delay * 2, OFFLINE_RETRY_MAX_MS)) {
     const attemptHeaders = new Headers(headers)
     for (const [name, value] of Object.entries(deviceHeaders())) attemptHeaders.set(name, value)
-    const pool = connectionPool
-    const credentials: RequestCredentials = pool % 2 ? "include" : "same-origin"
+    const pool = currentConnectionPool()
+    const credentials: RequestCredentials = isCredentialedPool(pool) ? "include" : "same-origin"
     try {
       return await fetch(request.url, { credentials, ...init, body, headers: attemptHeaders })
     } catch (error) {

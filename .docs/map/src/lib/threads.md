@@ -48,7 +48,7 @@ A new thread is taken, where one fits, from the spares: hidden threads prepared 
 | [`thread_imports.py`](threads/thread_imports.py.md)                       | Serves threads imported from old Pi and OMP session files, and finds terminal sessions to adopt. |
 | [`thread_owners.py`](threads/thread_owners.py.md)                         | Records which user owns which agent thread and which threads the user's lists show. |
 | [`thread_secrets.py`](threads/thread_secrets.py.md)                       | Handles an agent thread's requests for a secret from the user, fetched from Bitwarden or 1Password. |
-| [`thread_sends.py`](threads/thread_sends.py.md)                           | Sends a user's message or harness command to a thread after everything the app adds before its turn. |
+| [`thread_sends.py`](threads/thread_sends.py.md)                           | Sends messages and commands to agent threads with what the app adds, and takes waiting messages back. |
 | [`thread_shell.py`](threads/thread_shell.py.md)                           | Runs the shell commands a user types in an agent thread and passes their output on to the agent. |
 | [`thread_tool_status.py`](threads/thread_tool_status.py.md)               | Holds the status lines and passing notices that tool servers show the user in an agent thread. |
 | [`thread_ui_parts.py`](threads/thread_ui_parts.py.md)                     | Stores what people see beside an agent thread's transcript: tool output, plots, widgets and shell runs. |
@@ -87,7 +87,7 @@ A new thread is taken, where one fits, from the spares: hidden threads prepared 
 | [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×5 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
 | [`ThreadSecrets`](threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×3 | ×5 | The secret requests of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_secrets.py:89-255` |
 | [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×11 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
-| [`FollowUpPending`](threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×4 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:42-46` |
+| [`FollowUpPending`](threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×4 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:43-47` |
 | [`NoThreadWorkspace`](threads/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×6 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:79-80` |
 | [`NoticeLevel`](threads/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:29` |
 | [`ScheduledTask`](threads/scheduled_tasks.py.md#interface-ScheduledTask) | class | ×2 | ×8 | `next_run_at` is None while the task is paused and once a single run is over. | `src/lib/threads/scheduled_tasks.py:97-104` |
@@ -96,7 +96,7 @@ A new thread is taken, where one fits, from the spares: hidden threads prepared 
 | [`SecretRequestNotFound`](threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×4 | The thread has no such request, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:45-46` |
 | [`TaskDefinition`](threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:74-82` |
 | [`ThreadToolStatus`](threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Status lines and notices of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_tool_status.py:50-96` |
-| [`ThreadUiParts`](threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The parts of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_ui_parts.py:62-169` |
+| [`ThreadUiParts`](threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The parts of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_ui_parts.py:62-158` |
 | [`ToolNotice`](threads/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:41-47` |
 | [`UiPart`](threads/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 |  | `src/lib/threads/thread_ui_parts.py:40-46` |
 | [`WorkspaceBusy`](threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:118-122` |
@@ -106,8 +106,8 @@ A new thread is taken, where one fits, from the spares: hidden threads prepared 
 | [`ChatFileNotFound`](threads/workbench_chats.py.md#interface-ChatFileNotFound) | class | ×1 | ×1 | No file or stored canvas lives at the path. | `src/lib/threads/workbench_chats.py:39-40` |
 | [`ChatList`](threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link, and those of its threads that still exist and are not archived, in link order. | `src/lib/threads/workbench_chats.py:74-78` |
 | [`ChatThreadNotFound`](threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:43-44` |
-| [`ChildRefused`](threads/child_sessions.py.md#interface-ChildRefused) | class | ×1 | ×1 | The session cannot start or message this child. | `src/lib/threads/child_sessions.py:60-61` |
-| [`ChildSession`](threads/child_sessions.py.md#interface-ChildSession) | class | ×1 | ×1 |  | `src/lib/threads/child_sessions.py:64-69` |
+| [`ChildRefused`](threads/child_sessions.py.md#interface-ChildRefused) | class | ×1 | ×1 | The session cannot start or message this child. | `src/lib/threads/child_sessions.py:61-62` |
+| [`ChildSession`](threads/child_sessions.py.md#interface-ChildSession) | class | ×1 | ×1 |  | `src/lib/threads/child_sessions.py:65-70` |
 | [`DecidedEntry`](threads/decisions.py.md#interface-DecidedEntry) | class | ×1 | ×3 |  | `src/lib/threads/decisions.py:87-94` |
 | [`Deviations`](threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:36-59` |
 | [`DisputeUndecided`](threads/workspace_reviews.py.md#interface-DisputeUndecided) | class | ×1 | ×1 | The user has not decided yet on rejections the reviewer did not accept; the message names their findings. | `src/lib/threads/workspace_reviews.py:49-56` |
@@ -198,7 +198,7 @@ class WorkspaceEnded(Exception)
 
 No turn or `!` command can start in the thread now; the message says why.
 
-**`FollowUpPending`** · `src/lib/threads/workspace_follow_up_store.py:42-46` · class · ×2 files · ×4 uses
+**`FollowUpPending`** · `src/lib/threads/workspace_follow_up_store.py:43-47` · class · ×2 files · ×4 uses
 
 ```python
 class FollowUpPending(Exception)
@@ -266,7 +266,7 @@ class ThreadToolStatus
 
 Status lines and notices of every thread; whether the user owns the thread is for the caller to check.
 
-**`ThreadUiParts`** · `src/lib/threads/thread_ui_parts.py:62-169` · class · ×2 files · ×4 uses
+**`ThreadUiParts`** · `src/lib/threads/thread_ui_parts.py:62-158` · class · ×2 files · ×4 uses
 
 ```python
 class ThreadUiParts
@@ -340,7 +340,7 @@ class ChatThreadNotFound(Exception)
 
 The thread asked for by id is not the user's, or the engine lost it.
 
-**`ChildRefused`** · `src/lib/threads/child_sessions.py:60-61` · class · ×1 files · ×1 uses
+**`ChildRefused`** · `src/lib/threads/child_sessions.py:61-62` · class · ×1 files · ×1 uses
 
 ```python
 class ChildRefused(Exception)
@@ -348,7 +348,7 @@ class ChildRefused(Exception)
 
 The session cannot start or message this child.
 
-**`ChildSession`** · `src/lib/threads/child_sessions.py:64-69` · class · ×1 files · ×1 uses
+**`ChildSession`** · `src/lib/threads/child_sessions.py:65-70` · class · ×1 files · ×1 uses
 
 ```python
 class ChildSession(ContractModel)

@@ -1,13 +1,14 @@
 // The ledge of a large canvas: it goes into the left sidebar beside the chat or session it was last called from.
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createRef } from "react"
-import { beforeEach, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { frontTab } from "@/components/ui/snap-view/content"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
-import { dockView, openView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
+import { closeView, dockView, openView, openViews, PUT_AWAY, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { enterMode, showInSidebar } from "@/components/ui/snap-view/sidebarTools"
 import { shownItem, useTab, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { useSavesOnMove } from "@/features/editor/openDocuments"
 import { CanvasLedge } from "../CanvasLedge"
 
 vi.mock("@/lib/client", async (original) => ({ ...await original<object>(), onFileMove: () => () => {}, onFileRemoval: () => () => {} }))
@@ -97,6 +98,55 @@ it("closes in the sidebar for another view, as it never floats", () => {
   fireEvent.click(ledge())
   act(() => showInSidebar(openView(other.kind, { path: "/notes.md", projectSlug: null })))
   expect(openViews.get().map((view) => view.path)).toEqual(["/notes.md"])
+})
+
+describe("a canvas with unsaved text in one of its windows", () => {
+  const save = vi.fn<() => Promise<boolean>>()
+  function Editor() {
+    useSavesOnMove("note/ideas.canvas", save)
+    return null
+  }
+
+  it.each([true, false])("goes to the sidebar only once that is stored: %s", async (isStored) => {
+    save.mockResolvedValue(isStored)
+    render(<Editor />)
+    show(canvas())
+    await act(async () => { fireEvent.click(ledge()) })
+    expect(inSidebar()).toEqual(isStored ? ["note/ideas.canvas"] : [])
+    expect(front.workspaceItem?.path).toBe(isStored ? undefined : "note/ideas.canvas")
+  })
+
+  it.each([true, false])("gives its place in the sidebar away and closes only once that is stored, else becomes a window: %s", async (isStored) => {
+    const stored = Promise.withResolvers<boolean>()
+    show(canvas())
+    fireEvent.click(ledge())
+    save.mockReturnValue(stored.promise)
+    render(<Editor />)
+    act(() => showInSidebar(openView(other.kind, { path: "/notes.md", projectSlug: null })))
+    const place = () => openViews.get().find((view) => view.path === "note/ideas.canvas")?.dockedIn
+    expect(inSidebar()).toEqual(["/notes.md"])
+    expect(place()).toBe(PUT_AWAY)
+    await act(async () => stored.resolve(isStored))
+    expect(place()).toBe(isStored ? undefined : null)
+  })
+
+  it.each([true, false])("stays in the sidebar when it is back there before that is stored: %s", async (isStored) => {
+    const stored = Promise.withResolvers<boolean>()
+    show(canvas())
+    fireEvent.click(ledge())
+    save.mockReturnValue(stored.promise)
+    render(<Editor />)
+    let notes = ""
+    act(() => {
+      notes = openView(other.kind, { path: "/notes.md", projectSlug: null })
+      showInSidebar(notes)
+    })
+    expect(inSidebar()).toEqual(["/notes.md"])
+    act(() => closeView(notes))
+    expect(inSidebar()).toEqual(["note/ideas.canvas"])
+    await act(async () => stored.resolve(isStored))
+    expect(inSidebar()).toEqual(["note/ideas.canvas"])
+  })
 })
 
 it("takes the place of the canvas in the sidebar", () => {

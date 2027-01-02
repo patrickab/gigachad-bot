@@ -11,6 +11,7 @@ import { PAGE_SIDE_GAP, RENDER_WIDTH } from "@/components/content/pdf/pdfLayout"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
 import { CanvasResizeHandle } from "@/features/editor/canvas/CanvasResizeHandle"
 import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
+import { EnclosingDocument, useLeaveOnceSaved } from "@/features/editor/openDocuments"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
 import { CanvasFailureLine, type CanvasFailure } from "../canvasFailures"
 import { CanvasDocumentAttachment } from "./CanvasDocumentAttachment"
@@ -45,14 +46,17 @@ interface CanvasAttachmentWindowProps {
   onPdfAspect: (id: string, aspect: number) => void
   /** What a stylus writes with on a PDF. */
   pdfPen: { color: string; width: number; highlight: boolean }
+  /** A share link's visitor: what the window shows must not follow its file. */
+  isGuest: boolean
   /** A prop, not an import, so editor and window stay out of an import cycle. */
   renderNestedCanvas: (attachment: NestedCanvasAttachment, name: string, hostScale: number) => ReactNode
 }
 
 export function CanvasAttachmentWindow({
   attachment: att, shownName, scale, offset, pdfAspect, full, inert,
-  onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, failure, onDismissFailure, onPdfAspect, pdfPen, renderNestedCanvas,
+  onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, failure, onDismissFailure, onPdfAspect, pdfPen, isGuest, renderNestedCanvas,
 }: CanvasAttachmentWindowProps) {
+  const leaveOnceSaved = useLeaveOnceSaved(att.id)
   const [editingTitle, setEditingTitle] = useState(false)
   useEscapeLayer(() => setEditingTitle(false), editingTitle)
   const [liftingPointerId, setLiftingPointerId] = useState<number | null>(null)
@@ -131,7 +135,7 @@ export function CanvasAttachmentWindow({
           {full ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
         </button>
         <button aria-label="Remove attachment"
-          onClick={(e) => { e.stopPropagation(); onRemove() }}
+          onClick={(e) => { e.stopPropagation(); void leaveOnceSaved(onRemove) }}
           className="rounded p-0.5 text-ink-faint hover:text-danger transition-colors shrink-0"
         >
           <X className="h-3 w-3" />
@@ -144,17 +148,19 @@ export function CanvasAttachmentWindow({
         style={{ height: full ? undefined : fixedSize ? screenH - TITLE_BAR_PX : layoutW * aspect }}
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <AttachmentBody attachment={att} name={name} full={full} scale={scale} pdfPen={pdfPen} onPatch={onPatch} onPdfAspect={onPdfAspect} renderNestedCanvas={renderNestedCanvas} />
+        <EnclosingDocument path={att.id}>
+          <AttachmentBody attachment={att} name={name} full={full} scale={scale} pdfPen={pdfPen} isGuest={isGuest} onPatch={onPatch} onPdfAspect={onPdfAspect} renderNestedCanvas={renderNestedCanvas} />
+        </EnclosingDocument>
       </div>
       {!full && <CanvasResizeHandle className="canvas-card-chrome w-4 h-4" onDragStart={startDrag} />}
     </div>
   )
 }
 
-type AttachmentBodyProps = Pick<CanvasAttachmentWindowProps, "attachment" | "full" | "scale" | "pdfPen" | "onPatch" | "onPdfAspect" | "renderNestedCanvas"> & { name: string }
+type AttachmentBodyProps = Pick<CanvasAttachmentWindowProps, "attachment" | "full" | "scale" | "pdfPen" | "isGuest" | "onPatch" | "onPdfAspect" | "renderNestedCanvas"> & { name: string }
 
 /** Memoized without the pan offset, so panning moves only the window around it. */
-const AttachmentBody = memo(function AttachmentBody({ attachment: att, name, full, scale, pdfPen, onPatch, onPdfAspect, renderNestedCanvas }: AttachmentBodyProps) {
+const AttachmentBody = memo(function AttachmentBody({ attachment: att, name, full, scale, pdfPen, isGuest, onPatch, onPdfAspect, renderNestedCanvas }: AttachmentBodyProps) {
   const patch = (p: AttachmentPatch) => onPatch(att.id, p)
   switch (att.kind) {
     case "architecture-graph":
@@ -164,6 +170,7 @@ const AttachmentBody = memo(function AttachmentBody({ attachment: att, name, ful
       return (
         <CanvasDocumentAttachment
           path={att.path}
+          isGuest={isGuest}
           hostScale={full ? 1 : scale}
           plotFrame={full ? null : { width: plotWidth, scale: att.width * scale / plotWidth }}
         />
@@ -176,6 +183,7 @@ const AttachmentBody = memo(function AttachmentBody({ attachment: att, name, ful
         <LazyAnnotatedPdfViewer
           path={att.path}
           pen={pdfPen}
+          isGuest={isGuest}
           clipToPages
           onPageAspect={(aspect) => onPdfAspect(att.id, aspect)}
           initialPage={att.page}

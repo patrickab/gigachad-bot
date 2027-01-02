@@ -2,26 +2,31 @@
 
 Adds a thread's workspace controls to the composer and a Diff tab for reviewing the agent's changes.
 
-A thread can work in its own workspace, a separate checkout with its own branch. This shows that workspace beside the composer and lets the user read the branch's changes, comment on them and send the comments to the agent as one message.
+A thread can work in its own workspace, a separate checkout with its own branch. This shows that workspace beside the composer and lets the user read the changes, comment on them and send the comments to the agent as one message. Without an open worktree the tab shows the uncommitted changes of the checkout the session works in.
 
 Consumes:
-- The thread's shared workspace state
-- The backend's workspace diff: the checkout with uncommitted changes, against where the branch left its target
+- The thread's shared workspace state and the repository the session lies in
+- The backend's workspace diff: the checkout with uncommitted changes, against where the branch left its target or against the workspace's start commit
+- Sending to the thread, through which review comments go
+- The editor of the checkout diff, saved under an id of the thread before the Diff tab closes (`features/editor/openDocuments`)
 
 Provides:
-- The composer controls and the Diff panel, both empty without a workspace
-- Review comments sent as steering while the thread's status is `running`, else as a new prompt, also while a turn waits for the answer to a dialog
+- The composer controls, and the Diff panel while it is open
+- Review comments that steer a running turn, else go as a new prompt
 
 Invariants:
-- The Diff tab shows nothing once the workspace has landed or was released
+- A landed or released workspace shows no branch diff: the tab falls back to the checkout's diff
+- A checkout diff with a file open in the editor stays shown, also when a worktree opens meanwhile, as a switch would drop unsaved text
+- Review comments are stored per thread, as other sessions show the same checkout
 
 State:
-- The Diff tab's open state is a read counter: null is closed, each click on Diff raises it, reads again and shows the tab
+- The Diff tab's open state is a counter: null is closed, each raise brings the tab to the front
+- The checkout whose diff is being edited
 
 Facts:
-- The diff does not follow the agent's work: it is read on opening and on reload only
+- The branch diff is live while it shows: it is read again when files or commits of the workspace change, and polled when the folder is unwatched or a read failed
 - While a new diff loads, and when that fails, the files already shown stay
-- Pending review comments are held here, not in the diff view, whose code loads when the tab first opens
+- Closing the Diff tab, from the composer button or from the panel, first saves a file edited in the checkout diff, and the tab stays open when that cannot be stored
 
 ## Directory
 
@@ -40,6 +45,7 @@ Facts:
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../threads/threadWorkspace.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
+- [`src/frontend/features/threads/useThreadFollowUps.ts`](../threads/useThreadFollowUps.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
@@ -53,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWorkspace`](#interface-useThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:111-138` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:25-30` |
+| [`useThreadWorkspace`](#interface-useThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:111-135` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:26-31` |
 
 <a id="interface-useThreadWorkspace"></a>
 
-**`useThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:111-138` · function · ×1 files · ×1 uses
+**`useThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:111-135` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadWorkspace(threadId: string): ThreadWorkspace
@@ -66,7 +72,7 @@ export function useThreadWorkspace(threadId: string): ThreadWorkspace
 
 <a id="interface-ThreadWorkspace"></a>
 
-**`ThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:25-30` · interface · ×0 files · ×0 uses
+**`ThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:26-31` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadWorkspace

@@ -49,9 +49,9 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - Pick a model of any provider Pi is logged in to, or a local Ollama model. The last one used becomes the default.
 - Branch from any message and merge a branch back. Editing a question removes the later turns and asks again.
 - Attach uploads, mounted files, documents, drawings and diagrams, and switch attachments off without deleting them.
-- Tools are enabled per chat: web search, reading web pages and interactive plots, the same tools agents have. A reply may use several of them. An unavailable service says so.
+- Tools are enabled per chat: web search, reading web pages and interactive plots, the same tools agents have. A chat on the phone uses the tools last chosen on the desktop. A reply may use several of them. An unavailable service says so.
 - Diagrams and mind maps need no tool: the model writes them into its reply. `$latex-ocr` with an attached image extracts its text and LaTeX.
-- Renaming a project or file updates every reference. Open tabs follow a file rename on all devices, a project rename only on the device that made it. A name in use is refused.
+- Renaming a project or file updates every reference. Open tabs follow a file rename in every window and on all devices, a project rename only in the window that made it. A name in use is refused.
 - Deleting something also deletes what was derived from it, once nothing else uses it. There is a short undo. Mounted files and text extracted from PDFs are never deleted.
 - Dictate into a composer: the host transcribes the recording.
 
@@ -84,7 +84,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - An agent that needs a secret asks for it. You answer with a password-manager reference or a value, and the agent never sees it.
 - Take over the agent's browser from the Browser panel when it is stuck, for example at a login.
 - Pi sessions started in a terminal appear as threads on their own.
-- The inbox lists what needs you first (a question, a failed run or merge), then what is done and unread, however old, then what works. Recent holds every other session for 8 hours after its last activity or after you last read it on any device, until you archive it. The order of the inbox holds still while the pointer or keyboard is in it.
+- The inbox lists what needs you first (a question, a failed run or merge), then what is done and unread, however old, then what works. Recent holds every other session for 8 hours after its last activity or after you last read it on any device, until you archive it. The order of the inbox holds still while the pointer or keyboard is in it. The phone's list also puts first what needs you, then what works, merges and waves included.
 - A system notification comes for what needs you and for finished work, also after a merge. It stays away for the session in view, a run you stopped in this app, and a session whose subagents, waves or merge still go on. Several at once come as one; while you type a message, finished work waits up to three minutes.
 - Runs continue without an open tab and across restarts of the app.
 - Click the repository's name in a session's composer to explore it. The left sidebar lists its files (Map), the pages of `.docs` (Docs) or what an agent loads of the map with token counts (Agents); the middle shows the graph or the picked text, the side panel what the map tells of a file or directory. Escape goes back one step at a time.
@@ -139,13 +139,14 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 - A Markdown file opens as its chat with the file as one tab of the right panel, edited there without a terminal. That needs host access; otherwise it opens in the regular editor.
   - A click on the page opens that block for editing. Its formulas stay drawn except the one the cursor is in. A button shows the source instead, for headers, tables and broken syntax
   - Both save by themselves, merged with what an agent wrote meanwhile. On the same lines the agent's text wins, and a message offers yours to copy. It stays until you copy the text or close it, also when the file is closed
-- A LaTeX file opens as Neovim, built PDF and agent chat. That also needs Neovim and the "Neovim editor" setting, which is off by default.
+- A LaTeX file opens as Neovim, built PDF and agent chat. That also needs Neovim and the "Neovim editor" setting, which is off by default. Changing the setting stores the unsaved text of every open document before its editor is replaced; a document that cannot be stored keeps its editor.
 - It opens on the PDF with the chat in the right sidebar. The center shows PDF or editor, never both; switch in the top bar or with the keys in `ui.md`.
 - Any file's chat can go on with a session that began elsewhere: its session menu lists the file's own sessions, then others, those of the same repository first. The session keeps its history, role and folder, and its next message names the document.
 - Escape saves and closes the file.
 - A notebook opens the same way, its cells in place of the PDF. Named by its path in a chat it opens as a tab in the right sidebar beside that chat.
 - A project document moves to disk the first time, so the agent can edit it. Mounted files stay where they are.
 - Edits by an agent or another device merge into your unsaved text in Neovim. On the same lines the incoming text wins without notice: save before an agent edits lines you are changing.
+- A file deleted or moved outside the app does not come back by itself: the save is refused with a message. Saving by hand twice writes the file anew; closing or switching never does. A Markdown workbench and a notebook never write it anew and offer your unsaved text to copy when they close.
 - A save in the phone's text editor merges with what an agent wrote meanwhile. On the same lines it is refused with a message.
 - LaTeX rebuilds on every change and keeps the last good PDF when a build fails. Double-click the PDF to open the editor at that place.
 - A LaTeX project is a folder. Each root document in it builds on its own, and all its files share their chats.
@@ -156,7 +157,8 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 - Draw, write, and place pages, images, PDFs, documents and diagrams on a canvas. Saved canvases synchronize live between devices.
 - A canvas opens large in the center. The grip on its top edge, dragged to the left or tapped, puts it into the left sidebar beside the chat, where it hides the projects and stays while you switch tabs. The same grip makes it large again.
 - C4 diagrams, documents, PDFs, images, plots, rendered Markdown and plugins float through the pop-out button where they show. A window dragged onto the top bar gets its own tab, at the right edge a tab in the side panel, and at the left edge it goes into the sidebar.
-- Closing a view only closes the window. A document's unsaved text is stored before it moves between tab and window; when that fails, it stays.
+- Closing a view only closes the window. A document's unsaved text is stored before it closes or moves between tab and window; when that fails, it stays. Closing or moving a canvas also stores the text being edited in its windows.
+- Opening a file or chat over an unsaved document stores its text first. When that fails, the document stays and the new item opens in a tab of its own.
 - A Markdown workbench's document floats and snaps too. Its chat then fills the tab, with the document's earlier sessions in the top bar. LaTeX documents and notebooks stay in their tab.
 - Any agent chat can write a document. Opened from there it gets a tab of its own; snapped in beside a chat it belongs to that chat: comments go there, and the chat joins the document's sessions. Just opening it attaches nothing, the first message sent beside it does
 - Capture a region for a chat. Captures show PDF pages but leave out the contents of other live windows.

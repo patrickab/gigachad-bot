@@ -39,8 +39,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`mediaSource`](#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:56-59` |
 | [`uploadFile`](#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:72-78` |
+| [`deleteAttachment`](#interface-deleteAttachment) | function | ×2 | ×4 |  | `src/frontend/lib/client/api/uploads.ts:93-96` |
 | [`parseFiles`](#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:87-91` |
-| [`deleteAttachment`](#interface-deleteAttachment) | function | ×1 | ×3 |  | `src/frontend/lib/client/api/uploads.ts:93-96` |
 | [`keepLocalFile`](#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:39-48` |
 | [`localFile`](#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, undefined once it is no longer kept. | `src/frontend/lib/client/api/uploads.ts:51-53` |
 | [`objectUrlOf`](#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:22-28` |
@@ -64,20 +64,20 @@ The source to show an attachment from: the uploaded file while this page has it,
 export async function uploadFile(chatId: string, file: File, slug: string | null = null, overwrite = false): Promise<Attachment>
 ```
 
+<a id="interface-deleteAttachment"></a>
+
+**`deleteAttachment`** · `src/frontend/lib/client/api/uploads.ts:93-96` · function · ×2 files · ×4 uses
+
+```ts
+export async function deleteAttachment(chatId: string, filename: string, slug: string | null = null): Promise<void>
+```
+
 <a id="interface-parseFiles"></a>
 
 **`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:87-91` · function · ×2 files · ×2 uses
 
 ```ts
 export async function parseFiles(chatId: string, filenames: string[], slug: string | null = null): Promise<ParsedAttachment[]>
-```
-
-<a id="interface-deleteAttachment"></a>
-
-**`deleteAttachment`** · `src/frontend/lib/client/api/uploads.ts:93-96` · function · ×1 files · ×3 uses
-
-```ts
-export async function deleteAttachment(chatId: string, filename: string, slug: string | null = null): Promise<void>
 ```
 
 <a id="interface-keepLocalFile"></a>

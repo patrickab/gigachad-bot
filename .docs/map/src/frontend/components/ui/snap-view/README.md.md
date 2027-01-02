@@ -12,6 +12,7 @@ Invariants:
 - The app imports every view definition at its start, or a reload cannot restore views of that kind
 
 Facts:
+- Content with unsaved text must name `save`: the close buttons of a window and a panel tab, the grip of a canvas in the sidebar and a canvas losing its sidebar place run it first, while `closeView` itself never saves
 - A view's content lies outside every tab, so `useTab()` throws there; it opens tabs with `useOpenItem()`
 
 ## Directory

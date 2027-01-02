@@ -241,7 +241,7 @@ export function PictureFrame({ source, bounds, children }: DiagramFrameProps) {
   return (
     <div className="group/visual relative">
       {frame}
-      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/visual:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[[role=alert]]:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className="absolute right-2 top-2 z-10 flex gap-1 hidden-until-hover transition-opacity focus-within:opacity-100 group-hover/visual:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[[role=alert]]:opacity-100">
         <VisualActions visual={visualOf(source)} />
       </div>
     </div>

@@ -472,7 +472,7 @@ async def _is_merging(pool: ConnectionPool, workspace: ThreadWorkspace) -> bool:
 
 async def _is_merge_claimed(pool: ConnectionPool, workspace_id: str) -> bool:
     follow_up = await asyncio.to_thread(workspace_follow_up_store.follow_up_of, pool, workspace_id)
-    return isinstance(follow_up, PendingMerge) and follow_up.step in ("starting", "landing")
+    return isinstance(follow_up, PendingMerge) and follow_up.is_under_way
 
 
 async def _read_main_checkout(pool: ConnectionPool, thread: engine.ThreadSummary, workspace: ThreadWorkspace) -> None:
@@ -658,6 +658,19 @@ async def folder_note(pool: ConnectionPool, thread_id: str, place: TurnPlace | N
     return None
 
 
+@asynccontextmanager
+async def with_folder_note(
+    pool: ConnectionPool, thread_id: str, place: TurnPlace | None, text: str
+) -> AsyncIterator[str]:
+    """*text* after the `folder_note` of *place*, for the body to give to the agent; told unless the body raises."""
+    note = await folder_note(pool, thread_id, place)
+    if place is None or note is None:
+        yield text
+        return
+    yield f"{note.text}\n\n{text}"
+    await mark_folder_told(pool, thread_id, place)
+
+
 def _place_state(place: TurnPlace) -> str:
     if not place.is_reading:
         return f"{place.workspace.id}:working"
@@ -723,8 +736,8 @@ async def request_review(pool: ConnectionPool, thread_id: str) -> ThreadWorkspac
         if place is None:
             raise SessionBusy("This session is busy. Try again in a moment, or once its running turn has ended.")
         await asyncio.to_thread(workspace_follow_up_store.store_review_rounds, pool, thread_id, 0)
-        text = f"{returned_message(workspace)}\n\n{REVIEW_REQUEST}" if place.is_moved_back else REVIEW_REQUEST
-        await engine.inject(thread_id, text, "Review requested")
+        async with with_folder_note(pool, thread_id, place, REVIEW_REQUEST) as text:
+            await engine.inject(thread_id, text, "Review requested")
     return workspace
 
 
@@ -761,6 +774,7 @@ async def start_review(
         if workspace.state == "reviewing":  # else the last approval still holds, and its round stays the latest
             await asyncio.to_thread(workspace_reviews.record_start, pool, binding.workspace_id, thread_id)
         await asyncio.to_thread(workspace_follow_up_store.store_review_rounds, pool, thread_id, number)
+        await workspace_follow_up_store.drop_failed_merge_plan(pool, thread_id)  # the review brings its own
         await workspace_follow_up_store.move_follow_up(pool, thread_id, "starting", "reviewing")
     return number
 
@@ -820,7 +834,7 @@ async def pause_merge(pool: ConnectionPool, thread_id: str) -> bool:
     follow_up = await asyncio.to_thread(workspace_follow_up_store.pause_waiting_merge, pool, thread_id, MAX_REVIEWS)
     if follow_up is None:
         return False
-    if isinstance(follow_up, PendingMerge) and follow_up.step in ("starting", "landing"):
+    if isinstance(follow_up, PendingMerge) and follow_up.is_under_way:
         raise MergeUnderway
     return not (isinstance(follow_up, PendingReview) and follow_up.is_merge_called_off)
 
@@ -950,8 +964,8 @@ def _has_unmerged_work(workspace: ThreadWorkspace) -> bool:
     try:
         return bool(branches_with_unmerged_work(Path(workspace.repo), [(workspace.branch, workspace.target)]))
     except (GitError, OSError, UnicodeDecodeError) as exc:  # e.g. the repository was moved
-        log.warning("The unmerged work of workspace %s is not shown: %s", workspace.id, exc)
-        return False
+        log.warning("The unmerged work of workspace %s is not known: %s", workspace.id, exc)
+        return workspace.state != "landed"  # as `unmerged_threads` counts it
 
 
 def _has_uncommitted_changes(workspace: ThreadWorkspace) -> bool:
@@ -964,15 +978,16 @@ def _has_uncommitted_changes(workspace: ThreadWorkspace) -> bool:
         return False
 
 
-def unmerged_threads(pool: ConnectionPool) -> set[str]:
-    """The threads whose own workspace, open or ended, holds commits or uncommitted files its target lacks.
+def unmerged_threads(pool: ConnectionPool, thread_ids: list[str]) -> set[str]:
+    """Those of *thread_ids* whose own workspace, open or ended, holds commits or uncommitted files its target lacks.
 
     In a repository git cannot read, every workspace that did not land counts: work is rather shown than missed.
     """
     with pool.connection() as connection:
         rows = connection.execute(
             "SELECT repo, thread_id, branch, target, ended_state IS NOT DISTINCT FROM 'landed'"
-            " FROM thread_workspaces WHERE is_opener"
+            " FROM thread_workspaces WHERE is_opener AND thread_id = ANY(%s)",
+            (thread_ids,),
         ).fetchall()
     by_repo: defaultdict[str, list[tuple[str, str, str, bool]]] = defaultdict(list)
     for repo, *work in rows:

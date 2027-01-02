@@ -88,6 +88,62 @@ describe("PromptEditor", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
   })
 
+  it.each([
+    ["Escape", (editor: HTMLElement) => fireEvent.keyDown(editor, { key: "Escape" })],
+    ["a click beside the window", () => fireEvent.click(screen.getByRole("dialog").parentElement!)],
+  ])("saves changed text before it closes on %s", async (_way, leave) => {
+    api.savePrompt.mockClear()
+    const onClose = vi.fn()
+    renderEditor(onClose)
+
+    leave(await openAndEdit("new"))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(api.savePrompt).toHaveBeenCalledWith("coder", "new")
+  })
+
+  it("saves changed text before it opens another prompt", async () => {
+    api.savePrompt.mockClear()
+    api.fetchPromptList.mockResolvedValueOnce(twoPrompts)
+    renderEditor()
+
+    const editor = await openAndEdit("new")
+    fireEvent.click(screen.getByText("Writer"))
+
+    await waitFor(() => expect(editor).toHaveValue("old"))
+    expect(api.savePrompt).toHaveBeenCalledWith("coder", "new")
+  })
+
+  it("stays on the prompt when saving it on leaving is refused", async () => {
+    api.savePrompt.mockRejectedValueOnce(new Error("Disk full"))
+    api.fetchPromptList.mockResolvedValueOnce(twoPrompts)
+    renderEditor()
+
+    const editor = await openAndEdit("new")
+    fireEvent.click(screen.getByText("Writer"))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Disk full")
+    expect(editor).toHaveValue("new")
+  })
+
+  it("keeps text typed during a save unsaved, and saves it on leaving", async () => {
+    const save = Promise.withResolvers<void>()
+    api.savePrompt.mockClear()
+    api.savePrompt.mockReturnValueOnce(save.promise)
+    const onClose = vi.fn()
+    renderEditor(onClose)
+
+    const editor = await openAndEdit("new")
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    fireEvent.change(editor, { target: { value: "newer" } })
+    await act(async () => save.resolve())
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled()
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(api.savePrompt).toHaveBeenLastCalledWith("coder", "newer")
+  })
+
   it("shows why the list cannot be read until a refresh succeeds", async () => {
     api.fetchPromptList.mockRejectedValueOnce(new Error("Storage unavailable"))
     renderEditor()

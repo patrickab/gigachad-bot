@@ -469,6 +469,8 @@ def test_unmerged_work_is_listed_until_it_lands_also_after_the_release(client, f
     git(worktree, "add", ".")
     git(worktree, "commit", "-qm", "work")
     assert unmerged() == [thread_id]
+    assert client.get("/api/threads/unmerged", params={"threadId": thread_id}).json() == [thread_id]
+    assert client.get("/api/threads/unmerged", params={"threadId": "another"}).json() == []
     assert is_shown_unmerged()
     git(repo, "worktree", "remove", str(worktree))
     factory.end("released")
@@ -529,6 +531,12 @@ def test_a_branch_name_that_is_not_utf_8_fails_no_answer(client, folders):
     assert client.get("/api/threads/unmerged").json() == [thread_id]
 
 
+def test_a_repository_git_cannot_read_shows_the_workspace_as_unmerged(client, folders):
+    thread_id = _start(client, folders)  # the folders are no git repository
+
+    assert client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["has_unmerged_work"]
+
+
 def test_a_repository_git_cannot_read_counts_as_unmerged_and_hides_no_other(pool, folders, user):
     repo, _ = folders
     git(repo, "init", "-q", "-b", "master")
@@ -548,7 +556,9 @@ def test_a_repository_git_cannot_read_counts_as_unmerged_and_hides_no_other(pool
                 (thread_id, thread_id, ended, path, branch, "deleted" if thread_id == "no-target" else "master"),
             )
 
-    assert thread_workspaces.unmerged_threads(pool) == {"gone", "no-target"}
+    every_thread = ["gone", "gone-landed", "merged", "no-target"]
+    assert thread_workspaces.unmerged_threads(pool, every_thread) == {"gone", "no-target"}
+    assert thread_workspaces.unmerged_threads(pool, ["merged", "no-target"]) == {"no-target"}
 
 
 def test_a_thread_that_does_not_start_releases_its_workspace(client, folders, fake_engine, factory, preview):
@@ -884,7 +894,7 @@ def test_the_json_of_a_threads_workspace_has_these_fields_and_no_other(
         "full_run": None,
         "follow_up": None,
         "has_uncommitted_changes": False,
-        "has_unmerged_work": False,
+        "has_unmerged_work": True,  # the folders are no git repository
         "gate_progress": None,
     }
     assert "review_rounds" in workspace
@@ -1296,6 +1306,23 @@ def test_a_review_click_moves_a_reading_session_back_unless_it_is_answering(
     else:
         assert fake_engine.place_of(thread_id) == (str(folders[1]), False)
         assert fake_engine.injected[0].endswith(thread_workspaces.REVIEW_REQUEST)
+
+
+def test_a_review_click_tells_once_of_a_worktree_that_was_replaced_without_a_turn(client, folders, fake_engine, factory, pool):
+    async def replace_worktree(thread_id: str) -> None:
+        async with thread_workspaces.place_for_turn(pool, thread_id, "work"):
+            pass
+
+    thread_id = _start(client, folders)
+    factory.end("released")
+    asyncio.run(replace_worktree(thread_id))
+    client.post(f"/api/threads/{thread_id}/workspace/review")
+    _send(client, thread_id, "and more")
+
+    [review_request] = fake_engine.injected
+    assert "Your old worktree is gone" in review_request and str(factory.fresh_folder) in review_request
+    assert review_request.endswith(thread_workspaces.REVIEW_REQUEST)
+    assert fake_engine.added == []
 
 
 def test_a_message_after_a_release_continues_in_a_fresh_workspace(client, folders, fake_engine, factory, pool, user):

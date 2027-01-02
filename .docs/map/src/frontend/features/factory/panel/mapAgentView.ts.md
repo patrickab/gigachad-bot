@@ -24,7 +24,6 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
-- [`src/frontend/lib/domain/factoryAnswers.ts`](../../../lib/domain/factoryAnswers.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 
@@ -36,13 +35,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MapDirectoryNode`](#interface-MapDirectoryNode) | interface | ×1 | ×2 |  | `src/frontend/features/factory/panel/mapAgentView.ts:8-15` |
-| [`mapAgentViewResource`](#interface-mapAgentViewResource) | constant | ×1 | ×2 | What a launch of `role` loads of `repo`'s map, shared by the list and the parts: the answer holds the text of every… | `src/frontend/features/factory/panel/mapAgentView.ts:32` |
-| [`mapDirectoryTree`](#interface-mapDirectoryTree) | function | ×1 | ×1 | The parts as a tree of their directories; a directory only a deeper part names gets its node too. | `src/frontend/features/factory/panel/mapAgentView.ts:42-55` |
+| [`MapDirectoryNode`](#interface-MapDirectoryNode) | interface | ×1 | ×2 |  | `src/frontend/features/factory/panel/mapAgentView.ts:7-14` |
+| [`mapAgentViewResource`](#interface-mapAgentViewResource) | constant | ×1 | ×2 | What a launch of `role` loads of `repo`'s map, shared by the list and the parts: the answer holds the text of every… | `src/frontend/features/factory/panel/mapAgentView.ts:24` |
+| [`mapDirectoryTree`](#interface-mapDirectoryTree) | function | ×1 | ×1 | The parts as a tree of their directories; a directory only a deeper part names gets its node too. | `src/frontend/features/factory/panel/mapAgentView.ts:34-47` |
 
 <a id="interface-MapDirectoryNode"></a>
 
-**`MapDirectoryNode`** · `src/frontend/features/factory/panel/mapAgentView.ts:8-15` · interface · ×1 files · ×2 uses
+**`MapDirectoryNode`** · `src/frontend/features/factory/panel/mapAgentView.ts:7-14` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface MapDirectoryNode
@@ -50,7 +49,7 @@ export interface MapDirectoryNode
 
 <a id="interface-mapAgentViewResource"></a>
 
-**`mapAgentViewResource`** · `src/frontend/features/factory/panel/mapAgentView.ts:32` · constant · ×1 files · ×2 uses
+**`mapAgentViewResource`** · `src/frontend/features/factory/panel/mapAgentView.ts:24` · constant · ×1 files · ×2 uses
 
 ```ts
 export const mapAgentViewResource
@@ -60,7 +59,7 @@ What a launch of `role` loads of `repo`'s map, shared by the list and the parts:
 
 <a id="interface-mapDirectoryTree"></a>
 
-**`mapDirectoryTree`** · `src/frontend/features/factory/panel/mapAgentView.ts:42-55` · function · ×1 files · ×1 uses
+**`mapDirectoryTree`** · `src/frontend/features/factory/panel/mapAgentView.ts:34-47` · function · ×1 files · ×1 uses
 
 ```ts
 export function mapDirectoryTree(parts: readonly MapViewPart[]): MapDirectoryNode

@@ -1,4 +1,5 @@
-// The change feed: every change to the user's documents and assets as an event, on this and on other devices.
+// The change feed: every change to the user's documents, assets, mounts and settings as an event, on this and on other devices. Each loaded
+// page is a device of its own.
 import { getApiBase } from "../setup"
 import { getDeviceId } from "../http/deviceId"
 import { createReconnectingStream, type StreamLink, type StreamTransport } from "./connection"
@@ -6,7 +7,7 @@ import { openEventSource, parseMessage } from "./transports"
 
 export interface ChangeEvent {
   seq: number
-  resource_kind: "document" | "asset" | "vault_root"
+  resource_kind: "document" | "asset" | "vault_root" | "setting"
   resource_key: string
   version: number | null
   operation: "write" | "move" | "delete"
@@ -38,14 +39,14 @@ function parseData<T>(message: Event): T | null {
 }
 
 function openChangeFeed(seq: number | null, link: StreamLink<ChangeEvent, number>): StreamTransport {
-  const drop = () => {
+  const onDropped = () => {
     clearTimeout(headTimer)
     // Without a head the waiting reads run now: the next connection replays whatever they miss
     link.advance(REPLAY_EVERYTHING_SEQ)
     releaseCursor()
     link.dropped()
   }
-  const headTimer = seq === null ? setTimeout(drop, CURSOR_TIMEOUT_MS) : undefined
+  const headTimer = seq === null ? setTimeout(() => feed.breakOff(), CURSOR_TIMEOUT_MS) : undefined
 
   // Any event means that the server has subscribed, so reads from here on miss nothing
   const startFromHere = () => {
@@ -54,7 +55,7 @@ function openChangeFeed(seq: number | null, link: StreamLink<ChangeEvent, number
     releaseCursor()
   }
 
-  const source = openEventSource(`${getApiBase()}/sync/stream${seq === null ? "" : `?since=${seq}`}`, {
+  const feed = openEventSource(`${getApiBase()}/sync/stream${seq === null ? "" : `?since=${seq}`}`, link, {
     cursor(message) {
       const head = parseData<{ seq: number }>(message)
       if (!head) return
@@ -69,14 +70,13 @@ function openChangeFeed(seq: number | null, link: StreamLink<ChangeEvent, number
       link.deliver(event, event.seq)
       startFromHere()
     },
-  })
-  source.onopen = () => link.opened()
-  source.onerror = drop
+  }, onDropped)
 
   return {
+    ...feed,
     close() {
       clearTimeout(headTimer)
-      source.close()
+      feed.close()
     },
   }
 }

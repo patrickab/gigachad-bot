@@ -4,7 +4,7 @@ import {
   ApiError, applyToolCallEvent, createChatStream, currentConnectionPool, decodeChatStreamEvent, leaveConnectionPool,
   loadChatHistory, saveChat, settleRunningToolCalls, UnansweredRequestError,
 } from "@/lib/client"
-import { answerText, appendAnswerLine } from "@/lib/answerSegments"
+import { answerText } from "@/lib/answerSegments"
 import { toolPayload } from "@/lib/toolCalls"
 import type { ChatRequest, Message, ToolCallRecord, Usage } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
@@ -12,6 +12,8 @@ import { errorMessage } from "@/lib/utils"
 const MAX_STREAM_ATTEMPTS = 3
 const MAX_SAVE_ATTEMPTS = 5
 const FLUSH_MS = 60
+const ATTACHMENT_ONLY_PROMPT = "Please review the attached document and provide a summary."
+const CUT_OFF_FAILURE = "The connection ended before the reply was complete"
 
 export type ChatHistoryEntry = { role: string; content: string }
 
@@ -35,22 +37,27 @@ function latestPictureSources(messages: Message[]): Map<ToolCallRecord, string> 
   return new Map(latestByFamily.values())
 }
 
+/** A question as the model reads it; one of nothing but attachments asks for their review. */
+export function composeUserMessage(text: string, hiddenContent = ""): string {
+  const prompt = text.trim() ? text : ATTACHMENT_ONLY_PROMPT
+  return hiddenContent ? `${hiddenContent}\n\n${prompt}` : prompt
+}
+
 /**
- * The prior messages as the model reads them: user turns with their hidden attachment text, answers without their
- * reasoning but with the source of the latest mind map, diagram and plot. An answer of nothing but reasoning is left out.
+ * The prior messages as the model reads them: questions as they were sent, answers without their reasoning and failure but with
+ * the source of the latest mind map, diagram and plot. An answer of nothing but reasoning is left out.
  */
 export function buildHistory(messages: Message[]): ChatHistoryEntry[] {
   const pictureSources = latestPictureSources(messages)
   return messages
     .filter((message) => message.role === "user" || message.role === "assistant")
     .map((message) => {
-      let content = message.role === "assistant" ? answerText(message.content) : message.content
-      if (message.role === "user" && message.hiddenContent) content = message.hiddenContent + "\n\n" + content
+      if (message.role === "user") return { role: message.role, content: composeUserMessage(message.content, message.hiddenContent) }
       const drawnSources = (message.tool_calls ?? []).map((call) => pictureSources.get(call))
-      content = [content, ...drawnSources].filter(Boolean).join("\n\n")
+      const content = [answerText(message.content), ...drawnSources].filter(Boolean).join("\n\n")
       return { role: message.role, content }
     })
-    .filter((entry) => entry.role === "user" || entry.content !== "")
+    .filter((entry) => entry.content !== "")
 }
 
 /** Takes the reply's text as it streams and hands it over at its own pace. */
@@ -70,10 +77,6 @@ export interface ChatReplyHandlers {
   onAbortable: (abort: () => void) => void
   /** Wraps the step that appends text to the answer; absent: text is appended as it arrives. */
   createTextSink?: (append: (text: string) => void) => ReplyTextSink
-  /** Takes over an error event or transport failure; absent: `Error: <message>` becomes the answer's last text. */
-  onFailure?: (cause: unknown) => void
-  /** The stream ended without `done` or an error. */
-  onCutOff?: () => void
 }
 
 /** Paces `onFlush`: `schedule` asks for a call soon, `final` runs a pending one at once. */
@@ -104,24 +107,17 @@ function isAbort(error: unknown): boolean {
 }
 
 /**
- * Stream the reply to `request` into `answer`. Resolves to whether the backend completed it, also after a failure, which
- * goes to `handlers`. An abort keeps what streamed. No tool call is left running.
+ * Stream the reply to `request` into `answer`. Resolves to whether the backend completed it. A reply that failed or was cut
+ * off has its `failure` set, an aborted one has none; both keep what streamed. No tool call is left running.
  */
 export async function streamChatReply(request: ChatRequest, answer: Message, handlers: ChatReplyHandlers): Promise<boolean> {
   const appendText = (text: string) => {
     answer.content += text
     handlers.onAnswer()
   }
-  const failReply = (cause: unknown) => {
-    textSink.flush()
-    if (handlers.onFailure) handlers.onFailure(cause)
-    else answer.content = appendAnswerLine(answer.content, `Error: ${errorMessage(cause, "Stream failed")}`)
-    handlers.onAnswer()
-  }
   const textSink = (handlers.createTextSink ?? immediateTextSink)(appendText)
   let unresolvedReason = "Stream ended before the tool returned"
   let completed = false
-  let isEndReported = false
 
   try {
     for (let attempt = 1; ; attempt++) {
@@ -140,7 +136,6 @@ export async function streamChatReply(request: ChatRequest, answer: Message, han
           }
           if (decoded.kind === "done") {
             completed = true
-            isEndReported = true
             await textSink.finish()
             break
           }
@@ -149,15 +144,14 @@ export async function streamChatReply(request: ChatRequest, answer: Message, han
             continue
           }
           if (decoded.kind === "error") {
-            isEndReported = true
             unresolvedReason = decoded.message
-            failReply(new Error(decoded.message))
+            answer.failure = decoded.message
             break
           }
           applyToolCallEvent(answer, decoded)
           handlers.onAnswer()
         }
-        if (!isEndReported) handlers.onCutOff?.()
+        if (!completed) answer.failure ||= CUT_OFF_FAILURE
         break
       } catch (error) {
         // The transport has repeated an unanswered request already
@@ -168,8 +162,8 @@ export async function streamChatReply(request: ChatRequest, answer: Message, han
       }
     }
   } catch (error) {
-    unresolvedReason = isAbort(error) ? "Cancelled" : errorMessage(error, "Stream failed")
-    if (!isAbort(error)) failReply(error)
+    unresolvedReason = isAbort(error) ? "Cancelled" : errorMessage(error, "The model call failed")
+    if (!isAbort(error)) answer.failure = unresolvedReason
   } finally {
     textSink.flush()
     settleRunningToolCalls(answer, unresolvedReason)
@@ -191,32 +185,75 @@ export class ChatContinuedElsewhere extends Error {
   }
 }
 
-/** Compares role and content only. */
-export function startsWithConversation(messages: Message[], start: Message[]): boolean {
-  return start.every(({ role, content }, index) => messages[index]?.role === role && messages[index].content === content)
+function isSameMessage(left: Message, right: Message): boolean {
+  return left.role === right.role && left.content === right.content && left.failure === right.failure
 }
 
-/** Compares role and content only. */
+/** Whether `later` is the answer `earlier` with more text: an answer is saved before its reply is complete. */
+function isGrownAnswer(later: Message, earlier: Message): boolean {
+  return earlier.role === "assistant" && later.role === "assistant" && !earlier.failure && later.content.startsWith(earlier.content)
+}
+
+/** What a turn or the user changes behind an equal text. Attachment URLs are left out, as loading a chat rewrites them. */
+function savedDetails({ attachments, tool_calls }: Message): string {
+  const attached = attachments?.map(({ name, active, parsedMd, content }) => [name, active, parsedMd ?? content])
+  return JSON.stringify([attached ?? [], tool_calls?.length ?? 0])
+}
+
+/** Compares role, content, failure, attachments and the number of tool calls. */
+export function isUnchanged(left: Message, right: Message): boolean {
+  return isSameMessage(left, right) && savedDetails(left) === savedDetails(right)
+}
+
+function withoutReferenceTexts(message: Message): Message {
+  const attachments = message.attachments?.map((a) => a.vaultPath ? { ...a, content: undefined, parsedMd: undefined } : a)
+  return { ...message, attachments }
+}
+
+/**
+ * Whether another device's copy `theirs` of the message `base` goes before this client's copy `mine`: this user changed
+ * nothing. The re-read text of a live reference is no change by the user, yet stays when they changed nothing else either.
+ */
+export function isTheirCopyKept(theirs: Message, base: Message, mine: Message): boolean {
+  if (isUnchanged(mine, base)) return true
+  const [theirChoices, baseChoices, myChoices] = [theirs, base, mine].map(withoutReferenceTexts)
+  return isUnchanged(myChoices, baseChoices) && !isUnchanged(theirChoices, baseChoices)
+}
+
+/** Compares role, content and failure only; an answer in `messages` may have grown from the one in `start`. */
+export function startsWithConversation(messages: Message[], start: Message[]): boolean {
+  return start.length <= messages.length
+    && start.every((message, index) => isSameMessage(message, messages[index]) || isGrownAnswer(messages[index], message))
+}
+
+/** Compares role, content, failure, attachments and the number of tool calls. */
 export function isSameConversation(left: Message[], right: Message[]): boolean {
-  return left.length === right.length && startsWithConversation(left, right)
+  return left.length === right.length && left.every((message, index) => isUnchanged(message, right[index]))
 }
 
 /** `messages`, made from `base`, as they are written over `stored`. Throws `ChatContinuedElsewhere` when they cannot be. */
 function rebaseMessages(stored: Message[], base: Message[], messages: Message[]): Message[] {
   if (isSameConversation(stored, base)) return messages
-  // An earlier save landed although every answer to it was lost: its turns are stored already, only the later ones are new
-  const isPartlySaved = startsWithConversation(stored, base) && startsWithConversation(messages, stored)
-  if (isPartlySaved) return messages
-  const isContinuationOfBase = messages.length > base.length && startsWithConversation(messages, base)
+  const isBaseStored = startsWithConversation(stored, base)
+  const hasAddedTurns = messages.length > base.length
+  const isContinuationOfBase = startsWithConversation(messages, base) && (isBaseStored || hasAddedTurns)
   if (!isContinuationOfBase) throw new ChatContinuedElsewhere()
-  return [...stored, ...messages.slice(base.length)]
+  const added = messages.slice(base.length)
+  if (!isBaseStored) return [...stored, ...added]
+  // A grown answer and changed attachments replace what the base held of them
+  const shared = base.map((message, index) => isTheirCopyKept(stored[index], message, messages[index]) ? stored[index] : messages[index])
+  // An earlier save landed although every answer to it was lost: the turns stored since are among `added`
+  const isPartlySaved = startsWithConversation(messages, stored)
+  const addedElsewhere = isPartlySaved ? [] : stored.slice(base.length)
+  return [...shared, ...addedElsewhere, ...added]
 }
 
 /**
  * Save `messages`, which this client made from `base`. Resolves to what the file holds now, the next save's base.
  *
  * - Turns an earlier save of this client stored, its answer lost, are not added again
- * - Continued elsewhere: added messages go behind the stored ones, any other change rejects with `ChatContinuedElsewhere`
+ * - Continued elsewhere: added messages go behind the stored ones, a grown answer and changed attachments stay in their
+ *   place, any other change rejects with `ChatContinuedElsewhere`
  * - Rejects with the read's `ApiError` when the file is gone, and with the last 412 when the chat keeps changing
  */
 export async function saveOverBase(target: ChatTarget, base: ChatBase, messages: Message[]): Promise<ChatBase> {

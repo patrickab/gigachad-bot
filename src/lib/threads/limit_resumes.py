@@ -165,8 +165,8 @@ def waiting_thread_ids(pool: ConnectionPool) -> set[str]:
 
 
 def _is_resumable(thread: engine.ThreadSummary) -> bool:
-    is_open = not thread.archived and not thread.is_read_only
-    return thread.status == "failed" and is_open and not own_threads.is_foreign_thread(thread.thread_id)
+    is_failed_and_open = thread.status == "failed" and not thread.archived
+    return is_failed_and_open and not own_threads.is_foreign_thread(thread.thread_id)
 
 
 def _used_up_until(provider: str) -> datetime | None:

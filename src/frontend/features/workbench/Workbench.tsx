@@ -7,7 +7,6 @@ import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { dirName } from "@/lib/paths"
 import { useFileOpening } from "@/hooks/useFileOpening"
 import { errorMessage } from "@/lib/utils"
-import { useNeovimSetting } from "@/contexts/SettingsContext"
 import type { AskProps } from "@/components/content/passages/Passages"
 import { forkOf, ThreadAsk } from "@/features/pi/ThreadAsk"
 import { NeovimEditor } from "@/features/editor/NeovimEditor"
@@ -18,7 +17,7 @@ import { EDITOR_PAGE } from "@/components/ui/pages"
 import { quoteSelection } from "./quote"
 import { DocumentFrame, useDocumentChatPanel, useDocumentView } from "./DocumentFrame"
 import { useWorkbenchChat, type WorkbenchChatProps, type WorkbenchChatState } from "./WorkbenchChat"
-import { useSavesOnMove } from "@/features/editor/openDocuments"
+import { useNeovimInEditor, useSavesOnMove } from "@/features/editor/openDocuments"
 import { useWorkbenchEditor, type WorkbenchEditor } from "@/features/editor/useWorkbenchEditor"
 import type { WorkbenchNoticeChannel } from "./useWorkbenchNotice"
 import { EditorNote, WorkbenchNotice } from "./WorkbenchNotes"
@@ -89,7 +88,7 @@ export interface WorkbenchProps extends WorkbenchChatProps {
  * The chat is linked to the project folder, else to the file.
  */
 export function Workbench({ path, project, onPathChange, renderPane, status, tools, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps) {
-  const neovim = useNeovimSetting()
+  const isNeovimOn = useNeovimInEditor(path)
   useTabWorkingDirectory(project?.folder ?? dirName(path))
   const documentKey = project?.folder ?? path
   const [view, setView] = useDocumentView(documentKey)
@@ -104,7 +103,7 @@ export function Workbench({ path, project, onPathChange, renderPane, status, too
 
   const editor = useWorkbenchEditor({
     path,
-    enabled: neovim.enabled,
+    enabled: isNeovimOn,
     onPathChange,
     onSaved,
     onClose: () => setView("render"),
@@ -128,7 +127,7 @@ export function Workbench({ path, project, onPathChange, renderPane, status, too
     flushSync(() => setView("editor"))
     editor.terminal?.focus()
   }
-  const actions: WorkbenchEditorActions | null = neovim.enabled ? {
+  const actions: WorkbenchEditorActions | null = isNeovimOn ? {
     reveal: (target, line, column, { focus = false } = {}) => {
       editor.reveal(target, line, column)
       if (focus) focusEditor()
@@ -142,13 +141,13 @@ export function Workbench({ path, project, onPathChange, renderPane, status, too
       view={view}
       onViewChange={(next) => next === "editor" ? focusEditor() : setView(next)}
       renderName="PDF"
-      editor={neovim.enabled ? (loadError ? <EditorNote>{LOAD_MESSAGES[loadError]}</EditorNote>
+      editor={isNeovimOn ? (loadError ? <EditorNote>{LOAD_MESSAGES[loadError]}</EditorNote>
         : content === null ? <EditorNote>Loading…</EditorNote>
         : <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} className={EDITOR_PAGE} />) : null}
       renderPane={(layout) => renderPane({
         layout,
         editor: actions,
-        isShown: view === "render" || !neovim.enabled,
+        isShown: view === "render" || !isNeovimOn,
         saveUnsaved: editor.saveUnsaved,
         comments: { recipient: `document:${documentKey}`, submit: chat.submit, renderAsk: (ask) => <ThreadAsk {...ask} open={forkOf(chat.threadId)} /> },
       })}

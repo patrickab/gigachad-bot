@@ -8,26 +8,11 @@ import { buildHistory, createFlush, streamChatReply, type ChatHistoryEntry } fro
 import type { ChatRequest, Message } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Composer } from "@/components/ui/Composer"
-import { answerText, appendAnswerLine } from "@/lib/answerSegments"
-import { errorMessage } from "@/lib/utils"
-
-export interface AssistantMessage {
-  role: "user" | "assistant"
-  content: string
-  /** The reply's stream failed: `content` is what arrived, then the error. */
-  isFailed?: boolean
-}
+import { ErrorText } from "@/components/ui/ErrorText"
+import { answerText } from "@/lib/answerSegments"
 
 function replyRequest(model: string, userMsg: string, systemPrompt: string, messages: ChatHistoryEntry[]): ChatRequest {
   return { model, chat_id: crypto.randomUUID(), user_msg: userMsg, system_prompt: systemPrompt, messages, img_paths: [] }
-}
-
-function replyErrorMessage(error: unknown) {
-  return errorMessage(error, "The model call failed")
-}
-
-function withErrorLine(reply: string, error: unknown) {
-  return appendAnswerLine(reply, `**Error:** ${replyErrorMessage(error)}`)
 }
 
 /** One reply streaming at a time, aborted when the owner unmounts. */
@@ -37,16 +22,14 @@ function useReplyStream() {
 
   useEffect(() => () => abortRef.current?.(), [])
 
-  /** Streams the reply to `request` into `reply`, calling `show` paced and once at the end. Stopping it is no error. */
-  const stream = useCallback(async (request: ChatRequest, reply: Message, show: () => void, onError: (error: unknown) => void) => {
+  /** Streams the reply to `request` into `reply`, calling `show` paced and once at the end. */
+  const stream = useCallback(async (request: ChatRequest, reply: Message, show: () => void) => {
     setIsStreaming(true)
     const { schedule, final: flush } = createFlush(show)
     await streamChatReply(request, reply, {
       onAnswer: schedule,
       onUsage: () => {},
       onAbortable: (abort) => { abortRef.current = abort },
-      onFailure: onError,
-      onCutOff: () => onError(new Error("The connection ended before the reply was complete")),
     })
     flush()
     setIsStreaming(false)
@@ -60,7 +43,7 @@ function useReplyStream() {
 }
 
 export interface AssistantChatState {
-  messages: AssistantMessage[]
+  messages: Message[]
   isStreaming: boolean
   send: (text: string) => void
   stop: () => void
@@ -68,15 +51,15 @@ export interface AssistantChatState {
 
 /** A chat whose whole history and `systemPrompt` go with every turn; nothing is stored. */
 export function useAssistantChat(model: string, systemPrompt: string): AssistantChatState {
-  const [messages, setMessages] = useState<AssistantMessage[]>([])
+  const [messages, setMessages] = useState<Message[]>([])
   const { isStreaming, stream, stop } = useReplyStream()
 
   const send = useCallback(async (text: string) => {
     const trimmed = text.trim()
     if (!trimmed || isStreaming) return
 
-    const userMsg: AssistantMessage = { role: "user", content: trimmed }
-    const assistantMsg: AssistantMessage = { role: "assistant", content: "" }
+    const userMsg: Message = { role: "user", content: trimmed }
+    const assistantMsg: Message = { role: "assistant", content: "" }
     setMessages(prev => [...prev, userMsg, assistantMsg])
 
     const history = buildHistory(messages)
@@ -86,9 +69,6 @@ export function useAssistantChat(model: string, systemPrompt: string): Assistant
         copy[copy.length - 1] = { ...assistantMsg }
         return copy
       })
-    }, (error) => {
-      assistantMsg.content = withErrorLine(assistantMsg.content, error)
-      assistantMsg.isFailed = true
     })
   }, [isStreaming, messages, model, systemPrompt, stream])
 
@@ -107,8 +87,9 @@ export function useOneShotStream(model: string) {
     setText("")
     setError(null)
     const reply: Message = { role: "assistant", content: "" }
-    await stream(replyRequest(model, trimmed, systemPrompt, []), reply, () => setText(reply.content), (error) => {
-      setError(replyErrorMessage(error))
+    await stream(replyRequest(model, trimmed, systemPrompt, []), reply, () => {
+      setText(reply.content)
+      setError(reply.failure ?? null)
     })
   }, [isStreaming, model, stream])
 
@@ -169,10 +150,13 @@ export function AssistantChat({ chat, inputLabel, placeholder, disabled = false,
                 <div className={`rounded-md px-3 py-2 text-xs text-ink-muted ${surfaceClassName}`}>{msg.content}</div>
               ) : (
                 <div className="space-y-1.5 pt-1">
-                  <div className="text-[11px] leading-relaxed overflow-hidden">
-                    <LaTeXMarkdown content={reply || "…"} streaming={isArriving} />
-                  </div>
-                  {renderActions && reply && !isArriving && !msg.isFailed && renderActions(reply)}
+                  {(reply || !msg.failure) && (
+                    <div className="text-[11px] leading-relaxed overflow-hidden">
+                      <LaTeXMarkdown content={reply || "…"} streaming={isArriving} />
+                    </div>
+                  )}
+                  <ErrorText className="whitespace-pre-wrap break-words text-[11px]">{msg.failure}</ErrorText>
+                  {renderActions && reply && !isArriving && !msg.failure && renderActions(reply)}
                 </div>
               )}
             </div>

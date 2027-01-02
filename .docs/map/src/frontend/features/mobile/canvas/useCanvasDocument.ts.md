@@ -1,22 +1,24 @@
 # `src/frontend/features/mobile/canvas/useCanvasDocument.ts`
 
-Loads a canvas for the phone's viewer and applies other devices' edits to it live.
+Loads a canvas for the phone's read-only viewer, following other devices' edits where the canvas is stored.
+
+A stored canvas and a canvas file on disk load differently, so there is one hook for each and the page picks by the key. The stored one takes the desktop editor's sync hook and never edits.
 
 Consumes:
-- For stored canvases a snapshot with its revision and the stream of edits after it
+- For stored canvases the canvas editor's sync hook: snapshot, live edits, resync and retries
 - For canvases on disk the file's text
 
 Provides:
-- The current canvas document, a load error and a retry
-- A fresh snapshot and stream when the stream asks for a resync
+- The current canvas document, a load error and a retry, in the same shape from both hooks
+- The test that tells a disk key, which starts with `/`, from a stored one
+- A load error only while there is no document to show: a later failure leaves the canvas standing
 
 Invariants:
-- The edit stream starts at the snapshot's revision, which leaves no gap between the two
-- It never sends edits, which is why the desktop's handling of unconfirmed changes is absent
-- Mount it once per canvas: a changed key keeps showing the old document until the new one loads
+- Mount it once per key: the disk hook keeps showing the old document after a changed key until the new one loads
+- It never calls the sync hook's replace, so nothing is sent from the phone
 
 Facts:
-- A key starting with `/` is a disk canvas: read once, without live updates; one that is no valid canvas is a load error
+- A disk canvas is read once, without live updates; a file that is no valid canvas is a load error
 
 ## Directory
 
@@ -24,6 +26,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`](../../editor/canvas/useCollaborativeCanvas.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
@@ -36,23 +39,39 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasDocument`](#interface-useCanvasDocument) | function | ×1 | ×1 | The document is null until loaded; mount once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:21-62` |
-| [`isDiskCanvas`](#interface-isDiskCanvas) | function | ×0 | ×0 |  | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:16-18` |
+| [`CanvasLoad`](#interface-CanvasLoad) | interface | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:11-17` |
+| [`isDiskCanvas`](#interface-isDiskCanvas) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:19-21` |
+| [`useDiskCanvas`](#interface-useDiskCanvas) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:28-47` |
+| [`useStoredCanvas`](#interface-useStoredCanvas) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:23-26` |
 
-<a id="interface-useCanvasDocument"></a>
+<a id="interface-CanvasLoad"></a>
 
-**`useCanvasDocument`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:21-62` · function · ×1 files · ×1 uses
+**`CanvasLoad`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:11-17` · interface · ×1 files · ×1 uses
 
 ```ts
-export function useCanvasDocument(canvasKey: string): CanvasLoad
+export interface CanvasLoad
 ```
-
-The document is null until loaded; mount once per key.
 
 <a id="interface-isDiskCanvas"></a>
 
-**`isDiskCanvas`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:16-18` · function · ×0 files · ×0 uses
+**`isDiskCanvas`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:19-21` · function · ×1 files · ×1 uses
 
 ```ts
 export function isDiskCanvas(canvasKey: string): boolean
+```
+
+<a id="interface-useDiskCanvas"></a>
+
+**`useDiskCanvas`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:28-47` · function · ×1 files · ×1 uses
+
+```ts
+export function useDiskCanvas(path: string): CanvasLoad
+```
+
+<a id="interface-useStoredCanvas"></a>
+
+**`useStoredCanvas`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:23-26` · function · ×1 files · ×1 uses
+
+```ts
+export function useStoredCanvas(canvasKey: string): CanvasLoad
 ```

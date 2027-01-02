@@ -31,7 +31,7 @@ import {
   type BrowserStreamSessions,
   type BrowserStreamSocketData,
 } from "./tools/browserStream.ts";
-import { childEnv } from "./tools/childEnv.ts";
+import { commandEnvironment } from "./tools/childEnv.ts";
 import { browserSessions } from "./tools/browserSessions.ts";
 import { BackendError, createBackendRequest, type BackendRequest } from "./tools/backend.ts";
 import { runningTerminal } from "./tools/process.ts";
@@ -66,7 +66,7 @@ const RENEW_LOGIN_PATH = "/logins/renew";
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
 
 export async function piVersion(piBin: string): Promise<string> {
-  const child = Bun.spawn([piBin, "--version"], { env: childEnv([]), stdout: "pipe", stderr: "pipe" });
+  const child = Bun.spawn([piBin, "--version"], { env: commandEnvironment(), stdout: "pipe", stderr: "pipe" });
   const [output, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
   if (code !== 0) throw new Error(`${piBin} --version exited ${code}: "${output.trim()}"`);
   return output.trim().split(/\s+/).pop() ?? "";

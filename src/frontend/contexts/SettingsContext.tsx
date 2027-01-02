@@ -5,15 +5,12 @@ import { createContext, useContext, useEffect, useMemo, type ReactNode } from "r
 import { backendConfigResource } from "@/lib/client"
 import { loadUserSettings, useUserSetting, useUserSettingsReady } from "@/lib/settings/userSettings"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource, useResource } from "@/hooks/useResource"
 
 export interface TabConfig {
   selectedModel: string
   selectedPrompt: string | null
   reasoningEffort: string
-  downscaleImages: boolean
-  searchSystemInstructions: string
-  searchDomain: string
   /** Null until the user settings and the offered tools are loaded. */
   tools: string[] | null
 }
@@ -23,9 +20,6 @@ export const DEFAULT_TAB_CONFIG: TabConfig = {
   selectedModel: "",
   selectedPrompt: null,
   reasoningEffort: "medium",
-  downscaleImages: true,
-  searchSystemInstructions: "",
-  searchDomain: "",
   tools: null,
 }
 
@@ -42,8 +36,6 @@ interface SettingsValue {
   tabDefaults: TabConfig
   ocrModel: string
   neovim: NeovimSetting
-  /** This login may use host-only features such as the factory. */
-  hostAccess: boolean
 }
 
 const SettingsContext = createContext<SettingsValue | null>(null)
@@ -57,9 +49,19 @@ export function useNeovimSetting(): NeovimSetting {
   return useContext(SettingsContext)?.neovim ?? NEOVIM_UNAVAILABLE
 }
 
-/** Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. */
+/** Whether this login may use host-only features such as the factory; undefined until the backend config is loaded. */
+function useHostAccessAnswer(): boolean | undefined {
+  return useQuietResource(backendConfigResource, false)?.host_access
+}
+
+/** False until the backend config says otherwise. */
 export function useHostAccess(): boolean {
-  return useContext(SettingsContext)?.hostAccess ?? false
+  return useHostAccessAnswer() ?? false
+}
+
+/** For views that show host-only parts until the backend config refuses them, so that these do not appear late. */
+export function useIsHostAccessDenied(): boolean {
+  return useHostAccessAnswer() === false
 }
 
 /** Null while the setting is not yet known. */
@@ -75,7 +77,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const tabDefaults = useMemo(() => ({ ...DEFAULT_TAB_CONFIG, selectedModel: defaultModel }), [defaultModel])
   const ocrModel = config?.vision_model ?? ""
   const neovimAvailable = config?.neovim_available ?? false
-  const hostAccess = config?.host_access ?? false
   const [neovimPreferred, setNeovimPreferred] = useUserSetting("neovim")
   useEffect(() => { void loadUserSettings().catch(() => {}) }, [])
 
@@ -86,7 +87,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <SettingsContext.Provider value={{ tabDefaults, ocrModel, neovim, hostAccess }}>
+    <SettingsContext.Provider value={{ tabDefaults, ocrModel, neovim }}>
       {children}
     </SettingsContext.Provider>
   )

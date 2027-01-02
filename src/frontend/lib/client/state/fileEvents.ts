@@ -1,4 +1,5 @@
-// Announces to editors and lists which files were moved, changed, removed or closed, on this device or another.
+// Announces to editors and lists which files were moved, changed, removed or closed, on this device or another. Each loaded
+// page is a device of its own.
 import { subscribeToChanges } from "../streams/changes"
 
 /** A file that changed its path: `from` and `to` are absolute paths. */

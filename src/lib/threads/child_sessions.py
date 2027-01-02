@@ -36,6 +36,7 @@ from lib.threads import (
 )
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadOwners
+from lib.threads.thread_secrets import ThreadSecrets
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -133,6 +134,7 @@ async def message(pool: ConnectionPool, parent_thread_id: str, thread_id: str, t
 
 async def listed(pool: ConnectionPool, parent_thread_id: str) -> list[ChildSession]:
     children = {child.thread_id: child for child in await asyncio.to_thread(_children, pool, parent_thread_id)}
+    threads = await user_threads.with_open_secrets(await engine.list_threads(children), ThreadSecrets(pool))
     return [
         ChildSession(
             thread_id=thread.thread_id,
@@ -140,7 +142,7 @@ async def listed(pool: ConnectionPool, parent_thread_id: str) -> list[ChildSessi
             status=thread.status,
             is_awaited=children[thread.thread_id].awaited_turn_id is not None,
         )
-        for thread in await engine.list_threads(children)
+        for thread in threads
     ]
 
 

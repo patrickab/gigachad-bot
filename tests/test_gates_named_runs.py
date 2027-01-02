@@ -1,6 +1,7 @@
 """How factory/gates.sh runs tests named one by one: by literal case name, with the caller's limit, and reported each."""
 
 from collections.abc import Iterator
+import os
 from pathlib import Path
 import re
 
@@ -178,6 +179,17 @@ def test_a_test_named_twice_runs_and_is_reported_once(repository_copy, case_file
 
     assert run_events(repository_copy) == ["fails"]
     assert report.read_text() == f"failed\t{named[0]}\npassed\t{named[1]}\n"
+
+
+def test_the_callers_terminal_changes_no_report(repository_copy, case_files, tmp_path, monkeypatch) -> None:
+    report = tmp_path / "report"
+    # vitest prints no colours for an agent, which it tells by Pi's folder on PATH.
+    folders = os.environ["PATH"].split(os.pathsep)
+    monkeypatch.setenv("PATH", os.pathsep.join(folder for folder in folders if ".pi/agent" not in folder))
+
+    gates_result(repository_copy, VITEST_CASES, TERM="xterm-256color", FACTORY_TEST_REPORT=str(report))
+
+    assert report.read_text() == f"failed\t{VITEST_CASES}\n"
 
 
 def test_a_run_nobody_named_tests_for_writes_no_report(repository_copy, genai_host_samples, tmp_path) -> None:

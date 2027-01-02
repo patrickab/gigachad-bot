@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion"
 import { memo, useCallback, useId, useMemo, useRef, useState } from "react"
 import { Brain } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { followAnchorLink } from "@/components/content/markdown/anchors"
 import { Outline } from "@/components/content/markdown/Outline"
 import { TurnAnswer, TurnQuestion } from "@/features/conversation/TurnQuestion"
@@ -21,6 +22,8 @@ const THOUGHT_VERTICAL_SPACING = "my-3"
 interface ChatMessageProps {
   role: "user" | "assistant"
   content: string
+  /** Why the answer failed or broke off, shown below it. */
+  failure?: string
   index: number
   onEdit?: (index: number, text: string) => void
   /** Counts the pairs after the one at `index`. */
@@ -104,7 +107,7 @@ export function AssistantMessageContent({ content, isStreaming = false, compact,
   )
 }
 
-function ChatMessageInner({ role, content, index, onEdit, laterTurnsOf, onBranch, toolRunning, isStreaming, attachments, onAttachmentClick, onCollapse, reasoningRevealSeq }: ChatMessageProps) {
+function ChatMessageInner({ role, content, failure, index, onEdit, laterTurnsOf, onBranch, toolRunning, isStreaming, attachments, onAttachmentClick, onCollapse, reasoningRevealSeq }: ChatMessageProps) {
   const isUser = role === "user"
   const openAttachment = useCallback((attachment: Attachment) => onAttachmentClick?.(index, attachment), [onAttachmentClick, index])
   const body = (
@@ -151,6 +154,7 @@ function ChatMessageInner({ role, content, index, onEdit, laterTurnsOf, onBranch
       tail="text"
     >
       {body}
+      <ErrorText className="mt-2 whitespace-pre-wrap break-words">{failure}</ErrorText>
     </TurnAnswer>
   )
 }

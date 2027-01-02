@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import { isMachineScarce } from "machine-settings";
 import { errorMessage } from "../json";
-import { childEnv, inBrowserScope } from "./childEnv";
+import { browserEnvironment, inBrowserScope } from "./childEnv";
 import { toolsStateDir } from "./process";
 
 export type BrowserControl = {
@@ -134,7 +134,7 @@ export function chromeSettings(deviceDirectory = GPU_DEVICE_DIRECTORY): Record<s
 /** Runs `binary` so that a browser it starts outlives genai-host, within the CPU limits of browsers, where systemd scopes exist. */
 export function scopedAgentBrowserRunner(binary: string): BrowserCommandRunner {
   return async (args, signal) => {
-    const child = Bun.spawn(inBrowserScope([binary, ...args]), { env: { ...childEnv([]), ...BROWSER_SETTINGS, ...chromeSettings() }, stdout: "pipe", stderr: "pipe", signal });
+    const child = Bun.spawn(inBrowserScope([binary, ...args]), { env: { ...browserEnvironment(), ...BROWSER_SETTINGS, ...chromeSettings() }, stdout: "pipe", stderr: "pipe", signal });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     return { stdout, stderr, exitCode };
   };

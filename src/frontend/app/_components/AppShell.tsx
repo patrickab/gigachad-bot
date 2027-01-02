@@ -30,7 +30,7 @@ import "@/features/workbench/snapWorkbenchView"
 import "@/features/zettelkasten/snapZettelkastenView"
 import { relocateComments } from "@/components/content/passages/commentStore"
 import { relocatedProjectPath } from "@/lib/domain/workbench"
-import { saveOpenDocument } from "@/features/editor/openDocuments"
+import { saveIfOpen, saveOpenDocument, saveProjectDocuments } from "@/features/editor/openDocuments"
 import { storeOldScratch } from "@/features/editor/canvas/oldScratch"
 import { useStore } from "@/hooks/useStore"
 import { isDiskPath } from "@/lib/paths"
@@ -40,7 +40,7 @@ import { ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { takeHostHandoff } from "@/lib/hostHandoff"
-import { startPiNotifications } from "@/features/pi/notifications"
+import { startPiNotifications } from "@/features/threads/notifications"
 import { fileItem, newPiItem, piThreadOf, showingItem, threadItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useKernelShutdown } from "@/features/notebook/useKernelShutdown"
 import { fetchPiRepositories, markThreadRead, onFileMove, watchDocumentLists } from "@/lib/client"
@@ -137,6 +137,13 @@ export function AppShell() {
 
   // Joined: a selector returns no new object
   const busyTabs = useStore(openViews, (views) => views.flatMap(({ owner }) => owner ?? []).join(" "))
+
+  const streamingTabs = useRef(new Set<string>())
+  const isReplyStreaming = useCallback((tabId: string) => streamingTabs.current.has(tabId), [])
+  const handleStreamingChange = useCallback((tabId: string, isStreaming: boolean) => {
+    if (isStreaming) streamingTabs.current.add(tabId)
+    else streamingTabs.current.delete(tabId)
+  }, [])
 
   /** Show a stored canvas where it is open already, else large in a tab. */
   const showCanvas = useCallback((item: WorkspaceItem) => {
@@ -264,11 +271,12 @@ export function AppShell() {
         <SidebarProvider>
           <OpenItemProvider value={handleOpenItem}>
             <TabManager
-              saveMarkdown={saveOpenDocument}
+              saveUnsavedText={saveIfOpen}
               ref={tabManagerRef}
               onTabsChange={handleTabsChange}
               onCloseTab={closeViewsOfTab}
               busyTabs={busyTabs}
+              isReplyStreaming={isReplyStreaming}
               onActiveTabChange={handleActiveTabChange}
               onTabsRestored={openRequestedAtStartup}
               defaultConfig={settings.tabDefaults}
@@ -276,6 +284,7 @@ export function AppShell() {
                 <AppChrome
                   onOpenChat={handleOpenChat}
                   onOpenProject={handleOpenProject}
+                  saveProjectDocuments={saveProjectDocuments}
                   onProjectRenamed={handleProjectRenamed}
                   onNewChat={handleNewChat}
                   onOpenItem={handleOpenItem}
@@ -285,7 +294,7 @@ export function AppShell() {
                 </AppChrome>
               )}
             >
-              <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} onOpenInWorkbench={openInWorkbench} reveal={reveal} newChatNotice={newChatNotice} />
+              <TabContent onStreamingChange={handleStreamingChange} onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} onOpenInWorkbench={openInWorkbench} reveal={reveal} newChatNotice={newChatNotice} />
             </TabManager>
           </OpenItemProvider>
           {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}

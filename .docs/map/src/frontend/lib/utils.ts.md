@@ -1,6 +1,6 @@
 # `src/frontend/lib/utils.ts`
 
-Small helpers used across the interface: class names, keyboard checks, error texts, short readouts and base64 data
+Small helpers used across the interface: class names, keys and focus, error texts, short readouts and base64 data.
 
 Consumes:
 - clsx and tailwind-merge, for combining class names
@@ -8,6 +8,7 @@ Consumes:
 Provides:
 - Class names merged so that later Tailwind classes win over conflicting earlier ones
 - The test for keys typed into an element that takes every key while focused, such as a terminal
+- Moving the focus a step, round the ends, among the matching elements inside the element that handles a key press
 - Whether the system asks for reduced motion
 - Error texts: one helper describes any thrown value, the other replaces an empty or non-error message with a fallback
 - Counts shortened to at most three significant digits, up to billions
@@ -20,6 +21,7 @@ Invariants:
 Facts:
 - The fallback helper drops thrown values that are not errors, so their content is lost to the user
 - An element owns every key when it or an ancestor carries the `data-owns-keys` attribute
+- Moving the focus does nothing, and leaves the key press alone, when the focus is on none of the matching elements
 - The warning tone follows absolute tokens, not the share of the model's window
 
 ## Directory
@@ -34,14 +36,13 @@ Facts:
 - [`src/frontend/app/_components/TabContent.tsx`](../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
-- [`src/frontend/components/content/AssistantChat.tsx`](../components/content/AssistantChat.tsx.md)
 - [`src/frontend/components/content/MissingFile.tsx`](../components/content/MissingFile.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/content/VisualActions.tsx`](../components/content/VisualActions.tsx.md)
 - [`src/frontend/components/content/markdown/anchors.ts`](../components/content/markdown/anchors.ts.md)
 - [`src/frontend/components/content/passages/CommentTray.tsx`](../components/content/passages/CommentTray.tsx.md)
 - [`src/frontend/components/content/passages/useSendComments.ts`](../components/content/passages/useSendComments.ts.md)
-- [`src/frontend/components/content/pdf/usePdfZoom.ts`](../components/content/pdf/usePdfZoom.ts.md)
+- [`src/frontend/components/content/pdf/PdfZoomControls.tsx`](../components/content/pdf/PdfZoomControls.tsx.md)
 - [`src/frontend/components/diagram/DiagramCard.tsx`](../components/diagram/DiagramCard.tsx.md)
 - [`src/frontend/components/diagram/DiagramDetails.tsx`](../components/diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/diagram/DiagramLine.tsx`](../components/diagram/DiagramLine.tsx.md)
@@ -49,6 +50,7 @@ Facts:
 - [`src/frontend/components/diagram/PictureFrame.tsx`](../components/diagram/PictureFrame.tsx.md)
 - [`src/frontend/components/diagram/PictureHost.tsx`](../components/diagram/PictureHost.tsx.md)
 - [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
+- [`src/frontend/components/ui/ActionMenu.tsx`](../components/ui/ActionMenu.tsx.md)
 - [`src/frontend/components/ui/BoardColumn.tsx`](../components/ui/BoardColumn.tsx.md)
 - [`src/frontend/components/ui/CenterCard.tsx`](../components/ui/CenterCard.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
@@ -92,6 +94,7 @@ Facts:
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/ambient/AmbientBackdrop.tsx`](../features/ambient/AmbientBackdrop.tsx.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../features/chat/ChatPicker.tsx.md)
+- [`src/frontend/features/chat/ChatPreview.tsx`](../features/chat/ChatPreview.tsx.md)
 - [`src/frontend/features/chat/ContextUsage.tsx`](../features/chat/ContextUsage.tsx.md)
 - [`src/frontend/features/chat/ToolsMenu.tsx`](../features/chat/ToolsMenu.tsx.md)
 - [`src/frontend/features/chat/attachToComposer.ts`](../features/chat/attachToComposer.ts.md)
@@ -111,7 +114,9 @@ Facts:
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../features/conversation/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/conversation/composer/useDraftAttachments.ts`](../features/conversation/composer/useDraftAttachments.ts.md)
 - [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../features/conversation/preview/AttachmentPreview.tsx.md)
+- [`src/frontend/features/conversation/preview/NeovimAttachment.tsx`](../features/conversation/preview/NeovimAttachment.tsx.md)
 - [`src/frontend/features/conversation/tools/DiffView.tsx`](../features/conversation/tools/DiffView.tsx.md)
+- [`src/frontend/features/conversation/tools/MemoryTool.tsx`](../features/conversation/tools/MemoryTool.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../features/conversation/tools/ToolCallRow.tsx.md)
 - [`src/frontend/features/conversation/tools/format.ts`](../features/conversation/tools/format.ts.md)
 - [`src/frontend/features/conversation/tools/patch.ts`](../features/conversation/tools/patch.ts.md)
@@ -137,12 +142,14 @@ Facts:
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../features/editor/canvas/CanvasTextNote.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../features/editor/canvas/attachments/CanvasAttachmentWindow.tsx.md)
+- [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/editor/canvas/canvasFailures.tsx`](../features/editor/canvas/canvasFailures.tsx.md)
 - [`src/frontend/features/editor/canvas/diagram/DiagramControls.tsx`](../features/editor/canvas/diagram/DiagramControls.tsx.md)
 - [`src/frontend/features/editor/canvas/diagram/useDiagram.ts`](../features/editor/canvas/diagram/useDiagram.ts.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](../features/editor/canvas/ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](../features/editor/canvas/selection/useCanvasSelection.ts.md)
 - [`src/frontend/features/editor/canvas/useCanvasTextNotes.ts`](../features/editor/canvas/useCanvasTextNotes.ts.md)
+- [`src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`](../features/editor/canvas/useCollaborativeCanvas.ts.md)
 - [`src/frontend/features/editor/clipboardPaste.ts`](../features/editor/clipboardPaste.ts.md)
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](../features/editor/diff/DiffSurface.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](../features/editor/diff/FileSection.tsx.md)
@@ -246,10 +253,8 @@ Facts:
 - [`src/frontend/features/pi/BrainstormDiffNotice.tsx`](../features/pi/BrainstormDiffNotice.tsx.md)
 - [`src/frontend/features/pi/ContextRow.tsx`](../features/pi/ContextRow.tsx.md)
 - [`src/frontend/features/pi/ContextUsagePopover.tsx`](../features/pi/ContextUsagePopover.tsx.md)
-- [`src/frontend/features/pi/FactoryNoticeRows.tsx`](../features/pi/FactoryNoticeRows.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](../features/pi/FactoryTool.tsx.md)
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../features/pi/LegacySessionTab.tsx.md)
-- [`src/frontend/features/pi/MemoryTool.tsx`](../features/pi/MemoryTool.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
@@ -258,7 +263,6 @@ Facts:
 - [`src/frontend/features/pi/PrunedContext.tsx`](../features/pi/PrunedContext.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](../features/pi/SubagentMessages.tsx.md)
-- [`src/frontend/features/pi/ThreadAgents.tsx`](../features/pi/ThreadAgents.tsx.md)
 - [`src/frontend/features/pi/ThreadAsk.tsx`](../features/pi/ThreadAsk.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
@@ -304,12 +308,13 @@ Facts:
 - [`src/frontend/features/store/libraryItems.ts`](../features/store/libraryItems.ts.md)
 - [`src/frontend/features/store/piPackages.tsx`](../features/store/piPackages.tsx.md)
 - [`src/frontend/features/store/useCatalogue.ts`](../features/store/useCatalogue.ts.md)
+- [`src/frontend/features/threads/FactoryNoticeRows.tsx`](../features/threads/FactoryNoticeRows.tsx.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](../features/threads/PendingMessages.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../features/threads/SecretRequestCard.tsx.md)
+- [`src/frontend/features/threads/ThreadAgents.tsx`](../features/threads/ThreadAgents.tsx.md)
 - [`src/frontend/features/threads/WorkspaceProgress.tsx`](../features/threads/WorkspaceProgress.tsx.md)
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](../features/threads/WorkspaceSteps.tsx.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
-- [`src/frontend/features/threads/useThreadSecrets.ts`](../features/threads/useThreadSecrets.ts.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../features/workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/DocumentFrame.tsx`](../features/workbench/DocumentFrame.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../features/workbench/FileChat.tsx.md)
@@ -345,26 +350,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×173 | ×449 |  | `src/frontend/lib/utils.ts:6-8` |
-| [`errorMessage`](#interface-errorMessage) | function | ×75 | ×101 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
-| [`describeError`](#interface-describeError) | function | ×50 | ×68 |  | `src/frontend/lib/utils.ts:21-23` |
-| [`isModKey`](#interface-isModKey) | function | ×19 | ×19 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
-| [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
-| [`isEditableTarget`](#interface-isEditableTarget) | function | ×12 | ×12 |  | `src/frontend/lib/utils.ts:30-34` |
-| [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×10 | ×11 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
-| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×10 | ×12 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
-| [`formatCount`](#interface-formatCount) | function | ×8 | ×29 | `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. | `src/frontend/lib/utils.ts:60-66` |
-| [`isAltOnly`](#interface-isAltOnly) | function | ×6 | ×7 |  | `src/frontend/lib/utils.ts:46-48` |
-| [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×5 | ×5 |  | `src/frontend/lib/utils.ts:88-95` |
-| [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | `now`, `5m`, `3h`, `2d`. | `src/frontend/lib/utils.ts:51-57` |
-| [`toggled`](#interface-toggled) | function | ×4 | ×5 |  | `src/frontend/lib/utils.ts:68-72` |
-| [`comparePropsBy`](#interface-comparePropsBy) | function | ×2 | ×2 | A `memo` comparison whose type demands one for every prop, so a new prop cannot be left out. | `src/frontend/lib/utils.ts:82-86` |
-| [`contextTone`](#interface-contextTone) | function | ×2 | ×2 | Classes of a context readout, by tokens whatever the window: bold past 200k, yellow past 400k. | `src/frontend/lib/utils.ts:11-14` |
-| [`filesOfBase64Images`](#interface-filesOfBase64Images) | function | ×2 | ×2 | Files of base64 images that carry no name, named `image-&lt;position>.&lt;subtype>`. | `src/frontend/lib/utils.ts:98-103` |
+| [`cn`](#interface-cn) | function | ×175 | ×453 |  | `src/frontend/lib/utils.ts:7-9` |
+| [`errorMessage`](#interface-errorMessage) | function | ×77 | ×101 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:36-38` |
+| [`describeError`](#interface-describeError) | function | ×50 | ×70 |  | `src/frontend/lib/utils.ts:31-33` |
+| [`isModKey`](#interface-isModKey) | function | ×18 | ×18 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:52-54` |
+| [`isRecord`](#interface-isRecord) | function | ×16 | ×56 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:85-87` |
+| [`isEditableTarget`](#interface-isEditableTarget) | function | ×12 | ×12 |  | `src/frontend/lib/utils.ts:40-44` |
+| [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×10 | ×11 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:18-20` |
+| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×10 | ×12 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:47-49` |
+| [`formatCount`](#interface-formatCount) | function | ×9 | ×30 | `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. | `src/frontend/lib/utils.ts:70-76` |
+| [`isAltOnly`](#interface-isAltOnly) | function | ×6 | ×7 |  | `src/frontend/lib/utils.ts:56-58` |
+| [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×5 | ×5 |  | `src/frontend/lib/utils.ts:98-105` |
+| [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | `now`, `5m`, `3h`, `2d`. | `src/frontend/lib/utils.ts:61-67` |
+| [`toggled`](#interface-toggled) | function | ×4 | ×5 |  | `src/frontend/lib/utils.ts:78-82` |
+| [`comparePropsBy`](#interface-comparePropsBy) | function | ×2 | ×2 | A `memo` comparison whose type demands one for every prop, so a new prop cannot be left out. | `src/frontend/lib/utils.ts:92-96` |
+| [`contextTone`](#interface-contextTone) | function | ×2 | ×2 | Classes of a context readout, by tokens whatever the window: bold past 200k, yellow past 400k. | `src/frontend/lib/utils.ts:12-15` |
+| [`filesOfBase64Images`](#interface-filesOfBase64Images) | function | ×2 | ×2 | Files of base64 images that carry no name, named `image-&lt;position>.&lt;subtype>`. | `src/frontend/lib/utils.ts:108-113` |
+| [`moveFocus`](#interface-moveFocus) | function | ×2 | ×2 | Moves the focus `step` places on among the `selector` elements of the handling element, round the ends. | `src/frontend/lib/utils.ts:23-29` |
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×173 files · ×449 uses
+**`cn`** · `src/frontend/lib/utils.ts:7-9` · function · ×175 files · ×453 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -372,7 +378,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:26-28` · function · ×75 files · ×101 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:36-38` · function · ×77 files · ×101 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -382,7 +388,7 @@ export function errorMessage(cause: unknown, fallback: string): string
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:21-23` · function · ×50 files · ×68 uses
+**`describeError`** · `src/frontend/lib/utils.ts:31-33` · function · ×50 files · ×70 uses
 
 ```ts
 export function describeError(error: unknown): string
@@ -390,7 +396,7 @@ export function describeError(error: unknown): string
 
 <a id="interface-isModKey"></a>
 
-**`isModKey`** · `src/frontend/lib/utils.ts:42-44` · function · ×19 files · ×19 uses
+**`isModKey`** · `src/frontend/lib/utils.ts:52-54` · function · ×18 files · ×18 uses
 
 ```ts
 export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean
@@ -400,7 +406,7 @@ Whether Ctrl or Cmd is held.
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:75-77` · function · ×16 files · ×49 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:85-87` · function · ×16 files · ×56 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>
@@ -410,7 +416,7 @@ Whether `value` is an object, not null or an array; the value type `V` is not ch
 
 <a id="interface-isEditableTarget"></a>
 
-**`isEditableTarget`** · `src/frontend/lib/utils.ts:30-34` · function · ×12 files · ×12 uses
+**`isEditableTarget`** · `src/frontend/lib/utils.ts:40-44` · function · ×12 files · ×12 uses
 
 ```ts
 export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean
@@ -418,7 +424,7 @@ export function isEditableTarget(target: EventTarget | null, { includeSelect = f
 
 <a id="interface-isKeyOwnedByTarget"></a>
 
-**`isKeyOwnedByTarget`** · `src/frontend/lib/utils.ts:17-19` · function · ×10 files · ×11 uses
+**`isKeyOwnedByTarget`** · `src/frontend/lib/utils.ts:18-20` · function · ×10 files · ×11 uses
 
 ```ts
 export function isKeyOwnedByTarget(event: Event): boolean
@@ -428,7 +434,7 @@ True for key events typed into an element that takes every key while focused (`d
 
 <a id="interface-prefersReducedMotion"></a>
 
-**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×10 files · ×12 uses
+**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:47-49` · function · ×10 files · ×12 uses
 
 ```ts
 export function prefersReducedMotion(): boolean
@@ -438,7 +444,7 @@ Whether the system asks for reduced motion, read anew on each call.
 
 <a id="interface-formatCount"></a>
 
-**`formatCount`** · `src/frontend/lib/utils.ts:60-66` · function · ×8 files · ×29 uses
+**`formatCount`** · `src/frontend/lib/utils.ts:70-76` · function · ×9 files · ×30 uses
 
 ```ts
 export function formatCount(value: number): string
@@ -448,7 +454,7 @@ export function formatCount(value: number): string
 
 <a id="interface-isAltOnly"></a>
 
-**`isAltOnly`** · `src/frontend/lib/utils.ts:46-48` · function · ×6 files · ×7 uses
+**`isAltOnly`** · `src/frontend/lib/utils.ts:56-58` · function · ×6 files · ×7 uses
 
 ```ts
 export function isAltOnly(event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean
@@ -456,7 +462,7 @@ export function isAltOnly(event: { altKey: boolean; ctrlKey: boolean; metaKey: b
 
 <a id="interface-blobToDataUrl"></a>
 
-**`blobToDataUrl`** · `src/frontend/lib/utils.ts:88-95` · function · ×5 files · ×5 uses
+**`blobToDataUrl`** · `src/frontend/lib/utils.ts:98-105` · function · ×5 files · ×5 uses
 
 ```ts
 export function blobToDataUrl(blob: Blob): Promise<string>
@@ -464,7 +470,7 @@ export function blobToDataUrl(blob: Blob): Promise<string>
 
 <a id="interface-compactElapsed"></a>
 
-**`compactElapsed`** · `src/frontend/lib/utils.ts:51-57` · function · ×5 files · ×6 uses
+**`compactElapsed`** · `src/frontend/lib/utils.ts:61-67` · function · ×5 files · ×6 uses
 
 ```ts
 export function compactElapsed(thenMs: number, nowMs: number): string
@@ -474,7 +480,7 @@ export function compactElapsed(thenMs: number, nowMs: number): string
 
 <a id="interface-toggled"></a>
 
-**`toggled`** · `src/frontend/lib/utils.ts:68-72` · function · ×4 files · ×5 uses
+**`toggled`** · `src/frontend/lib/utils.ts:78-82` · function · ×4 files · ×5 uses
 
 ```ts
 export function toggled<T>(set: ReadonlySet<T>, value: T): Set<T>
@@ -482,7 +488,7 @@ export function toggled<T>(set: ReadonlySet<T>, value: T): Set<T>
 
 <a id="interface-comparePropsBy"></a>
 
-**`comparePropsBy`** · `src/frontend/lib/utils.ts:82-86` · function · ×2 files · ×2 uses
+**`comparePropsBy`** · `src/frontend/lib/utils.ts:92-96` · function · ×2 files · ×2 uses
 
 ```ts
 export function comparePropsBy<Props extends object>(comparisons: PropComparisons<Props>): (previous: Props, next: Props) => boolean
@@ -492,7 +498,7 @@ A `memo` comparison whose type demands one for every prop, so a new prop cannot 
 
 <a id="interface-contextTone"></a>
 
-**`contextTone`** · `src/frontend/lib/utils.ts:11-14` · function · ×2 files · ×2 uses
+**`contextTone`** · `src/frontend/lib/utils.ts:12-15` · function · ×2 files · ×2 uses
 
 ```ts
 export function contextTone(tokens: number | null): string
@@ -502,10 +508,20 @@ Classes of a context readout, by tokens whatever the window: bold past 200k, yel
 
 <a id="interface-filesOfBase64Images"></a>
 
-**`filesOfBase64Images`** · `src/frontend/lib/utils.ts:98-103` · function · ×2 files · ×2 uses
+**`filesOfBase64Images`** · `src/frontend/lib/utils.ts:108-113` · function · ×2 files · ×2 uses
 
 ```ts
 export function filesOfBase64Images(images: readonly { data: string; mimeType: string }[]): File[]
 ```
 
 Files of base64 images that carry no name, named `image-<position>.<subtype>`.
+
+<a id="interface-moveFocus"></a>
+
+**`moveFocus`** · `src/frontend/lib/utils.ts:23-29` · function · ×2 files · ×2 uses
+
+```ts
+export function moveFocus(event: ReactKeyboardEvent<HTMLElement>, selector: string, step: 1 | -1)
+```
+
+Moves the focus `step` places on among the `selector` elements of the handling element, round the ends.

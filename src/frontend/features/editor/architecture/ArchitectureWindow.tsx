@@ -10,6 +10,7 @@ import type { EdgeStyle } from "@/lib/domain/edgeRouting"
 import { SEPARATOR } from "@/components/ui/ToolbarButtons"
 import { TopBarSlot, TopBarSlotProvider, useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
 import { TextDocumentEditor } from "@/features/editor/TextDocumentEditor"
+import { useLeaveOnceSaved } from "@/features/editor/openDocuments"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { ArchitectureDiagramSurface } from "./ArchitectureDiagramSurface"
@@ -66,10 +67,19 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
   const hasDiagram = workspace !== null && !!defaultArchitectureEntry(workspace.model.tree)
   const treeOpen = treeChoice ?? (!isNarrow || !hasDiagram)
   const open = useCallback((next: string) => onNavigate(`graph/${slug}/${next}`), [onNavigate, slug])
+  const leaveOnceSaved = useLeaveOnceSaved(`graph/${slug}/${file}`)
   const openFromTree = (next: string) => {
-    open(next)
-    // Lying over the diagram, the tree makes way for the file just picked
-    if (isNarrow && next) setTreeChoice(null)
+    // The shown file was deleted: saving would write it again
+    if (!next) return open(next)
+    void leaveOnceSaved(() => {
+      open(next)
+      // Lying over the diagram, the tree makes way for the file just picked
+      if (isNarrow) setTreeChoice(null)
+    })
+  }
+  const switchMode = (next: typeof mode) => {
+    if (next === "text") setMode(next)
+    else void leaveOnceSaved(() => setMode(next))
   }
   useEffect(() => {
     if (file || !workspace) return
@@ -128,7 +138,7 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
     <ArchitectureButton icon={ListTree} label={treeOpen ? "Hide files" : "Show files"} iconOnly aria-expanded={treeOpen} onClick={() => setTreeChoice(!treeOpen)} />
   )
   const modeToggle = entry && (
-    <ViewSwitch value={mode} onChange={setMode} options={[["diagram", "Diagram"], ["text", "Text"]]}
+    <ViewSwitch value={mode} onChange={switchMode} options={[["diagram", "Diagram"], ["text", "Text"]]}
       buttonClass="rounded px-2 py-0.5 text-xs transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3" />
   )
   return (

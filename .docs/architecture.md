@@ -63,6 +63,7 @@ change log + SSE                    |-- /v1 completion gateway
 - The theme scripts of `app/layout.tsx` run before any module: they are the source text of functions in `lib/clientSetup.ts`, `lib/platform/desktop.ts` and `lib/theme/startupTheme.ts`, which the app also calls. Such a function uses only its parameters and browser globals, never an import or a constant of its file.
 - Performance records of the page (`lib/perf`): the app's page and the phone's frame turn them on, the share and presentation pages do not. Then every request carries `X-Trace-Id` and `X-Page`; views mark what the user waits for with `startInteraction` and `interactionPainted`. Records never hold user text, paths or ids.
 - User-wide values are resources (`state/resource.ts`, instances in `state/resources.ts`): one cached value, one request. A mutation sets its response or refreshes the resource, never a local copy.
+- A value the backend announces as changed is a resource too: a view reads it with `useAnnouncedResource` and calls `readAgain` on the notice. Summary, items and history of an open thread stay outside (`state/liveThread.ts`), as their reads are ordered with its event stream.
 - Where fresh values come from:
   - Lists with change rows: `watchDocumentLists`, mounted once in `AppShell`. The phone has no `AppShell`: its lists subscribe themselves
   - Plugins, project lists with folder entries or architecture sources, and architectures: `revalidateOnActivation`, when a tab comes to the front
@@ -87,13 +88,15 @@ change log + SSE                    |-- /v1 completion gateway
 - Conversations of chats and threads share one column and one turn card (`features/conversation/`, `packages/chat-ui`). What only one side has stays on its side.
 - The message box, its drafts and attachment previews are shared there too (`features/conversation/composer/`, `preview/`). One side adds its own actions through the box's slots (the chat its tools menu).
 - Tool rows render through registries: `features/conversation/tools/renderers.ts` for tool calls, `features/threads/renderers.ts` for extension items. Registration is a side effect of importing the registering module.
-- `features/pi` imports of `features/factory` only the panel (`features/factory/panel`), which imports neither `features/pi` nor the rest of `features/factory`; shapes both need live in `lib/domain/factory.ts`. Features never import harness-bridge types.
-- `/m` is the phone UI (`app/m`, `features/mobile`): its own screens on the same data layer. It does not use the thread renderer registry: a new item also needs a case in `features/mobile/thread/transcriptParts.tsx`.
+- `features/threads` holds what the desktop's thread views (`features/pi`) and the phone share; the phone imports nothing from `features/pi`.
+- `features/pi` and `features/threads` import of `features/factory` only the panel (`features/factory/panel`), which imports neither of them nor the rest of `features/factory`; shapes both need live in `lib/domain/factory.ts`. Features never import harness-bridge types.
+- Following the phone offer stores the choice of the phone UI in the browser: a head script (`lib/settings/phoneStart.ts`) then sends the bare `/` on a phone-sized touch screen to `/m/sessions`, until the sessions screen's Desktop UI link clears it. A query or fragment (`?open=`, host hand-over) keeps the desktop page.
+- `/m` is the phone UI (`app/m`, `features/mobile`): its own screens on the same data layer. It does not use the thread renderer registry: a new item also needs a case in `features/mobile/thread/transcriptParts.tsx`. The type check reports a missing `ThreadItem` kind, but not a missing UI part tool, which shows as JSON.
   - What a session shows (widget, file, app preview) opens above the chat as the `show` parameter of the thread's address: Back closes it and the chat keeps its place.
-  - Rules both UIs need (workspace states, factory states and actions) come from the desktop feature that owns them, never copied. Lint allows `features/mobile` to import only the features listed for it in `eslint.config.mjs`.
+  - Rules both UIs need (workspace states, factory states and actions) come from `features/threads` or the desktop feature that owns them, never copied. Lint allows `features/mobile` to import only the features listed for it in `eslint.config.mjs`.
   - What the user typed is kept on the device until sent or saved: composer drafts in `drafts.ts`, unsaved file edits in `files/SourceEditor`.
   - `drafts.ts` also carries every send, outside the screens: a screen left during a send neither loses nor repeats the message. Never hold a draft or a sending state in a component.
-- A new kind of tab needs an entry in `ITEM_KINDS` (`features/navigation/itemKinds.ts`), one in `SURFACE_OF` (`contexts/TabContext.tsx`) and a case in `WorkspaceSurface`.
+- A new kind of tab needs an entry in `ITEM_KINDS` (`features/navigation/itemKinds.ts`) and a case in `WorkspaceSurface`; the type check reports either when missing. The entry also decides when two items are the same, what the performance records call them and which sidebar row is marked.
 - Asking about or commenting on selected text goes through `components/content/passages`: a viewer supplies its root, a `read` that names the passage and its source, and who receives the comments. On a plan's page the chat it was opened from is asked and gets the comments. The diff review keeps its own notes so far.
   - A comment stores its quote, the text around it, its lines and a hash of the document. `locate` finds it again by plain comparison and never guesses: without one clear match the comment counts as changed.
   - Sending uses the places the last search found; it runs while the content changes, at most every 250 ms. Comments on a built PDF are instead found again in the saved source when sending. A document's bar removes comments from the store only once the send succeeded. A composer takes them out at once and puts them back when the send fails or the text was a command, so a reload in between loses them.
@@ -106,7 +109,7 @@ A new setting goes into exactly one registry:
 
 | Follows | Registry | Stored in |
 | --- | --- | --- |
-| The user, to every device | `lib/settings/userSettings.ts` (defaults), `lib/storage/user_settings.py` (schema) | `users.settings`, only what the user changed; cached in `localStorage` for the first paint; the owner's follow to the other hosts (`lib/machine_sync/settings_sync.py`) |
+| The user, to every device | `lib/settings/userSettings.ts` (defaults), `lib/storage/user_settings.py` (schema) | `users.settings`, only what the user changed; cached in `localStorage` for the first paint; the owner's follow to the other hosts (`lib/machine_sync/settings_sync.py`). Every write records a change per setting, on which open pages read them again |
 | The device | `lib/settings/deviceSettings.ts` | `localStorage` only |
 
 ## Identity and access
@@ -116,7 +119,7 @@ A new setting goes into exactly one registry:
 - `Tailscale-User-Login` names the user. Development uses `GIGACHAD_ENV=development` with `GIGACHAD_DEV_USER`, which has host access. A request gets it only without a Tailscale login and with a `Host` that names localhost, any other known host answers 401 (`request_login` in `backend/identity.py`).
 - A login becomes a user only with host access or an entry in `GIGACHAD_ALLOWED_LOGINS` ([deployment.md](deployment.md#4-provide-secrets-and-configuration)). Every other tailnet login gets 403 and no account.
 - **Host access** is the capability `gigachad.local/cap/host`. It guards everything that runs code or reaches the host: agent threads, factory, decisions, plugins, Neovim, shell, notebooks, workbench, LaTeX builds, mounting, redeploy.
-- `X-Device-Id` attributes writes and suppresses echoes. It is never authorization.
+- `X-Device-Id` attributes writes and suppresses echoes. It is never authorization. Each loaded page is a device of its own, its id held in memory only, so a browser's tabs hear of each other's changes. Devices unseen for a week are removed (`lib/storage/identity_store.py`).
 - Agent threads need host access (403) and ownership (`lib/threads/thread_owners.py`). Unknown and foreign threads answer the same 404, so existence never leaks.
 - The app refuses every HTTP request, reads included, whose `Origin` is present and untrusted: 403 before its route runs, a new route is covered by itself (`ForeignOriginMiddleware`). CORS alone only keeps a foreign page from reading the answer.
 - Every host route also refuses a request without `Origin` whose `Sec-Fetch-Site` names another site (`host_access_only`). Without both headers it is a script or service and passes. The app's images, frames and links carry no `Origin` and may be cross-site, so their few GET addresses are exempt (`_EMBEDDED_PATHS` in `backend/websocket_origin.py`); a new one belongs there.
@@ -167,7 +170,7 @@ Four folders in the home directory hold state, and all but the zettelkasten are 
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
 - A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and every write and delete of a chat. Listing, branch, merge, move and delete of chats pass the revision they read themselves: after a conflict they run again on the newer chat, at most 10 times, then answer 412. A chat save is refused when its `expected_revision` is stale; without one it replaces the stored messages. A stale revision answers 412 (`StorageConflictError`), a taken name 409 (`NameTaken`). Assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/foundation/atomic_write.py`).
-- A write of a mounted file, note, project document or architecture source that names its `base`, the text it was made from, follows `text_over` (`lib/foundation/text_merge.py`): changes made since are merged in; changes to the same lines, and any change of a `.canvas` or `.ipynb` file (JSON a text merge would break), are refused (409). Without `base` it is unguarded.
+- A write of a mounted file, note, project document or architecture source that names its `base`, the text it was made from, follows `text_over` (`lib/foundation/text_merge.py`): changes made since are merged in; changes to the same lines, and any change of a `.canvas` or `.ipynb` file (JSON a text merge would break), are refused (409). Without `base` it is unguarded. A mounted file that is gone is refused too (409, code `file_gone`), so an automatic save does not bring it back. Only an empty `base` creates it: an editor sends that with the user's second save by hand, never with a save of its own (autosave, closing, switching).
 - `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch, that of a delete included.
 - A moved chat carries its version on (`continued`). Started again at 1, it would reach the revision an open tab read before the move, and that tab's stale save would pass.
 - `documents.meta` caches chat tree metadata, outgoing references and the uploads a chat shows, so listings and delete cleanup never read bodies. Missing or stale meta is rebuilt from the body, except `hosts` of an annotation canvas (the files opened with it): losing it lets cleanup delete annotations still in use.
@@ -187,8 +190,9 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - A change gets its sequence number at commit, under a lock per user, so a user's changes are numbered in the order they become visible. The number an insert returns is provisional.
 - The stream resumes from the last applied sequence and replays the latest change per resource. A lagging subscriber is closed and recovers through replay, and so is every subscriber once a lost listener connection stands again.
 - Readers wait for the stream's cursor (`syncCursorReady`) before their first read, so a write racing the read still arrives as an event.
+- All live streams share one heartbeat: the backend sends a visible `ping` every 15 s (`live_stream` and `heartbeat` in `backend/http_plumbing.py`), and a page reconnects one silent for about 45 s (`lib/client/streams/connection.ts`). Only a connection that already got a ping is judged, so a page also works with a backend that sends none. A new live socket of the shared core needs `heartbeat`.
 - Superseded rows are deleted on write, so the log keeps about one row per resource.
-- A device does not see its own changes unless it asks to.
+- A device, which is one loaded page, does not see its own changes unless it asks to.
 - Disk files written through the app record a change keyed by their absolute path (`lib/host_files/disk_files.py`). Writes by other programs reach the browser through `WS /api/files/watch`.
 
 ### Canvases
@@ -201,7 +205,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 ### Renames and moves
 
-- `lib/content/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. A document's rename or move records the new key or disk path, so other devices' tabs follow it. After a project rename only the acting device moves its tabs.
+- `lib/content/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. A document's rename or move records the new key or disk path, so other devices' tabs follow it. After a project rename only the acting page moves its tabs.
 - What a rename changes in a stored canvas is also logged as that canvas's next revision. Without it an open canvas keeps the old path and writes it back.
 - A project rename also moves its workbench folders on disk before the transaction. A failed transaction moves them back; a crash in between is not recovered.
 - Workbench and plugins folders are one per host: a rename moves them only for a login with host access, and only while no other user owns a project of the old slug (`may_move_project_folders` in `lib/content/project_store.py`). Workbench folders also stay while another user's document names a path into them (`lib/content/project_rename.py`). Otherwise they stay, as do the stored paths into them.
@@ -237,6 +241,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
   - The route needs the full token and allows only the tools of one list, `CHAT_TOOLS` in `genai-host/src/tools/chatTools.ts`. A name added there is offered in the composer's menu, runs and gets a card without further code. A tool that needs an agent session does not belong there. Chats are open to logins without host access, so a tool added there must not reach the host. The memory tools read and change the host's one user memory: they stand in `HOST_CHAT_TOOLS`, which only the chats of a login with host access can see and call; the backend names such a login with every message to the route.
   - Unknown tool names from old clients are dropped, not refused. Stored calls of removed tools are still shown (`src/frontend/lib/toolCalls.ts`).
   - A model that cannot see images shows its plots unseen, and the page says so.
+- A named chat is saved when a question is sent, with an empty answer so that messages stay pairs, and again when the answer ends. A reload in between keeps the question without its answer. An unnamed chat is not saved.
 - Editing a question removes it and all later turns, saves, then sends. A failed save keeps the turns.
 - MinerU runs in the heavy jobs' environment (`src/lib/foundation/heavy_jobs.py`); without a current one it fails with the install command.
 - The local chat has no memory. User memory belongs to agent threads.
@@ -244,10 +249,11 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 ### Attachments and extraction
 
 - A mounted file is a live reference (`Attachment.vaultPath`), read again on send and on open. A missing one keeps its last text, read-only. Pasted images and drawings are snapshots.
+- An image of an agent thread's draft is an upload only so that it survives a reload: it is deleted once its message arrived, not while that is held, or when it is taken out of the draft.
 - Text edits save to the source first, then update the chat.
 - The PDF library is keyed by file name, its extraction by the name's stem: a different PDF with the same name, uploaded, mounted or from a project, replaces the PDF and deletes the old extraction. Attaching a mounted or project PDF, and opening a project PDF's agent chat, brings the library to that PDF first, so switching between two namesakes extracts again.
-- Extraction runs in the backend, one MinerU process per PDF (`lib/content/mineru.py`). Mounted and project PDFs wait in a queue per backend process, and a lock lets only one of the processes parse at a time. One uploaded into a chat is parsed inside the send, outside queue and lock.
-- A request for a PDF already waiting or being extracted joins that extraction: one parse, stored for every request. A PDF that another process stored in the user's library meanwhile is not parsed again.
+- Extraction runs in the backend, one MinerU process per PDF (`lib/content/mineru.py`). Mounted and project PDFs wait in a queue per backend process. One uploaded into a chat is parsed inside the send, outside the queue. A lock shared by all of them lets only one PDF be parsed at a time, and the queues pause before taking it, so that a waiting chat goes first.
+- A request for a PDF already waiting or being extracted joins that extraction: one parse, stored for every request. A PDF that another process or a chat stored in the user's library meanwhile is not parsed again, neither by a queue nor by a chat.
 - A PDF that failed in the queue is remembered by name and content hash for 10 minutes, per backend process (`lib/content/extract_queue.py`). In that time it is not queued again and the attach answer reports it as `extractionFailed`: an open PDF is attached again every few seconds and would otherwise repeat the failure without end.
 - A missing or outdated heavy jobs environment is no failure of the PDF and is not remembered: every request tries again, and while it lasts the attach answer also carries `extractionAdvice` with the install command.
 - A changed PDF drops its extraction at once. A chat attachment keeps its last text until the new one is there.
@@ -390,7 +396,7 @@ A session with a workspace is either in its worktree or **reading**: in the repo
 
 - Harness commands and `!` commands also read the main checkout while the merge runs and after the landing. After a release both are refused (409): the work is on the branch, not in the checkout.
 - `place_for_turn` (`lib/threads/thread_workspaces.py`) decides this and holds the thread there until the turn started.
-- **What the agent is told of its place** (reads the main checkout, new worktree, back in it, conflict, task it asked a worktree for) is injected context before the message (`engine.add_context`), one thin row in the chat. That it reads is told once per merge state (`thread_workspaces.told_reading`) and again after turns were removed, not with every message.
+- **What the agent is told of its place** (reads the main checkout, new worktree, back in it, conflict, task it asked a worktree for) is injected context before the message (`engine.add_context`), one thin row in the chat. That it reads is told once per merge state (`thread_workspaces.told_reading`) and again after turns were removed, not with every message. Text the backend gives the agent by itself (a review, a fix, a conflict, a child's result) carries the same note of the folder at its start (`thread_workspaces.with_folder_note`).
 - **One place for the fact**: the engine's session file holds the read-only mark beside `cwd`, both written at once, so a crash leaves neither without the other. The backend stores no copy and reads it from the summary (`is_read_only`, `isReadOnly` in JSON). Forks and side questions of a reading session read too.
 - **Every move into the main checkout is read-only** (`engine.move_thread(..., read_only=True)`), also after a release and for the report after a merge. A session found there writable is moved again.
 - **Enforced by a mount, not by the prompt**: the engine starts the session's Pi process through `bwrap` with the checkout, its `.git` included, mounted read-only. Tools, shell, extensions and subagents all get the system's read-only error; every other path stays as it is. `!` commands run with the same mount.
@@ -428,8 +434,9 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 - A preview runs agent code as the host user. The gate lets only host logins through and gives previews an origin of their own, apart from the real API.
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
 - The gate adds `preview_picker.js` to a framed HTML page and to no other. It and the app talk by `postMessage` and check each other's origin; what a page sends is untrusted text.
-- "Open this page" in the Browser panel opens the user's own copy of the agent's page: genai-host reads its address and `sessionStorage`, the gate's `/preview-copy` page takes them by message from the app's origins only and goes on to the address. Afterwards the two share only the preview's data. View state that a copy should show (open tabs, windows, the scheduled tasks window) therefore belongs in `sessionStorage`.
-- All previews share the gate's origin and reuse ports: a `sessionStorage` key that names data of one database goes through `sessionKey` (`src/frontend/lib/paths.ts`), else one preview restores another's tabs.
+- "Open this page" in the Browser panel opens the user's own copy of the agent's page: genai-host reads its address and `sessionStorage`, the gate's `/preview-copy` page takes them by message from the app's origins only and goes on to the address. Afterwards the two share only the preview's data. View state that a copy should show (open tabs, windows, the scheduled tasks window) therefore belongs in `sessionStorage`, stored through `writeSessionState` (`src/frontend/lib/storage.ts`).
+- All previews share the gate's origin and reuse ports: state that names data of one database goes through `readSessionState` and `writeSessionState` (`src/frontend/lib/storage.ts`), else one preview restores another's tabs.
+- In the native app these two use `localStorage`, apart per server, as its `sessionStorage` ends with the app: open tabs, views and sidebar modes come back after a restart.
 - A live preview's genai-host shares the machine's Pi engine: it sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. `owned_thread` refuses every request but a GET on a foreign thread in a preview; a route that must take one uses `ThreadOpenToPreviews` and is listed in `tests/test_own_threads.py`.
 - The other kinds set `GIGACHAD_ENGINE_DIR` to a folder in their data directory: genai-host runs a Pi engine of its own there (`sessions/`, `state/`), with the owner's Pi logins and its own gateway. The service ends with genai-host's process group, so whatever ends genai-host must signal the group; the sessions stay in the folder.
 

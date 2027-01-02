@@ -1,9 +1,9 @@
 // The editor's Neovim session over several files: renames, saves, outside changes and what waits for the session to start.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { NeovimDocument, NeovimStatus } from "@/features/editor/NeovimEditor"
 import type { NeovimCommand, NeovimEventHandlers } from "@/features/editor/neovimProtocol"
-import { announceFileMove, type ChangeEvent } from "@/lib/client"
+import { announceFileMove, announceFileRemoval, type ChangeEvent } from "@/lib/client"
 import { FakeSocket, latestSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 
 const api = vi.hoisted(() => ({
@@ -14,12 +14,15 @@ vi.mock("@/lib/client/api", async () => ({
   ...api,
   ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
 }))
-const feed = vi.hoisted(() => ({ listener: null as ((event: ChangeEvent) => void) | null }))
+const feed = vi.hoisted(() => {
+  const listeners = new Set<(event: ChangeEvent) => void>()
+  return { listeners, send: (event: ChangeEvent) => listeners.forEach((listener) => listener(event)) }
+})
 vi.mock("@/lib/client/streams/changes", () => ({
   syncCursorReady: () => Promise.resolve(),
   subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
-    feed.listener = listener
-    return () => { feed.listener = null }
+    feed.listeners.add(listener)
+    return () => { feed.listeners.delete(listener) }
   },
 }))
 const follow = vi.hoisted(() => ({ files: [] as readonly string[], changed: null as ((path: string) => void) | null }))
@@ -70,10 +73,12 @@ vi.mock("@/features/editor/NeovimEditor", async (importActual) => {
     }
     return { unsaved: new Map(), saveUnsaved: ops.saveUnsaved, terminal: null, status: editor.status, restart: ops.restart, send }
   }
-  return { useNeovimTerminal: (...args: Parameters<typeof useNeovimTerminal>) => (editor.isReal ? useNeovimTerminal : useFakeNeovimTerminal)(...args) }
+  return { NeovimEditor: () => null, useNeovimTerminal: (...args: Parameters<typeof useNeovimTerminal>) => (editor.isReal ? useNeovimTerminal : useFakeNeovimTerminal)(...args) }
 })
+vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: true, enabled: true, setPreferred: () => {} }) }))
 
 import { useWorkbenchEditor } from "../useWorkbenchEditor"
+import { FilePanelProvider, FilePanelSlot, useOpenFile } from "../FilePanel"
 
 /** The socket of the `count`th session, once it connects. */
 const socketOf = (count: number) => waitFor(() => {
@@ -128,15 +133,15 @@ describe("useWorkbenchEditor", () => {
     expect(synced().get(RENAMED)).toBe(textOf(CHAPTER))
 
     // The change feed echoes the rename and the tab's item takes the new path: neither renames or opens anything
-    act(() => feed.listener?.(moved(CHAPTER, RENAMED)))
+    act(() => feed.send(moved(CHAPTER, RENAMED)))
     rerender({ path: RENAMED })
     expect(editor.ops.renameFile).toHaveBeenCalledTimes(1)
     expect(editor.ops.openFile).toHaveBeenCalledTimes(1)
 
     // Another device's rename renames an open file too, and a file that is not open nothing
-    act(() => feed.listener?.(moved("/home/me/thesis/other.tex", "/home/me/thesis/elsewhere.tex")))
+    act(() => feed.send(moved("/home/me/thesis/other.tex", "/home/me/thesis/elsewhere.tex")))
     expect(editor.ops.renameFile).toHaveBeenCalledTimes(1)
-    act(() => feed.listener?.(moved(MAIN, "/home/me/thesis/thesis.tex")))
+    act(() => feed.send(moved(MAIN, "/home/me/thesis/thesis.tex")))
     expect(editor.ops.renameFile).toHaveBeenLastCalledWith(MAIN, "/home/me/thesis/thesis.tex")
     expect(synced().get("/home/me/thesis/thesis.tex")).toBe(textOf(MAIN))
   })
@@ -150,6 +155,28 @@ describe("useWorkbenchEditor", () => {
 
     editor.ops.saveUnsaved.mockImplementation(async (path) => { if (path === MAIN) throw new Error("disk full") })
     await expect(result.current.saveAll()).rejects.toThrow("disk full")
+    editor.ops.saveUnsaved.mockImplementation(async () => {})
+  })
+
+  it.each([
+    { edits: "no unsaved edits", refusal: null },
+    { edits: "unsaved edits", refusal: "The file was deleted or moved on disk, so nothing was saved." },
+  ])("saves the panel's files when the shown one is deleted, and closes unless a save is refused: $edits", async ({ refusal }) => {
+    function OpenButtons() {
+      const openFile = useOpenFile()
+      return <>{[MAIN, CHAPTER].map((path) => <button key={path} onClick={() => openFile(path)}>open {path}</button>)}</>
+    }
+    render(<FilePanelProvider><OpenButtons /><FilePanelSlot /></FilePanelProvider>)
+    fireEvent.click(screen.getByRole("button", { name: `open ${MAIN}` }))
+    await waitFor(() => expect(follow.files).toEqual([MAIN]))
+    fireEvent.click(screen.getByRole("button", { name: `open ${CHAPTER}` }))
+    await waitFor(() => expect(follow.files).toEqual([MAIN, CHAPTER]))
+
+    editor.ops.saveUnsaved.mockImplementation(async (path) => { if (refusal !== null && path === CHAPTER) throw new Error(refusal) })
+    await act(async () => announceFileRemoval(CHAPTER))
+    expect(editor.ops.saveUnsaved.mock.calls.map(([path]) => path).sort()).toEqual([CHAPTER, MAIN].sort())
+    if (refusal === null) expect(screen.queryByRole("region")).toBeNull()
+    else expect(screen.getByRole("region")).toHaveTextContent(refusal)
     editor.ops.saveUnsaved.mockImplementation(async () => {})
   })
 
@@ -347,6 +374,27 @@ describe("useWorkbenchEditor", () => {
     expect(api.writeRootFile).toHaveBeenLastCalledWith(CHAPTER, "hidden edit", textOf(CHAPTER))
     expect(props.onSaved).toHaveBeenLastCalledWith("hidden edit", CHAPTER)
     expect(synced().has(CHAPTER)).toBe(false)
+  })
+
+  it("reads a changed file only after the save under way, so Neovim never gets text that save replaced", async () => {
+    const { session, synced } = await openEditor()
+    let onDisk = "agent edit"
+    api.loadFileViewerText.mockImplementation(async () => onDisk)
+    const writing = Promise.withResolvers<void>()
+    api.writeRootFile.mockImplementationOnce(async () => {
+      await writing.promise
+      onDisk = "agent edit and mine"
+      return onDisk
+    })
+
+    const saved = session().save("mine", MAIN, textOf(MAIN))
+    await act(async () => follow.changed?.(MAIN))
+    await act(async () => {
+      writing.resolve()
+      await saved
+    })
+    expect(editor.ops.setContent).not.toHaveBeenCalled()
+    expect(synced().get(MAIN)).toBe("agent edit and mine")
   })
 
   it("takes the merged text a write answers, and keeps the file's text when the write is refused", async () => {

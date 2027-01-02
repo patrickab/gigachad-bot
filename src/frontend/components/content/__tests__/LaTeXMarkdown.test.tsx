@@ -552,6 +552,21 @@ describe("LaTeXMarkdown addresses", () => {
     if (expected === BLOCKED) expect(container.querySelector("span.bg-gray-200")?.textContent).toBe("[Image blocked: mesh]")
   })
 
+  it.each([
+    ["data:image/png;base64,AAAA", "data:image/png;base64,AAAA"],
+    ["data:image/svg+xml;base64,AAAA", BLOCKED],
+  ])("showing data images, image at %j: %s", (address, expected) => {
+    const { container } = render(<LaTeXMarkdown showsDataImages content={`![mesh](${address})`} />)
+
+    expect(container.querySelector("img")?.getAttribute("src") ?? BLOCKED).toBe(expected)
+  })
+
+  it("showing data images, still blocks a data address in a link", () => {
+    const { container } = render(<LaTeXMarkdown showsDataImages content={'<a href="data:image/png;base64,AAAA">run</a>'} />)
+
+    expect(container.querySelector("a[href]")).toBeNull()
+  })
+
   it("drops a set of images that names another host", () => {
     const { container } = render(<LaTeXMarkdown content={`<picture><source srcset="/a.png 1x, //host/b.png 2x"><img src="/a.png"></picture>`} />)
     expect(container.querySelector("img")).not.toBeNull()

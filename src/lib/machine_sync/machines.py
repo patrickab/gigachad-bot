@@ -1,6 +1,7 @@
 """The machines whose compute this gigachad may use, their state, and the reservation of a place on one for a job.
 
 Machines are reached over the user's own `ssh`. They need Linux with `flock` and `tmux` or `screen`, nothing of gigachad.
+Those that run gigachad themselves are also asked over HTTPS for what they hold newer than this one.
 """
 
 from __future__ import annotations
@@ -14,12 +15,16 @@ import secrets
 import shutil
 import socket
 import sys
-from typing import Annotated, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 import httpx
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, model_validator
 
+from lib.foundation import background
 from lib.foundation.atomic_write import write_atomically
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 Task = Literal["ci", "cpu", "gpu"]
 Preference = Literal["prefer", "normal", "less", "manual"]
@@ -28,6 +33,8 @@ IDLE_SECONDS = 900
 _WEIGHTS: dict[Preference, int] = {"prefer": 100, "normal": 50, "less": 25, "manual": 0}
 _CONNECT_SECONDS = 5
 _SCRIPT_SECONDS = 15
+_EXCHANGE_SECONDS = 30
+_ANSWER_SECONDS = 10
 _LOST_RACE = 75
 # The backend's other variables hold database access and keys, which no job on this machine may inherit.
 _INHERITED = (
@@ -315,6 +322,58 @@ async def host_addresses() -> tuple[str | None, list[str]]:
     hosts = [machine for machine in await known_machines() if machine.role == "host" and machine.address is not None]
     own = next((host.address for host in hosts if host.ssh is None), None)
     return own, [host.address for host in hosts if host.ssh is not None and host.address is not None]
+
+
+async def ask_host[Answer](
+    client: httpx.AsyncClient,
+    address: str,
+    path: str,
+    question: bytes,
+    answer_type: TypeAdapter[Answer],
+    failures: background.FailureLog,
+) -> Answer | None:
+    """What the host at *address* answers to the JSON *question*; None, noted in *failures*, without a valid answer."""
+    try:
+        response = await client.post(f"https://{address}{path}", content=question, headers={"Content-Type": "application/json"})
+        response.raise_for_status()
+        answer = answer_type.validate_json(response.content)
+    # Only the kind of an error: its text could quote a secret from the answer
+    except httpx.HTTPStatusError as error:
+        failures.failed(address, f"status {error.response.status_code}")
+        return None
+    except (httpx.HTTPError, ValidationError) as error:
+        failures.failed(address, type(error).__name__)
+        return None
+    failures.succeeded(address)
+    return answer
+
+
+async def exchange_forever[Answer](
+    path: str,
+    held: Callable[[], bytes],
+    answer_type: TypeAdapter[Answer],
+    take_over: Callable[[Answer], None],
+    failures: background.FailureLog,
+    failure_message: str,
+) -> None:
+    """Keep telling every other host what this one has *held*, and take over what it answers.
+
+    *held* must name no secret: a machine may merely look like a host.
+    """
+    async with httpx.AsyncClient(timeout=_ANSWER_SECONDS) as client:
+
+        async def exchange(address: str, question: bytes) -> None:
+            newer = await ask_host(client, address, path, question, answer_type, failures)
+            if newer is not None:
+                await asyncio.to_thread(take_over, newer)
+
+        async def look() -> None:
+            hosts = await other_host_addresses()
+            if hosts:
+                question = await asyncio.to_thread(held)
+                await asyncio.gather(*(exchange(address, question) for address in hosts))
+
+        await background.repeat(look, _EXCHANGE_SECONDS, failure_message)
 
 
 async def host_names() -> dict[str, str]:

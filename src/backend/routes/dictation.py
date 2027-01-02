@@ -52,9 +52,11 @@ async def dictation(file: Annotated[UploadFile, File()]) -> dict[str, str]:
         try:
             stdout, stderr = await asyncio.wait_for(process.communicate(), DICTATION_TIMEOUT_S)
         except TimeoutError:
-            process.kill()
-            await process.wait()
             raise HTTPException(status_code=504, detail="Transcription timed out") from None
+        finally:
+            if process.returncode is None:  # timed out or cancelled
+                process.kill()
+                await process.wait()
     if process.returncode != 0:
         detail = stderr.decode(errors="replace").strip() or stdout.decode(errors="replace").strip()
         raise HTTPException(status_code=502, detail=f"voxtype failed: {detail[-500:]}")

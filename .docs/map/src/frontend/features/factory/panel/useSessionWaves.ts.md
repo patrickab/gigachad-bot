@@ -43,7 +43,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/pi/useThreadWork.ts`](../../pi/useThreadWork.ts.md)
+- [`src/frontend/features/threads/useThreadWork.ts`](../../threads/useThreadWork.ts.md)
 
 ## Interfaces
 

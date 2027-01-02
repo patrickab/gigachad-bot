@@ -17,7 +17,7 @@ export interface ContextAttachment {
 
 export const CHIP_CLASS = "group/chip inline-flex max-w-56 items-center gap-1 rounded-xl border border-divider-strong/50 bg-surface-elevated py-1 pl-1.5 pr-1 text-xs transition-opacity"
 export const CHIP_BUTTON_CLASS = "shrink-0 rounded p-0.5 transition-colors"
-export const CHIP_REMOVE_CLASS = cn(CHIP_BUTTON_CLASS, "text-ink-faint opacity-0 hover:text-danger focus-visible:opacity-100 group-hover/chip:opacity-100")
+export const CHIP_REMOVE_CLASS = cn(CHIP_BUTTON_CLASS, "text-ink-faint hidden-until-hover hover:text-danger focus-visible:opacity-100 group-hover/chip:opacity-100")
 
 /** One attachment: its name opens the preview and peeks on hover, its icon switches it in and out of context where `onToggleActive` is given. */
 export function AttachmentChip({ attachment, uploading, onOpen, onRemove, onToggleActive }: {

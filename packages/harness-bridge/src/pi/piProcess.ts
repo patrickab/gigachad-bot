@@ -24,6 +24,9 @@ const MICROSECONDS_PER_MS = 1000;
 
 type PendingRequest = { resolve(data: unknown): void; reject(error: Error): void };
 
+/** Pi answered a command with a refusal: it definitely did not carry it out. */
+export class PiRefusal extends Error {}
+
 /** Times how long a session's process takes to run, then to answer its first command. */
 class StartPhases {
   private openPhase: "process_spawn" | "agent_ready" | null = "process_spawn";
@@ -201,7 +204,7 @@ export class PiProcess {
     }
     this.startPhases.answered();
     this.pendingRequests.delete(String(record.id));
-    if (record.success === false) pending.reject(new Error(`Pi refused ${record.command}: ${String(record.error)}`));
+    if (record.success === false) pending.reject(new PiRefusal(`Pi refused ${record.command}: ${String(record.error)}`));
     else pending.resolve(record.data);
   }
 

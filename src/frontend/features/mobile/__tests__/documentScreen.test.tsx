@@ -5,6 +5,7 @@ import { announceFileChange, type OpenedWorkbenchChat } from "@/lib/client"
 import type { FileTreeNode } from "@/lib/domain/files"
 import type { LatexBuild, TexProject } from "@/lib/domain/latex"
 import type { ThreadSummary } from "@/lib/domain/threads"
+import { documentHref } from "../routes"
 import { DocumentScreen } from "../workbench/DocumentScreen"
 
 const api = vi.hoisted(() => ({
@@ -34,7 +35,8 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal
 vi.mock("@/lib/client/streams/fileWatch", async (importOriginal) => ({ ...await importOriginal<object>(), watchFiles: () => () => {} }))
 vi.mock("@/lib/client/streams/changes", async (importOriginal) => ({ ...await importOriginal<object>(), subscribeToChanges: () => () => {} }))
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/m/document" }))
+const replace = vi.hoisted(() => vi.fn<(href: string) => void>())
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }), usePathname: () => "/m/document" }))
 
 const viewerMounted = vi.hoisted(() => vi.fn())
 const preloadPdfViewer = vi.hoisted(() => vi.fn())
@@ -54,6 +56,15 @@ const project = { folder: FOLDER, root: ROOT, candidates: [ROOT] } as TexProject
 const buildOf = (pdfName: string) => ({ ok: true, pdf_path: `${FOLDER}/.latex-build/${pdfName}`, errors: [] }) as unknown as LatexBuild
 
 beforeEach(() => vi.clearAllMocks())
+
+describe("DocumentScreen of a stored document", () => {
+  it("puts the path the document moved to into the address, so a reload still finds it", async () => {
+    api.prepareWorkbench.mockResolvedValueOnce({ path: NOTES })
+    api.loadFileViewerText.mockResolvedValue("text")
+    render(<DocumentScreen listedPath="documents/thesis/notes.md" />)
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(documentHref(NOTES)))
+  })
+})
 
 describe("DocumentScreen while its document changes", () => {
   it("keeps the old Markdown shown until the new text arrived, in the same element", async () => {

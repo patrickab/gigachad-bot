@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import {
-  addThread, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadReads, type FakeThread,
+  addThread, backend, bodiesOf, holdAnswers, installFakeThreadBackend, resetFakeThreadBackend, socket, threadReads, type FakeThread,
 } from "@/__tests__/threadBackend"
 import { AT } from "@/__tests__/threadFixtures"
 import type { OpenSecretRequest } from "@/lib/domain/threads"
@@ -18,6 +18,9 @@ let thread: FakeThread
 
 const secretReadCount = () => threadReads("/secrets").length
 
+/** Ends the current task: a browser delivers each socket frame in one of its own, and reads asked for in one task are one. */
+const nextTask = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve) }))
+
 beforeAll(() => installFakeThreadBackend())
 
 beforeEach(() => {
@@ -31,6 +34,7 @@ describe("useThreadSecrets", () => {
     const { result, unmount } = renderHook(() => useThreadSecrets(THREAD))
     await vi.waitFor(() => expect(result.current.requests).toEqual([secretRequest("r1")]))
     socket()
+    await nextTask()
     const readsAfterSubscribe = secretReadCount()
 
     thread.secrets = [secretRequest("r1"), secretRequest("r2")]
@@ -47,9 +51,43 @@ describe("useThreadSecrets", () => {
     unmount()
   })
 
+  it("does not show a request answered elsewhere on returning to the thread", async () => {
+    thread.secrets = [secretRequest("r1")]
+    const first = renderHook(() => useThreadSecrets(THREAD))
+    await vi.waitFor(() => expect(first.result.current.requests).toHaveLength(1))
+    first.unmount()
+
+    thread.secrets = []
+    const answerSecrets = holdAnswers("GET /secrets")
+    const { result, unmount } = renderHook(() => useThreadSecrets(THREAD))
+    expect(result.current.requests).toEqual([])
+    answerSecrets()
+    unmount()
+  })
+
+  it("shows a secret announced while an earlier read is still in flight", async () => {
+    const { result, unmount } = renderHook(() => useThreadSecrets(THREAD))
+    socket()
+    await nextTask()
+    const answerSecrets = holdAnswers("GET /secrets")
+    socket().frame({ type: "secrets_changed", threadId: THREAD })
+    await nextTask()
+
+    thread.secrets = [secretRequest("r1")]
+    socket().frame({ type: "secrets_changed", threadId: THREAD })
+    answerSecrets()
+
+    await vi.waitFor(() => expect(result.current.requests).toEqual([secretRequest("r1")]))
+    unmount()
+  })
+
   it("shows a secret requested while the socket was down after the reconnect", async () => {
+    backend.areSubscriptionsHeld = true
     const { result, unmount } = renderHook(() => useThreadSecrets(THREAD))
     const dropped = socket()
+    await nextTask()
+    dropped.confirm(THREAD)
+    backend.areSubscriptionsHeld = false
     const { cursor } = dropped.emit(THREAD, { type: "turn.started", turn: "turn-1" })
     await vi.waitFor(() => expect(secretReadCount()).toBe(2))
 

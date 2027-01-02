@@ -1,7 +1,7 @@
 // The goals of a plan as the tree, the plan's page and a goal's own page show them: each specification with the wave that builds it,
 // and each wave that builds none of them.
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
-import type { PlanCard, SpecificationLine } from "./brainstormOverview"
+import type { CardReference, PlanCard, SpecificationLine } from "./brainstormOverview"
 import { nodeLook, shortTitle, type NodeFacts, type StateLook, type StateTone } from "./planGraph/planGraphModel"
 
 export interface Goal {
@@ -14,6 +14,14 @@ export interface Goal {
   /** The current wave, see `currentWaveOf`; null while none is known. */
   wave: WorkNode | null
   look: StateLook
+}
+
+/** What the tree and every link show of a card: the state of its work, its own look without any. */
+export function workLook(
+  { id, look }: Pick<CardReference, "id" | "look">, nodeById: ReadonlyMap<string, WorkNode>, factsById: ReadonlyMap<string, NodeFacts>,
+): StateLook {
+  const node = nodeById.get(id)
+  return node ? nodeLook(node, factsById) : look
 }
 
 /** What moves first, what is over last. */

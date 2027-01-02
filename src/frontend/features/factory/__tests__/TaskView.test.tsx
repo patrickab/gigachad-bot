@@ -156,6 +156,12 @@ describe("TaskView", () => {
     await waitFor(() => expect(screen.getByText("No changes")).toBeTruthy())
   })
 
+  it("rests the state's dot, as the board does, while no runner holds the task", () => {
+    store.task = task("running", { running: false })
+    renderView()
+    expect(screen.getByLabelText("Task state").firstElementChild).not.toHaveClass("animate-pulse")
+  })
+
   it("compares with the target branch, or with the session start on request; a merged task offers no choice", async () => {
     store.task = task("running")
     const { unmount } = renderView()

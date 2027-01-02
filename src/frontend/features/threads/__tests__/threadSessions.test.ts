@@ -174,7 +174,7 @@ describe("useSessionStatuses", () => {
     await act(() => vi.advanceTimersByTimeAsync(10_000))
     expect(reads()).toBe(1)
     backend.isSubagentsHanging = false
-    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    await act(() => vi.advanceTimersByTimeAsync(5_000))
     expect(reads()).toBe(2)
     unmount()
   })

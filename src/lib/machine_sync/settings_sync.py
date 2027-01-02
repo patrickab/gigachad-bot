@@ -17,7 +17,6 @@ import time
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, TypeAdapter, ValidationError
 import yaml
 
@@ -37,7 +36,7 @@ from lib.storage.data_store import ABSENT, InvalidStorageKey, StorageConflictErr
 from lib.storage.identity_store import resolve_user
 from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.storage_namespace import MODEL, PROMPT
-from lib.storage.user_settings import UserSettings
+from lib.storage.user_settings import UserSettings, write_settings
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -260,7 +259,7 @@ def _store_setting(pool: ConnectionPool, user_id: UUID, name: str, held: object,
             raise StorageConflictError(f"{name} changed meanwhile")
         if value is not None:
             settings[name] = value
-        connection.execute("UPDATE users SET settings = %s WHERE id = %s", (Jsonb(settings), user_id))
+        write_settings(connection, UserScope(pool, user_id), settings, [name])
 
 
 def _store_document(store: PostgresDataStore, key: str, held: Revision, value: str | None) -> None:
@@ -284,18 +283,10 @@ _failures = background.FailureLog(log, "The settings were not exchanged with %s:
 
 
 async def _exchange(client: httpx.AsyncClient, pool: ConnectionPool, user_id: UUID, address: str, stock: dict[str, _Held]) -> None:
-    body = _CHANGES.dump_json({name: held.change for name, held in stock.items()})
-    try:
-        answer = await client.post(
-            f"https://{address}/api/settings/sync", content=body, headers={"Content-Type": "application/json"}
-        )
-        answer.raise_for_status()
-        newer = _CHANGES.validate_json(answer.content)
-    except (httpx.HTTPError, ValidationError) as error:
-        _failures.failed(address, f"{type(error).__name__}: {error}")
-        return
-    _failures.succeeded(address)
-    await asyncio.to_thread(_apply, pool, user_id, stock, newer)
+    question = _CHANGES.dump_json({name: held.change for name, held in stock.items()})
+    newer = await machines.ask_host(client, address, "/api/settings/sync", question, _CHANGES, _failures)
+    if newer is not None:
+        await asyncio.to_thread(_apply, pool, user_id, stock, newer)
 
 
 class _Sync:

@@ -1,28 +1,32 @@
 // The phone's new-session screen (`/m/new`): begins an agent session, a chat or a factory task from one message field.
-// - A thread whose first message could not be sent is used again by the next send
+// - A typed `!cmd`, `!!cmd` or `/compact` runs in the new session instead of reaching the agent as a prompt
+// - A shell command's session opens while it runs, its field sending; a failed command returns to it with the reason
+// - A thread whose first message could not be sent is used again by the next send, which an unchanged message reaches only once
 // - Picking another host opens this screen there with the text and the project's name, without images and agent
+// - A login without host access can begin a chat only
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { COMMIT_TITLE_RE, commitTitleFaults } from "agent-factory/answers"
 import { Bot, ChevronDown, Folder, GitBranch, Monitor, Shapes } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { useIsHostAccessDenied } from "@/contexts/SettingsContext"
 import { withImages } from "@/features/factory/requestImages"
 import { startTask } from "@/features/factory/useFactoryTasks"
-import { piModelFor, piModelOf } from "@/features/pi/piModels"
 import { SignInButton } from "@/features/sign-in/SignInControl"
+import { actionName, composerAction, imageRefusal } from "@/features/threads/composerAction"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { useSessionRows } from "@/features/threads/threadSessions"
-import { AnnouncedThread, newThreadOf } from "@/features/threads/threadStart"
+import { AnnouncedThread, modelCandidates, modelToSend, modelToShow, needsDefaults, newThreadOf, type ModelCandidates } from "@/features/threads/threadStart"
 import { startBranchOf, useThreadBranches } from "@/features/threads/useThreadBranches"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResourceOnMount } from "@/hooks/useResource"
-import { agentsResource, createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, hostKey, hostsResource, modelsResource, projectsResource, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
+import { agentsResource, createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, hostKey, hostsResource, modelsResource, projectsResource, runThreadCommand, runThreadShell, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
 import type { AgentChoice, AgentIssue, Harness, ThreadBranches, ThreadDefaults } from "@/lib/domain/threads"
-import { CODING_AGENT_NAME, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
+import { CODING_AGENT_NAME } from "@/lib/domain/threads"
 import { handoffUrl, readHostHandoff, takeHostHandoff } from "@/lib/hostHandoff"
-import { handOutTrace, startInteraction } from "@/lib/perf"
+import { cancelInteraction, handOutTrace, startInteraction } from "@/lib/perf"
 import { platform } from "@/lib/platform"
 import { baseName, shortPath } from "@/lib/paths"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
@@ -32,7 +36,7 @@ import { ChatModelPicker } from "../chat/ChatModelPicker"
 import { beginChat, chatTitleOf } from "../chat/newChat"
 import { isImageFile, oneByOne, outgoingImages, scaledPhoto } from "../composerFiles"
 import { useFactoryRepo } from "../factory/FactoryHome"
-import { readDraft, seedDraft, useDraftPart, type Draft } from "../drafts"
+import { readDraft, seedDraft, submitMessage, threadDraftKey, useDraftPart, type Draft } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
 import { chatHref, FACTORY_HREF, newSessionHref, SESSIONS_HREF, threadHref, type NewSessionKind } from "../routes"
@@ -65,7 +69,9 @@ interface NewSessionProps {
 }
 
 export function NewSession({ kind: firstKind, repo, text }: NewSessionProps) {
-  const [kind, setKind] = useState(firstKind)
+  const [pickedKind, setKind] = useState(firstKind)
+  const isHostAccessDenied = useIsHostAccessDenied()
+  const kind = isHostAccessDenied ? "chat" : pickedKind
   const [handedRepo] = useState(() => {
     // Only read: React may drop a first render and repeat it
     const handoff = readHostHandoff()
@@ -85,7 +91,7 @@ export function NewSession({ kind: firstKind, repo, text }: NewSessionProps) {
   return (
     <MobileScreen title="New" back={SESSIONS_HREF}>
       <div className="flex h-full flex-col">
-        <Segments label="What to start" options={KINDS} value={kind} onChange={setKind} disabled={isStarting} className="pt-1" />
+        {!isHostAccessDenied && <Segments label="What to start" options={KINDS} value={kind} onChange={setKind} disabled={isStarting} className="pt-1" />}
         <div className="flex min-h-0 flex-1 items-center justify-center px-6">
           <h2 className="text-balance text-center text-2xl font-medium tracking-tight text-ink">{HEADLINES[kind]}</h2>
         </div>
@@ -148,13 +154,11 @@ function useFolders(): string[] {
   return [...new Set([...recent, ...repositories.map((repository) => repository.path)])]
 }
 
-/** The user's last model as Pi serves it, null when it does not. */
-function lastUsedIn(harnesses: readonly Harness[], lastModel: string): ModelRef | null {
-  const pi = selectableHarnesses([...harnesses]).find((harness) => harness.id === PI_HARNESS)
-  if (!pi) return null
-  const models = pi.models.map((model) => piModelOf(pi, model))
-  const last = piModelFor(models, lastModel)
-  return last ? modelRefFor(pi, pi.models[models.indexOf(last)], null) : null
+/** Run a new thread's first shell command without waiting for its end; the thread's field shows it like one typed there. */
+function runFirstShellCommand(threadId: string, message: string, command: string, context: boolean) {
+  void submitMessage(threadDraftKey(threadId), { text: message, files: [] }, async () => {
+    await runThreadShell(threadId, command, context)
+  })
 }
 
 const CODING_AGENT = ""
@@ -185,38 +189,38 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
   const { branches, readAgain: readBranchesAgain } = useThreadBranches(folder)
   const [pickedBranch, setPickedBranch] = useState<string | null>(null)
   const [pickedModel, setPickedModel] = useState<ModelRef | null>(null)
+  const [launchModel] = useUserSetting("launch_model")
   const [lastModel] = useUserSetting("last_model")
-  /** The model to send: none where the project or the agent sets its own. */
-  const ownModelFor = (read: ThreadDefaults | null | undefined, catalog: readonly Harness[]) => {
-    if (pickedModel) return pickedModel
-    // A picked agent often sets a model: until that is read, the last one is not shown for it
-    const isSetElsewhere = read ? isModelSetByPlace(read) : agent !== CODING_AGENT
-    return isSetElsewhere || !lastModel ? null : lastUsedIn(catalog, lastModel)
-  }
-  const ownModel = ownModelFor(defaults, harnesses)
-  const shownModel = ownModel ?? (defaults ? { harness: defaults.harness, model: defaults.model, thinking: defaults.thinking } : null)
-  const threadToStart = (cwd: string, offered: ThreadBranches | null, read: ThreadDefaults | null | undefined, catalog: readonly Harness[]) =>
-    newThreadOf({ cwd, agent, model: ownModelFor(read, catalog), branch: startBranchOf(offered, pickedBranch) })
+  const isAgentPicked = agent !== CODING_AGENT
+  const modelsIn = (catalog: Harness[]) => modelCandidates(catalog, { picked: pickedModel, launchModel, lastModel })
+  const models = modelsIn(harnesses)
+  const startBranch = startBranchOf(branches, pickedBranch)
+  const threadToStart = (cwd: string, offered: ThreadBranches | null, read: ThreadDefaults | undefined, candidates: ModelCandidates) =>
+    newThreadOf({ cwd, agent, model: modelToSend(candidates, read, isAgentPicked), branch: startBranchOf(offered, pickedBranch) })
   const hasText = useDraftPart(DRAFT_KEY, holdsText)
-  const isModelKnown = pickedModel !== null || (defaults !== undefined && harnesses.length > 0)
-  const announced = hasText && folder && branches !== undefined && isModelKnown ? threadToStart(folder, branches, defaults, harnesses) : null
-  /** Created, but its first message was refused. */
+  const isModelKnown = harnesses.length > 0 && (defaults !== undefined || !needsDefaults(models))
+  const announced = hasText && folder && branches !== undefined && isModelKnown ? threadToStart(folder, branches, defaults, models) : null
+  /** Created, but its first message failed: it was refused, or arrived without an answer. */
   const created = useRef<{ setup: string; threadId: string } | null>(null)
+  /** What was last sent and its key: the engine takes a key only once. */
+  const attempted = useRef<{ content: string; key: string } | null>(null)
 
   const start = async (message: string, _mode: ComposerSendMode, files: readonly File[]) => {
     startInteraction("new_session")
     if (!folder) throw new Error("Pick a project first")
+    const action = composerAction(message, message)
+    if (action.kind !== "prompt" && files.length > 0) throw new Error(imageRefusal(actionName(action)))
     if (!files.every(isImageFile)) throw new Error("An agent takes images only")
     const images = await outgoingImages(files)
-    // Sent before the branches, defaults or models were read: read them, so the thread starts as this screen would show it
-    const [offered, folderDefaults, catalog] = await Promise.all([
+    // Sent before the models, branches or defaults were read: read them, so the thread starts as this screen would show it
+    const isCatalogNeeded = !pickedModel && !(isCatalogRead && harnesses.length > 0)
+    const candidates = isCatalogNeeded ? modelsIn(await harnessesResource.load()) : models
+    const [offered, folderDefaults] = await Promise.all([
       branches === undefined ? fetchThreadBranches(folder).catch(() => null) : branches,
-      // Unread they would hide that the project or the agent sets its own model, so then nothing starts
-      pickedModel ? null : defaults ?? fetchDefaults(folder),
-      // Unread it would hide the user's last model
-      pickedModel || (isCatalogRead && harnesses.length > 0) ? harnesses : harnessesResource.load(),
+      // A failed read starts nothing: the project or the agent could set a model of its own
+      defaults ?? (needsDefaults(candidates) ? fetchDefaults(folder) : undefined),
     ])
-    const thread = threadToStart(folder, offered, folderDefaults, catalog)
+    const thread = threadToStart(folder, offered, folderDefaults, candidates)
     const setup = JSON.stringify(thread)
     if (created.current?.setup !== setup) {
       const { threadId } = await createThread(thread).catch((reason: unknown) => {
@@ -226,9 +230,18 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
       created.current = { setup, threadId }
     }
     const { threadId } = created.current
-    // The creation carried the trace of `new_session`: the message carries that of `send`
-    handOutTrace("send")
-    await sendToThread(threadId, message, images, "prompt")
+    if (action.kind === "prompt") {
+      const content = JSON.stringify([threadId, message, images])
+      if (attempted.current?.content !== content) attempted.current = { content, key: crypto.randomUUID() }
+      // The creation carried the trace of `new_session`: the message carries that of `send`
+      handOutTrace("send")
+      await sendToThread(threadId, message, images, "prompt", attempted.current.key)
+    } else {
+      // No message will be painted
+      cancelInteraction("send")
+      if (action.kind === "bash") runFirstShellCommand(threadId, message, action.command, !action.excludeFromContext)
+      else await runThreadCommand(threadId, "compact", action.instructions ?? "")
+    }
     writeStorage(FOLDER_KEY, folder)
     showStarted(threadHref(threadId))
   }
@@ -240,13 +253,14 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
       <ChoicePill label="Project" icon={Folder} value={folder} choices={choices.map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))}
         onChange={(path) => { setPickedFolder(path); setPickedBranch(null) }} />
       {branches && branches.branches.length > 0 && (
-        <ChoicePill label="Branch" icon={GitBranch} value={startBranchOf(branches, pickedBranch)} choices={branches.branches.map((branch) => ({ value: branch, label: branch }))} onChange={setPickedBranch} />
+        <ChoicePill label="Branch" icon={GitBranch} value={startBranch} choices={branches.branches.map((branch) => ({ value: branch, label: branch }))} onChange={setPickedBranch} />
       )}
       <HostPill kind="agent" project={folder} />
     </div>
+    {branches?.no_worktree && startBranch === null && <p className="px-4 pt-1 text-xs text-ink-subtle">No worktree: the agent works in the main checkout</p>}
     <ErrorText className="px-4">{agentsError}</ErrorText>
     <MobileComposer isRunning={false} minRows={2} accept="image/*" draftKey={DRAFT_KEY} sendRecord={{}} onSend={start}
-      controls={<ThreadModelPicker current={shownModel} onChange={setPickedModel} />} />
+      controls={<ThreadModelPicker current={modelToShow(models, defaults, isAgentPicked)} onChange={setPickedModel} />} />
   </>
 }
 

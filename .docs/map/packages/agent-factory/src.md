@@ -2,7 +2,7 @@
 
 Source of the agent factory, which has coding agents build changes in the background, checks them and merges them.
 
-People, supervising agent sessions and other apps hand work to the factory and get back checked, merged changes. Work comes in three sizes: a task is one agent's change on its own branch, a wave is a group of tasks that is reviewed and lands together, and a plan is a set of specifications built as waves, in parallel unless one builds on another, that lands as a whole. Agents outside the factory can also get a workspace, a long-lived branch and folder of their own that lands through the same merge step. The files at the top level are the ways in, the published answer types with generated samples of them (the samples of the exports for programs, `figures.export`, `reviews.findings` and `reviews.texts`, also as JSON files for readers outside TypeScript), the texts clients show about a task's messages, a wave's orchestrator, its reviews and a plan's stage (`detail-text.ts`), the release script and the test setup. Clients take the answer types from `answers.ts`; those that have a schema are written in `answer-schemas.ts`, from which `scripts/sync-factory-answers.sh` generates the types in `generated-answers.ts` that `answers.ts` re-exports, and the backend's Python models.
+People, supervising agent sessions and other apps hand work to the factory and get back checked, merged changes. Work comes in three sizes: a task is one agent's change on its own branch, a wave is a group of tasks that is reviewed and lands together, and a plan is a set of specifications built as waves, in parallel unless one builds on another, that lands as a whole. Agents outside the factory can also get a workspace, a long-lived branch and folder of their own that lands through the same merge step. The files at the top level are the ways in, the published answer types with generated samples of them (the samples of the exports for programs, `figures.export`, `reviews.findings` and `reviews.texts`, also as JSON files for readers outside TypeScript) and of the notices a thread is woken with, the texts clients show about a task's messages, a wave's orchestrator, its reviews and a plan's stage (`detail-text.ts`), the release script and the test setup. Clients take the answer types from `answers.ts`; those that have a schema are written in `answer-schemas.ts`, from which `scripts/sync-factory-answers.sh` generates the types in `generated-answers.ts` that `answers.ts` re-exports, and the backend's Python models.
 
 A command enters through the shell (`cli.ts`), an import by a caller in the same process (`core.ts`) or a tool call of an agent thread (`agent-call.ts`). The first two run it, except `factory slot` and `factory borrow`, through the table of commands in `actions/`, which checks the parameters and hands over to the directory that does the work, mostly `task/`, `wave/`, `plan/` or `workspace/`; a thread's call runs a tool from the tables of its role instead, and its `factory` tool goes back through the shell command. Where an agent session sees its workspace read-only, an action of the shell command and a thread's tool call run themselves again outside that view, while the commands an agent hands to `factory slot` or `factory borrow` stay inside. Long work goes on in detached background processes, which inherit only an allow-list of environment variables, so no secret of the caller; their coding agents work in folders leased from `pool/`, which also rations the cores that test runs, gates (a repository's checks) and agents' measured commands book. Plans, waves and workspaces each collect their work on a branch of their own; `central-worktree/` holds what these branches share: creating and cleaning them up, bringing a moved target into them, running the gates on them and landing them, through the merge step in `task/` that moves the target branch. `wave-graph/` holds the pure rules of links, by which one specification needs the result of another. Progress lives in logs and records on disk, not in a process, so work whose process died can be repeated, picked up or reported as blocked. `notify/` works out what the session that started the work must be told, or for a plan's wave that names no session every supervising session of its repository; the factory's plugin in `pi/` delivers it, or the factory's tool server in `agents/` when the supervisor is a thread of an agent engine.
 
@@ -47,7 +47,7 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | [`wave/`](src/wave.md)                                              | Runs waves: groups of coding tasks that share one central branch and are planned, built, reviewed and landed together. |
 | [`workspace/`](src/workspace.md)                                    | Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it. |
 | [`agent-call.ts`](src/agent-call.ts.md)                             | Command that runs one factory tool call for an agent thread, in a process of its own, and prints the result. |
-| [`answer-samples.ts`](src/answer-samples.ts.md)                     | Generated sample answers of the factory's published read actions, type-checked against the answer contract. |
+| [`answer-samples.ts`](src/answer-samples.ts.md)                     | Generated sample answers of the factory's published read actions and sample notices, for readers of the factory. |
 | [`answer-schemas.ts`](src/answer-schemas.ts.md)                     | Schemas of those factory answers that Python code or generated types need, the source both are generated from |
 | [`answer-shapes.json`](src/answer-shapes.json.md)                   | Committed JSON shape of each versioned answer the factory publishes to clients, to notice breaking changes. |
 | [`answers.ts`](src/answers.ts.md)                                   | Defines the types of the factory's published answers, shared by the factory and outside clients such as the app. |
@@ -83,10 +83,9 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | [`factoryHome`](src/base/home.ts.md#interface-factoryHome) | function | ×2 | ×2 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`AgentLaunch`](src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:42-48` |
 | [`AgentRecord`](src/agents/agent-runs.ts.md#interface-AgentRecord) | type | ×1 | ×5 | `handle`: `&lt;type>:&lt;id>` (`contexts.get`'s handle); `at`: the launch, ISO. | `packages/agent-factory/src/agents/agent-runs.ts:28` |
-| [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-roles.ts:240` |
 | [`AgentSession`](src/agents/agent-contexts.ts.md#interface-AgentSession) | type | ×1 | ×2 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:34` |
 | [`AgentType`](src/answers.ts.md#interface-AgentType) | type | ×1 | ×6 |  | `packages/agent-factory/src/answers.ts:785` |
-| [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:1019` |
+| [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:1073` |
 | [`EntryDraft`](src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:221` |
 | [`HandOverCounts`](src/answers.ts.md#interface-HandOverCounts) | type | ×1 | ×6 | The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. | `packages/agent-factory/src/answers.ts:966-978` |
 | [`HandOverFact`](src/base/run-facts.ts.md#interface-HandOverFact) | type | ×1 | ×6 | How one opened turn's hand-over ended (contract hand-over-build). | `packages/agent-factory/src/base/run-facts.ts:93-106` |
@@ -104,7 +103,7 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | [`WaveReview`](src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:494-512` |
 | [`WaveTaskEntry`](src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:35` |
 | [`agentEngine`](src/base/engine.ts.md#interface-agentEngine) | function | ×1 | ×1 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:42-52` |
-| [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:998-1014` |
+| [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:1001-1017` |
 | [`appendPlanEvent`](src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`appendWaveEvents`](src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:289-304` |
 | [`closeEngine`](src/base/engine.ts.md#interface-closeEngine) | function | ×1 | ×1 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:94-101` |
@@ -119,14 +118,16 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | [`known`](src/agents/metrics.ts.md#interface-known) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/metrics.ts:183-185` |
 | [`listWaves`](src/wave/wave-store.ts.md#interface-listWaves) | function | ×1 | ×1 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:346-348` |
 | [`lockFile`](src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`namespaceNotices`](src/actions/namespaces.ts.md#interface-namespaceNotices) | function | ×1 | ×1 | The notices of each namespace's items in `looked` (by namespace name), in the namespaces' order. | `packages/agent-factory/src/actions/namespaces.ts:17-21` |
+| [`noticeSamples`](src/views/view-fixtures.ts.md#interface-noticeSamples) | function | ×1 | ×1 | Notices of the shapes a reader tells apart by their text. `namespaceNotices`: the actions tier's, which this module may… | `packages/agent-factory/src/views/view-fixtures.ts:1023-1068` |
 | [`openBrainstorm`](src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:500-505` |
 | [`readJsonl`](src/base/util.ts.md#interface-readJsonl) | function | ×1 | ×1 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:200-202` |
 | [`readRunFacts`](src/base/run-facts.ts.md#interface-readRunFacts) | function | ×1 | ×1 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:379-395` |
-| [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:1050-1058` |
+| [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:1104-1112` |
 | [`registerRepo`](src/base/home.ts.md#interface-registerRepo) | function | ×1 | ×1 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
 | [`repoDirName`](src/base/home.ts.md#interface-repoDirName) | function | ×1 | ×1 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:69-71` |
 | [`roundsOf`](src/stats/insights-specs.ts.md#interface-roundsOf) | function | ×1 | ×1 | The task's rounds from its coder or documenter row; 0 without one. | `packages/agent-factory/src/stats/insights-specs.ts:43-47` |
-| [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:1038-1042` |
+| [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:1092-1096` |
 | [`sessionFile`](src/agents/agent-runs.ts.md#interface-sessionFile) | function | ×1 | ×1 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:83-86` |
 | [`sessionRecords`](src/agents/agent-runs.ts.md#interface-sessionRecords) | function | ×1 | ×1 | The first record of each distinct session, in order: a rerun or follow-up appends a record of the same session. | `packages/agent-factory/src/agents/agent-runs.ts:50-57` |
 | [`sessionThreads`](src/agents/agent-runs.ts.md#interface-sessionThreads) | function | ×1 | ×1 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:148-150` |
@@ -165,12 +166,6 @@ export type AgentRecord
 
 `handle`: `<type>:<id>` (`contexts.get`'s handle); `at`: the launch, ISO.
 
-**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:240` · type · ×1 files · ×1 uses
-
-```ts
-export type AgentRole
-```
-
 **`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:34` · type · ×1 files · ×2 uses
 
 ```ts
@@ -185,7 +180,7 @@ An agent's Pi session: its folder and session id.
 export type AgentType
 ```
 
-**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1019` · type · ×1 files · ×1 uses
+**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1073` · type · ×1 files · ×1 uses
 
 ```ts
 export type AnswerShapes
@@ -328,7 +323,7 @@ export async function agentEngine(log: (line: string) => void): Promise<Engine>
 
 The engine an agent runs on.
 
-**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:998-1014` · function · ×1 files · ×1 uses
+**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:1001-1017` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerSamples(): AnswerSamples
@@ -435,6 +430,22 @@ one that cannot be read throws `UnreadableWave`: a caller that decides what is f
 
 **`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
 
+**`namespaceNotices`** · `packages/agent-factory/src/actions/namespaces.ts:17-21` · function · ×1 files · ×1 uses
+
+```ts
+export function namespaceNotices(looked: LookedItems): Notice[]
+```
+
+The notices of each namespace's items in `looked` (by namespace name), in the namespaces' order.
+
+**`noticeSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:1023-1068` · function · ×1 files · ×1 uses
+
+```ts
+export function noticeSamples(namespaceNotices: NamespaceNotices): NoticeSample[]
+```
+
+Notices of the shapes a reader tells apart by their text. `namespaceNotices`: the actions tier's, which this module may not import.
+
 **`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:500-505` · function · ×1 files · ×1 uses
 
 ```ts
@@ -461,7 +472,7 @@ The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact
 changes) or of every wave, with the machine samples of `options.samples`.
 An empty store answers empty lists; a record file that exists but cannot be read throws.
 
-**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1050-1058` · function · ×1 files · ×1 uses
+**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1104-1112` · function · ×1 files · ×1 uses
 
 ```ts
 export function regeneratedShapes(committed: AnswerShapes, fresh: AnswerShapes): AnswerShapes
@@ -496,7 +507,7 @@ export function roundsOf(wave: InsightWave, taskId: string): number
 
 The task's rounds from its coder or documenter row; 0 without one.
 
-**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1038-1042` · function · ×1 files · ×1 uses
+**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1092-1096` · function · ×1 files · ×1 uses
 
 ```ts
 export function sampleShapes(samples: AnswerSamples): AnswerShapes

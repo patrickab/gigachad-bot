@@ -8,6 +8,8 @@ import { appPath } from "@/lib/paths"
 import { themeStylesheetScript } from "@/lib/clientSetup"
 import { HIGHLIGHT_OPACITY } from "@/lib/drawing"
 import { startupThemeScript } from "@/lib/theme/startupTheme"
+import { phoneStartScript } from "@/lib/settings/phoneStart"
+import { SESSIONS_HREF } from "@/features/mobile/routes"
 
 // Latin subsets, self-hosted so that builds never fetch fonts over the network
 const outfit = localFont({
@@ -83,6 +85,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className={`${outfit.variable} ${jetbrainsMono.variable} ${architectsDaughter.variable} ${symbolsNerdFont.variable}`} style={INK_STYLE}>
       <head>
+        {/* First, so a phone leaves for its UI before anything else of this page runs */}
+        <script dangerouslySetInnerHTML={{ __html: phoneStartScript(appPath(""), appPath(SESSIONS_HREF)) }} />
         <script dangerouslySetInnerHTML={{ __html: themeStylesheetScript() }} />
         <script dangerouslySetInnerHTML={{ __html: RANDOM_UUID_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: startupThemeScript() }} />

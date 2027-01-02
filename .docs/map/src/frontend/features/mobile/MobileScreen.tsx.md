@@ -5,16 +5,19 @@ The frame of the phone's screens: header with back link and title, scrolling bod
 Consumes:
 - The data layer, which `MobileClient.tsx` configures
 - The user settings and backend config loads at app start
+- Whether the backend config denies this login host access
 
 Provides:
 - Back returns to the phone screen before this one, else to the screen one level up
 - The bottom navigation between the root lists on screens without a back link
+- For a login without host access the navigation offers no Factory link, and its Workbench link goes to the canvases
 
 Invariants:
 - No `SettingsProvider` runs under `/m`, so this frame loads the user settings itself, and the backend config, without which the thread socket does not open
 - Touch targets of the header and navigation are at least 44 px
 
 Facts:
+- The full navigation shows until the backend config answers that host access is denied
 - A tap on the navigation's Factory link from another screen starts the `open_board` timing, which the factory home ends
 
 ## Directory
@@ -24,6 +27,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/ConnectionStatus.tsx`](../../components/ui/ConnectionStatus.tsx.md)
+- [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](routes.ts.md)
 - [`src/frontend/features/mobile/screenTrail.ts`](screenTrail.ts.md)
 - [`src/frontend/features/mobile/ui.tsx`](ui.tsx.md)
@@ -57,11 +61,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](#interface-MobileScreen) | function | ×18 | ×44 |  | `src/frontend/features/mobile/MobileScreen.tsx:39-83` |
+| [`MobileScreen`](#interface-MobileScreen) | function | ×18 | ×44 |  | `src/frontend/features/mobile/MobileScreen.tsx:42-86` |
 
 <a id="interface-MobileScreen"></a>
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:39-83` · function · ×18 files · ×44 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:42-86` · function · ×18 files · ×44 uses
 
 ```tsx
 export function MobileScreen({ title, subtitle, onTitle, back, actions, children }: MobileScreenProps)

@@ -3,7 +3,7 @@
 import type { CanvasAcceptedBatch } from "@/lib/domain/canvasDocument"
 import type { CanvasEndpoint } from "../api/canvases"
 import { canvasMutationStreamUrl, canvasSocketUrl } from "../urls"
-import { createReconnectingStream, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
+import { createReconnectingStream, HEARTBEAT_TYPE, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
 import { openEventSource, openWebSocket } from "./transports"
 
 const RECONNECT_BACKOFF = { initialMs: 250, maxMs: 5_000 }
@@ -16,6 +16,7 @@ type CanvasServerFrame =
   | { type: "batch"; id: number; batch: CanvasAcceptedBatch }
   | { type: "error"; id: number; status: number; message: string }
   | { type: "resync"; id: number }
+  | { type: typeof HEARTBEAT_TYPE; id?: undefined }
 
 /** One canvas on the shared socket. A socket each would use up the browser's connections per host. */
 interface Channel {
@@ -38,6 +39,8 @@ function isSocketOpen(): boolean {
 }
 
 function receive(frame: CanvasServerFrame): void {
+  for (const { link } of channels.values()) link.heard(frame.type)
+  if (frame.type === HEARTBEAT_TYPE) return
   const link = channels.get(frame.id)?.link
   if (!link) return
   switch (frame.type) {
@@ -57,10 +60,7 @@ function openSocket(): WebSocket {
   opened.onopen = () => {
     for (const [id, channel] of channels) sendSubscribe(id, channel)
   }
-  opened.onclose = () => {
-    socket = null
-    for (const { link } of [...channels.values()]) link.dropped()
-  }
+  opened.onclose = breakSocket
   return opened
 }
 
@@ -69,6 +69,12 @@ function closeSocket(): void {
   socket.onopen = socket.onmessage = socket.onclose = null
   socket.close()
   socket = null
+}
+
+/** Drop every canvas with the socket: one that stayed on it would keep it in use for the others' reconnects. */
+function breakSocket(): void {
+  closeSocket()
+  for (const { link } of [...channels.values()]) link.dropped()
 }
 
 function openChannel(canvasKey: string, sinceRevision: number, link: CanvasLink): StreamTransport {
@@ -83,20 +89,18 @@ function openChannel(canvasKey: string, sinceRevision: number, link: CanvasLink)
       if (channels.size === 0) closeSocket()
       else if (isSocketOpen()) socket?.send(JSON.stringify({ type: "unsubscribe", id }))
     },
+    breakOff: breakSocket,
   }
 }
 
 function openGuestFeed(endpoint: CanvasEndpoint, revision: number, link: CanvasLink): StreamTransport {
-  const source = openEventSource(canvasMutationStreamUrl(endpoint, revision), {
+  return openEventSource(canvasMutationStreamUrl(endpoint, revision), link, {
     batch(message) {
       const batch = JSON.parse((message as MessageEvent<string>).data) as CanvasAcceptedBatch
       link.deliver(batch, batch.revision)
     },
     resync: () => link.resync(),
   })
-  source.onopen = () => link.opened()
-  source.onerror = () => link.dropped()
-  return { close: () => source.close() }
 }
 
 function openCanvasFeed(endpoint: CanvasEndpoint, revision: number, link: CanvasLink): StreamTransport {

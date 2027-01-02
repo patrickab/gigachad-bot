@@ -1,28 +1,42 @@
-// Images attached to a factory request or message: picking, showing and storing them.
+// Images attached to a factory request or message: picking, showing and storing them. Unsent ones outlive their view, not a reload.
 "use client"
 
-import { useRef, useState, type ClipboardEvent } from "react"
+import { useRef, type ClipboardEvent } from "react"
 import { ImagePlus, X } from "lucide-react"
+import { useStore } from "@/hooks/useStore"
 import { uploadFactoryImage } from "@/lib/client"
+import { createStore } from "@/lib/store"
+
+const NO_IMAGES: readonly File[] = []
+const imagesByDraft = createStore<ReadonlyMap<string, readonly File[]>>(new Map())
+
+function updateImages(draftKey: string, update: (current: readonly File[]) => readonly File[]): void {
+  const byDraft = new Map(imagesByDraft.get())
+  const images = update(byDraft.get(draftKey) ?? NO_IMAGES)
+  if (images.length > 0) byDraft.set(draftKey, images)
+  else byDraft.delete(draftKey)
+  imagesByDraft.set(byDraft)
+}
 
 /** `text` followed by the stored images' paths: the factory takes text only, the coder opens the paths. */
 export function withImages(text: string, paths: readonly string[]): string {
   return paths.length === 0 ? text : `${text}\n\nImages (open them with the read tool):\n${paths.map((path) => `- ${path}`).join("\n")}`
 }
 
-/** The images attached to a request or message until it is sent. */
-export function useRequestImages() {
-  const [images, setImages] = useState<File[]>([])
+/** The images attached to the request or message of `draftKey` until it is sent. */
+export function useRequestImages(draftKey: string) {
+  const images = useStore(imagesByDraft, (byDraft) => byDraft.get(draftKey) ?? NO_IMAGES)
   const add = (files: Iterable<File>) => {
     const added = [...files].filter((file) => file.type.startsWith("image/"))
-    if (added.length > 0) setImages((current) => [...current, ...added])
+    if (added.length > 0) updateImages(draftKey, (current) => [...current, ...added])
   }
   return {
     images,
     /** Keeps the images among `files`. */
     add,
-    remove: (index: number) => setImages((current) => current.filter((_, at) => at !== index)),
-    clear: () => setImages([]),
+    remove: (index: number) => updateImages(draftKey, (current) => current.filter((_, at) => at !== index)),
+    /** Drops `images`, keeping any attached since. */
+    clear: () => updateImages(draftKey, (current) => current.filter((image) => !images.includes(image))),
     /** Paste handler: images on the clipboard are attached, text pastes as usual. */
     onPaste: (event: ClipboardEvent) => {
       const pasted = [...event.clipboardData.files].filter((file) => file.type.startsWith("image/"))

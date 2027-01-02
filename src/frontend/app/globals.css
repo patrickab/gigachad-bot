@@ -211,6 +211,13 @@
   --radius-xl: 0.75rem;
 }
 
+/* Takes the place of `opacity-0` on a control that `group-hover:` or `hover:` reveals: without a mouse it stays visible */
+@utility hidden-until-hover {
+  @media (hover: hover) {
+    opacity: 0;
+  }
+}
+
 /* A main action (Save, Install, Send). Never an ink fill: that is a white button on a dark theme */
 @utility button-primary {
   @apply border border-divider bg-surface-elevated text-ink hover:border-divider-strong;
@@ -446,6 +453,20 @@ body::after {
 
 .light body::after {
   display: none;
+}
+
+/* A phone's or installed app's status bar icons stay white in the light theme, so the page keeps a dark strip under them.
+   The strip has no height where the page does not lie under a bar */
+.light body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background: var(--gc-dark-paper);
+  pointer-events: none;
+  z-index: 9999;
 }
 
 ::selection {

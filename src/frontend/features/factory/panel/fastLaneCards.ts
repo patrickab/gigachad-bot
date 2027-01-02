@@ -2,11 +2,10 @@
 import { compactStateLabel, type FactoryTask } from "@/lib/domain/factory"
 import type { OverviewCard } from "./brainstormOverview"
 import type { StateLook } from "./planGraph/planGraphModel"
-import { LOOK_BY_STATUS, workStatus, type WorkStatus } from "./planStatus"
+import { FINISHED_STATES, shownState, taskLook } from "./taskLook"
 
 const RECENT_DAYS = 7
 const MS_PER_DAY = 24 * 60 * 60 * 1000
-const FINISHED_STATES: ReadonlySet<string | null> = new Set(["done", "cancelled"])
 
 export interface FastLaneCard {
   id: string
@@ -27,33 +26,23 @@ export interface FastLaneSections {
   parked: FastLaneCard[]
 }
 
-const isWaitingForAnswer = (task: FactoryTask) => task.state === "waiting_answer" && !task.interrupted
-
-function statusOf(task: FactoryTask): WorkStatus {
-  if (task.interrupted) return "blocked"
-  return isWaitingForAnswer(task) ? "waiting" : workStatus(task.state)
-}
-
-function stateLabelOf(task: FactoryTask): string {
-  return compactStateLabel(task.interrupted ? "interrupted" : (task.state ?? "starting"))
-}
-
 function cardOf(task: FactoryTask): FastLaneCard {
   const changedAt = task.at ?? task.createdAt
+  const state = shownState(task)
   return {
     id: task.id,
     title: task.title,
-    look: LOOK_BY_STATUS[statusOf(task)],
-    stateLabel: stateLabelOf(task),
+    look: taskLook(state),
+    stateLabel: compactStateLabel(state),
     agentHandle: `${task.role}:${task.id}`,
     changedAt,
     landedMs: isLanded(task) ? Date.parse(changedAt) : null,
   }
 }
 
-const isLanded = (task: FactoryTask) => task.state === "done" && task.merged !== null
+const isLanded = (task: FactoryTask) => shownState(task) === "done" && task.merged !== null
 
-const isFinished = (task: FactoryTask) => FINISHED_STATES.has(task.state) && !task.interrupted
+const isFinished = (task: FactoryTask) => FINISHED_STATES.includes(shownState(task))
 
 export function shownTaskIds(cards: readonly OverviewCard[]): Set<string> {
   return new Set(cards.flatMap((card) => card.kind === "idea"

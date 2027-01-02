@@ -2,9 +2,9 @@
 
 Saved chats on the phone: begin one, read the conversation, continue it with text and files, and choose the model.
 
-Chats here are plain question and answer with a model, apart from the phone's agent threads, whose message display they reuse. They share the desktop chat's streaming code and history file, so a conversation can continue on either device.
+Chats here are plain question and answer with a model, apart from the phone's agent threads, whose message display they reuse. They share the desktop chat's streaming code, starting tools and history file, so a conversation can continue on either device.
 
-`newChat.ts` saves a new chat empty and leaves its first message as the chat's draft, which the chat screen sends once it is loaded. `useChatSession.ts` reads the history file when the chat opens and again before each message is sent, uploads a message's files, streams one reply at a time and saves each exchange once its reply has ended, also when the reply was stopped, failed or the user went to another screen of the app; a chat opened again waits for that save. `ChatConversation.tsx` shows the messages and the text field, and remembers the used model once a message is sent. When another device continued the chat in the meantime, the next message is answered on those turns and the screen shows them; a save adds the phone's turns after the stored ones. A message is not sent when the chat cannot be read. A failed save is shown, and its turns go out with the next one while the screen stays open.
+`newChat.ts` saves a new chat empty and leaves its first message as the chat's draft, which the chat screen sends once it is loaded. `useChatSession.ts` reads the history file when the chat opens and again before each message is sent, uploads a message's files, re-reads referenced files, streams one reply at a time and saves each exchange when it is sent and once its reply has ended, also when the reply was stopped, failed or the user went to another screen of the app; a chat opened again waits for the latter. `ChatConversation.tsx` shows the messages and the text field, and remembers the used model once a message is sent. When another device changes the open chat, its turns are shown once no reply runs, and a save keeps them beside the phone's. A message is not sent when the chat cannot be read. A failed save is shown, and its turns go out with the next one while the screen stays open.
 
 ## Where to change
 
@@ -48,14 +48,14 @@ Chats here are plain question and answer with a model, apart from the phone's ag
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:123-172` |
+| [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:124-173` |
 | [`ChatModelPicker`](chat/ChatModelPicker.tsx.md#interface-ChatModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:13-23` |
 | [`beginChat`](chat/newChat.ts.md#interface-beginChat) | function | ×1 | ×1 | Resolves the history file of the new chat. | `src/frontend/features/mobile/chat/newChat.ts:20-30` |
 | [`chatDraftKey`](chat/newChat.ts.md#interface-chatDraftKey) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/chat/newChat.ts:9` |
 | [`chatTitleOf`](chat/newChat.ts.md#interface-chatTitleOf) | function | ×1 | ×1 | The first line of the chat's first message, cut at a word. | `src/frontend/features/mobile/chat/newChat.ts:12-17` |
-| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:73-199` |
+| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:99-241` |
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:123-172` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:124-173` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })
@@ -93,7 +93,7 @@ export function chatTitleOf(text: string): string
 
 The first line of the chat's first message, cut at a word.
 
-**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:73-199` · function · ×1 files · ×1 uses
+**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:99-241` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatSession(historyFile: string): ChatSession

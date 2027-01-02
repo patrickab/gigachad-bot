@@ -1,4 +1,4 @@
-"""The interface of the stores that keep files by key, their errors, and helpers for text and keys."""
+"""The interface of the stores that keep files by key, their errors, and helpers for text, keys and write conflicts."""
 
 from __future__ import annotations
 
@@ -7,11 +7,14 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
     from datetime import datetime
 
 # What a writer derives from a file's content and stores beside it, for listings that do not read the content.
 Meta = dict[str, Any]
+
+# Runs of a guarded read-modify-write before it gives up, one per concurrent writer.
+GUARDED_ATTEMPTS = 10
 
 
 class StorageError(RuntimeError):
@@ -20,6 +23,22 @@ class StorageError(RuntimeError):
 
 class StorageConflictError(StorageError):
     """A file changed after the caller read the revision it is trying to save."""
+
+
+def retry_on_conflict[Result](
+    operation: Callable[[], Result], give_up_message: str, *, on_conflict: Callable[[], None] | None = None,
+) -> Result:
+    """Run *operation*, again after each conflict with another writer.
+
+    StorageConflictError with *give_up_message* once that keeps happening. *on_conflict* runs after every conflict.
+    """
+    for _ in range(GUARDED_ATTEMPTS):
+        try:
+            return operation()
+        except StorageConflictError:
+            if on_conflict:
+                on_conflict()
+    raise StorageConflictError(give_up_message)
 
 
 class NameTaken(StorageError):

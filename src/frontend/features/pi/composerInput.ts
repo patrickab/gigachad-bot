@@ -1,15 +1,8 @@
-// What a message to a coding agent means (prompt, shell command, `/compact`), and the suggestions while it is typed.
+// The suggestions while a message to a coding agent is typed (commands, skills, files), and the keys its draft is kept under.
 import { MessageSquareText, Puzzle, Shrink, Sparkles, type LucideIcon } from "lucide-react"
 import type { CompleteDraft, ComposerCompletion } from "@/features/conversation/composer/CompletionMenu"
 import { fuzzyPathScore, fuzzyScore, rankByScore } from "@/lib/fuzzy"
-import type { SkillSummary } from "@/lib/domain/threads"
-import type { PiCommand } from "./types"
-
-/** `!cmd` runs in the session's shell, `!!cmd` keeps its output out of the model's context, `/compact [instructions]` compacts it, anything else is a prompt. */
-export type ComposerAction =
-  | { kind: "prompt"; text: string }
-  | { kind: "bash"; command: string; excludeFromContext: boolean }
-  | { kind: "compact"; instructions?: string }
+import type { SkillSummary, ThreadCommand } from "@/lib/domain/threads"
 
 /** The composer's draft key of session `sessionKey`. */
 export function piDraftKey(sessionKey: string): string {
@@ -20,34 +13,21 @@ export function piDraftKey(sessionKey: string): string {
 const BUILTIN_COMMANDS: { name: string; description: string; icon: LucideIcon }[] = [
   { name: "compact", description: "Compact the context, optionally steered by instructions", icon: Shrink },
 ]
-const COMMAND_ICONS: Record<PiCommand["source"], LucideIcon> = { extension: Puzzle, prompt: MessageSquareText, skill: Sparkles }
+const COMMAND_ICONS: Record<ThreadCommand["source"], LucideIcon> = { builtin: Puzzle, extension: Puzzle, prompt: MessageSquareText, skill: Sparkles }
 const MAX_FILE_COMPLETIONS = 50
 /** Shown as a command in the draft though `/` does not offer it. */
 const HIGHLIGHT_ONLY_COMMANDS = ["reload"]
 
 /** `commands` and the user's skill library as `skill:<name>`; a skill the session itself offers stays the session's. */
-export function withSkills(commands: readonly PiCommand[], skills: readonly SkillSummary[]): PiCommand[] {
+export function withSkills(commands: readonly ThreadCommand[], skills: readonly SkillSummary[]): ThreadCommand[] {
   const offered = new Set(commands.map((command) => command.name))
-  const called = skills.map(({ name, description }): PiCommand => ({ name: `skill:${name}`, description: description ?? undefined, source: "skill" }))
+  const called = skills.map(({ name, description }): ThreadCommand => ({ name: `skill:${name}`, description: description ?? "", source: "skill" }))
   return [...commands, ...called.filter((skill) => !offered.has(skill.name))]
 }
 
 /** The names a `/` or `$` token is highlighted for, skills as `skill:<name>`. */
-export function commandNames(commands: readonly PiCommand[]): string[] {
+export function commandNames(commands: readonly ThreadCommand[]): string[] {
   return [...BUILTIN_COMMANDS.map((command) => command.name), ...commands.map((command) => command.name), ...HIGHLIGHT_ONLY_COMMANDS]
-}
-
-/** The action of sending `message`, which is `typed` and the staged texts. Only typed text ever reaches the shell. */
-export function composerAction(typed: string, message: string): ComposerAction {
-  const bang = /^!(!?)([\s\S]*)$/.exec(typed)
-  const command = bang?.[2].trim()
-  if (bang && command) return { kind: "bash", command, excludeFromContext: bang[1] === "!" }
-  const compact = /^\/compact(?:\s+([\s\S]*))?$/.exec(message)
-  if (compact) {
-    const instructions = compact[1]?.trim()
-    return instructions ? { kind: "compact", instructions } : { kind: "compact" }
-  }
-  return { kind: "prompt", text: message }
 }
 
 function callCompletion(call: string, detail: string | undefined, icon: LucideIcon, text: string): ComposerCompletion {
@@ -56,7 +36,7 @@ function callCompletion(call: string, detail: string | undefined, icon: LucideIc
 }
 
 /** The commands for a draft `/word`, the skills for a draft `$word`, best match first. */
-function callCompletions(text: string, commands: readonly PiCommand[]): ComposerCompletion[] {
+function callCompletions(text: string, commands: readonly ThreadCommand[]): ComposerCompletion[] {
   const query = text.slice(1).toLowerCase()
   const isSkillQuery = text.startsWith("$")
   const offered = commands.filter((command) => (command.source === "skill") === isSkillQuery)
@@ -89,7 +69,7 @@ export function isCommandQuery(text: string): boolean {
 }
 
 /** Suggests commands for a lone `/word`, skills for a lone `$word`, else files after `@`. */
-export function piCompletions(commands: readonly PiCommand[], files: readonly string[]): CompleteDraft {
+export function piCompletions(commands: readonly ThreadCommand[], files: readonly string[]): CompleteDraft {
   return async (text, caret) => {
     if (isCommandQuery(text)) return callCompletions(text, commands)
     return fileCompletions(text, caret, files)

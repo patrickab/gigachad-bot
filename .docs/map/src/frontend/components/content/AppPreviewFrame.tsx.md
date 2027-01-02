@@ -18,7 +18,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/factory/PreviewPane.tsx`](../../features/factory/PreviewPane.tsx.md)
-- [`src/frontend/features/pi/PreviewBody.tsx`](../../features/pi/PreviewBody.tsx.md)
+- [`src/frontend/features/threads/PreviewBody.tsx`](../../features/threads/PreviewBody.tsx.md)
 
 ## Interfaces
 

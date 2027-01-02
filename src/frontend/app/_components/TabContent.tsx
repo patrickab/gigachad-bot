@@ -2,7 +2,7 @@
 // An empty chat's composer can instead start a coding session in a picked folder, which takes images only.
 "use client"
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { anchorSceneFallback } from "deepfocus-ambient"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
@@ -18,6 +18,7 @@ import { CENTER_SURFACE_CLASS } from "@/components/ui/CenterCard"
 import { Stage } from "@/components/ui/snap-view/Stage"
 import { DockedViews } from "@/features/editor/DockedViews"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
+import { EnclosingDocument } from "@/features/editor/openDocuments"
 import { TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { newPiItem, shownItem, threadItem, useMarkTabActivity, useTab, useTabShown, type WorkspaceItem } from "@/contexts/TabContext"
 import type { Attachment } from "@/lib/domain/types"
@@ -43,15 +44,23 @@ interface TabContentProps {
   /** Open a chat in the tab `tabId`: the asking one may no longer be in front by then. */
   onOpenChat: (historyFile: string, tabId: string) => void
   onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void
+  /** A reply begins or ends streaming into the chat of tab `tabId`. */
+  onStreamingChange?: (tabId: string, isStreaming: boolean) => void
   /** Open the file at an absolute path as a document of the chat in front. */
   onOpenInWorkbench?: (path: string) => void
   reveal: ChatReveal
   newChatNotice?: NewChatNotice | null
 }
 
+/** Lets `saveOpenDocument` with the tab's id save all its editors. */
+function TabDocuments({ children }: { children: ReactNode }) {
+  const { tab } = useTab()
+  return <EnclosingDocument path={tab.id}>{children}</EnclosingDocument>
+}
+
 // This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed
 export const TabContent = memo(function TabContent(props: TabContentProps) {
-  return <FilePanelProvider onOpenInWorkbench={props.onOpenInWorkbench}><ErrorBoundary><TopBarSlotProvider><TabWorkspace {...props} /></TopBarSlotProvider></ErrorBoundary><DockedViews /></FilePanelProvider>
+  return <TabDocuments><FilePanelProvider onOpenInWorkbench={props.onOpenInWorkbench}><ErrorBoundary><TopBarSlotProvider><TabWorkspace {...props} /></TopBarSlotProvider></ErrorBoundary><DockedViews /></FilePanelProvider></TabDocuments>
 })
 
 /**
@@ -66,7 +75,7 @@ export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatConta
   return <ChatContainer {...props} messages={messages} isStreaming={isStreaming} onCancel={chat.cancel} />
 }
 
-function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabContentProps) {
+function TabWorkspace({ onOpenChat, onOpenItem, onStreamingChange, reveal, newChatNotice }: TabContentProps) {
   const { tab, isActive, setWorkspaceItem, dropItem } = useTab()
   const markActivity = useMarkTabActivity()
   const { projectSlug, config } = tab
@@ -83,6 +92,12 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
   const openBranch = useCallback((historyFile: string) => onOpenChat(historyFile, tab.id), [onOpenChat, tab.id])
   const { chatProps, isEmptyChat, chatConfig, reasoningLevels, reasoningEffort, filePicker, docs, turns, saveAs } = useTabChat({ onOpenChat: openBranch, onOpenItem })
   const { chat, chatInputRef, draftKey: chatDraftKey } = chatProps
+  const isStreaming = useStore(chat, (state) => state.isStreaming)
+  useEffect(() => {
+    if (!isStreaming) return
+    onStreamingChange?.(tab.id, true)
+    return () => onStreamingChange?.(tab.id, false)
+  }, [isStreaming, onStreamingChange, tab.id])
   useTabRecording(mainArea, { isEmptyChat, isChatLoading: chatProps.historyLoading && chatProps.loadFailure === null })
   const { models } = chatConfig
   const modelProps: ModelProps = { models, loadError: chatConfig.modelLoadError, onProvidersChange: chatConfig.saveModelProviders, onTabOrderChange: chatConfig.saveModelTabOrder, onDefaultsChange: chatConfig.saveModelDefaults }
@@ -94,13 +109,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
   const [folderNotice, setFolderNotice] = useState(newChatNotice?.tabId === tab.id ? newChatNotice.text : null)
   const [carried, setCarried] = useState<CarriedDraft | null>(null)
   const dropCarried = useCallback(() => setCarried(null), [])
-  /** Images on their way back from the launcher, attached once the chat's composer is mounted again. */
-  const returningImages = useRef<Attachment[]>([])
   const shown = shownItem(tab)
-  const isChatShown = shown === null
-  useEffect(() => {
-    if (isChatShown) returningImages.current.splice(0).forEach((image) => chatInputRef.current?.addAttachment(image))
-  }, [isChatShown, chatInputRef])
 
   /** Open the launcher in `picked`, or the chat for null, with the draft of the composer it was picked in. */
   const openFolder = (picked: string | null, draft: CarriedDraft) => {
@@ -110,7 +119,6 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
     if (folder === null) moveComposerDraft(fromKey, chatDraftKey, imagesAmong)
     else moveComposerDraft(fromKey, piDraftKey(newThreadSessionKey(folder)))
     if (folder === null) {
-      returningImages.current = imagesAmong(draft.attachments)
       dropItem()
       return
     }
@@ -126,7 +134,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
     if (unfit.length > 0) return setFolderNotice(`A coding session takes images only: remove ${unfit.map(({ name }) => name).join(", ")} first`)
     // The last used model is the launcher's own default, below a project's: only another one counts as picked in this chat
     const model = config.selectedModel === lastModel ? null : config.selectedModel || null
-    openFolder(picked, { attachments, model, thinking: reasoningEffort })
+    openFolder(picked, { model, thinking: reasoningEffort })
   }
   const onOpenThread = (thread: ThreadSummary) => onOpenItem(threadItem(thread, projectSlug))
   const handleSend = (text: string, attachments: Attachment[]): false | Promise<void> => {

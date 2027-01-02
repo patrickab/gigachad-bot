@@ -2,7 +2,7 @@
 
 The phone's start list: agent sessions and chats in one list, newest first, searchable and with actions per row.
 
-Agent sessions and chats come from separate sources, and this directory merges them into one kind of row. The list of agent sessions is live, while chats are read when the list opens and again when the app returns to the foreground. A search finds agent sessions by content, title and folder and chats through the chat search, and the list can be filtered by kind and project. The actions on a session are rows of a bottom sheet.
+Agent sessions and chats come from separate sources, and this directory merges them into one kind of row. The list of agent sessions is live, while chats are read when the list opens and again when the app returns to the foreground. A search finds agent sessions by content, title and folder and chats through the chat search, and the list can be filtered by kind and project. The actions on a session are rows of a bottom sheet. A login without host access gets no kind filter and no error about agent sessions, and its search asks for chats only, since the backend's refusal of the thread search would fail the chat search with it.
 
 ## Where to change
 
@@ -24,6 +24,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 ## Imports from
 
 - [`src/frontend/components/ui/`](../../components/ui.md)
+- [`src/frontend/contexts/`](../../contexts.md)
 - [`src/frontend/features/mobile/`](../mobile.md)
 - [`src/frontend/features/mobile/chat/`](chat.md)
 - [`src/frontend/features/settings/`](../settings.md)
@@ -45,7 +46,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:30-87` |
-| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:125-192` |
+| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:132-202` |
 
 **`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:30-87` · function · ×1 files · ×1 uses
 
@@ -58,7 +59,7 @@ export function SessionActions({ row, onDone, onGone }: {
 })
 ```
 
-**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:125-192` · function · ×1 files · ×1 uses
+**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:132-202` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionsScreen()

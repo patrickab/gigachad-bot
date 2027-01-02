@@ -2,11 +2,11 @@
 
 Records what changed in each user's data, so that the user's other devices can catch up.
 
-The stores of documents, canvases, assets and file roots write a row here in the transaction that changes a resource; a write to a file on disk is recorded after it. A device asks for everything after the last sequence number it saw and reloads the resources named. The module also defines the user scope (connection pool, user, acting device) that stores are built with.
+The stores of documents, canvases, assets, file roots and user settings write a row here in the transaction that changes a resource; a write to a file on disk is recorded after it. A device (one loaded page of the app) asks for everything after the last sequence number it saw and reloads the resources named. The module also defines the user scope (connection pool, user, acting device) that stores are built with.
 
 Consumes:
 - The `changes` table, whose sequence numbers order a user's changes by when they became visible
-- The database trigger that gives each row its final sequence number at commit (db/schema/0039_change_commit_order.sql)
+- The database trigger that gives each row its final sequence number at commit (db/schema/0057_schema.sql)
 
 Provides:
 - The latest change per resource after a cursor, oldest first
@@ -24,8 +24,9 @@ Facts:
 - A notice without a change row carries sequence number 0, below every cursor, so the sync streams pass over it
 - The numbering lock must not move into the recording call: a rename records first and locks assets later, an asset write does the reverse, so they would deadlock
 - Pruning skips rows another transaction holds, so several rows per resource can exist and readers must still collapse them
-- The version is empty for deletes, vacated rename sources, vault roots and files on disk
+- The version is empty for deletes, vacated rename sources, vault roots, user settings and files on disk
 - The new key of a moved resource is recorded only when the caller passes it: renames within one folder do, project renames and moves to another folder do not, so other devices cannot follow those
+- A new resource kind needs a schema step that widens the table's check (db/schema/0071_setting_changes_sync.sql)
 
 ## Directory
 
@@ -48,12 +49,13 @@ Facts:
 - [`src/lib/machine_sync/settings_sync.py`](../machine_sync/settings_sync.py.md)
 - [`src/lib/storage/asset_store.py`](asset_store.py.md)
 - [`src/lib/storage/postgres_data_store.py`](postgres_data_store.py.md)
+- [`src/lib/storage/user_settings.py`](user_settings.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserScope`](#interface-UserScope) | class | ×13 | ×37 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
+| [`UserScope`](#interface-UserScope) | class | ×14 | ×40 | The user, and the device (one loaded page) they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
 | [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | The LIKE pattern (escape character backslash) of all keys below *key*. An empty *key* matches everything. | `src/lib/storage/changes.py:21-24` |
 | [`CHANNEL`](#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
 | [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:18` |
@@ -62,13 +64,13 @@ Facts:
 
 <a id="interface-UserScope"></a>
 
-**`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×13 files · ×37 uses
+**`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×14 files · ×40 uses
 
 ```python
 class UserScope
 ```
 
-The user, and the device they act from, that database access is limited to.
+The user, and the device (one loaded page) they act from, that database access is limited to.
 
 <a id="interface-like_prefix"></a>
 

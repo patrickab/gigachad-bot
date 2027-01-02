@@ -7,7 +7,7 @@ Consumes:
 
 Provides:
 - Chat listings, newest first, from stored metadata without reading bodies; a branch's entry says whether its parent has diverged, so that a merge would be refused
-- Case-insensitive content search over questions and answers
+- Case-insensitive content search over questions and answers, an answer's reasoning tags read as line breaks
 - Revision-guarded saves, branching and merging
 - A move answers the new path of every chat that moved, by its old one
 
@@ -15,6 +15,7 @@ Invariants:
 - Writes and deletes of a chat that was read are guarded by the revision read
 - An unreadable stored chat is not replaced: save, branch, move and a merge that would rewrite it raise; deleting it still works
 - A save that names no expected revision overwrites the stored messages without a check
+- A search hit's ordinal counts in the text with reasoning tags replaced, which the frontend's `untaggedAnswer` must reproduce
 
 Facts:
 - A save stores the fields that are not None over the stored ones, so an empty string replaces; an empty message list never replaces the stored messages
@@ -46,17 +47,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatStore`](#interface-ChatStore) | class | ×6 | ×20 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:83-566` |
-| [`GUARDED_ATTEMPTS`](#interface-GUARDED_ATTEMPTS) | constant | ×1 | ×1 |  | `src/lib/content/chat_store.py:29` |
-| [`ParentDiverged`](#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:32-33` |
-| [`Chat`](#interface-Chat) | class | ×0 | ×0 | A stored chat. Files of older versions hold a bare message list. | `src/lib/content/chat_store.py:37-68` |
-| [`ChatTxn`](#interface-ChatTxn) | class | ×0 | ×0 | The writes and deletes of one operation, committed together. | `src/lib/content/chat_store.py:72-80` |
-| [`SEARCH_MATCH_CAP`](#interface-SEARCH_MATCH_CAP) | constant | ×0 | ×0 |  | `src/lib/content/chat_store.py:707` |
-| [`SNIPPET_CONTEXT`](#interface-SNIPPET_CONTEXT) | constant | ×0 | ×0 |  | `src/lib/content/chat_store.py:709` |
+| [`ChatStore`](#interface-ChatStore) | class | ×6 | ×20 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:88-568` |
+| [`ParentDiverged`](#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:37-38` |
+| [`Chat`](#interface-Chat) | class | ×0 | ×0 | A stored chat. Files of older versions hold a bare message list. | `src/lib/content/chat_store.py:42-73` |
+| [`ChatTxn`](#interface-ChatTxn) | class | ×0 | ×0 | The writes and deletes of one operation, committed together. | `src/lib/content/chat_store.py:77-85` |
+| [`SEARCH_MATCH_CAP`](#interface-SEARCH_MATCH_CAP) | constant | ×0 | ×0 |  | `src/lib/content/chat_store.py:709` |
+| [`SNIPPET_CONTEXT`](#interface-SNIPPET_CONTEXT) | constant | ×0 | ×0 |  | `src/lib/content/chat_store.py:711` |
 
 <a id="interface-ChatStore"></a>
 
-**`ChatStore`** · `src/lib/content/chat_store.py:83-566` · class · ×6 files · ×20 uses
+**`ChatStore`** · `src/lib/content/chat_store.py:88-568` · class · ×6 files · ×20 uses
 
 ```python
 class ChatStore
@@ -64,17 +64,9 @@ class ChatStore
 
 The chats of one user, addressed by their file name below the chat root.
 
-<a id="interface-GUARDED_ATTEMPTS"></a>
-
-**`GUARDED_ATTEMPTS`** · `src/lib/content/chat_store.py:29` · constant · ×1 files · ×1 uses
-
-```python
-GUARDED_ATTEMPTS
-```
-
 <a id="interface-ParentDiverged"></a>
 
-**`ParentDiverged`** · `src/lib/content/chat_store.py:32-33` · class · ×1 files · ×1 uses
+**`ParentDiverged`** · `src/lib/content/chat_store.py:37-38` · class · ×1 files · ×1 uses
 
 ```python
 class ParentDiverged(ValueError)
@@ -84,7 +76,7 @@ The parent chat gained pairs after the branch point, so a merge would interleave
 
 <a id="interface-Chat"></a>
 
-**`Chat`** · `src/lib/content/chat_store.py:37-68` · class · ×0 files · ×0 uses
+**`Chat`** · `src/lib/content/chat_store.py:42-73` · class · ×0 files · ×0 uses
 
 ```python
 class Chat
@@ -94,7 +86,7 @@ A stored chat. Files of older versions hold a bare message list.
 
 <a id="interface-ChatTxn"></a>
 
-**`ChatTxn`** · `src/lib/content/chat_store.py:72-80` · class · ×0 files · ×0 uses
+**`ChatTxn`** · `src/lib/content/chat_store.py:77-85` · class · ×0 files · ×0 uses
 
 ```python
 class ChatTxn
@@ -104,7 +96,7 @@ The writes and deletes of one operation, committed together.
 
 <a id="interface-SEARCH_MATCH_CAP"></a>
 
-**`SEARCH_MATCH_CAP`** · `src/lib/content/chat_store.py:707` · constant · ×0 files · ×0 uses
+**`SEARCH_MATCH_CAP`** · `src/lib/content/chat_store.py:709` · constant · ×0 files · ×0 uses
 
 ```python
 SEARCH_MATCH_CAP
@@ -112,7 +104,7 @@ SEARCH_MATCH_CAP
 
 <a id="interface-SNIPPET_CONTEXT"></a>
 
-**`SNIPPET_CONTEXT`** · `src/lib/content/chat_store.py:709` · constant · ×0 files · ×0 uses
+**`SNIPPET_CONTEXT`** · `src/lib/content/chat_store.py:711` · constant · ×0 files · ×0 uses
 
 ```python
 SNIPPET_CONTEXT

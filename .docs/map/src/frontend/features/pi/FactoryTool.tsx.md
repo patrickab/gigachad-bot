@@ -7,11 +7,10 @@ Agents start and steer background coding work through one `factory` tool. This f
 Consumes:
 - The tool call's `action` string plus free parameters, and the run's text and `details`
 - The tool-renderer registry, in which a call can be passed on with `next()`
-- The row frame shared by all tool rows
+- The row frame, details box and collapsed result shared by all tool rows
 
 Provides:
 - The transcript rendering of `factory` tool calls, except those it leaves to the next renderer
-- The details box and the collapsed result of a finished run, reused by other tool rows
 
 Invariants:
 - A card replaces the row only once the run has finished without an error
@@ -30,44 +29,15 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/content/WholeOutput.tsx`](../../components/content/WholeOutput.tsx.md)
 - [`src/frontend/components/ui/Disclosure.tsx`](../../components/ui/Disclosure.tsx.md)
-- [`src/frontend/features/conversation/tools/DiffView.tsx`](../conversation/tools/DiffView.tsx.md)
 - [`src/frontend/features/conversation/tools/RowFigures.tsx`](../conversation/tools/RowFigures.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](../conversation/tools/ToolRowFrame.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](FactoryCard.tsx.md)
 - [`src/frontend/features/pi/factoryCard.ts`](factoryCard.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](factoryView.tsx.md)
 - [`src/frontend/features/pi/renderers.ts`](renderers.ts.md)
-- [`src/frontend/features/pi/types.ts`](types.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/pi/MemoryTool.tsx`](MemoryTool.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
-
-## Interfaces
-
-| Name | Kind | Imported by (files) | Uses | Description | Location |
-| --- | --- | --- | --- | --- | --- |
-| [`ResultDisclosure`](#interface-ResultDisclosure) | function | ×1 | ×1 | A finished run's result, collapsed. | `src/frontend/features/pi/FactoryTool.tsx:24-34` |
-| [`RowDetails`](#interface-RowDetails) | function | ×1 | ×2 |  | `src/frontend/features/pi/FactoryTool.tsx:19-21` |
-
-<a id="interface-ResultDisclosure"></a>
-
-**`ResultDisclosure`** · `src/frontend/features/pi/FactoryTool.tsx:24-34` · function · ×1 files · ×1 uses
-
-```tsx
-export function ResultDisclosure({ run }: { run: ToolRun | undefined })
-```
-
-A finished run's result, collapsed.
-
-<a id="interface-RowDetails"></a>
-
-**`RowDetails`** · `src/frontend/features/pi/FactoryTool.tsx:19-21` · function · ×1 files · ×2 uses
-
-```tsx
-export function RowDetails({ children }: { children: ReactNode })
-```

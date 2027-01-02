@@ -26,10 +26,13 @@ export async function fetchPiFiles(scope: PiFileScope): Promise<string[]> {
   return files.map((file) => file.path)
 }
 
-/** Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). */
+/**
+ * Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to the path that follows `@`.
+ * Absolute, as the session may work in a worktree of that folder; relative where a space would end the mention early.
+ */
 export async function pastePiVideo(video: File, scope: PiFileScope): Promise<string> {
-  const { mention } = await dataOf(apiClient.POST("/api/pi/pastes", { params: { query: scope }, body: fileForm(video) }))
-  return mention
+  const { path, mention } = await dataOf(apiClient.POST("/api/pi/pastes", { params: { query: scope }, body: fileForm(video) }))
+  return /\s/.test(path) ? mention : path
 }
 
 /** A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source. */

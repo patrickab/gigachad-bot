@@ -229,7 +229,7 @@ Facts:
 | [`TaskView`](#interface-TaskView) | interface | ×25 | ×77 | A task as every client sees it. `running`: a live runner holds the task, or its launch is under way. | `packages/agent-factory/src/answers.ts:312-388` |
 | [`State`](#interface-State) | type | ×24 | ×44 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:29` |
 | [`WaveStage`](#interface-WaveStage) | type | ×20 | ×43 |  | `packages/agent-factory/src/answers.ts:435` |
-| [`WaveView`](#interface-WaveView) | interface | ×20 | ×69 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:550-607` |
+| [`WaveView`](#interface-WaveView) | interface | ×20 | ×71 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:550-607` |
 | [`PlanState`](#interface-PlanState) | interface | ×18 | ×77 |  | `packages/agent-factory/src/answers.ts:624-644` |
 | [`Usage`](#interface-Usage) | type | ×16 | ×49 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:218` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×15 | ×26 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:42-48` |
@@ -501,7 +501,7 @@ export type WaveStage
 
 <a id="interface-WaveView"></a>
 
-**`WaveView`** · `packages/agent-factory/src/answers.ts:550-607` · interface · ×20 files · ×69 uses
+**`WaveView`** · `packages/agent-factory/src/answers.ts:550-607` · interface · ×20 files · ×71 uses
 
 ```ts
 export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "isQueued" | "base" | "contracts">

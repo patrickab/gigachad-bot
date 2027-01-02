@@ -40,7 +40,7 @@ Facts:
 - [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](../features/factory/panel/useFastLaneTasks.ts.md)
 - [`src/frontend/features/factory/panel/useSessionWaves.ts`](../features/factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
-- [`src/frontend/features/pi/ThreadAgents.tsx`](../features/pi/ThreadAgents.tsx.md)
+- [`src/frontend/features/threads/ThreadAgents.tsx`](../features/threads/ThreadAgents.tsx.md)
 - [`src/frontend/features/threads/useSupervisedWork.ts`](../features/threads/useSupervisedWork.ts.md)
 
 ## Interfaces

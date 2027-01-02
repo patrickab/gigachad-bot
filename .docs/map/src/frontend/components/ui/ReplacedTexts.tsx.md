@@ -24,10 +24,20 @@ Messages with the user's text that a file does not hold, to copy it from: anothe
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`offerLostText`](#interface-offerLostText) | function | ×2 | ×3 | Tell the user why the file at `path` lacks their `text`. A blank `text` shows the message alone. | `src/frontend/components/ui/ReplacedTexts.tsx:26-28` |
 | [`ReplacedTexts`](#interface-ReplacedTexts) | function | ×1 | ×1 | All open messages, rendered once for the whole app. | `src/frontend/components/ui/ReplacedTexts.tsx:52-60` |
-| [`offerLostText`](#interface-offerLostText) | function | ×1 | ×2 | Tell the user why the file at `path` lacks their `text`. A blank `text` shows the message alone. | `src/frontend/components/ui/ReplacedTexts.tsx:26-28` |
+| [`linesReplacedBy`](#interface-linesReplacedBy) | function | ×1 | ×1 | The lines of `mine` from the first to the last one that differs from `theirs`. | `src/frontend/components/ui/ReplacedTexts.tsx:31-39` |
 | [`offerReplacedText`](#interface-offerReplacedText) | function | ×1 | ×2 | Show what of `mine` the text `theirs` replaced in the file at `path`. False when that is no text, e.g. for removed… | `src/frontend/components/ui/ReplacedTexts.tsx:42-47` |
-| [`linesReplacedBy`](#interface-linesReplacedBy) | function | ×0 | ×0 | The lines of `mine` from the first to the last one that differs from `theirs`. | `src/frontend/components/ui/ReplacedTexts.tsx:31-39` |
+
+<a id="interface-offerLostText"></a>
+
+**`offerLostText`** · `src/frontend/components/ui/ReplacedTexts.tsx:26-28` · function · ×2 files · ×3 uses
+
+```tsx
+export function offerLostText(path: string, text: string, reason: LossReason): void
+```
+
+Tell the user why the file at `path` lacks their `text`. A blank `text` shows the message alone.
 
 <a id="interface-ReplacedTexts"></a>
 
@@ -39,15 +49,15 @@ export function ReplacedTexts()
 
 All open messages, rendered once for the whole app.
 
-<a id="interface-offerLostText"></a>
+<a id="interface-linesReplacedBy"></a>
 
-**`offerLostText`** · `src/frontend/components/ui/ReplacedTexts.tsx:26-28` · function · ×1 files · ×2 uses
+**`linesReplacedBy`** · `src/frontend/components/ui/ReplacedTexts.tsx:31-39` · function · ×1 files · ×1 uses
 
 ```tsx
-export function offerLostText(path: string, text: string, reason: LossReason): void
+export function linesReplacedBy(theirs: string, mine: string): string
 ```
 
-Tell the user why the file at `path` lacks their `text`. A blank `text` shows the message alone.
+The lines of `mine` from the first to the last one that differs from `theirs`.
 
 <a id="interface-offerReplacedText"></a>
 
@@ -58,13 +68,3 @@ export function offerReplacedText(path: string, mine: string, theirs: string): b
 ```
 
 Show what of `mine` the text `theirs` replaced in the file at `path`. False when that is no text, e.g. for removed lines.
-
-<a id="interface-linesReplacedBy"></a>
-
-**`linesReplacedBy`** · `src/frontend/components/ui/ReplacedTexts.tsx:31-39` · function · ×0 files · ×0 uses
-
-```tsx
-export function linesReplacedBy(theirs: string, mine: string): string
-```
-
-The lines of `mine` from the first to the last one that differs from `theirs`.

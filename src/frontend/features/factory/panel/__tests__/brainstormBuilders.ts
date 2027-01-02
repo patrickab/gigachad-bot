@@ -1,5 +1,5 @@
 // Builders of a brainstorm for the panel's tests: records and graph nodes start from the published sample, `fields` overwrite them.
-import type { BrainstormRecordName, GraphNodeKind, GraphStatus } from "agent-factory/answers"
+import type { BrainstormRecordName, GraphNodeKind, GraphStatus, WorkNode, WorkState } from "agent-factory/answers"
 import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
 import type { Brainstorm, BrainstormGraphNode, BrainstormItem, BrainstormRef } from "@/lib/domain/brainstorm"
 
@@ -37,7 +37,17 @@ export const graphNode = (kind: string, id: string, from: string[], fields: Part
   needsOwner: false, ...fields,
 })
 
-/** The brainstorm of `REF` with these records, a graph node for each of them ("open" unless `statuses` names its id) and `extraNodes`. */
+export const workNode = (kind: WorkNode["kind"], id: string, parent: string | null, state: WorkState, fields: Partial<WorkNode> = {}): WorkNode =>
+  ({ id, kind, title: id, parent, state, why: null, progress: null, after: [], actions: [], ...fields })
+
+const WORK_STATE_BY_STATUS: Partial<Record<GraphStatus, WorkState>> = { landed: "done", cancelled: "cancelled", building: "running", parked: "parked" }
+const workStateOf = ({ approved }: BrainstormItem<"plan">, status: GraphStatus): WorkState =>
+  WORK_STATE_BY_STATUS[status] ?? (approved === "yes" ? "ready" : "draft")
+
+/**
+ * The brainstorm of `REF` with these records, a graph node for each of them ("open" unless `statuses` names its id) and `extraNodes`.
+ * As from the factory, each plan has a work node, its state by its status; waves and tasks have none.
+ */
 export function brainstormOf(
   items: { [R in BrainstormRecordName]?: BrainstormItem<R>[] }, extraNodes: BrainstormGraphNode[] = [], statuses: Record<string, GraphStatus> = {},
 ): Brainstorm {
@@ -45,5 +55,6 @@ export function brainstormOf(
   const logs = Object.fromEntries(records.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as Brainstorm["logs"]
   const recordNodes = records.flatMap((record) =>
     (items[record] ?? []).map((item) => graphNode(record, item.id, item.from ?? [], { status: statuses[item.id] ?? "open" })))
-  return { ...SAMPLE, ...REF, work: { nodes: [] }, logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
+  const planWork = (items.plan ?? []).map((item) => workNode("plan", item.id, null, workStateOf(item, statuses[item.id] ?? "open")))
+  return { ...SAMPLE, ...REF, work: { nodes: planWork }, logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
 }

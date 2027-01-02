@@ -39,9 +39,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`prepareWorkbench`](#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:13-15` |
 | [`OpenedWorkbenchChat`](#interface-OpenedWorkbenchChat) | interface | ×2 | ×9 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:59-66` |
 | [`markWorkbenchChatInformed`](#interface-markWorkbenchChatInformed) | function | ×2 | ×2 | Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. | `src/frontend/lib/client/api/workbench.ts:96-99` |
+| [`prepareWorkbench`](#interface-prepareWorkbench) | function | ×2 | ×2 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:13-15` |
 | [`PreparedWorkbench`](#interface-PreparedWorkbench) | interface | ×1 | ×2 |  | `src/frontend/lib/client/api/workbench.ts:7-10` |
 | [`createWorkbenchDocument`](#interface-createWorkbenchDocument) | function | ×1 | ×1 | Create workbench document *name* (`.tex` or `.md`) of project *slug* on disk, listed in its files. Resolves to its path. | `src/frontend/lib/client/api/workbench.ts:22-25` |
 | [`fetchWorkbenchChats`](#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:90-93` |
@@ -52,16 +52,6 @@ Facts:
 | [`WorkbenchChatKind`](#interface-WorkbenchChatKind) | type | ×0 | ×0 | What a workbench chat is about, from its path: the system prompt and folder follow it. | `src/frontend/lib/client/api/workbench.ts:43` |
 | [`WorkbenchChatLink`](#interface-WorkbenchChatLink) | interface | ×0 | ×0 | The threads of one file's chat, first linked first; `active` is null before the first one. `moved` are those not told… | `src/frontend/lib/client/api/workbench.ts:49-53` |
 | [`WorkbenchPdfText`](#interface-WorkbenchPdfText) | type | ×0 | ×0 | A PDF chat's extracted text: `ready` at an absolute path, `pending` while it is extracted, or `failed` when it could… | `src/frontend/lib/client/api/workbench.ts:56` |
-
-<a id="interface-prepareWorkbench"></a>
-
-**`prepareWorkbench`** · `src/frontend/lib/client/api/workbench.ts:13-15` · function · ×3 files · ×3 uses
-
-```ts
-export function prepareWorkbench(path: string): Promise<PreparedWorkbench>
-```
-
-Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back.
 
 <a id="interface-OpenedWorkbenchChat"></a>
 
@@ -82,6 +72,16 @@ export async function markWorkbenchChatInformed(path: string, threadId: string):
 ```
 
 Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link.
+
+<a id="interface-prepareWorkbench"></a>
+
+**`prepareWorkbench`** · `src/frontend/lib/client/api/workbench.ts:13-15` · function · ×2 files · ×2 uses
+
+```ts
+export function prepareWorkbench(path: string): Promise<PreparedWorkbench>
+```
+
+Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back.
 
 <a id="interface-PreparedWorkbench"></a>
 

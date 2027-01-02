@@ -26,9 +26,9 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/conversation/tools/MemoryTool.tsx`](MemoryTool.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](../../pi/FactoryTool.tsx.md)
-- [`src/frontend/features/pi/MemoryTool.tsx`](../../pi/MemoryTool.tsx.md)
 
 ## Interfaces
 

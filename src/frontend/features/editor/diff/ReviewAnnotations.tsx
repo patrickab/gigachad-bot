@@ -60,7 +60,7 @@ function NoteCard({ note, outdated, actions }: { note: ReviewNote; outdated: boo
         <p className="whitespace-pre-wrap break-words leading-5">{note.comment}</p>
         {outdated && <pre className="mt-1.5 overflow-x-auto font-mono text-[11px] leading-4 text-ink-faint">{note.quote.join("\n")}</pre>}
       </div>
-      <div className="-my-0.5 flex shrink-0 gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+      <div className="-my-0.5 flex shrink-0 gap-0.5 hidden-until-hover group-hover:opacity-100 group-focus-within:opacity-100">
         <button type="button" aria-label="Edit note" onClick={() => actions.startDraft({ anchor: note, noteId: note.id, comment: note.comment })} className={ICON_BUTTON}>
           <Pencil className="h-3 w-3" />
         </button>

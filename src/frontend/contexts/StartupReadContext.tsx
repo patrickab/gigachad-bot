@@ -2,12 +2,8 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useState, type ReactNode } from "react"
-import { currentConnectionPool, leaveConnectionPool, syncCursorReady } from "@/lib/client"
+import { loadWithRetries, syncCursorReady } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
-
-const STARTUP_TIMEOUT_MS = 15_000
-// Long enough to get past e.g. a backend restart
-const AUTO_RETRY_DELAY_MS = 2_000
 
 type ReadFailure = { label: string; error: string; loading: boolean; retry: () => void }
 type ReportFailure = (id: string, failure: ReadFailure | null) => void
@@ -56,58 +52,33 @@ export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => 
 
   useEffect(() => {
     if (!enabled) return
-    let disposed = false
-    let controller: AbortController | null = null
-    let failed = false
-    let autoRetried = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let autoRetryTimer: ReturnType<typeof setTimeout> | undefined
+    const controller = new AbortController()
+    const { signal } = controller
+    // Reading after the change feed holds its head means every later change arrives as an event, none is replayed.
+    const loadAfterCursor = (attemptSignal: AbortSignal) => syncCursorReady().then(() => load(attemptSignal))
 
-    const retry = () => { void run() }
-    const run = async () => {
-      if (disposed || controller) return
-      const attempt = new AbortController()
-      const pool = currentConnectionPool()
-      controller = attempt
+    const run = async (automaticRetryCount: number) => {
       setError(null)
-      if (failed) report(id, { label, error: "", loading: true, retry })
       try {
-        const timeout = new Promise<never>((_, reject) => {
-          timer = setTimeout(() => {
-            reject(new Error("The backend did not respond within 15 seconds."))
-            attempt.abort()
-            leaveConnectionPool(pool)
-          }, STARTUP_TIMEOUT_MS)
-        })
-        // Reading after the change feed holds its head means every later change arrives as an event, none is replayed.
-        const value = await Promise.race([syncCursorReady().then(() => load(attempt.signal)), timeout])
-        if (disposed) return
+        const value = await loadWithRetries(loadAfterCursor, signal, (_, failureCount) => failureCount <= automaticRetryCount)
+        if (signal.aborted) return
         applyValue(value)
         report(id, null)
       } catch (cause) {
-        if (disposed) return
-        attempt.abort()
-        if (!autoRetried) {
-          autoRetried = true
-          autoRetryTimer = setTimeout(retry, AUTO_RETRY_DELAY_MS)
-          return
-        }
-        failed = true
+        if (signal.aborted) return
         const error = errorMessage(cause, "The backend request failed.")
         setError(error)
         report(id, { label, error, loading: false, retry })
-      } finally {
-        clearTimeout(timer)
-        controller = null
       }
     }
+    const retry = () => {
+      report(id, { label, error: "", loading: true, retry })
+      void run(0)
+    }
 
-    void run()
+    void run(1)
     return () => {
-      disposed = true
-      clearTimeout(timer)
-      clearTimeout(autoRetryTimer)
-      controller?.abort()
+      controller.abort()
       report(id, null)
     }
   }, [enabled, id, label, load, report])

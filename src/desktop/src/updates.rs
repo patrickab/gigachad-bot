@@ -1,12 +1,19 @@
 //! The app commands through which the frontend updates the app from the rolling GitHub release.
 //! Only an AppImage, the Windows installer's app and the APK update themselves; other builds see no update.
 
+#[cfg(desktop)]
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use serde::Serialize;
 use tauri::AppHandle;
 #[cfg(desktop)]
 use tauri::utils::{config::BundleType, platform::bundle_type};
 #[cfg(desktop)]
 use tauri_plugin_updater::{Update, UpdaterExt};
+
+/// Set once this process replaced its own AppImage: it keeps running the old version, which would find the update again.
+#[cfg(desktop)]
+static IS_UPDATE_INSTALLED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
@@ -57,7 +64,8 @@ pub async fn desktop_update_check(app: AppHandle) -> Result<UpdateCheck, String>
     })
 }
 
-/// Download, verify and install the update, then relaunch; resolves only when no update is available.
+/// Download, verify and install the update. On Linux it takes effect at the next start; on Windows the plugin ends
+/// the app and the installer starts the new version, so there this resolves only when no update is available.
 #[cfg(desktop)]
 #[tauri::command]
 pub async fn desktop_update_install(app: AppHandle) -> Result<(), String> {
@@ -71,7 +79,8 @@ pub async fn desktop_update_install(app: AppHandle) -> Result<(), String> {
         .download_and_install(|_, _| {}, || {})
         .await
         .map_err(|error| log_failure("install", error.to_string()))?;
-    app.restart()
+    IS_UPDATE_INSTALLED.store(true, Ordering::Relaxed);
+    Ok(())
 }
 
 #[cfg(desktop)]
@@ -85,7 +94,8 @@ async fn find_update(app: &AppHandle) -> Result<Option<Update>, String> {
 
 #[cfg(desktop)]
 fn updates_itself() -> bool {
-    matches!(bundle_type(), Some(BundleType::AppImage | BundleType::Nsis))
+    let is_updatable_bundle = matches!(bundle_type(), Some(BundleType::AppImage | BundleType::Nsis));
+    is_updatable_bundle && !IS_UPDATE_INSTALLED.load(Ordering::Relaxed)
 }
 
 fn log_failure(step: &str, reason: String) -> String {

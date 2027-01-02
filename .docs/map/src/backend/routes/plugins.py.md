@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - Listing plugins runs no plugin code; an unusable `plugin.json` shows up as an entry with its error.
-- A live socket that keeps the plugin's server running and reports changed data or changed plugin files.
+- A live socket that keeps the plugin's server running, reports changed data or changed plugin files and sends a regular `ping` frame.
 
 Invariants:
 - Every route needs host access, because a plugin's server runs with the user's rights. Actions and the live socket also need a trusted origin; a read without an origin is refused only when the browser marks it as coming from another site.
@@ -55,7 +55,7 @@ Facts:
 | [`call_action`](#interface-call_action) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:81-84` |
 | [`get_page`](#interface-get_page) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:75-77` |
 | [`list_plugins`](#interface-list_plugins) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:65-71` |
-| [`live`](#interface-live) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:88-107` |
+| [`live`](#interface-live) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:88-108` |
 | [`project_directory`](#interface-project_directory) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:52-58` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/plugins.py:27` |
 
@@ -125,7 +125,7 @@ def list_plugins() -> PluginList
 
 <a id="interface-live"></a>
 
-**`live`** · `src/backend/routes/plugins.py:88-107` · function · ×0 files · ×0 uses
+**`live`** · `src/backend/routes/plugins.py:88-108` · function · ×0 files · ×0 uses
 
 ```python
 async def live(

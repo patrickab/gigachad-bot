@@ -1,20 +1,24 @@
 # `src/frontend/features/editor/diff/useBranchDiff.ts`
 
-Loads a branch's diff for a view and runs the review comments on it.
+Loads a branch's diff for a view, can keep it live, and runs the review comments on it.
 
 Consumes:
-- The caller's read of the branch's changes and the caller's target for a review
-- The stored review notes the caller holds
+- The caller's read of the branch's changes and, for a review, the caller's target and stored review notes
+- For the live variant: the checkout watch's reports, and whether the page is visible and the app tab shown
 
 Provides:
-- The parsed files, read when first enabled and when the revision changes, not on a timer
+- The parsed files with the last read's error, read when first enabled and again when the revision changes
+- A live variant that reads again on each reported change or save while shown, and every 2 s while the checkout is unwatched or the last read failed
 - The review session over those files
 
 Invariants:
-- The read function has to keep its identity, a new one is read at once
+- The read function has to keep its identity: a new one means another diff, so files and error are cleared and it is read at once
+- An answer older than one already shown is ignored, as is one of a replaced read function
 
 Facts:
-- Files read last stay shown while disabled, while new ones load and when a later read fails
+- Files read last stay shown while disabled, while new ones load and when a later read fails; a first read that fails yields an empty file list with the error
+- In the live variant reads run one at a time, because a read snapshots the whole checkout and can outlast the gap between changes
+- When the live variant stops following it bumps the revision, so the diff is read again once shown, as nothing reports changes meanwhile
 
 ## Directory
 
@@ -30,6 +34,7 @@ Facts:
 - [`src/frontend/hooks/usePolling.ts`](../../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
+- [`src/frontend/lib/domain/readOneAtATime.ts`](../../../lib/domain/readOneAtATime.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -42,13 +47,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useBranchReview`](#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:113-118` |
-| [`useBranchDiff`](#interface-useBranchDiff) | function | ×2 | ×2 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:26-67` |
-| [`useLiveBranchDiff`](#interface-useLiveBranchDiff) | function | ×1 | ×1 | The diff `read` answers, live while it shows in the app tab in front: read again whenever a file, a commit or a branch… | `src/frontend/features/editor/diff/useBranchDiff.ts:82-110` |
+| [`useBranchReview`](#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:102-107` |
+| [`useBranchDiff`](#interface-useBranchDiff) | function | ×2 | ×2 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:27-68` |
+| [`useLiveBranchDiff`](#interface-useLiveBranchDiff) | function | ×1 | ×1 | The diff `read` answers, live while it shows in the app tab in front: read again whenever a file, a commit or a branch… | `src/frontend/features/editor/diff/useBranchDiff.ts:71-99` |
 
 <a id="interface-useBranchReview"></a>
 
-**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:113-118` · function · ×3 files · ×3 uses
+**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:102-107` · function · ×3 files · ×3 uses
 
 ```ts
 export function useBranchReview(storedNotes: StoredReviewNotes, files: BranchDiffFile[] | undefined, target: ReviewTarget)
@@ -58,7 +63,7 @@ The review of `files` as the diff views take it: the comments `storedNotes` hold
 
 <a id="interface-useBranchDiff"></a>
 
-**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:26-67` · function · ×2 files · ×2 uses
+**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:27-68` · function · ×2 files · ×2 uses
 
 ```ts
 export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string }
@@ -71,7 +76,7 @@ The files of the diff `read` answers, undefined until the first answer.
 
 <a id="interface-useLiveBranchDiff"></a>
 
-**`useLiveBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:82-110` · function · ×1 files · ×1 uses
+**`useLiveBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:71-99` · function · ×1 files · ×1 uses
 
 ```ts
 export function useLiveBranchDiff(read: () => Promise<BranchChanges>, checkout: string | null, isShown: boolean): { files: BranchDiffFile[] | undefined; error: string }

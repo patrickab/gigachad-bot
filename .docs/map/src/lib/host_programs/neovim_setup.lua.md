@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - Buffers whose `:w` sends the text to the peer instead of writing a file
+- A refused save reads `Save failed: <reason>` without a stack trace; `gigachad_write` answers that text, another write failure whole, or nil
 - Notifications for yank, selection, document switch, leaving via `<Esc>`, cell run, forward search and unsaved Markdown text
 - Outside text applied as changed ranges only, so cursor, view and marks stay, with a short highlight
 - Notebook buffers with `<S-CR>`/`<C-CR>` cell runs after a successful save, and a read-only diff baseline when given
@@ -19,6 +20,7 @@ Invariants:
 
 Facts:
 - It is one chunk executed with arguments, not a module to `require`
+- A refused save is raised as a table error, because Neovim appends a stack trace to an error raised as a string
 - `more` is turned off because Neovim answers no RPC request while waiting at a hit-enter or more prompt
 - Virtual notebook buffers keep an empty `buftype`, else `vim.fs.root` ignores the name and the LSP finds no project
 - A renamed notebook buffer is written once as a no-op, else a file existing at the new name makes `:w` fail with E13

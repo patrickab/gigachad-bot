@@ -23,7 +23,7 @@ import { PreviewPane } from "./PreviewPane"
 import { taskBrief } from "./taskBrief"
 import { TaskHandoff } from "./TaskHandoff"
 import { TaskSession } from "./TaskSession"
-import { shownState, statusTone, taskStatusLine } from "./states"
+import { taskStatusLine, taskTone } from "./states"
 import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { DiffSurface } from "@/features/editor/diff/DiffSurface"
 import { useTaskReview } from "./taskReview"
@@ -96,7 +96,6 @@ export function TaskView({ repo, taskId, onBack }: {
     }
   }, commandFailure)
 
-  const state = task && shownState(task)
   const commands = task && taskCommands(task.actions)
   const canMessage = task?.actions.includes("tasks.message") ?? false
 
@@ -109,9 +108,9 @@ export function TaskView({ repo, taskId, onBack }: {
           </button>
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-semibold tracking-tight text-ink">{task?.title ?? "Task"}</h2>
-            {task && state && (
+            {task && (
               <span aria-label="Task state" className="flex min-w-0 items-center gap-2 text-[11px] text-ink-subtle">
-                <StatusDot tone={statusTone(state)} />
+                <StatusDot tone={taskTone(task)} />
                 <span className="truncate">{taskStatusLine(task)}{detail && ` · ${detail.branch}`}</span>
               </span>
             )}
@@ -159,7 +158,7 @@ export function TaskView({ repo, taskId, onBack }: {
           )}
         </div>
       </div>
-      {task && state && panelOpen && <AgentPanel
+      {task && panelOpen && <AgentPanel
         task={task}
         entries={timeline.entries}
         timelineError={timeline.error}

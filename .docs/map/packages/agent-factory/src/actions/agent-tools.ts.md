@@ -47,7 +47,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/tool-sizes.ts`](../../scripts/tool-sizes.ts.md)
 - [`packages/agent-factory/src/actions/git-tool.ts`](git-tool.ts.md)
 - [`packages/agent-factory/src/actions/hand-over-tool.ts`](hand-over-tool.ts.md)
 - [`packages/agent-factory/src/agent-call.ts`](../agent-call.ts.md)

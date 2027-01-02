@@ -46,7 +46,7 @@ export function DocumentPicker({
         role="button"
         tabIndex={-1}
         onClick={(e) => { e.stopPropagation(); onAddToProject(path) }}
-        className="rounded p-0.5 text-ink-faint opacity-0 group-hover:opacity-100 hover:text-ink hover:bg-surface transition"
+        className="rounded p-0.5 text-ink-faint hidden-until-hover group-hover:opacity-100 hover:text-ink hover:bg-surface transition"
       >
         <Plus className="h-3 w-3" />
       </span>

@@ -8,8 +8,6 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { opensInWorkbench, WORKBENCH_KINDS, type WorkbenchKind } from "@/lib/domain/workbench"
 
-export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory" | "plugin" | "view"
-
 export interface WorkspaceItem {
   kind: "canvas" | "architecture" | "document" | "diff" | "changelog" | "pi" | "workbench" | "factory" | "plugin" | "view"
   /**
@@ -44,19 +42,6 @@ export interface WorkspaceItem {
   viewRepo?: string | null
   /** The name the view gives itself once it was shown, for the lists of tabs. */
   viewName?: string
-}
-
-const SURFACE_OF: Record<WorkspaceItem["kind"], AppSurface> = {
-  canvas: "canvas",
-  architecture: "canvas",
-  document: "document",
-  diff: "document",
-  changelog: "document",
-  pi: "pi",
-  workbench: "workbench",
-  factory: "factory",
-  plugin: "plugin",
-  view: "view",
 }
 
 function piItem(repo: string, threadId: string | null, projectSlug: string | null): WorkspaceItem {
@@ -96,11 +81,6 @@ export interface Tab {
 /** The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). */
 export function shownItem(tab: Tab): WorkspaceItem | null {
   return tab.itemHidden ? null : tab.workspaceItem
-}
-
-export function tabSurface(tab: Tab): AppSurface {
-  const item = shownItem(tab)
-  return item ? SURFACE_OF[item.kind] : "chat"
 }
 
 export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (WorkspaceItem & { kind: K }) | null {

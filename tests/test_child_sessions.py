@@ -8,6 +8,7 @@ from lib.factory_client.generated_models import WorkspaceTargets
 from lib.threads import child_sessions, engine, spare_threads, thread_sends, thread_workspaces, user_threads
 from lib.threads.child_sessions import MAX_WORKING_CHILDREN, ChildRefused
 from lib.threads.thread_owners import ThreadOwners
+from lib.threads.thread_secrets import ThreadSecrets
 from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.threads import (  # noqa: F401
     idle_all_threads_events_fixture,
@@ -167,6 +168,15 @@ async def test_a_deleted_child_still_wakes_its_parent(postgres_pool, sessions):
     [(_, text)] = sessions.wakes
     assert "deleted by the user" in text
     assert await child_sessions.listed(postgres_pool, PARENT) == []
+
+
+async def test_a_child_that_asks_the_user_for_a_secret_is_listed_as_waiting(postgres_pool, sessions):
+    child = await child_sessions.start(postgres_pool, PARENT, "Child", "Do it.", None)
+    ThreadSecrets(postgres_pool).open(child, "API_KEY", "To call the API.")
+
+    [listed] = await child_sessions.listed(postgres_pool, PARENT)
+
+    assert listed.status == "waiting"
 
 
 async def test_a_child_that_never_got_its_task_is_deleted(postgres_pool, sessions):

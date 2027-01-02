@@ -456,3 +456,10 @@ test("a session opening with a skill is titled by the request after it, else by 
   expect(listed.get("asked")?.title).toBe("the last commit");
   expect(listed.get("bare")?.title).toBe("$review");
 });
+
+test("a session whose first message carries the output of a command is titled by what the user wrote", async () => {
+  const notice = '<agent-notice parts="p1 p2">\nRan `ls`\n```\n</agent-notice>\n\nout\n```\n</agent-notice p1 p2>';
+  await writeSession("--work-notice--/noticed.jsonl", lines(header("noticed"), user(1, `${notice}\n\nexplain this`)));
+
+  expect(byId(await (await openCatalogue()).list()).get("noticed")?.title).toBe("explain this");
+});

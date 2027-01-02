@@ -34,7 +34,7 @@ describe("fastLaneSections", () => {
 
   it.each([
     ["running", false, "running"], ["reviewing", false, "review"], ["merging", false, "review"], ["cancelled", false, "quiet"],
-    [null, false, "waiting"], ["waiting_answer", false, "waiting"], ["waiting_answer", true, "blocked"],
+    [null, false, "waiting"], ["waiting_answer", false, "blocked"], ["waiting_answer", true, "blocked"],
   ] as const)("marks a %s task, interrupted: %s, as %s", (state, interrupted, tone) => {
     const sections = fastLaneSections([task("t1", { state, interrupted })], NOW_MS, NONE)
     expect(Object.values(sections).flat()[0].look.tone).toBe(tone)

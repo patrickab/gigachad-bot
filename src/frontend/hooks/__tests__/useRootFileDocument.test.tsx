@@ -96,6 +96,29 @@ it("a stored change that cannot be read refuses saving until a later one is read
   await waitFor(() => expect(editor.current.loadError).toBeNull())
 })
 
+it("writes a file that is gone anew only with a second save by the user, after any number of automatic ones", async () => {
+  let onDisk: string | null = null
+  const writeGone = async (text: string, base: string) => {
+    if (onDisk === null && base !== "") throw new ApiError("gone", 409, "file_gone")
+    onDisk = text
+  }
+  const { result } = renderHook(() => useRootFileDocument({ path: NOTE, codec: TEXT_CODEC, write: writeGone, blankWhenMissing: false }))
+  await waitFor(() => expect(result.current.value).toBe("original"))
+
+  act(() => result.current.setValue("mine"))
+  const refusedSave = (isAutomatic: boolean) => act(() => expect(result.current.persist("mine", isAutomatic)).rejects.toThrow("gone"))
+  await refusedSave(true)
+  await refusedSave(true)
+  await refusedSave(false)
+  await refusedSave(true)
+  expect(onDisk).toBeNull()
+  expect(result.current.value).toBe("mine")
+
+  await act(() => result.current.persist("mine"))
+  expect(onDisk).toBe("mine")
+  expect(result.current.hasUnsavedEdit()).toBe(false)
+})
+
 describe("with several files on disk", () => {
   const FIRST = "/work/first.md"
   const SECOND = "/work/second.md"
@@ -254,6 +277,15 @@ describe("with several files on disk", () => {
     expect(result.current.loadError).toBeNull()
     await act(() => result.current.persist("edited"))
     expect(writes).toEqual([{ path: FIRST, text: "edited", base: "first" }])
+  })
+
+  it("Neovim's text is still saved after a later read failed", async () => {
+    const { result } = await openFirst()
+    await changeOnDisk(FIRST, 500)
+    expect(result.current.loadError).toBe("failed")
+    await act(() => result.current.saveFromNeovim("edited", "first"))
+    expect(writes).toEqual([{ path: FIRST, text: "edited", base: "first" }])
+    expect(result.current.loadError).toBeNull()
   })
 
   it.each([

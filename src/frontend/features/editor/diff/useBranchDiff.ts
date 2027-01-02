@@ -6,6 +6,7 @@ import { useTabShown } from "@/contexts/TabContext"
 import { usePageVisible, usePolling } from "@/hooks/usePolling"
 import { watchCheckouts } from "@/lib/client"
 import type { BranchChanges } from "@/lib/domain/files"
+import { readOneAtATime } from "@/lib/domain/readOneAtATime"
 import { errorMessage } from "@/lib/utils"
 import { parseBranchDiff, type BranchDiffFile } from "./branchPatch"
 import type { StoredReviewNotes } from "./review"
@@ -64,18 +65,6 @@ export function useBranchDiff(read: () => Promise<BranchChanges>, revision: stri
   }, [read, readRevision])
 
   return { files, error }
-}
-
-/** `read` one at a time: calls during a read share the one that follows it, so what changed meanwhile is in their answer. */
-function readOneAtATime<T>(read: () => Promise<T>): () => Promise<T> {
-  let running: Promise<T> | null = null
-  let following: Promise<T> | null = null
-  const start = () => {
-    following = null
-    running = read().finally(() => { running = null })
-    return running
-  }
-  return () => running === null ? start() : following ??= running.then(start, start)
 }
 
 /** The diff `read` answers, live while it shows in the app tab in front: read again whenever a file, a commit or a branch of `checkout` changes. */

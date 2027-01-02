@@ -2,19 +2,20 @@
 // tap. Images a tool call returned always show.
 "use client"
 
-import { createContext, memo, use, useState, type ReactNode } from "react"
-import { ArrowDownToLine, ChevronRight, Factory, Loader2, TerminalSquare } from "lucide-react"
+import { createContext, memo, use, useState, type ReactElement, type ReactNode } from "react"
+import { ArrowDownToLine, ChevronRight, Factory, FoldVertical, LibraryBig, Loader2, Scissors, Sparkles, TerminalSquare } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { WholeOutput } from "@/components/content/WholeOutput"
-import { FactoryNoticeBody, WaveSummaries } from "@/features/pi/FactoryNoticeRows"
-import { ThreadPlot } from "@/features/pi/ThreadPlot"
+import { FactoryNoticeBody, WaveSummaries } from "@/features/threads/FactoryNoticeRows"
+import { ThreadPlot } from "@/features/threads/ThreadPlot"
+import { splitPrompt, type SkillBlock } from "@/features/threads/skillText"
 import type { Json, NestedToolCall, ThreadImage, ThreadItem } from "@/lib/client"
 import { factoryNoticesLabel, factoryNoticesOf } from "@/lib/domain/factoryNotices"
 import {
-  codemodeScriptOf, injectedContextLabel, poolMessageOf, nestedCallDepths, nestedCallState, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PLOT_UI_PART_TOOL, plotTitleOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, type NestedCallState, type ShortenedOutput,
+  codemodeScriptOf, injectedContextLabel, poolMessageOf, nestedCallDepths, nestedCallState, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PLOT_UI_PART_TOOL, plotTitleOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, writtenNoteOf, ZETTELKASTEN_UI_PART_TOOL, type NestedCallState, type ShortenedOutput,
 } from "@/lib/domain/threads"
-import { cn, isRecord } from "@/lib/utils"
+import { cn, formatCount, isRecord } from "@/lib/utils"
 import { ShownCard } from "./shown"
 import { harnessText, type StepItem } from "./transcriptRows"
 
@@ -41,9 +42,22 @@ function ImageStrip({ images }: { images: readonly ThreadImage[] }) {
   )
 }
 
-export function UserMessage({ text, images = [], contextLabels = [] }: { text: string; images?: readonly ThreadImage[]; contextLabels?: readonly string[] }) {
+export function UserMessage({ text, skill, images = [], contextLabels = [] }: {
+  text: string
+  /** The skill the message called. */
+  skill?: SkillBlock
+  images?: readonly ThreadImage[]
+  contextLabels?: readonly string[]
+}) {
   return (
     <div className="ml-8 flex flex-col items-end gap-1.5">
+      {skill && (
+        <div className="max-w-full">
+          <FoldRow label={`Skill · ${skill.name}`} icon={<Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}>
+            <div className="text-xs text-ink-subtle"><LaTeXMarkdown content={skill.body} compact /></div>
+          </FoldRow>
+        </div>
+      )}
       {contextLabels.length > 0 && (
         <div className="flex flex-wrap justify-end gap-1">
           {contextLabels.map((label) => <span key={label} className="rounded-full border border-divider px-2 py-0.5 text-xs text-ink-subtle">{label}</span>)}
@@ -107,7 +121,7 @@ export function ReasoningBlock({ text }: { text: string }) {
 export interface ToolCallRowProps {
   name: string
   input: Json
-  /** Absent until the tool answered. */
+  /** The answer, or what the running tool printed so far; absent before either. */
   output?: string
   /** Set when `output` is shortened. */
   shortened?: ShortenedOutput
@@ -187,6 +201,17 @@ function HarnessItemView({ item }: { item: Extract<ThreadItem, { kind: "harness"
   return <div className="text-sm text-ink-muted"><LaTeXMarkdown content={text} compact /></div>
 }
 
+/** A saved zettelkasten note; the phone has no page to open it on. */
+function NoteCard({ title, summary }: { title: string; summary: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl border border-divider bg-surface px-3.5 py-2">
+      <span className="break-words text-sm text-ink">{title}</span>
+      {summary && <span className="break-words text-xs text-ink-subtle">{summary}</span>}
+      <span className="flex items-center gap-1.5 text-xs text-ink-faint"><LibraryBig className="h-3.5 w-3.5" aria-hidden="true" />Zettelkasten</span>
+    </div>
+  )
+}
+
 /** The id of the thread whose items are drawn, to read a plot's figure from. */
 export const TranscriptThreadContext = createContext<string | null>(null)
 
@@ -208,6 +233,8 @@ function UiPartView({ part }: { part: UiPartItem }) {
   if (preview) return <ShownCard kind="file" id={preview.file} title={preview.title} />
   const plotTitle = part.tool === PLOT_UI_PART_TOOL ? plotTitleOf(content) : null
   if (plotTitle && threadId) return <ThreadPlot threadId={threadId} callId={part.callId} title={plotTitle} />
+  const note = part.tool === ZETTELKASTEN_UI_PART_TOOL ? writtenNoteOf(content) : null
+  if (note) return <NoteCard title={note.title} summary={note.summary} />
   const widgetError = part.tool === WIDGET_ERROR_UI_PART_TOOL ? widgetErrorOf(content) : null
   if (widgetError) return <p className="text-xs text-ink-muted">Script error in {widgetError.title}: {widgetError.message}</p>
   const text = typeof content === "string" ? content : JSON.stringify(content, null, 2)
@@ -247,18 +274,39 @@ function InjectedContextView({ item }: { item: Extract<ThreadItem, { kind: "cont
   )
 }
 
+function ShortenedContextView({ item }: { item: Extract<ThreadItem, { kind: "contextPruned" | "contextFolded" }> }) {
+  const isPruned = item.kind === "contextPruned"
+  const Icon = isPruned ? Scissors : FoldVertical
+  const subject = isPruned ? `${item.callIds.length} tool call${item.callIds.length === 1 ? "" : "s"}` : item.title
+  const freed = item.freedTokens === null ? "" : `${formatCount(item.freedTokens)} tokens freed`
+  const ledger = isPruned ? [] : item.ledger ?? []
+  return (
+    <FoldRow
+      label={isPruned ? "Pruned context" : "Folded context"}
+      detail={[subject, freed].filter(Boolean).join(" · ")}
+      icon={<Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+    >
+      <div className="text-xs text-ink-subtle">
+        <LaTeXMarkdown content={item.summary} compact />
+        {ledger.length > 0 && <ul className="mt-1 list-disc pl-4">{ledger.map((entry, index) => <li key={index}>{entry}</li>)}</ul>}
+      </div>
+    </FoldRow>
+  )
+}
+
 export const NOTICE_TONE = { info: "text-ink-subtle", warning: "text-ink-muted", error: "text-danger" } as const
 
+// Returns `ReactElement`, not `ReactNode`, which allows undefined: so the type check reports an item kind without a case
 export const TranscriptItemView = memo(function TranscriptItemView({ item, isStreaming = false, isThreadRunning = false, hidesImages = false }: {
   item: ThreadItem
   isStreaming?: boolean
   isThreadRunning?: boolean
   /** The images of a tool call are shown by the row around it. */
   hidesImages?: boolean
-}) {
+}): ReactElement {
   switch (item.kind) {
     case "user":
-      return <UserMessage text={item.text} images={item.images} contextLabels={item.contextLabels} />
+      return <UserMessage {...splitPrompt(item.text)} images={item.images} contextLabels={item.contextLabels} />
     case "assistant":
       return <AssistantMessage text={item.text} streaming={isStreaming} />
     case "reasoning":
@@ -268,7 +316,7 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item, isStr
         <ToolCallRow
           name={item.toolName}
           input={item.args}
-          output={item.result?.content}
+          output={item.result ? item.result.content : (isThreadRunning && item.liveOutput) || undefined}
           shortened={item.result?.shortened}
           isError={item.result?.isError}
           isRunning={!item.result && isThreadRunning}
@@ -284,6 +332,9 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item, isStr
       return <UiPartView part={item} />
     case "contextInjected":
       return <InjectedContextView item={item} />
+    case "contextPruned":
+    case "contextFolded":
+      return <ShortenedContextView item={item} />
   }
 })
 

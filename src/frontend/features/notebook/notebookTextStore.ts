@@ -19,12 +19,14 @@ export interface NotebookTextStore {
   subscribe(onChange: () => void): () => void
   /** Null while no model is bound. The same object until it changes. */
   state(): NotebookTextState | null
-  /** Bind the notebook's model, returns the unbind. `persist` resolves false when writing the file failed, `run` runs the cell at an index. */
-  bind(model: SharedNotebookLike, persist: () => Promise<boolean>, run: (index: number) => void): () => void
+  /** Bind the notebook's model, returns the unbind. `persist` resolves false when writing the file failed, `isFileGone` then tells whether the file is gone, `run` runs the cell at an index. */
+  bind(model: SharedNotebookLike, persist: () => Promise<boolean>, run: (index: number) => void, isFileGone?: () => boolean): () => void
   /** Hand every change of the notebook's text that Neovim did not make to `push`, returns the stop. */
   follow(push: (text: string) => void): () => void
   /** Apply Neovim's text to the notebook and store it, resolves with the stored text. Refused when the notebook changed since the text was handed out. */
   save(text: string): Promise<string>
+  /** Whether the last `save` failed because the file is gone: the notebook then holds the text, which no save can store. */
+  isHoldingTextOfGoneFile(): boolean
   /** Run the cell at the 1-based `line` of the text last saved. */
   runAt(line: number): void
 }
@@ -33,6 +35,7 @@ interface Binding {
   model: SharedNotebookLike
   persist: () => Promise<boolean>
   run: (index: number) => void
+  isFileGone?: () => boolean
   state: NotebookTextState
 }
 
@@ -47,6 +50,7 @@ export function createNotebookTextStore(): NotebookTextStore {
   const followers = new Set<(text: string) => void>()
   let bound: Binding | null = null
   let saved: string | null = null
+  let isHoldingGoneText = false
   let watched: SharedNotebookLike | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -85,10 +89,11 @@ export function createNotebookTextStore(): NotebookTextStore {
       return () => { subscribers.delete(onChange) }
     },
     state: () => bound?.state ?? null,
-    bind(model, persist, run) {
-      const binding = { model, persist, run, state: { extension: extensionOf(model), text: modelText(model) } }
+    bind(model, persist, run, isFileGone) {
+      const binding = { model, persist, run, isFileGone, state: { extension: extensionOf(model), text: modelText(model) } }
       bound = binding
       saved = null
+      isHoldingGoneText = false
       watchWhileFollowed()
       notify()
       return () => {
@@ -110,6 +115,7 @@ export function createNotebookTextStore(): NotebookTextStore {
       }
     },
     async save(edited) {
+      isHoldingGoneText = false
       const binding = bound
       if (!binding) throw new Error("The notebook is not loaded")
       // Applying the text would silently revert the newer change
@@ -120,7 +126,10 @@ export function createNotebookTextStore(): NotebookTextStore {
       applyNotebookText(binding.model, edited)
       // Before the persist, so the change is not handed back to Neovim, which made it
       setText(binding, modelText(binding.model))
-      if (!(await binding.persist())) throw new Error("Saving the notebook failed")
+      if (!(await binding.persist())) {
+        isHoldingGoneText = binding.isFileGone?.() ?? false
+        throw new Error("Saving the notebook failed")
+      }
       const stored = modelText(binding.model)
       if (bound === binding) {
         saved = stored
@@ -128,6 +137,7 @@ export function createNotebookTextStore(): NotebookTextStore {
       }
       return stored
     },
+    isHoldingTextOfGoneFile: () => isHoldingGoneText,
     runAt(line) {
       if (saved === null) return
       const index = cellAtLine(saved, line)

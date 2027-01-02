@@ -1,3 +1,5 @@
+"""The warm app pool: claiming, switching and freeing running apps, and removing the unused ones."""
+
 from collections.abc import Callable
 import fcntl
 import os
@@ -127,6 +129,26 @@ def test_a_refresh_restarts_only_what_changed_and_syncs_packages(worktrees):
     assert refresh("main", "agent-a", a).restarted == ["api"]
     (state,) = app_slots._states()
     assert (app_slots._checkout(state) / "installed.txt").read_text() == "2"
+
+
+def test_a_checkout_that_hangs_fails_the_call_and_the_next_one_succeeds(worktrees, monkeypatch):
+    a, _ = worktrees
+    monkeypatch.setattr(app_slots, "CHECKOUT_TIMEOUT_SECONDS", 1.0)
+    (a / ".gitattributes").write_text("page.txt filter=hang")
+    hang = "filter.hang.smudge"
+
+    git(a, "config", hang, "sleep 3; cat")
+    with pytest.raises(PreviewError):
+        claim("main", "agent-a", a)
+    git(a, "config", "--unset", hang)
+    assert _page(claim("main", "agent-a", a).url) == "a"
+
+    (a / "page.txt").write_text("a2")
+    git(a, "config", hang, "sleep 3; cat")
+    with pytest.raises(PreviewError):
+        refresh("main", "agent-a", a)
+    git(a, "config", "--unset", hang)
+    assert _page(refresh("main", "agent-a", a).url) == "a2"
 
 
 def test_a_snapshot_leaves_the_worktree_and_its_index_alone(worktrees):

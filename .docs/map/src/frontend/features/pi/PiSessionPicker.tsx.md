@@ -6,11 +6,10 @@ It gives one keyboard-driven place over all agent threads, whatever project they
 
 Consumes:
 - The live list of session rows with their statuses, read since the app's chrome mounted, not on opening
-- Archive, restore, pin and delete that write their result into that list
-- The sidebar's session delete, which also removes the composer draft
+- Pinning that writes its result into that list
+- The removal hook shared with the desktop's other session lists: archive, restore and delete, with the confirmation before unmerged work goes
 - Transcripts for the previews (newest page): from the live state of a loaded thread, else requested
 - The content search over threads
-- A confirmation step before archiving or deleting a session with unmerged work
 - Host access: without it the panel never opens
 
 Provides:
@@ -23,11 +22,10 @@ Invariants:
 - Previews are read only for the highlighted row and its neighbours, and a read is aborted when its row leaves that set
 - The preview cache holds more entries than one highlight reads, else its reads would evict each other
 - Delete acts only on its second press on the same row; any other key disarms it, except Tab and Shift+Tab, which switch the project filter
-- Where a row shows after archive, restore or delete is decided by the shared session list; the picker hides it only while that request runs
 
 State:
 - Read previews with their row version, in a module-level map that outlives the panel; the 10 most recently used are kept
-- Keys of changing rows, the armed row, the query and the last action error, in the component
+- The armed row and the query, in the component; rows being changed and the last action error in the shared removal hook
 
 Facts:
 - Preview reads start at once on opening, later only 50 ms after the highlight rests
@@ -54,7 +52,6 @@ Facts:
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/searchFocus.ts`](searchFocus.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
-- [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](useUnmergedConfirmation.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/threads/sessionStandings.ts`](../threads/sessionStandings.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../threads/threadSessions.ts.md)
@@ -75,11 +72,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:172-335` |
+| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:169-301` |
 
 <a id="interface-PiSessionPicker"></a>
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:172-335` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:169-301` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })

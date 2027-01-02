@@ -2,7 +2,11 @@
 
 The app's settings: models, reasoning, providers, system prompts, theme, server address and machines.
 
-Holds the controls with which the user decides which model answers, how much it reasons and how the app behaves. Two entry points lead to most of it: the settings menu in the sidebar, and the model picker that the desktop's chats and agent threads use; the phone has pickers of its own. The settings menu opens the prompt editor and, for users with host access, the store (the window of `features/store/` for browsing what can be installed) and the window of the machines in the gigachad network. The model picker switches in place to the "Manage models" view and holds that view's state: provider and model changes are saved at once, while edited default models are saved only when the picker closes. With host access that view also shows which model providers of the coding agent Pi are signed in and signs in and out of them through `features/sign-in/`, after which Pi's models are read again. For an agent thread whose harness (agent program) brings only its own models, the caller puts a list of these in place of that view.
+Holds the controls with which the user decides which model answers, how much it reasons and how the app behaves. Two entry points lead to most of it: the settings menu in the sidebar, and the model picker that the desktop's chats and agent threads use; the phone has pickers of its own. The settings menu opens the prompt editor and, for users with host access, the sidebar tools listed under settings (such as memory) and the windows listed in `LazySettings.ts`: the store (the window of `features/store/` for browsing what can be installed), the machines in the gigachad network and what agents may use of the password managers. It also starts a redeploy, and holds the chat options that are stored per user, such as web search guidance. The model picker switches in place to the \"Manage models\" view and holds that view's state: provider and model changes are saved at once, while edited default models are saved only when the picker closes. With host access that view also shows which model providers of the coding agent Pi are signed in and signs in and out of them through `features/sign-in/`, after which Pi's models are read again. For an agent thread whose harness (agent program) brings only its own models, the caller puts a list of these in place of that view.
+
+## Where to change
+
+- Add a window the settings menu opens: `src/frontend/features/settings/LazySettings.ts`
 
 ## Parent
 
@@ -12,7 +16,7 @@ Holds the controls with which the user decides which model answers, how much it 
 
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
-| [`LazySettings.ts`](settings/LazySettings.ts.md)               | Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle. |
+| [`LazySettings.ts`](settings/LazySettings.ts.md)               | Loads the settings menu's windows and the model settings on demand, outside the start page's bundle. |
 | [`MachinesWindow.tsx`](settings/MachinesWindow.tsx.md)         | Window showing the user's network of machines and the settings of each. |
 | [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models. |
 | [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | The "Manage models" view: model providers and models, Pi picks with their sign-ins, and the default models. |
@@ -47,6 +51,7 @@ Holds the controls with which the user decides which model answers, how much it 
 
 - [`src/frontend/app/_components/`](../app/_components.md)
 - [`src/frontend/app/m/`](../app/m.md)
+- [`src/frontend/features/mobile/`](mobile.md)
 - [`src/frontend/features/mobile/sessions/`](mobile/sessions.md)
 - [`src/frontend/features/pi/`](pi.md)
 
@@ -57,17 +62,14 @@ Holds the controls with which the user decides which model answers, how much it 
 | [`HarnessChoice`](settings/ModelDropdown.tsx.md#interface-HarnessChoice) | interface | ×3 | ×10 |  | `src/frontend/features/settings/ModelDropdown.tsx:17-21` |
 | [`ModelDropdown`](settings/ModelDropdown.tsx.md#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:49-101` |
 | [`ReasoningSelector`](settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×2 | ×2 |  | `src/frontend/features/settings/ReasoningSelector.tsx:44-60` |
-| [`LazyMachinesWindow`](settings/LazySettings.ts.md#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:30-33` |
-| [`LazyPromptEditor`](settings/LazySettings.ts.md#interface-LazyPromptEditor) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:7-10` |
-| [`LazyStoreWindow`](settings/LazySettings.ts.md#interface-LazyStoreWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:17-23` |
-| [`LazyVaultAccessWindow`](settings/LazySettings.ts.md#interface-LazyVaultAccessWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:25-28` |
+| [`SettingsWindow`](settings/LazySettings.ts.md#interface-SettingsWindow) | interface | ×2 | ×2 | A window the settings menu opens over the app. | `src/frontend/features/settings/LazySettings.ts:9-11` |
+| [`isServerAddressMissing`](settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×2 | ×3 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:45-47` |
 | [`ServerAddressForm`](settings/ServerAddress.tsx.md#interface-ServerAddressForm) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:16-42` |
 | [`ServerAddressGate`](settings/ServerAddress.tsx.md#interface-ServerAddressGate) | function | ×1 | ×2 | Client only: the prerender knows no platform | `src/frontend/features/settings/ServerAddress.tsx:50-52` |
 | [`ServerAddressPrompt`](settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Renders before any backend is known: must not call one | `src/frontend/features/settings/ServerAddress.tsx:55-68` |
-| [`SettingsMenu`](settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:77-232` |
+| [`SettingsMenu`](settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:115-248` |
 | [`ThemeToggle`](settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×6 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 | [`effectiveReasoningEffort`](settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | The effort the model runs at; the stored choice stays as it is for the next model. | `src/frontend/features/settings/ReasoningSelector.tsx:37-42` |
-| [`isServerAddressMissing`](settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:45-47` |
 | [`useReasoningLevels`](settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | `[]` when `model` can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:27-29` |
 
 **`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:17-21` · interface · ×3 files · ×10 uses
@@ -88,29 +90,21 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel: st
 export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange }: ReasoningSelectorProps)
 ```
 
-**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:30-33` · constant · ×1 files · ×1 uses
+**`SettingsWindow`** · `src/frontend/features/settings/LazySettings.ts:9-11` · interface · ×2 files · ×2 uses
 
 ```ts
-export const LazyMachinesWindow
+export interface SettingsWindow
 ```
 
-**`LazyPromptEditor`** · `src/frontend/features/settings/LazySettings.ts:7-10` · constant · ×1 files · ×1 uses
+A window the settings menu opens over the app.
 
-```ts
-export const LazyPromptEditor
+**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:45-47` · function · ×2 files · ×3 uses
+
+```tsx
+export function isServerAddressMissing(): boolean
 ```
 
-**`LazyStoreWindow`** · `src/frontend/features/settings/LazySettings.ts:17-23` · constant · ×1 files · ×1 uses
-
-```ts
-export const LazyStoreWindow
-```
-
-**`LazyVaultAccessWindow`** · `src/frontend/features/settings/LazySettings.ts:25-28` · constant · ×1 files · ×1 uses
-
-```ts
-export const LazyVaultAccessWindow
-```
+While true, nothing may call the backend
 
 **`ServerAddressForm`** · `src/frontend/features/settings/ServerAddress.tsx:16-42` · function · ×1 files · ×1 uses
 
@@ -134,17 +128,14 @@ export function ServerAddressPrompt()
 
 Renders before any backend is known: must not call one
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:77-232` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:115-248` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
   prompts,
   config,
   onConfigChange,
-  onEditPrompts,
-  onOpenStore,
-  onOpenMachines,
-  onOpenVaultAccess,
+  onOpenWindow,
   searchEnabled,
 }: SettingsMenuProps)
 ```
@@ -166,14 +157,6 @@ The effort the model runs at; the stored choice stays as it is for the next mode
  - Model can't reason -> `none`
  - Level the model lacks -> `medium` if offered, else the next higher offered level, else the next lower one
  - Levels still loading -> stored effort
-
-**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:45-47` · function · ×1 files · ×2 uses
-
-```tsx
-export function isServerAddressMissing(): boolean
-```
-
-While true, nothing may call the backend
 
 **`useReasoningLevels`** · `src/frontend/features/settings/ReasoningSelector.tsx:27-29` · function · ×1 files · ×1 uses
 

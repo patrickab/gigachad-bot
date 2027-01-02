@@ -83,6 +83,15 @@ def _shell(user_id: UUID, command: str, context: bool, thread_id: str = THREAD):
     return _client(user_id).post(f"/api/threads/{thread_id}/shell", json={"command": command, "context": context})
 
 
+def _notice(user_id: UUID, *words: str) -> str:
+    """What a message opens with that carries the output of an `echo` of each of *words*."""
+    parts = _client(user_id).get(f"/api/threads/{THREAD}/ui-parts").json()["parts"]
+    call_id_of = {part["content"]["command"]: part["callId"] for part in parts}
+    call_ids = " ".join(call_id_of[f"echo {word}"] for word in words)
+    blocks = "\n\n".join(f"Ran `echo {word}`\n```\n{word}\n\n```" for word in words)
+    return f'<agent-notice parts="{call_ids}">\n{blocks}\n</agent-notice {call_ids}>\n\n'
+
+
 def _send(user_id: UUID, text: str, message_key: str | None = None) -> None:
     body = {"text": text, "mode": "prompt", "message_key": message_key}
     response = _client(user_id).post(f"/api/threads/{THREAD}/send", json=body)
@@ -131,7 +140,7 @@ def test_context_output_is_prepended_to_the_next_send_exactly_once(fake, user):
     _send(user, "again")
 
     assert fake.sent_texts == [
-        "Ran `echo first`\n```\nfirst\n\n```\n\nRan `echo second`\n```\nsecond\n\n```\n\nexplain",
+        f"{_notice(user, 'first', 'second')}explain",
         "again",
     ]
 
@@ -152,7 +161,7 @@ def test_a_refused_send_keeps_the_context_for_the_next_one(fake, user):
     _send(user, "retry")
 
     assert refused.status_code == 503
-    assert fake.sent_texts == ["Ran `echo kept`\n```\nkept\n\n```\n\nretry"]
+    assert fake.sent_texts == [f"{_notice(user, 'kept')}retry"]
 
 
 @pytest.mark.parametrize("does_sent_turn_know_keys", [True, False], ids=["known-to-sentTurn", "known-to-sendOnce-only"])
@@ -166,8 +175,8 @@ def test_a_repeated_send_leaves_the_context_to_the_next_one(fake, user, does_sen
     _send(user, "next", "key-2")
 
     assert fake.sent_texts == [
-        "Ran `echo first`\n```\nfirst\n\n```\n\nexplain",
-        "Ran `echo second`\n```\nsecond\n\n```\n\nnext",
+        f"{_notice(user, 'first')}explain",
+        f"{_notice(user, 'second')}next",
     ]
 
 
@@ -279,7 +288,7 @@ def test_a_skill_call_sends_the_skill_first_then_the_output_and_the_request(fake
     _send(user, "see /skill:review")
 
     assert fake.sent_texts == [
-        f"{block}\n\nRan `echo out`\n```\nout\n\n```\n\nthe last\ncommit",
+        f"{block}\n\n{_notice(user, 'out')}the last\ncommit",
         block,
         block.replace('name="review"', 'name="3d.review"'),
         "$x^2$ grows",

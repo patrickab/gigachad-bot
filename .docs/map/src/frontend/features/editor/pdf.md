@@ -4,7 +4,7 @@ Working with PDFs: drawing and highlighting on the pages, and an AI assistant th
 
 Two independent parts add to the app's plain PDF viewer: one lets a person write on the pages, the other lets them ask a model about the document. The PDF file itself is never changed.
 
-The annotating viewer asks the backend for the key of the PDF's annotation document, which all copies of that PDF share, and stores strokes there as a live-synced canvas document. `pdfInk.ts` places each stroke on its page independent of zoom, and `annotatedPdfExport.ts` draws the strokes into a copy when the user downloads it. When the annotations are unavailable, the PDF still shows without ink. The assistant waits for the Markdown text the backend extracts from the PDF and sends the whole of it along with every turn of its built-in chat or question about a selected passage; a chat the caller puts in place of the built-in one does not get the text from here, and the built-in chat is not stored.
+The annotating viewer asks the backend for the key of the PDF's annotation document, which all copies of that PDF share, and stores strokes there as a live-synced canvas document. `pdfInk.ts` places each stroke on its page independent of zoom, and `annotatedPdfExport.ts` draws the strokes into a copy when the user downloads it. When the file changes, the viewer shows the new content and looks the annotation key up again. When the annotations do not load, the PDF still shows without ink, with a notice offering Retry. A share link's guest gets neither: the PDF stays as opened, without a notice (`AnnotatedPdfViewer.tsx`). The assistant waits for the Markdown text the backend extracts from the PDF and sends the whole of it along with every turn of its built-in chat or question about a selected passage; a chat the caller puts in place of the built-in one does not get the text from here, and the built-in chat is not stored.
 
 ## Boundaries
 
@@ -15,7 +15,7 @@ The annotating viewer asks the backend for the key of the PDF's annotation docum
 
 - Change how annotations look or land in the downloaded PDF: `src/frontend/features/editor/pdf/annotatedPdfExport.ts`, `src/frontend/features/editor/pdf/pdfInk.ts`
 - Change what the assistant knows about the PDF or how it is asked: `src/frontend/features/editor/pdf/PdfAssistant.tsx`
-- Change pen, highlighter or eraser behaviour on PDF pages: `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`
+- Change pen, highlighter or eraser behaviour on PDF pages, or what happens when the file changes or annotations do not load: `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`
 
 ## Parent
 

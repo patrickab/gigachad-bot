@@ -1,8 +1,25 @@
-// The environment and the systemd scope that genai-host starts tool processes and browsers with.
+// The environments and the systemd scopes that genai-host starts commands and browsers with: a command finds the
+// variables an agent's shell finds, a browser fewer, and neither a secret.
+import { handedOnEnvironment, type Environment } from "harness-bridge/handed-on-environment";
 import { BROWSER_SCOPE_OPTIONS } from "machine-settings/browser-scope";
 
+// A dev server started in a terminal would take the address, backend or state of this genai-host for its own,
+// or, told by run.sh that its dependencies are synced, skip syncing those of another checkout.
+const GENAI_HOST_SETTINGS = new Set([
+  "GENAI_HOST_BIND_HOST",
+  "GENAI_HOST_PORT",
+  "GENAI_HOST_PI_BIN",
+  "GENAI_HOST_FOLLOW_COMMITS",
+  "GIGACHAD_TOOLS_PORT",
+  "GIGACHAD_TOOLS_STATE_DIR",
+  "GIGACHAD_BACKEND_URL",
+  "GIGACHAD_ENGINE_DIR",
+  "GIGACHAD_OWN_THREADS_FILE",
+  "GIGACHAD_DEPS_SYNCED",
+]);
+
 // Never add provider keys or backend secrets, nor DBUS_SESSION_BUS_ADDRESS: with it Chrome leaves its limited scope.
-const CHILD_ENV_NAMES = new Set([
+const BROWSER_ENV_NAMES = new Set([
   "HOME",
   "USER",
   "LOGNAME",
@@ -30,17 +47,18 @@ const CHILD_ENV_NAMES = new Set([
   "PI_TELEMETRY",
   "PI_CACHE_RETENTION",
 ]);
-const CHILD_ENV_PREFIXES = ["LC_", "XDG_"];
+const BROWSER_ENV_PREFIXES = ["LC_", "XDG_"];
 
-export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.env): Record<string, string> {
-  const allowed = new Set([...CHILD_ENV_NAMES, ...extraNames]);
-  const result: Record<string, string> = {};
-  for (const [name, value] of Object.entries(env)) {
-    if (value === undefined) continue;
-    if (allowed.has(name) || CHILD_ENV_PREFIXES.some((prefix) => name.startsWith(prefix))) result[name] = value;
-  }
-  result.PI_SKIP_VERSION_CHECK = "1";
-  return result;
+/** What a terminal process finds: the variables handed on to agents' shells, without genai-host's own settings. */
+export function commandEnvironment(env: Environment = process.env): Environment {
+  const handedOn = Object.entries(handedOnEnvironment(env)).filter(([name]) => !GENAI_HOST_SETTINGS.has(name));
+  return { ...Object.fromEntries(handedOn), PI_SKIP_VERSION_CHECK: "1" };
+}
+
+export function browserEnvironment(env: Environment = process.env): Environment {
+  const isForBrowsers = (name: string) =>
+    BROWSER_ENV_NAMES.has(name) || BROWSER_ENV_PREFIXES.some((prefix) => name.startsWith(prefix));
+  return Object.fromEntries(Object.entries(env).filter(([name]) => isForBrowsers(name)));
 }
 
 export function canUseUserScope(env: NodeJS.ProcessEnv = process.env, systemdRun = Bun.which("systemd-run")): boolean {

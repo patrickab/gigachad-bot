@@ -77,7 +77,7 @@ A program connects through `index.ts`; `client.ts` starts the service if none ru
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:239-250` |
+| [`stopService`](pi/client.ts.md#interface-stopService) | function | ×2 | ×2 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:239-250` |
 | [`CORE_METHODS`](pi/wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×1 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:33-39` |
 | [`ClientFrame`](pi/wire/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:62-65` |
 | [`LineSplitter`](pi/wire/protocol.ts.md#interface-LineSplitter) | class | ×1 | ×1 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:117-127` |
@@ -91,7 +91,7 @@ A program connects through `index.ts`; `client.ts` starts the service if none ru
 | [`encodeFrame`](pi/wire/protocol.ts.md#interface-encodeFrame) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:74-76` |
 | [`servicePaths`](pi/wire/paths.ts.md#interface-servicePaths) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:30-39` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:239-250` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:239-250` · function · ×2 files · ×2 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>

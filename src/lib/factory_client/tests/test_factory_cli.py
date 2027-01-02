@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from lib.factory_client import factory_cli
+from lib.foundation.heavy_jobs import MAIN_CHECKOUT_VARIABLE
 from tests.shell import fake_command
 from tests.support.processes import is_running
 
@@ -58,6 +59,16 @@ async def test_the_cli_gets_the_backends_environment_without_its_database(use_cl
     use_cli("""printf '{"result": "%s %s %s"}' "${GIGACHAD_DATABASE_URL-unset}" "${PGPASSWORD-unset}" "$FACTORY_TEST_INHERITED" """)
 
     assert await factory_cli.factory_call("repos.list", {}) == "unset unset kept"
+
+
+async def test_the_cli_runs_in_the_main_checkout_the_environment_names(use_cli, tmp_path, monkeypatch):
+    # A preview's code is a plain export, so the factory cannot find the repository from the backend's folder.
+    main_checkout = tmp_path / "main"
+    main_checkout.mkdir()
+    monkeypatch.setenv(MAIN_CHECKOUT_VARIABLE, str(main_checkout))
+    use_cli("""printf '{"result": "%s"}' "$PWD" """)
+
+    assert await factory_cli.factory_call("release.status", {}) == str(main_checkout)
 
 
 async def test_actions_are_the_catalogue_of_factory_actions(use_cli):

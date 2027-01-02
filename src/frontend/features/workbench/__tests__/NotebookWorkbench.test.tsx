@@ -19,7 +19,7 @@ const neovim = vi.hoisted(() => ({
   saveUnsaved: vi.fn(async (_path: string) => {}),
   send: vi.fn<(command: NeovimCommand) => boolean>(() => true),
 }))
-const notebook = vi.hoisted(() => ({ model: null as FakeNotebook | null, persist: vi.fn(async () => true), run: vi.fn() }))
+const notebook = vi.hoisted(() => ({ model: null as FakeNotebook | null, persist: vi.fn(async () => true), run: vi.fn(), isFileGone: false }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ enabled: neovim.enabled }) }))
 // Neovim notes the sessions it is asked for, the notebook binds `notebook.model` into the store once mounted
 vi.mock("@/features/editor/NeovimEditor", () => ({
@@ -35,7 +35,7 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
 }))
 // Keyed by the generation like the real one, so another notebook in the tab mounts afresh and binds `notebook.model` as it is then
 function FakeNotebookEditor({ path, textStore }: { path: string; textStore: NotebookTextStore }) {
-  useEffect(() => (notebook.model ? textStore.bind(notebook.model, notebook.persist, notebook.run) : undefined), [textStore])
+  useEffect(() => (notebook.model ? textStore.bind(notebook.model, notebook.persist, notebook.run, () => notebook.isFileGone) : undefined), [textStore])
   return <p>notebook {path}</p>
 }
 vi.mock("@/features/notebook/NotebookDocument", () => ({
@@ -65,6 +65,7 @@ const notebookOf = (source: string, extension?: string) => new FakeNotebook({
 beforeEach(() => {
   neovim.enabled = true
   notebook.model = null
+  notebook.isFileGone = false
 })
 
 afterEach(() => {
@@ -112,6 +113,19 @@ describe("NotebookWorkbench Neovim", () => {
     neovim.saveUnsaved.mockRejectedValueOnce(new Error("disk full"))
     await act(async () => expect(await saveOpenDocument(PATH)).toBe(false))
     expect(screen.getByRole("alert")).toHaveTextContent("disk full")
+  })
+
+  it("lets a notebook whose file is gone close once it holds Neovim's text", async () => {
+    const model = notebookOf("x = 1")
+    notebook.model = model
+    render(workbenchOf())
+    await screen.findByText("neovim")
+    notebook.isFileGone = true
+    notebook.persist.mockResolvedValueOnce(false)
+    // Neovim's `:w`, answered with the refusal of the notebook's save
+    neovim.saveUnsaved.mockImplementationOnce(async (path) => { await neovim.save?.("# %%\nx = 2\n", path) })
+    await act(async () => expect(await saveOpenDocument(PATH)).toBe(true))
+    expect(model.cells.map((cell) => cell.source)).toEqual(["x = 2"])
   })
 
   it("leaves the notebook alone after :q and starts a fresh session on its current text, edits made while closed included", async () => {

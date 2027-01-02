@@ -236,6 +236,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`CLI_ENTRY`](base/release-call.ts.md#interface-CLI_ENTRY) | constant | ×2 | ×2 | The entry of the CLI below a factory root. | `packages/agent-factory/src/base/release-call.ts:15` |
 | [`CardFinding`](base/card.ts.md#interface-CardFinding) | type | ×2 | ×3 |  | `packages/agent-factory/src/base/card.ts:15` |
 | [`CardTask`](base/card.ts.md#interface-CardTask) | type | ×2 | ×3 | A wave's task; `commit` the one it landed, absent when it landed none. | `packages/agent-factory/src/base/card.ts:19` |
+| [`CardTone`](base/card.ts.md#interface-CardTone) | type | ×2 | ×5 |  | `packages/agent-factory/src/base/card.ts:13` |
 | [`ERROR_TAIL_CHARS`](base/util.ts.md#interface-ERROR_TAIL_CHARS) | constant | ×2 | ×3 | How much of a failed command's output an error message keeps. | `packages/agent-factory/src/base/util.ts:25` |
 | [`FactoryErrorDetail`](base/util.ts.md#interface-FactoryErrorDetail) | type | ×2 | ×2 | - `force`: a refused `tasks.remove` that `force: true` would carry out | `packages/agent-factory/src/base/util.ts:39` |
 | [`Job`](base/job.ts.md#interface-Job) | interface | ×2 | ×2 |  | `packages/agent-factory/src/base/job.ts:38-42` |
@@ -300,7 +301,6 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`CardKind`](base/card.ts.md#interface-CardKind) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/card.ts:12` |
 | [`CardSection`](base/card.ts.md#interface-CardSection) | type | ×1 | ×4 | One section of a plan's summary; `items` is never empty. | `packages/agent-factory/src/base/card.ts:34` |
 | [`CardSpecification`](base/card.ts.md#interface-CardSpecification) | type | ×1 | ×1 | One specification of a landed plan; `cost` in DOLLARS, unlike `FactoryCard.cost`. | `packages/agent-factory/src/base/card.ts:21-32` |
-| [`CardTone`](base/card.ts.md#interface-CardTone) | type | ×1 | ×4 |  | `packages/agent-factory/src/base/card.ts:13` |
 | [`CommandOptions`](base/run.ts.md#interface-CommandOptions) | interface | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:73-86` |
 | [`DECISION_ASK_PARAMS`](base/decision-ask.ts.md#interface-DECISION_ASK_PARAMS) | constant | ×1 | ×1 | The fields that make an ask structured, beside its `question`. | `packages/agent-factory/src/base/decision-ask.ts:11-25` |
 | [`FACTORY_ERROR_CODES`](base/util.ts.md#interface-FACTORY_ERROR_CODES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:27` |
@@ -1390,6 +1390,12 @@ export type CardTask
 
 A wave's task; `commit` the one it landed, absent when it landed none.
 
+**`CardTone`** · `packages/agent-factory/src/base/card.ts:13` · type · ×2 files · ×5 uses
+
+```ts
+export type CardTone
+```
+
 **`ERROR_TAIL_CHARS`** · `packages/agent-factory/src/base/util.ts:25` · constant · ×2 files · ×3 uses
 
 ```ts
@@ -1900,12 +1906,6 @@ export type CardSpecification
 ```
 
 One specification of a landed plan; `cost` in DOLLARS, unlike `FactoryCard.cost`.
-
-**`CardTone`** · `packages/agent-factory/src/base/card.ts:13` · type · ×1 files · ×4 uses
-
-```ts
-export type CardTone
-```
 
 **`CommandOptions`** · `packages/agent-factory/src/base/run.ts:73-86` · interface · ×1 files · ×1 uses
 

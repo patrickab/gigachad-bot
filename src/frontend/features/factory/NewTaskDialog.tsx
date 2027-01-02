@@ -1,4 +1,4 @@
-// The dialog that starts a lone factory task: title, request, images and a big model override.
+// The dialog that starts a lone factory task: title, request, images and a big model override. What is typed is kept until the factory accepted the task.
 "use client"
 
 import { useCallback, useId, useState } from "react"
@@ -18,6 +18,7 @@ import { launchTask } from "./useFactoryTasks"
 import { agentModelOptions, loadFactoryModels, loadRepoSettings, NO_FACTORY_MODELS } from "./FactorySettingsDialog"
 import { FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import type { FactoryResolvedSettings, FactoryTaskOverrides } from "@/lib/domain/factory"
+import { dropSentDraft, textDrafts, useDraftValue } from "@/lib/draftStore"
 
 const INHERIT = ""
 
@@ -28,22 +29,19 @@ export function NewTaskDialog({ repo, open, onClose }: {
   onClose: () => void
 }) {
   const [settings, setSettings] = useState<FactoryResolvedSettings | null>(null)
-  const [title, setTitle] = useState("")
-  const [request, setRequest] = useState("")
+  const { key: titleKey, value: title } = useDraftValue(textDrafts, `new-task-title:${repo}`)
+  const { key: requestKey, value: request } = useDraftValue(textDrafts, `new-task-request:${repo}`)
   const [bigModel, setBigModel] = useState(INHERIT)
   const [factoryModels, setFactoryModels] = useState<string[] | null>(null)
   const [error, setError] = useState("")
-  const pictures = useRequestImages()
+  const pictures = useRequestImages(requestKey)
   const titleHintId = useId()
 
   useResetOnOpen(open, () => {
     setSettings(null)
-    setTitle("")
-    setRequest("")
     setBigModel(INHERIT)
     setFactoryModels(null)
     setError("")
-    pictures.clear()
   })
 
   const loadSettings = useCallback(async () => (await loadRepoSettings(repo)).resolved, [repo])
@@ -53,7 +51,11 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const noFactoryModels = factoryModels?.length === 0
   const { run: start, pending: starting, error: startError } = useAsyncAction(async (overrides: FactoryTaskOverrides | undefined) => {
     const text = pictures.images.length > 0 ? await pictures.attach(request.trim()) : request.trim()
-    void launchTask({ repo, title: title.trim(), request: text, overrides })
+    void launchTask({ repo, title: title.trim(), request: text, overrides }, () => {
+      dropSentDraft(textDrafts, titleKey, title)
+      dropSentDraft(textDrafts, requestKey, request)
+    })
+    pictures.clear()
     onClose()
   }, "Could not store the images")
   const titleFaults = commitTitleFaults(title.trim())
@@ -81,7 +83,7 @@ export function NewTaskDialog({ repo, open, onClose }: {
             aria-describedby={isTitleRefused ? titleHintId : undefined}
             placeholder="Title, like feat: add dark mode"
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => textDrafts.write(titleKey, event.target.value)}
             className={FIELD_CLASS}
             autoComplete="off"
             spellCheck={false}
@@ -98,7 +100,7 @@ export function NewTaskDialog({ repo, open, onClose }: {
           aria-label="Request"
           placeholder="Request"
           value={request}
-          onChange={(event) => setRequest(event.target.value)}
+          onChange={(event) => textDrafts.write(requestKey, event.target.value)}
           onKeyDown={handleListKey}
           onPaste={pictures.onPaste}
           rows={6}

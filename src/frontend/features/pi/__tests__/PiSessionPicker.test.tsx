@@ -41,6 +41,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   },
   fetchPiRepositories: async () => pi.repositories,
   readUnmergedThreads: async () => pi.unmerged,
+  readThreadWorkspace: async () => ({ workspace: null, preview: null }),
   searchThreads: (query: string) => pi.search(query),
   archiveThread: async (threadId: string, archived: boolean) => {
     await pi.archive(threadId, archived)

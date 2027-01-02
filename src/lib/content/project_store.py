@@ -8,12 +8,12 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, Callable
 import uuid
 
-from lib.content.chat_store import GUARDED_ATTEMPTS, ChatStore
+from lib.content.chat_store import ChatStore
 from lib.foundation.clock import utc_now_iso
 from lib.foundation.naming import slugify
 from lib.host_files.project_folder import belongs_to, project_folder
-from lib.storage.data_store import ABSENT, NameTaken, StorageConflictError
-from lib.storage.storage_namespace import PROJECTS_META, project_dir, project_document_prefix, project_json
+from lib.storage.data_store import ABSENT, NameTaken, StorageConflictError, retry_on_conflict
+from lib.storage.storage_namespace import PROJECTS_META, architecture_prefix, project_dir, project_document_prefix, project_json
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -261,7 +261,7 @@ class ProjectStore:
         return {"name": entry["name"], "slug": slug, "archived": entry.get("archived", False)}
 
     def delete_project(self, slug: str, *, released: Released) -> None:
-        """Delete the project with its chats, recording its chats, files and stored documents in *released*."""
+        """Delete the project with its chats and diagrams, recording its chats, files and stored documents in *released*."""
         self._require(slug)
         released.refs.update(self.list_files(slug))
         released.refs.update(e.key for e in self._docs.list(project_document_prefix(slug), recursive=True) if not e.is_dir)
@@ -269,6 +269,7 @@ class ProjectStore:
             self._chats.release_chats_under(project_dir(slug), slug, released)
             self._docs.delete(project_dir(slug), recursive=True)
             self._chats.invalidate_index()
+        self._docs.delete(architecture_prefix(slug), recursive=True)
         self._update_meta(lambda meta: {**meta, "projects": [p for p in meta.get("projects", []) if p.get("slug") != slug]})
 
     def _update_project(self, slug: str, change: Callable[[dict[str, Any]], dict[str, Any] | None]) -> None:
@@ -292,21 +293,18 @@ class ProjectStore:
         *change* runs again on the current object when *key* was written since, or when it raises StorageConflictError itself.
         StorageConflictError once that keeps happening.
         """
-        for _ in range(GUARDED_ATTEMPTS):
+        def update() -> None:
             try:
                 data, revision = self._docs.read_with_revision(key)
             except FileNotFoundError:
                 data, revision = None, ABSENT
             if not isinstance(data, dict):
                 data = default
-            try:
-                writes = change(data)
-                if writes:
-                    self._docs.apply(writes.items(), expected={key: revision})
-            except StorageConflictError:
-                continue
-            return
-        raise StorageConflictError(f"{key} kept changing while it was updated")
+            writes = change(data)
+            if writes:
+                self._docs.apply(writes.items(), expected={key: revision})
+
+        retry_on_conflict(update, f"{key} kept changing while it was updated")
 
     def add_card(self, slug: str, title: str, description: str = "", state: str = "backlog") -> dict[str, Any]:
         self._require(slug)

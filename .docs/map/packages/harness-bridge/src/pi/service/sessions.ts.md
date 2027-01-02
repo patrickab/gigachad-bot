@@ -26,6 +26,7 @@ Provides:
 - To each Pi process its own access to MCP servers with a sign-in through the connector relay, closed once that process is gone or failed to launch
 - A turn start that asks its caller under the writer lock whether it is still wanted, and otherwise ends as a cancelled turn without a trace in the file
 - One performance record per turn sent, from taking the message until Pi took the prompt, the start of a process included; a turn cancelled or failed before that is recorded with that outcome
+- A turn whose start Pi itself refuses rejects `conflict` without a reason, after the turn ended failed
 
 Invariants:
 - A session runs one turn at a time: the check and the recording of the new turn are one synchronous step
@@ -50,7 +51,7 @@ Facts:
 - A Pi whose start never finishes keeps the writer lock until its process ends, so closing it as idle waits too
 - Transcripts come from the live conversation only while a turn runs, and the result of a turn that is already resolved is read the same way; an idle session is read from its file, so another writer's entries show at once
 - The look for another writer's entries delays the turn's end event while it runs; a look that fails is logged to stderr and the turn ends
-- A turn that cannot start for a reason other than an engine error rejects as unavailable
+- A turn that cannot start for a reason other than an engine error rejects as unavailable, which tells a sender that the prompt may have arrived; hence a prompt Pi refused is turned into `conflict`
 - A turn cancelled before it reached its Pi process ends interrupted, or failed when its start is refused meanwhile, and leaves nothing of its own in the file
 - A process whose file got outside entries is closed before the next turn, and the new one loads the file
 - A stdio server's key is copied into a process at its launch, so a replaced key closes the process before it is next written through; reading the key can fail that write
@@ -113,15 +114,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sessions`](#interface-Sessions) | class | ×19 | ×35 |  | `packages/harness-bridge/src/pi/service/sessions.ts:75-610` |
+| [`Sessions`](#interface-Sessions) | class | ×19 | ×35 |  | `packages/harness-bridge/src/pi/service/sessions.ts:75-612` |
 | [`RunningTurn`](#interface-RunningTurn) | type | ×2 | ×8 | A turn running in this service, from its `send` until it ended. | `packages/harness-bridge/src/pi/service/sessions.ts:50-56` |
 | [`SESSION_FORMAT_VERSION`](#interface-SESSION_FORMAT_VERSION) | constant | ×1 | ×1 | The `version` Pi writes in a session file's header. | `packages/harness-bridge/src/pi/service/sessions.ts:42` |
-| [`requireWorkspace`](#interface-requireWorkspace) | function | ×1 | ×1 | Rejects `invalid_input` unless `workspace` is the absolute path of a directory. | `packages/harness-bridge/src/pi/service/sessions.ts:628-631` |
-| [`sessionFileName`](#interface-sessionFileName) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:649-651` |
+| [`requireWorkspace`](#interface-requireWorkspace) | function | ×1 | ×1 | Rejects `invalid_input` unless `workspace` is the absolute path of a directory. | `packages/harness-bridge/src/pi/service/sessions.ts:630-633` |
+| [`sessionFileName`](#interface-sessionFileName) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:651-653` |
 
 <a id="interface-Sessions"></a>
 
-**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:75-610` · class · ×19 files · ×35 uses
+**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:75-612` · class · ×19 files · ×35 uses
 
 ```ts
 export class Sessions
@@ -149,7 +150,7 @@ The `version` Pi writes in a session file's header.
 
 <a id="interface-requireWorkspace"></a>
 
-**`requireWorkspace`** · `packages/harness-bridge/src/pi/service/sessions.ts:628-631` · function · ×1 files · ×1 uses
+**`requireWorkspace`** · `packages/harness-bridge/src/pi/service/sessions.ts:630-633` · function · ×1 files · ×1 uses
 
 ```ts
 export async function requireWorkspace(workspace: string): Promise<void>
@@ -159,7 +160,7 @@ Rejects `invalid_input` unless `workspace` is the absolute path of a directory.
 
 <a id="interface-sessionFileName"></a>
 
-**`sessionFileName`** · `packages/harness-bridge/src/pi/service/sessions.ts:649-651` · function · ×1 files · ×1 uses
+**`sessionFileName`** · `packages/harness-bridge/src/pi/service/sessions.ts:651-653` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionFileName(createdAt: string, id: SessionId): string

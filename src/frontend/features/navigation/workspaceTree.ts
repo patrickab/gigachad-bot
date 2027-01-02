@@ -4,14 +4,14 @@ import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
 import { DEFAULT_DRAG_KIND, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
 import type { WorkspaceItem } from "@/contexts/TabContext"
-import { isArchitecturePath } from "@/lib/domain/architecturePaths"
 import { isFolderNode, mountOf, type FileTreeNode } from "@/lib/domain/files"
 import type { BranchMeta } from "@/lib/domain/histories"
 import type { PluginEntry } from "@/lib/client"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
-import { isInside } from "@/lib/paths"
+import { isInside, kindOf } from "@/lib/paths"
 import type { ArchiveEntry } from "./ArchiveSelector"
 import type { useBranches } from "./BranchContext"
+import { pluginRowId } from "./itemKinds"
 import type { useCodeMounts } from "./useCodeMounts"
 import type { useProjectActions } from "./useProjectActions"
 import { isStoredProjectFile, type useWorkspaceDocuments } from "./useWorkspaceDocuments"
@@ -95,9 +95,6 @@ export function isMountOpen(mount: string, context: RowVisibility & Pick<FolderR
   return rowIds.some(context.isExpanded)
 }
 
-/** Id of the row of the project's plugin `name`. */
-export const pluginRowId = (projectSlug: string, name: string) => `project:${projectSlug}:plugin:${name}`
-
 /**
  * `items` with the rows of `activeIds` active, and with the chat `branchedChat` holding its path as `data`.
  *
@@ -156,7 +153,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
   const prefix = project ? `project:${scope}` : "shared"
   const docs = (project ? context.documents[scope] ?? [] : context.notes)
     .filter((doc) => !pending(`document:${scope}:${doc.path}`))
-  const files = docs.filter((doc) => !doc.path.endsWith(".canvas") && !isArchitecturePath(doc.path))
+  const files = docs.filter((doc) => kindOf(doc.path) !== "canvas" && kindOf(doc.path) !== "architecture")
   const listed = new Set(files.map((doc) => doc.path))
   /** The text extracted from a PDF shows in the PDF's own view, so it has no row and is deleted with the PDF. */
   const isShownByItsPdf = (doc: ProjectDocument) => Boolean(doc.extraction_of) && listed.has(doc.extraction_of!)
@@ -184,7 +181,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
         label: `New canvas in ${owner}`, placeholder: "Canvas name",
         onSubmit: (name) => createAndOpen(scope, name.endsWith(".canvas") ? name : `${name}.canvas`, openCanvas),
       },
-      children: docs.filter((doc) => doc.path.endsWith(".canvas")).map((doc) => ({
+      children: docs.filter((doc) => kindOf(doc.path) === "canvas").map((doc) => ({
         id: doc.path, label: doc.name.replace(/\.canvas$/, ""), type: "element", draggable: true,
         onSelect: () => openCanvas(doc.path),
         onDelete: () => remove(doc, scope),

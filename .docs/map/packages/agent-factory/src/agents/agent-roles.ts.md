@@ -51,7 +51,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/tool-sizes.ts`](../../scripts/tool-sizes.ts.md)
 - [`packages/agent-factory/src/actions/actions-contexts.ts`](../actions/actions-contexts.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
@@ -77,7 +76,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentRole`](#interface-AgentRole) | type | ×13 | ×28 |  | `packages/agent-factory/src/agents/agent-roles.ts:240` |
+| [`AgentRole`](#interface-AgentRole) | type | ×12 | ×27 |  | `packages/agent-factory/src/agents/agent-roles.ts:240` |
 | [`ROLES`](#interface-ROLES) | constant | ×6 | ×9 |  | `packages/agent-factory/src/agents/agent-roles.ts:128-238` |
 | [`FORMER_AGENT_ROLES`](#interface-FORMER_AGENT_ROLES) | constant | ×4 | ×5 | The roles that no longer run, for readers of stored records alone: those keep the names as they were written. | `packages/agent-factory/src/agents/agent-roles.ts:243` |
 | [`ToolRole`](#interface-ToolRole) | type | ×4 | ×13 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:251` |
@@ -97,7 +96,7 @@ Facts:
 
 <a id="interface-AgentRole"></a>
 
-**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:240` · type · ×13 files · ×28 uses
+**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:240` · type · ×12 files · ×27 uses
 
 ```ts
 export type AgentRole

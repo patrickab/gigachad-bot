@@ -25,6 +25,9 @@ const canvasView = defineSnapView({
 })
 const pageView = defineSnapView({ kind: "page", noun: "page", icon: PenLine, useTitle: ({ path }) => path, render: ({ path }) => <p>page {path}</p> })
 
+const save = vi.fn<() => Promise<boolean>>()
+const noteView = defineSnapView({ kind: "note", noun: "note", icon: PenLine, useTitle: ({ path }) => path, render: ({ path }) => <p>note {path}</p>, save })
+
 // jsdom has no PointerEvent: without it a drag never sees its button and place
 vi.stubGlobal("PointerEvent", class extends MouseEvent {})
 
@@ -51,6 +54,16 @@ function dragTitle(x: number, y: number, release = true) {
   fireEvent.pointerMove(title, { pointerId: 1, clientX: x, clientY: y })
   if (release) fireEvent.pointerUp(title, { pointerId: 1, clientX: x, clientY: y })
 }
+
+it.each([
+  { outcome: "stays open when its save is refused", isSaved: false, kinds: ["canvas", "note"] },
+  { outcome: "closes once its save went through", isSaved: true, kinds: ["canvas"] },
+])("a window with unsaved text $outcome", async ({ isSaved, kinds }) => {
+  save.mockResolvedValue(isSaved)
+  act(() => void openSnapView(noteView, { path: "todo.md", projectSlug: null }))
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close note" })))
+  expect(openViews.get().map((view) => view.kind)).toEqual(kinds)
+})
 
 it("keeps floating where it is dropped", () => {
   const before = openViews.get()[0]!

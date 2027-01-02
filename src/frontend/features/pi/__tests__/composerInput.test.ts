@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { commandNames, composerAction, fileCompletions, piCompletions, withSkills } from "../composerInput"
+import { composerAction } from "@/features/threads/composerAction"
+import { commandNames, fileCompletions, piCompletions, withSkills } from "../composerInput"
 
 describe("composerAction", () => {
   it.each([
@@ -48,7 +49,7 @@ describe("fileCompletions", () => {
 
 describe("piCompletions", () => {
   it("offers /compact next to Pi's commands", async () => {
-    const complete = piCompletions([{ name: "review", source: "prompt" }], [])
+    const complete = piCompletions([{ name: "review", description: "", source: "prompt" }], [])
     const labels = (await complete("/", 1)).map((item) => item.label)
     expect(labels).toEqual(["/compact", "/review"])
     expect((await complete("/comp", 5)).map((item) => item.label)).toEqual(["/compact"])
@@ -57,7 +58,7 @@ describe("piCompletions", () => {
 
 describe("commandNames", () => {
   it("lists builtins, Pi's commands and the highlight-only reload", () => {
-    expect(commandNames([{ name: "review", source: "prompt" }])).toEqual(["compact", "review", "reload"])
+    expect(commandNames([{ name: "review", description: "", source: "prompt" }])).toEqual(["compact", "review", "reload"])
   })
 })
 

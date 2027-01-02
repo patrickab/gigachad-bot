@@ -2,7 +2,7 @@
 // the projects they belong to.
 import { piSessionPlace, piSessionRepository } from "@/features/threads/sessionCheckouts"
 import { isSessionNamed } from "@/features/threads/threadSessions"
-import { searchChats, searchSessionThreads, type ChatListing, type PiRepository, type SessionRow } from "@/lib/client"
+import { backendConfigResource, searchChats, searchSessionThreads, type ChatListing, type PiRepository, type SessionRow } from "@/lib/client"
 import type { ProjectListItem } from "@/lib/domain/projects"
 import { abbreviatePath, baseName, dirName, shortPath, trimSlash } from "@/lib/paths"
 import type { Choice } from "../ui"
@@ -65,9 +65,12 @@ export function entryProject(entry: SessionEntry, repositories: readonly PiRepos
   return folder ? folderChoice(folder) : { value: `project:${slug}`, label: slug }
 }
 
-/** Threads and chats whose content holds `query`. */
+/** Threads and chats whose content holds `query`; chats alone for a login without host access. */
 export async function searchSessions(query: string, signal: AbortSignal): Promise<SessionMatch[]> {
-  const [threadResults, chatHits] = await Promise.all([searchSessionThreads(query, signal), searchChats(query, CHAT_SEARCH_LIMIT, signal)])
+  // The backend refuses such a login the thread search, which would fail the chat search with it
+  const areThreadsRefused = backendConfigResource.get()?.host_access === false
+  const threadSearch = areThreadsRefused ? [] : searchSessionThreads(query, signal)
+  const [threadResults, chatHits] = await Promise.all([threadSearch, searchChats(query, CHAT_SEARCH_LIMIT, signal)])
   return [
     ...threadResults.map((result): SessionMatch => ({ kind: "thread", threadId: result.threadId })),
     ...chatHits.map(({ historyFile, projectSlug, title, updatedAt }): SessionMatch => ({ kind: "chat", chat: { historyFile, projectSlug, title, updatedAt } })),

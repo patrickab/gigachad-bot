@@ -40,9 +40,9 @@ Facts:
 - [`src/frontend/features/mobile/chat/ChatModelPicker.tsx`](../features/mobile/chat/ChatModelPicker.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../features/mobile/new/NewSession.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../features/pi/PiTopBar.tsx.md)
-- [`src/frontend/features/pi/piModels.ts`](../features/pi/piModels.ts.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../features/settings/ModelSettingsPanel.tsx.md)
+- [`src/frontend/features/threads/piModels.ts`](../features/threads/piModels.ts.md)
 - [`src/frontend/hooks/usePreviewModels.ts`](../hooks/usePreviewModels.ts.md)
 
 ## Interfaces

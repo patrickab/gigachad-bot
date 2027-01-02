@@ -137,6 +137,27 @@ describe("ChatContainer column", () => {
     expect(scrolled.at(-1)?.contains(screen.getByText("Question 1"))).toBe(true)
   })
 
+  it("steps through a revealed hit's matches across pairs and clears the search", () => {
+    const hit = { query: "answer", role: "assistant" as const, ordinal: 0 }
+    const messages = pairsOf(3)
+    const { rerender } = render(chat({ messages, historyFile: "a.json" }))
+    rerender(chat({ messages, historyFile: "a.json", reveal: { historyFile: "a.json", qaIndex: 1, hit, seq: 1 } }))
+    const bar = () => screen.queryByRole("group", { name: "Search hits" })
+    expect(bar()).toHaveTextContent("2 / 3")
+
+    fireEvent.keyDown(document.body, { key: "Enter" })
+    expect(bar()).toHaveTextContent("3 / 3")
+    expect(isOpen("Question 2")).toBe(true)
+    fireEvent.keyDown(document.body, { key: "Enter" })
+    expect(bar()).toHaveTextContent("1 / 3")
+    expect(isOpen("Question 0")).toBe(true)
+    fireEvent.keyDown(document.body, { key: "Enter", shiftKey: true })
+    expect(bar()).toHaveTextContent("3 / 3")
+
+    fireEvent.keyDown(document.body, { key: "Escape" })
+    expect(bar()).toBeNull()
+  })
+
   it("jumps to the revealed question once its chat's history has loaded", () => {
     const reveal = { historyFile: "a.json", qaIndex: 1, seq: 1 }
     const scrolled = scrolledDuring(() => {

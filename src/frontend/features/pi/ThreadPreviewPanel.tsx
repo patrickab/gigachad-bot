@@ -7,8 +7,8 @@ import { AppWindow, DatabaseBackup, Eye, RotateCw, SquareMousePointer } from "lu
 import { IconButton } from "@/components/ui/IconButton"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { PinnedPanel } from "@/features/editor/FilePanel"
-import { Centered, isFramed, PreviewBody, useDataReplacement, type PreviewProps } from "./PreviewBody"
-import type { PickRequest } from "./previewPick"
+import { Centered, isFramed, PreviewBody, useDataReplacement, type PreviewProps } from "@/features/threads/PreviewBody"
+import type { PickRequest } from "@/features/threads/previewPick"
 
 export const PREVIEW_TAB_ID = "preview"
 

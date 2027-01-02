@@ -46,6 +46,7 @@ State:
 - A Cargo target directory desktop-target in the shared git directory
 
 Facts:
+- Steps run with NO_COLOR=1 because the script parses their tools' output, which coloring for the caller's TERM would otherwise change
 - In a large run (the python, frontend or agent-factory suite running more than half its test files, a step --reuse skips not counted) python and packages start after the frontend and the suites share the booked workers; the desktop build always comes last, as it rewrites next-env.d.ts and .next/types
 - In a large run python and agent-factory, when both run, each get three fifths of the workers, and at least 2 when the run has 2 or more
 - A full disk is 75: a failed step counts when its log holds the system's no-space error at a line's end (lines of failed or skipped test titles left out) or TMPDIR or the shared git directory takes no new file; so does a run that does not pass and ends while it can write no file
@@ -57,7 +58,7 @@ Facts:
 - Steps that together print nothing for 600 s, plus the --timeout limit when given, end the run with 75; this watch stops before the desktop build, which is silent for minutes
 - Outside a named run, failed pytest tests and failed vitest and bun test files run once more alone; a pass then passes the step with a `flaky:` line
 - Outside a named run, memory-store's bun tests run on at most three workers with --no-isolate
-- Bun suites get 60 s per test here instead of bun's 5 s; a setDefaultTimeout or a test's own limit wins, unless --timeout is given
+- Bun suites get 60 s per test here instead of bun's 5 s; a preload's setDefaultTimeout or a test's own limit wins over that, and --timeout overrides the preload's but not a test's own limit
 - Without Docker or the postgres image the database tests skip and the step passes with `skipped:` lines; a container that does not come up is 75
 - Without a merge base, --changed and --affected narrow nothing: the named steps run in full, or all of them, desktop included (--with-changed-desktop adds desktop too)
 - Lint checks Python files changed against origin/master, and only against HEAD when there is no such merge base
@@ -73,12 +74,13 @@ Facts:
 - A .ts file below agents/ or agents/package.json (the agents' hand-over contracts) reaches types, genai-host, packages and openapi; with --changed its packages are agent-factory and those that depend on agent-definitions
 - Any other change below agents/ reaches packages and openapi (--affected adds types)
 - The packages step type-checks a package it reaches itself when the run's types step does not check it
-- The `openapi` step compares the generated API types with the backend's schema and, through scripts/sync-factory-answers.sh --check, the frontend's copies of the factory's answers
+- The `openapi` step compares the generated API types with the backend's schema and, through scripts/sync-factory-answers.sh --check, the frontend's copies of the factory's answers and its answer-check tables
+- A change of src/frontend/lib/domain/brainstorm.ts, factory.ts or factoryAnswers.ts reaches openapi too, as the frontend's answer-check tables are generated from their types
 - A change below genai-host/ or pi-extensions/ reaches types and genai-host; a .ts file below genai-host/src also openapi; genai-host/test/noteLinkCases.json also the frontend, whose test imports it, and genai-host/src/tools/chatTools.ts also python, whose test reads it
 - A change of a src/frontend/lib/__tests__/*Cases.json file or of features/chat/__tests__/attachedFilesCases.json, cases the frontend's and the Python tests share, reaches python besides lint, types and frontend
 - A change of src/frontend/components/content/HtmlFrame.tsx also reaches python, whose test compares its content policy with the widget page's
 - A change of src/c4/layout.ts also reaches the frontend, whose test compares its frame sizes with the diagram service's
-- A change of src/frontend/lib/repo-map/ or lib/wheelGestures.ts also reaches packages (memory-store), whose map explorer imports them
+- A change of src/frontend/lib/repo-map/, lib/wheelGestures.ts or lib/twoFingerGesture.ts also reaches packages (memory-store), whose map explorer imports them
 - A change of packages/harness-bridge/src/handedOnEnvironment.json also reaches python, as the backend's `!` commands read that allow-list
 - With --changed, a change of src/c4/wire.ts or layout.ts, of a repo_map types.ts or below packages/harness-bridge type-checks the frontend project too, which compiles against them
 - With --changed, a change under genai-host, pi-extensions or packages, or of a .ts or .json file below perf/ or agents/, type-checks both the genai-host and the pi-extensions projects

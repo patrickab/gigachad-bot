@@ -13,6 +13,7 @@ Provides:
 - One renderer registered with the loader as the module runs
 - Task checkboxes, table cells and blocks that edit the source when `onContentChange` is set
 - A click on a display equation copies its LaTeX; a failed copy says so under the equation for a moment
+- Base64 raster `data:` images load only with `showsDataImages`, used for notebook outputs
 - A `data-markdown-padded` mark on a root with the `padding` prop, which the stylesheet selects on
 
 Invariants:
@@ -20,6 +21,7 @@ Invariants:
 - The source read by edit handlers comes from a ref, so handlers do not change with streamed text
 
 Facts:
+- `showsDataImages` replaces the whole rehype chain, so it is not meant to be combined with `imageDirectory` or `fileLinks`
 - A text that has streamed stays in Streamdown's streaming mode, so its end keeps the mounted nodes
 - While a block is open the rendered text is held as it was
 - The copy failure notice is an element with role alert added to the equation, because screen readers do not announce a mere mark

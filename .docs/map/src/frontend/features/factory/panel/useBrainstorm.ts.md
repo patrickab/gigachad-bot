@@ -52,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormData`](#interface-BrainstormData) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` |
+| [`BrainstormData`](#interface-BrainstormData) | interface | ×3 | ×4 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` |
 | [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after a failed read, the last answer stays. | `src/frontend/features/factory/panel/useBrainstorm.ts:48-107` |
 
 <a id="interface-BrainstormData"></a>
 
-**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` · interface · ×3 files · ×3 uses
+**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` · interface · ×3 files · ×4 uses
 
 ```ts
 export interface BrainstormData

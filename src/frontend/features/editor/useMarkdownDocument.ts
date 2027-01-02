@@ -2,8 +2,8 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
-import { offerReplacedText } from "@/components/ui/ReplacedTexts"
-import { TEXT_CODEC, useRootFileDocument, type FileLoadFailure } from "@/hooks/useRootFileDocument"
+import { linesReplacedBy, offerLostText, offerReplacedText } from "@/components/ui/ReplacedTexts"
+import { isFileGone, TEXT_CODEC, useRootFileDocument, type FileLoadFailure } from "@/hooks/useRootFileDocument"
 import { writeRootFile } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 import { usePreviewEdits } from "./usePreviewEdits"
@@ -21,13 +21,16 @@ export interface MarkdownDocument {
   typeSource: (next: string) => void
   /** Store what is not stored yet. False when it could not be, `report` then got the reason. */
   settle: () => Promise<boolean>
+  /** `settle` before the editor is left: typed text of a file that is gone is offered to copy and does not hold it back. */
+  settleToLeave: () => Promise<boolean>
 }
 
 /**
  * Edit the Markdown file at `path`.
  *
  * - An edit is merged with what others wrote since. On the same lines their text wins, and a message offers the user's to copy
- * - Typed text is also stored when the document closes
+ * - Typed text is also stored when the document closes. When that fails, a message offers it to copy
+ * - A file that is gone is not written anew. Typed text stays in the editor until it is left, then it is offered to copy like a page edit
  * - Another `path` is the same file renamed
  */
 export function useMarkdownDocument(path: string, report: (notice: string | null) => void): MarkdownDocument {
@@ -38,7 +41,12 @@ export function useMarkdownDocument(path: string, report: (notice: string | null
     if (!offerReplacedText(path, dropped, stored)) report(REMOVAL_REFUSED)
   }, [path, report])
   const { value, loadError, refresh, setValue, persist, saved } = useRootFileDocument({ path, codec: TEXT_CODEC, write, blankWhenMissing: false, followsRename: true, onReplaced })
-  const onRefused = useCallback((edited: string) => offerReplacedText(path, edited, saved() ?? ""), [path, saved])
+  const offerUnsaved = useCallback((edited: string) => offerLostText(path, linesReplacedBy(saved() ?? "", edited), "unsaved"), [path, saved])
+  const onRefused = useCallback((edited: string, cause: unknown) => {
+    if (!isFileGone(cause)) return offerReplacedText(path, edited, saved() ?? "")
+    offerUnsaved(edited)
+    return false
+  }, [path, saved, offerUnsaved])
   const page = usePreviewEdits({ text: value, write, refresh, report, onRefused })
 
   const pause = useRef<number | undefined>(undefined)
@@ -47,7 +55,13 @@ export function useMarkdownDocument(path: string, report: (notice: string | null
     if (value !== typed.current) typed.current = null
   }, [value])
 
-  const storeTyped = async () => {
+  const offerTyped = () => {
+    if (typed.current === null) return
+    offerUnsaved(typed.current)
+    // So that no later save offers it again
+    typed.current = null
+  }
+  const storeTyped = async (isLeaving = false) => {
     window.clearTimeout(pause.current)
     const next = typed.current
     if (next === null) return true
@@ -61,14 +75,19 @@ export function useMarkdownDocument(path: string, report: (notice: string | null
       return true
     } catch (cause) {
       report(errorMessage(cause, "The text was not saved"))
-      return false
+      // No save can store it, so holding the editor open would only trap it
+      if (!isLeaving || !isFileGone(cause)) return false
+      offerTyped()
+      return true
     }
   }
   // A rename during the pause changes where the text goes
   const latestStore = useRef(storeTyped)
   useLayoutEffect(() => { latestStore.current = storeTyped })
-  const storeOnClose = useEffectEvent(() => { void storeTyped() })
-  useEffect(() => () => storeOnClose(), [])
+  const storeOnClose = useEffectEvent(async () => {
+    if (!await storeTyped()) offerTyped()
+  })
+  useEffect(() => () => { void storeOnClose() }, [])
 
   return {
     text: page.shownText,
@@ -81,5 +100,6 @@ export function useMarkdownDocument(path: string, report: (notice: string | null
       pause.current = window.setTimeout(() => void latestStore.current(), TYPING_SAVE_MS)
     },
     settle: async () => await page.settled() && await storeTyped(),
+    settleToLeave: async () => await page.settled() && await storeTyped(true),
   }
 }

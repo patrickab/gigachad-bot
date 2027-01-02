@@ -212,6 +212,21 @@ def test_removing_a_merged_task_reverts_its_commit(client, host, stopped_preview
     assert (repo / "a.txt").exists()
 
 
+def test_a_preview_that_does_not_stop_still_has_the_merged_commit_reverted(client, host, monkeypatch, tmp_path):
+    def fail_to_stop(task_id: str) -> None:
+        raise preview_runtime.PreviewError("the database cannot be dropped")
+
+    monkeypatch.setattr(preview_runtime, "stop_preview", fail_to_stop)
+    repo, commit = _repo_with_merged_task(tmp_path)
+    _merged_host(host, repo, commit)
+
+    response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
+
+    assert response.status_code == 502, response.text
+    assert "preview did not stop" in response.json()["detail"]["message"]
+    assert not (repo / "feature.txt").exists()
+
+
 @pytest.mark.parametrize("force", [False, True])
 def test_a_waves_merged_task_is_kept_with_its_code(client, host, stopped_previews, tmp_path, force):
     repo, commit = _repo_with_merged_task(tmp_path)

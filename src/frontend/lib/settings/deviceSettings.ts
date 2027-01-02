@@ -5,6 +5,7 @@ import { useCallback } from "react"
 import { useStoredString, writeStoredString } from "@/hooks/useStoredString"
 import { readStorage } from "@/lib/storage"
 import { ZOOM_STORAGE_KEY } from "@/lib/platform/desktop"
+import { PHONE_UI_CHOICE_KEY } from "./phoneStart"
 
 /** A setting stored as a string under `key`; `fallback` applies while it is unset or unreadable. */
 export interface DeviceSetting<T> {
@@ -97,6 +98,7 @@ export const DEVICE_SETTINGS = {
 
   // Other
   phoneOfferDismissed: flag("phone-offer-dismissed", false),
+  phoneUiChosen: flag(PHONE_UI_CHOICE_KEY, false),
 } as const
 
 function parsed<T>(setting: DeviceSetting<T>, raw: string | null): T {

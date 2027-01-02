@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Iterator  # noqa: TC003 - used by the context manager's annotation
+from collections.abc import Callable, Iterator  # noqa: TC003 - used by the context managers' annotations
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 import hashlib
@@ -228,6 +228,21 @@ def edited_logins() -> Iterator[dict[str, Any]]:
 
 
 @contextmanager
+def edited_logins_after[Answer](ask: Callable[[dict[str, Any]], Answer]) -> Iterator[tuple[dict[str, Any], Answer]]:
+    """`edited_logins` with what *ask* answers about them, asked again while they change meanwhile.
+
+    What asks Anthropic belongs into *ask*: it runs before the lock, for which a starting Pi waits only 200 ms.
+    """
+    while True:
+        seen = read_logins()
+        answer = ask(seen)
+        with edited_logins() as logins:
+            if logins == seen:
+                yield logins, answer
+                return
+
+
+@contextmanager
 def unchanging_logins(pool: ConnectionPool) -> Iterator[LockedConnection]:
     """Neither ask nor answer the other hosts during the block, so they get only what it ends with."""
     with pool.connection() as connection, connection.transaction():
@@ -441,24 +456,7 @@ def take_over(pool: ConnectionPool, incoming: dict[str, NewerLogin]) -> None:
 
 def _store(pool: ConnectionPool, incoming: dict[str, NewerLogin]) -> None:
     with unchanging_logins(pool) as connection:
-        with edited_logins() as logins:
-            held = _look(connection, logins)
-            ours = {
-                name: NewerLogin(login=shared_login(logins.get(name)), **state.model_dump(exclude={"digest", "keeps_own"}))
-                for name, state in held.items()
-            }
-            # A key of this machine's own kind stays
-            theirs = {name: new for name, new in incoming.items() if _is_shared(name) and (name in held or name not in logins)}
-            result = {
-                name: new
-                for name, new in theirs.items()
-                if not _is_claude(name) and (name not in ours or _rank(_state(new)) > _rank(held[name]))
-            }
-            result |= _merged_claude(
-                {name: own for name, own in ours.items() if _is_claude(name)},
-                {name: new for name, new in theirs.items() if _is_claude(name)},
-            )
-            taken = {name: new for name, new in result.items() if new != ours.get(name)}
+        with edited_logins_after(lambda logins: _taken(connection, logins, incoming)) as (logins, taken):
             for name, new in taken.items():
                 if new.login is None:
                     logins.pop(name, None)
@@ -466,6 +464,27 @@ def _store(pool: ConnectionPool, incoming: dict[str, NewerLogin]) -> None:
                     logins[name] = new.login.model_dump(mode="json")
         for name, new in taken.items():
             _remember(connection, name, _state(new))
+
+
+def _taken(connection: LockedConnection, logins: dict[str, Any], incoming: dict[str, NewerLogin]) -> dict[str, NewerLogin]:
+    """What changes in *logins* with the *incoming* ones of another host; may ask Anthropic for names."""
+    held = _look(connection, logins)
+    ours = {
+        name: NewerLogin(login=shared_login(logins.get(name)), **state.model_dump(exclude={"digest", "keeps_own"}))
+        for name, state in held.items()
+    }
+    # A key of this machine's own kind stays
+    theirs = {name: new for name, new in incoming.items() if _is_shared(name) and (name in held or name not in logins)}
+    result = {
+        name: new
+        for name, new in theirs.items()
+        if not _is_claude(name) and (name not in ours or _rank(_state(new)) > _rank(held[name]))
+    }
+    result |= _merged_claude(
+        {name: own for name, own in ours.items() if _is_claude(name)},
+        {name: new for name, new in theirs.items() if _is_claude(name)},
+    )
+    return {name: new for name, new in result.items() if new != ours.get(name)}
 
 
 def _state(new: NewerLogin) -> HeldLogin:
@@ -562,21 +581,9 @@ _failures = background.FailureLog(log, "The logins: %s failed with %s")
 
 async def _ask(client: httpx.AsyncClient, pool: ConnectionPool, address: str, held: dict[str, HeldLogin]) -> bool:
     """Take over what the host at *address* has newer; False when it did not answer."""
-    try:
-        answer = await client.post(
-            f"https://{address}/api/machines/logins",
-            content=_HELD.dump_json(held),
-            headers={"Content-Type": "application/json"},
-        )
-        answer.raise_for_status()
-        newer = _NEWER.validate_json(answer.content)
-    except httpx.HTTPStatusError as error:
-        _failures.failed(address, f"status {error.response.status_code}")
+    newer = await machines.ask_host(client, address, "/api/machines/logins", _HELD.dump_json(held), _NEWER, _failures)
+    if newer is None:
         return False
-    except (httpx.HTTPError, ValidationError) as error:
-        _failures.failed(address, type(error).__name__)
-        return False
-    _failures.succeeded(address)
     if newer:
         await asyncio.to_thread(take_over, pool, newer)
     return True

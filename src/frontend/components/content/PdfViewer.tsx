@@ -14,7 +14,7 @@ import { PdfLoadFailure } from "./pdf/PdfLoadFailure"
 import { PdfPageSlot } from "./pdf/PdfPageSlot"
 import { PdfZoomControls } from "./pdf/PdfZoomControls"
 import { useDevicePixelRatio } from "./pdf/pdfCanvas"
-import { openPage, PAGE_GAP, PAGE_SIDE_GAP, pageTop, readPageAspect, readPageAspects, RENDER_WIDTH, scrollTopAfterWidthChange, type PdfDocument } from "./pdf/pdfLayout"
+import { openPage, PAGE_GAP, PAGE_SIDE_GAP, pagesHeight, pageTop, readPageAspect, readPageAspects, RENDER_WIDTH, scrollTopAfterWidthChange, type PdfDocument } from "./pdf/pdfLayout"
 import { clickedWord, doubleClickedWord, revealedY, type PdfWord } from "./pdf/pdfText"
 import { PDF_OPTIONS } from "./pdf/pdfjsWorker"
 import { usePdfPageWindow } from "./pdf/usePdfPageWindow"
@@ -32,7 +32,7 @@ const A4_ASPECT = Math.SQRT2
 const REVEAL_SHARE_ABOVE = 1 / 3
 /** How long the mark on a revealed spot takes to fade out. */
 const REVEAL_MARK_MS = 1500
-/** Pages are drawn anew once their width rests this long, until then their pictures scale: a drag or zoom would else redraw them every frame. */
+/** Pages are drawn anew once the viewer's width rests this long, until then their pictures scale: a drag would else redraw them every frame. */
 const WIDTH_SETTLE_MS = 150
 
 /** `aspects`: height / width per page. */
@@ -109,6 +109,7 @@ export function PdfViewer({
   const pageAspects = layout?.aspects ?? null
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const pagesRef = useRef<HTMLDivElement>(null)
   const [availWidth, setAvailWidth] = useState<number | null>(null)
   // Both scrollbar gutters together, 0 for overlay scrollbars
   const [scrollbarGutters, setScrollbarGutters] = useState(0)
@@ -175,8 +176,12 @@ export function PdfViewer({
     return () => { ro.disconnect(); if (timer) clearTimeout(timer) }
   }, [hasPageBox])
 
-  const zoomState = usePdfZoom(scrollRef)
-  const { zoom } = zoomState
+  const renderWidth = availWidth == null ? RENDER_WIDTH : Math.round(Math.min(pageBox?.width ?? RENDER_WIDTH, availWidth - scrollbarGutters - 2 * PAGE_SIDE_GAP))
+  const zoomState = usePdfZoom({ scrollRef, pagesRef, pageAspects, renderWidth })
+  const { settledZoom, stretch } = zoomState
+  const pageWidth = Math.round(renderWidth * settledZoom)
+  // A zoom has rested already when it lays the pages out
+  const rasterPageWidth = Math.round(useDebouncedValue(renderWidth, WIDTH_SETTLE_MS) * settledZoom)
 
   useEventListener(scrollRef, "keydown", (e) => {
     if (!numPages) return
@@ -222,11 +227,6 @@ export function PdfViewer({
     pageRef.current = 1
   }, [identity])
 
-  const renderWidth = availWidth == null ? RENDER_WIDTH : Math.round(Math.min(pageBox?.width ?? RENDER_WIDTH, availWidth - scrollbarGutters - 2 * PAGE_SIDE_GAP))
-
-  const pageWidth = Math.round(renderWidth * zoom)
-  const rasterPageWidth = useDebouncedValue(pageWidth, WIDTH_SETTLE_MS)
-
   // Keep the spot at the viewport's top edge in place when the width changes. A zoom positions itself (usePdfZoom)
   const prevRenderWidthRef = useRef(renderWidth)
   useLayoutEffect(() => {
@@ -234,10 +234,10 @@ export function PdfViewer({
     prevRenderWidthRef.current = renderWidth
     const el = scrollRef.current
     if (!el || prev === renderWidth || prev <= 0) return
-    if (pageAspects?.length) el.scrollTop = scrollTopAfterWidthChange(el.scrollTop, pageAspects, Math.round(prev * zoom), pageWidth)
+    if (pageAspects?.length) el.scrollTop = scrollTopAfterWidthChange(el.scrollTop, pageAspects, Math.round(prev * settledZoom), pageWidth)
     else el.scrollTop *= renderWidth / prev
     el.scrollLeft *= renderWidth / prev
-  }, [renderWidth, pageWidth, zoom, pageAspects])
+  }, [renderWidth, pageWidth, settledZoom, pageAspects])
 
   useLayoutEffect(() => {
     const el = scrollRef.current
@@ -249,7 +249,7 @@ export function PdfViewer({
     el.scrollTop = pageEl.offsetTop - firstPageEl.offsetTop
     pageRef.current = page
     restoredPageUrlRef.current = identity
-  }, [ready, identity, initialPage, numPages, renderWidth, zoom, pageAspects, slotsRef])
+  }, [ready, identity, initialPage, numPages, renderWidth, settledZoom, pageAspects, slotsRef])
 
   const goToPage = useCallback(({ pageNumber }: { pageNumber: number }) => {
     const el = scrollRef.current
@@ -343,7 +343,7 @@ export function PdfViewer({
         hostRef={rootRef}
         zoom={zoomState}
         topInset={topInset}
-        pageRightGap={availWidth == null ? 0 : (availWidth - pageWidth) / 2}
+        pageRightGap={availWidth == null ? 0 : (availWidth - pageWidth * stretch) / 2}
         lightPaper={lightPaper}
         setLightPaper={setLightPaper}
       />
@@ -388,25 +388,27 @@ export function PdfViewer({
                 loading={documentKey === undefined ? undefined : null}
               >
                 {loaded && aspects && (
-                  <div style={{ width: pageWidth }} className="mx-auto">
-                    {aspects.map((aspect, index) => (
-                      <PdfPageSlot
-                        key={`${identity}:${index}`}
-                        pageNumber={index + 1}
-                        width={pageWidth}
-                        height={Math.round(pageWidth * aspect)}
-                        rasterWidth={rasterPageWidth}
-                        devicePixelRatio={devicePixelRatio}
-                        mounted={nearPages.has(index + 1)}
-                        keep={!incomingLayer && keepPages.has(index + 1)}
-                        rendersPlaceholder={!incomingLayer && activePlaceholderTarget === index + 1}
-                        pdf={loaded.pdf}
-                        onPlaceholderChange={incomingLayer ? ignore : onPlaceholderChange}
-                        registerSlot={incomingLayer ? ignore : registerSlot}
-                        renderPageOverlay={pageOverlay}
-                        onRenderSettled={incomingLayer ? onIncomingPageRenderSettled : notifyPageRenderSettled}
-                      />
-                    ))}
+                  <div ref={incomingLayer ? undefined : pagesRef} style={{ width: pageWidth * stretch, height: pagesHeight(aspects, pageWidth) * stretch }} className="mx-auto">
+                    <div style={{ width: pageWidth, transformOrigin: "0 0", transform: stretch === 1 ? undefined : `scale(${stretch})` }}>
+                      {aspects.map((aspect, index) => (
+                        <PdfPageSlot
+                          key={`${identity}:${index}`}
+                          pageNumber={index + 1}
+                          width={pageWidth}
+                          height={Math.round(pageWidth * aspect)}
+                          rasterWidth={rasterPageWidth}
+                          devicePixelRatio={devicePixelRatio}
+                          mounted={nearPages.has(index + 1)}
+                          keep={!incomingLayer && keepPages.has(index + 1)}
+                          rendersPlaceholder={!incomingLayer && activePlaceholderTarget === index + 1}
+                          pdf={loaded.pdf}
+                          onPlaceholderChange={incomingLayer ? ignore : onPlaceholderChange}
+                          registerSlot={incomingLayer ? ignore : registerSlot}
+                          renderPageOverlay={pageOverlay}
+                          onRenderSettled={incomingLayer ? onIncomingPageRenderSettled : notifyPageRenderSettled}
+                        />
+                      ))}
+                    </div>
                   </div>
                 )}
               </Document>

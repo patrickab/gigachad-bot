@@ -26,6 +26,17 @@ it("puts the comments of a failed send back before those written meanwhile", asy
   expect(store.commentsFor("a").map(({ note }) => note)).toEqual(["sent", "later"])
 })
 
+it("keeps what two tabs write for one recipient, and does not send from one what the other sent", async () => {
+  const first = await freshStore()
+  const second = await freshStore()
+  expect(second.commentsFor("tabs")).toEqual([])
+  first.addComment("tabs", { ...COMMENT, note: "first" })
+  second.addComment("tabs", { ...COMMENT, note: "second" })
+  expect(first.commentsFor("tabs").map(({ note }) => note)).toEqual(["first", "second"])
+  first.takeComments("tabs")
+  expect(second.takeComments("tabs").comments).toEqual([])
+})
+
 it("lets waiting comments follow a renamed file, also those kept with a LaTeX project", async () => {
   const about = (path: string) => ({ ...COMMENT, document: { key: path, name: path, isReadable: true } })
   const before = await freshStore()

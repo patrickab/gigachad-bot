@@ -6,12 +6,12 @@ import { openWorkspace, sharedWorkspaceRead } from "@/__tests__/threadFixtures"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useReviewNotes, type ReviewNote } from "@/features/editor/diff/review"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
-import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
+import { liveThread, threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
 // The shared request reads each of its threads through `readThreadWorkspace` too, whose calls thus count every read of a thread
 const api = vi.hoisted(() => ({ fetchPiRepositories: vi.fn(async () => [{ name: "plain", path: "/repos/plain", worktrees_path: "/repos/worktrees/plain" }]), readThreadWorkspace: vi.fn(), readThreadWorkspaceChanges: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
-const fakes = vi.hoisted(() => ({ onOpen: vi.fn(), running: false, cwd: null as string | null, onChange: null as null | (() => void), onSaved: null as null | (() => void) }))
+const fakes = vi.hoisted(() => ({ onOpen: vi.fn(), cwd: null as string | null, onChange: null as null | (() => void), onSaved: null as null | (() => void) }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/lib/client/streams/fileWatch", async (importOriginal) => ({
@@ -36,7 +36,7 @@ vi.mock("@/features/editor/diff/DiffViewer", () => ({ DiffViewer: ({ root, onEdi
   <button type="button" onClick={() => onEditingChange(true)}>Edit</button>
   <button type="button" onClick={() => onEditingChange(false)}>End edit</button>
 </> }))
-vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: (_id: string, select: (state: unknown) => unknown) => select({ summary: { status: fakes.running ? "running" : "idle", cwd: fakes.cwd } }) }))
+vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: (_id: string, select: (state: unknown) => unknown) => select({ summary: { cwd: fakes.cwd } }) }))
 vi.mock("../ThreadWorkspaceControls", () => ({
   ThreadWorkspaceControls: ({ onToggleDiff }: { onToggleDiff: () => void }) => <button type="button" onClick={onToggleDiff}>Diff</button>,
 }))
@@ -110,7 +110,6 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
-  fakes.running = false
 })
 
 describe("useThreadWorkspace", () => {
@@ -140,13 +139,15 @@ describe("useThreadWorkspace", () => {
   })
 
   it.each([
-    { running: true, mode: "steer" },
-    { running: false, mode: "prompt" },
-  ])("sends review comments as $mode when running is $running and clears them", async ({ running, mode }) => {
-    fakes.running = running
+    { status: "running" as const, mode: "steer" },
+    { status: "idle" as const, mode: "prompt" },
+  ])("sends review comments as $mode to a thread that is $status and clears them", async ({ status, mode }) => {
     const threadId = await openDiffTab(OPEN, [NOTE])
+    const { store } = liveThread(threadId)
+    const { thread, ...state } = store.get()
+    store.set({ ...state, thread: { ...thread, transcript: { ...thread.transcript, status } } })
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Send review/ })) })
-    expect(api.sendToThread).toHaveBeenCalledWith(threadId, expect.stringContaining("rename one"), [], mode)
+    expect(api.sendToThread).toHaveBeenCalledWith(threadId, expect.stringContaining("rename one"), [], mode, mode === "prompt" ? expect.any(String) : undefined)
     expect(screen.queryByRole("button", { name: /Send review/ })).toBeNull()
   })
 

@@ -205,10 +205,11 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
 FACTORY_SCHEMAS = "packages/agent-factory/src/answer-schemas.ts"
 GENAI_HOST_SCHEMAS = "genai-host/src/answer-schemas.ts"
 FRONTEND_ANSWERS = "src/frontend/lib/factory-answers/actions.json"
+CHECKED_ANSWER_TYPES = "src/frontend/lib/domain/brainstorm.ts"
 
 
 # One path per pattern of the script. The generated models are Python modules like any other.
-@pytest.mark.parametrize("path", [FACTORY_SCHEMAS, GENAI_HOST_SCHEMAS, FRONTEND_ANSWERS, PYTHON_MODULE])
+@pytest.mark.parametrize("path", [FACTORY_SCHEMAS, GENAI_HOST_SCHEMAS, FRONTEND_ANSWERS, CHECKED_ANSWER_TYPES, PYTHON_MODULE])
 def test_a_change_of_an_answer_schema_or_a_file_generated_from_it_compares_them(selected_steps, path) -> None:
     assert ANSWERS_COPY_CHECK in selected_steps(path, "--changed")["openapi"]
 
@@ -330,14 +331,17 @@ CONTRACT_TESTS = {
 PLUGIN_TESTS = {"packages/memory-store/ts/plugin-kit.test.ts"}
 DEPLOY_TESTS = {"tests/test_deploy_units.py"}
 ANSWERS_COPY_TESTS = {"tests/test_factory_answers_copy.py"}
+HOVER_CONTROL_TESTS = {"src/frontend/__tests__/hiddenUntilHover.test.ts"}
 
 
 def selected_test_files(output: str) -> set[str]:
     """The test files the dry run *output* runs, the manifests' aside."""
-    python_step = dict(STEP_OUTPUT.findall(output)).get("python", "")
+    steps = dict(STEP_OUTPUT.findall(output))
+    python_step = steps.get("python", "")
+    frontend_files = {f"src/frontend/{file}" for file in re.findall(r"__tests__/\S+\.test\.ts", steps.get("frontend", ""))}
     package_runs = re.findall(r"^-- (packages/\S+)\n(bun test .*)$", output, re.M)
     package_files = {f"{package}/{file}" for package, command in package_runs for file in re.findall(r" \./(\S+)", command)}
-    return (pytest_files(python_step) | package_files) - {MANIFESTS_CHECK}
+    return (pytest_files(python_step) | package_files | frontend_files) - {MANIFESTS_CHECK}
 
 
 @pytest.mark.parametrize(
@@ -351,6 +355,7 @@ def selected_test_files(output: str) -> set[str]:
         ([GENAI_HOST_SCHEMAS], [ANSWERS_COPY_CHECK], set()),
         (["src/lib/factory_client/generated_models.py"], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK], set()),
         ([FRONTEND_ANSWERS], [ANSWERS_COPY_CHECK], set()),
+        ([CHECKED_ANSWER_TYPES], [ANSWERS_COPY_CHECK], set()),
         (["agents/scout.md"], [ANSWERS_COPY_CHECK], set()),
         (["src/frontend/lib/client/generated/openapi.ts"], [API_TYPES_CHECK], set()),
         (
@@ -361,8 +366,9 @@ def selected_test_files(output: str) -> set[str]:
                 ".docs/agent-factory.md",
             ],
             [],
-            set(),
+            HOVER_CONTROL_TESTS,
         ),
+        (["src/frontend/app/globals.css"], [], HOVER_CONTROL_TESTS),
         (["src/config.py", FACTORY_SCHEMAS], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK], FACTORY_TESTS),
         (["packages/agent-factory/src/task/gates.ts"], [ANSWERS_COPY_CHECK], FACTORY_TESTS),
         (["packages/agent-factory/src/answer-shapes.json"], [], FACTORY_TESTS),
@@ -544,7 +550,7 @@ def test_a_change_of_the_explorers_zoom_or_styles_runs_the_frontend_tests_that_r
     assert re.search(r"^-- packages/memory-store$", steps["packages"], re.M)
 
 
-@pytest.mark.parametrize("module", ["repo-map/canvas-lib.ts", "wheelGestures.ts"])
+@pytest.mark.parametrize("module", ["repo-map/canvas-lib.ts", "wheelGestures.ts", "twoFingerGesture.ts"])
 def test_a_change_of_a_frontend_module_the_explorer_imports_checks_its_package(selected_steps, module) -> None:
     steps = selected_steps(f"src/frontend/lib/{module}", "--changed")
 

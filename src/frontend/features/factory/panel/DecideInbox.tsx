@@ -8,7 +8,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useNowMs } from "@/hooks/useNowMs"
 import { formatAge } from "@/lib/domain/factory"
 import { cn, describeError } from "@/lib/utils"
-import { AnswerField, answerQuestion, OUTLINED_BUTTON_CLASS, READ_ONLY_HINT } from "./BrainstormRecords"
+import { answerDraftKey, AnswerField, answerQuestion, OUTLINED_BUTTON_CLASS, READ_ONLY_HINT } from "./BrainstormRecords"
 import { answerOptions, type DecisionItem, type DecisionKind } from "./decideInbox"
 import { StateDot } from "./planGraph/StateDot"
 import type { BrainstormData } from "./useBrainstorm"
@@ -85,7 +85,8 @@ function DecisionControl({ item, run, brainstorm, onOpenPlan }: ControlProps & {
   switch (item.kind) {
     case "brainstormQuestion":
       if (brainstorm.isReadOnly) return <p className="text-ink-faint">{READ_ONLY_HINT}</p>
-      return <AnswerField choices={answerOptions(item.text)} onSend={(answer) => answerQuestion(item.line, { brainstorm, run }, answer)} />
+      return <AnswerField draftKey={answerDraftKey(item.line, brainstorm)} choices={answerOptions(item.text)}
+        onSend={(answer) => answerQuestion(item.line, { brainstorm, run }, answer)} />
     case "planApproval": {
       const plan = brainstorm.brainstorm?.logs.plan.items.find(({ id }) => id === item.planId)
       return (

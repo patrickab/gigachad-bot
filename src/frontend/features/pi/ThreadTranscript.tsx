@@ -22,17 +22,17 @@ import { ProcessDetails, ProcessSummary } from "@/features/conversation/tools/Pr
 import { toolBaseName } from "@/features/conversation/tools/format"
 import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { renderToolCall } from "@/features/conversation/tools/renderers"
-import { splitSkill, type SkillBlock } from "@/features/threads/skillText"
+import { editedPrompt, splitPrompt, type SkillBlock } from "@/features/threads/skillText"
 import { renderHarnessItem, renderUiPart, type HarnessItem, type UiPartItem } from "@/features/threads/renderers"
 import type { ThreadImage, ThreadItem, Transcript } from "@/lib/client"
 import { factoryNoticesOf, hasWaveSummary, type FactoryNotice } from "@/lib/domain/factoryNotices"
 import "./BrainstormDiffNotice"
 import "./FactoryNotices"
 import "./FactoryTool"
-import "./MemoryTool"
+import "@/features/conversation/tools/MemoryTool"
 import { FactoryViewProvider, useIsAgentTextShown, type FactoryView } from "./factoryView"
 import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
-import { FactoryNoticeRows, WaveSummary } from "./FactoryNoticeRows"
+import { FactoryNoticeRows, WaveSummary } from "@/features/threads/FactoryNoticeRows"
 import { InjectedContextRow } from "./InjectedContext"
 import "./ZettelkastenEdit"
 import { OpenFileContext } from "./openFile"
@@ -78,7 +78,7 @@ function clip(text: string): string {
 }
 
 function turnLabel(prompt: UserItem): string {
-  const { skill, text } = splitSkill(prompt.text)
+  const { skill, text } = splitPrompt(prompt.text)
   return clip(text) || (skill ? `$${skill.name}` : "(empty)")
 }
 
@@ -455,8 +455,8 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, canGoBackHere, strea
     if (firstLaterPrompt) onRemoveFrom(firstLaterPrompt)
   } : undefined
   const settledPrompt = live ? null : prompt
-  const { skill, text: promptText } = splitSkill(prompt?.text ?? "")
-  const edit = onEdit && settledPrompt ? (text: string) => onEdit(settledPrompt, skill ? `${skill.raw}\n\n${text}` : text) : undefined
+  const { skill, text: promptText } = splitPrompt(prompt?.text ?? "")
+  const edit = onEdit && settledPrompt ? (text: string) => onEdit(settledPrompt, editedPrompt(settledPrompt.text, text)) : undefined
   return (
     <>
       {prompt && (
@@ -611,7 +611,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
         turns={shownTurns}
         renderBefore={(turn) => renderFoldRows(turn.key)}
         renderPreview={(turn) => <ThreadTurnPreview turn={turn} fileLinks={fileLinks} />}
-        searchText={(turn) => `${splitSkill(turn.prompt?.text ?? "").text}\n\n${answerText(turn.items)}`}
+        searchText={(turn) => `${splitPrompt(turn.prompt?.text ?? "").text}\n\n${answerText(turn.items)}`}
         renderBody={(turn, _index, collapse) => (
           <ThreadTurnBody turn={turn} canGoBackHere={goBackKeys.has(turn.key)} streaming={turn === lastTurn ? streaming : null} fileLinks={fileLinks} openFile={openFile} onCollapse={collapse} turnActions={turnActions} laterTurnsOf={laterTurnsOf} />
         )}

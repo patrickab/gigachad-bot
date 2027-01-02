@@ -22,7 +22,7 @@ State:
 
 ## Imports
 
-- [`src/frontend/features/conversation/composer/draftStore.ts`](draftStore.ts.md)
+- [`src/frontend/lib/draftStore.ts`](../../../lib/draftStore.ts.md)
 
 ## Imported by
 

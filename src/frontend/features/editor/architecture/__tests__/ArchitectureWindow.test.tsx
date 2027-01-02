@@ -21,11 +21,15 @@ vi.mock("@/features/editor/architecture/ArchitectureDiagramSurface", () => ({
     </div>
   ),
 }))
-vi.mock("@/features/editor/TextDocumentEditor", () => ({
-  TextDocumentEditor: ({ path, persistOverride }: { path: string, persistOverride: (content: string, base?: string) => Promise<void> }) => (
-    <button type="button" data-testid="text-editor" onClick={() => { persistOverride("model {}", "model").catch(() => {}) }}>{path}</button>
-  ),
-}))
+const saveText = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
+vi.mock("@/features/editor/TextDocumentEditor", async () => {
+  const { useSavesOnMove } = await import("@/features/editor/openDocuments")
+  function TextDocumentEditor({ path, persistOverride }: { path: string, persistOverride: (content: string, base?: string) => Promise<void> }) {
+    useSavesOnMove(path, saveText)
+    return <button type="button" data-testid="text-editor" onClick={() => { persistOverride("model {}", "model").catch(() => {}) }}>{path}</button>
+  }
+  return { TextDocumentEditor }
+})
 
 const feed = vi.hoisted(() => new Set<(event: ChangeEvent) => void>())
 vi.mock("@/lib/client/streams/changes", () => ({
@@ -122,6 +126,7 @@ describe("ArchitectureWindow", () => {
   let unwatch = () => {}
   beforeEach(() => {
     vi.resetAllMocks()
+    saveText.mockResolvedValue(true)
     resetResources()
     unwatch = watchDocumentLists()
   })
@@ -176,6 +181,23 @@ describe("ArchitectureWindow", () => {
     await act(async () => { vi.advanceTimersByTime(6000) })
     expect(api.deleteArchitectureSources).toHaveBeenLastCalledWith("proj", ["backend/backend.c4", "backend/api.c4"])
     expect(path()).toBe("graph/proj/views/checkout.c4")
+  })
+
+  it.each([
+    ["switching to the diagram", "Diagram"],
+    ["picking another file", "Checkout"],
+  ])("leaves the text only once it is stored: %s", async (_way, leave) => {
+    const { button, queryByTestId } = await open()
+    act(() => { button("Text").click() })
+    const editor = () => queryByTestId("text-editor")?.textContent
+
+    saveText.mockResolvedValueOnce(false)
+    await act(async () => { button(leave).click() })
+    expect(editor()).toBe("graph/proj/backend/backend.c4")
+
+    await act(async () => { button(leave).click() })
+    expect(saveText).toHaveBeenCalledTimes(2)
+    expect(editor()).not.toBe("graph/proj/backend/backend.c4")
   })
 
   it("keeps the tree off the diagram in a narrow window until asked for, and again once a file is picked", async () => {

@@ -246,7 +246,7 @@ describe("treeOfWaves", () => {
 })
 
 describe("waveColumn", () => {
-  const column = (stage: FactoryWaveStage, hasDone = false, interrupted = false) => waveColumn({ stage, interrupted }, hasDone)
+  const column = (stage: FactoryWaveStage, hasDone = false, attention = false) => waveColumn({ stage, attention }, hasDone)
 
   it("puts a wave being built, reviewed or merged in Merging, a building one only once a task is done", () => {
     expect(column("building")).toBeNull()
@@ -255,9 +255,11 @@ describe("waveColumn", () => {
     expect(column("merging")).toBe("merging")
   })
 
-  it("puts a wave resting on the supervisor or interrupted in Waiting, a merged or cancelled one in Finished", () => {
-    expect(column("blocked")).toBe("waiting")
+  it("puts a wave that needs attention in Waiting, whatever its stage, a merged or cancelled one in Finished", () => {
+    expect(column("blocked", false, true)).toBe("waiting")
+    // Stuck or interrupted while still being built
     expect(column("building", false, true)).toBe("waiting")
+    expect(column("building", true, true)).toBe("waiting")
     expect(column("merged")).toBe("finished")
     expect(column("cancelled")).toBe("finished")
   })

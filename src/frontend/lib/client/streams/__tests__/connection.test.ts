@@ -148,6 +148,66 @@ describe("reconnecting stream core", () => {
     expect(transport.attempts).toHaveLength(2)
   })
 
+  describe("of a silent connection", () => {
+    const HEARTBEAT_MS = 15_000
+    const LONGEST_SILENCE_MS = 45_000
+    const SLEEP_MS = 3_600_000
+
+    async function openStream() {
+      const { createReconnectingStream, HEARTBEAT_TYPE } = await load()
+      const transport = fakeTransport()
+      createReconnectingStream(transport.definition).subscribe({ onFrame: () => {} })
+      transport.latest().link.opened()
+      return { transport, heartbeat: () => transport.latest().link.heard(HEARTBEAT_TYPE) }
+    }
+
+    it("drops one whose heartbeats stopped", async () => {
+      const { transport, heartbeat } = await openStream()
+      for (let beat = 0; beat < 10; beat += 1) {
+        vi.advanceTimersByTime(HEARTBEAT_MS)
+        heartbeat()
+      }
+      expect(transport.attempts).toHaveLength(1)
+
+      vi.advanceTimersByTime(LONGEST_SILENCE_MS + BACKOFF.initialMs)
+      expect(transport.attempts).toHaveLength(2)
+      expect(transport.attempts[0].isClosed).toBe(true)
+    })
+
+    it("after a sleep drops it only when the next heartbeat stays away", async () => {
+      const { transport, heartbeat } = await openStream()
+      heartbeat()
+      const wakeUp = () => {
+        vi.setSystemTime(Date.now() + SLEEP_MS)
+        networkListeners.foreground.forEach((listener) => listener())
+      }
+      wakeUp()
+      vi.advanceTimersByTime(HEARTBEAT_MS)
+      heartbeat()
+      vi.advanceTimersByTime(HEARTBEAT_MS)
+      expect(transport.attempts).toHaveLength(1)
+
+      wakeUp()
+      vi.advanceTimersByTime(20_000 + BACKOFF.initialMs)
+      expect(transport.attempts).toHaveLength(2)
+    })
+
+    it("keeps one to an older backend, which sends no heartbeat", async () => {
+      const { transport } = await openStream()
+      transport.latest().link.heard("change")
+      vi.advanceTimersByTime(SLEEP_MS)
+      expect(transport.attempts).toHaveLength(1)
+    })
+
+    it("gives up one that never opens", async () => {
+      const { transport } = await openStream()
+      transport.latest().link.dropped()
+      vi.advanceTimersByTime(BACKOFF.initialMs)
+      vi.advanceTimersByTime(LONGEST_SILENCE_MS + BACKOFF.maxMs)
+      expect(transport.attempts).toHaveLength(3)
+    })
+  })
+
   it("moves through connecting, open, reconnecting and offline, per stream and in the aggregate", async () => {
     const { createReconnectingStream, connectionState, subscribeConnectionState, MAX_FAILED_ATTEMPTS } = await load()
     const feed = fakeTransport()

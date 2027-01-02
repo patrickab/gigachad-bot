@@ -6,7 +6,8 @@ A supervisor is an agent session that started factory tasks. The user picks the 
 
 Consumes:
 - The factory's `repos.list` action and the current and older tasks and waves of a repository
-- The agent session list with its statuses and repositories, for the default repository and the supervisors
+- The agent session list and its repositories, for the default repository and the supervisors
+- The watched standing of each supervisor session: its status, including review, merge and factory work
 
 Provides:
 - The repository in view as a hook: the last pick on this device, else the newest session's, else the first
@@ -18,7 +19,8 @@ State:
 Facts:
 - The default repository stays unknown until the sessions and, if there are any, their repositories are read
 - A wave's task gets a row of its own only while it waits; working and finished tasks are listed alone only without a wave
-- Older finished work is read only once the user asks past the 15 shown, so the button stays until that read has told whether there is more
+- A wave waits or works by the factory's `attention` flag, unless it is final
+- Older finished work is read only once the user asks for more than the finished work at hand (15 are shown at first), so the button stays until that read has told whether there is more
 - Supervisors are matched by thread id or harness session id against the tasks' origin
 
 ## Directory
@@ -37,6 +39,7 @@ Facts:
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../../threads/sessionCheckouts.ts.md)
+- [`src/frontend/features/threads/sessionStandings.ts`](../../threads/sessionStandings.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useLoadWhile.ts`](../../../hooks/useLoadWhile.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
@@ -56,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:52-61` |
-| [`useFactoryRepo`](#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:35-50` |
+| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:53-62` |
+| [`useFactoryRepo`](#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:36-51` |
 
 <a id="interface-FactoryHome"></a>
 
-**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:52-61` · function · ×1 files · ×1 uses
+**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:53-62` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryHome()
@@ -69,7 +72,7 @@ export function FactoryHome()
 
 <a id="interface-useFactoryRepo"></a>
 
-**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:35-50` · function · ×1 files · ×1 uses
+**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:36-51` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useFactoryRepo()

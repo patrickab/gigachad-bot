@@ -9,7 +9,7 @@ import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { baseName } from "@/lib/paths"
 import { DiffSurface } from "./DiffSurface"
 import { ReviewButton } from "./ReviewAnnotations"
-import { useDiffNeovim } from "./useDiffNeovim"
+import { useDiffNeovim, useEditedDiffFile, type DiffNeovimOptions } from "./useDiffNeovim"
 import { useReviewNotes } from "./review"
 import { useReviewSession, type ReviewTarget } from "./useReviewSession"
 import { useRootDiff } from "./useRootDiff"
@@ -20,6 +20,11 @@ function unavailableReason(changes: RootDiffFiles | null | undefined): string | 
   if (changes === null) return "Could not read this directory"
   if (changes && !changes.is_git_repository) return "This file mount is not a git repository"
   return undefined
+}
+
+function DiffNeovimEditor(props: DiffNeovimOptions) {
+  const { terminal, status, restart } = useDiffNeovim(props)
+  return <NeovimEditor terminal={terminal} status={status} onRestart={restart} className="h-full" />
 }
 
 /**
@@ -42,8 +47,12 @@ export function DiffViewer({ root, id = root, reviewer, onEditingChange, onClose
   const [revision, setRevision] = useState(0)
   const { changes, patches } = useRootDiff(root, revision, isShown)
   const files = changes?.files
-  const { editing, openingPath, editError, clearEditError, editFile, session } = useDiffNeovim(root, id, () => setRevision((value) => value + 1))
-  const isEditing = editing !== null
+  const { edited, editedPath, openingPath, editError, setEditError, clearEditError, editFile, stopEditing } = useEditedDiffFile(root)
+  const isEditing = edited !== null
+  const returnToDiff = () => {
+    stopEditing()
+    setRevision((value) => value + 1)
+  }
   const reportEditing = useEffectEvent((value: boolean) => onEditingChange?.(value))
   useEffect(() => reportEditing(isEditing), [isEditing])
   const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(useReviewNotes(id), reviewer, files ?? NO_FILES, patches)
@@ -65,8 +74,8 @@ export function DiffViewer({ root, id = root, reviewer, onEditingChange, onClose
       isEditable: (file) => neovim.enabled && file.status !== "deleted",
       editFile,
       openingPath,
-      editedPath: editing ? editing.path.slice(root.length + 1) : null,
-      editor: <NeovimEditor terminal={session.terminal} status={session.status} onRestart={session.restart} className="h-full" />,
+      editedPath,
+      editor: edited && <DiffNeovimEditor file={edited} saveId={id} onSaveError={setEditError} onQuit={returnToDiff} />,
       error: editError,
       clearError: clearEditError,
     }}

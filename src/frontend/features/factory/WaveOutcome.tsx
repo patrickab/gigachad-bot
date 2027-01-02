@@ -14,7 +14,7 @@ export function SessionButton({ label, sessionId, onOpenSession }: { label: stri
       type="button"
       aria-label={label}
       onClick={() => onOpenSession(sessionId)}
-      className={cn(ICON_BUTTON_CLASS, "self-center p-0.5 opacity-0 focus-visible:opacity-100 group-hover:opacity-100")}
+      className={cn(ICON_BUTTON_CLASS, "self-center p-0.5 hidden-until-hover focus-visible:opacity-100 group-hover:opacity-100")}
     >
       <Bot size={12} />
     </button>

@@ -1,6 +1,7 @@
-// The PDF viewer on a faked react-pdf: annotations, swapping to a rebuilt file, double-click spots and words, reveal and overlays.
+// The PDF viewer on a faked react-pdf: annotations, swapping to a rebuilt file, double-click spots and words, reveal, overlays and zoom.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { createDesktopPlatform } from "@/lib/platform/desktop"
 import { PdfViewer } from "../PdfViewer"
 import { drawPage as draw, fakePdf as pdf, loadPdf as load, stubPdfViewerBrowser } from "./fakeReactPdf"
 
@@ -246,5 +247,63 @@ describe("PdfViewer page overlay", () => {
     await load("a.pdf")
 
     expect(screen.getAllByTestId("overlay").map((overlay) => overlay.textContent)).toEqual(["1/2 at 600", "2/2 at 600"])
+  })
+})
+
+describe("PdfViewer zoom", () => {
+  async function showScroller() {
+    const { container } = render(<PdfViewer url="a.pdf" pageBox={{ width: 400, top: 0, bottom: 0 }} />)
+    await load("a.pdf")
+    return container.querySelector<HTMLElement>(".pdf-scroll")!
+  }
+  const shownZoom = () => screen.getByText(/^\d+%$/).textContent
+
+  it("follows the distance of a trackpad pinch, not its number of events", async () => {
+    const scroller = await showScroller()
+    for (let i = 0; i < 12; i++) fireEvent.wheel(scroller, { ctrlKey: true, deltaY: -1 })
+    expect(shownZoom()).toBe(`${Math.round(Math.exp(0.12) * 100)}%`)
+  })
+
+  it("leaves the desktop app's own zoom alone", async () => {
+    const scroller = await showScroller()
+    const invoke = vi.fn(async (_command: string) => undefined)
+    vi.stubGlobal("__GIGACHAD_DESKTOP__", { mode: "prod", serverOrigin: null })
+    createDesktopPlatform(window, { invoke })
+    invoke.mockClear()
+    fireEvent.wheel(scroller, { ctrlKey: true, deltaY: -5 })
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  it("follows two fingers", async () => {
+    // jsdom has no PointerEvent
+    vi.stubGlobal("PointerEvent", class extends MouseEvent {
+      pointerId: number
+      pointerType: string
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init)
+        this.pointerId = init.pointerId ?? 0
+        this.pointerType = init.pointerType ?? ""
+      }
+    })
+    const scroller = await showScroller()
+    const finger = (pointerId: number, clientX: number) => ({ pointerId, pointerType: "touch", clientX })
+    fireEvent.pointerDown(scroller, finger(1, 100))
+    fireEvent.pointerDown(scroller, finger(2, 200))
+    fireEvent.pointerMove(scroller, finger(2, 250))
+    expect(shownZoom()).toBe("150%")
+  })
+
+  it("keeps the spot under the pointer, also once the pages are laid out anew", async () => {
+    const scroller = await showScroller()
+    // 400 px wide pages are 564 px tall with a 12 px gap below: the pointer is 24 px down page 2
+    scroller.scrollTop = 500
+    for (let i = 0; i < 5; i++) fireEvent.wheel(scroller, { ctrlKey: true, deltaY: -10, clientY: 100 })
+    const ratio = Math.exp(0.5)
+    expect(scroller.scrollTop).toBeCloseTo(600 * ratio - 100)
+
+    const pageWidth = Math.round(400 * ratio)
+    await waitFor(() => expect(scroller.querySelector<HTMLElement>(".pdf-page")!.style.width).toBe(`${pageWidth}px`))
+    const secondPageTop = Math.round(pageWidth * 1.41) + 12
+    expect(scroller.scrollTop).toBeCloseTo(secondPageTop + 24 * pageWidth / 400 - 100)
   })
 })

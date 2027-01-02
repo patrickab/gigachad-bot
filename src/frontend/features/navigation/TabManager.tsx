@@ -1,4 +1,4 @@
-// Holds the desktop app's open tabs, across a reload too, and shows the one in front.
+// Holds the open tabs of the desktop workspace, across a reload and a restart of the native app too, and shows the one in front.
 // A tab's content mounts once the tab is first in front or previewed and stays mounted until the tab closes.
 "use client"
 
@@ -13,13 +13,11 @@ import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useStore } from "@/hooks/useStore"
 import { announceFileClosed, liveThread, onFileRemoval } from "@/lib/client"
-import { workbenchKindOf } from "@/lib/domain/workbench"
-import { sessionKey } from "@/lib/paths"
-import { parseFactoryPath } from "@/features/factory/items"
+import { readSessionState, writeSessionState } from "@/lib/storage"
 import { MAIN_OPENED_EVENT } from "@/lib/findInPage"
 import { cancelInteraction, interactionPainted, startInteraction, type InteractionName } from "@/lib/perf"
 import { ITEM_KINDS } from "./itemKinds"
-import { TabStripContext, filesOfTabs, frontTab, nextTab, opensBesideWorkbench, parseSavedTabs, relocatedTab, renamedTab, tabAfterClosing, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab, type OpenTabs, type TabPeek, type TabStripValue } from "./tabs"
+import { TabStripContext, filesOfTabs, frontTab, nextTab, opensBesideWorkbench, parseSavedTabs, relocatedTab, renamedTab, savedItemId, tabAfterClosing, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab, type OpenTabs, type TabPeek, type TabStripValue } from "./tabs"
 import { WORKSPACE_SWITCH_MS, useWorkspaceSwitch } from "./useWorkspaceSwitch"
 
 interface TabManagerProps {
@@ -32,12 +30,14 @@ interface TabManagerProps {
   onCloseTab?: (id: string) => void
   /** Ids of the tabs whose content also shows outside them, joined by spaces: they are mounted and nothing opened replaces what they show. */
   busyTabs?: string
+  /** Whether a reply streams into the chat of tab `tabId`, which another chat in that tab would stop: it then opens in a new one. */
+  isReplyStreaming?: (tabId: string) => boolean
   onActiveTabChange?: (tab: Tab) => void
   /** Called once at startup, when `ref` holds the tabs of the last page load, also when none were stored. */
   onTabsRestored?: () => void
   defaultConfig?: TabConfig
-  /** Store the unsaved text of the Markdown file at `path` before its tab shows something else. False keeps the file in its tab. */
-  saveMarkdown?: (path: string) => Promise<boolean>
+  /** Store what the open editors of an item, by its `savedItemId`, or of a whole tab, by its id, hold unsaved before they end. Null without such an editor, false keeps them in their tab. */
+  saveUnsavedText?: (id: string) => Promise<boolean> | null
   ref?: React.Ref<TabManagerHandle>
 }
 
@@ -59,12 +59,7 @@ export interface TabManagerHandle {
 
 const INITIAL_TAB: Tab = nextTab()
 
-/** The Markdown file whose editor `tab` holds, also behind its chat. */
-function markdownHeldBy({ workspaceItem }: Tab): string | null {
-  return workspaceItem?.kind === "workbench" && workbenchKindOf(workspaceItem.path) === "markdown" ? workspaceItem.path : null
-}
-
-const SAVED_TABS_KEY = sessionKey("gigachad:tabs")
+const SAVED_TABS = "gigachad:tabs"
 
 /** Keep the peeked tab inside `root` over `slot`, scaled down from its full size, wherever the slot moves, until the peek ends. */
 function usePeekOverSlot(root: React.RefObject<HTMLDivElement | null>, peekedTabId: string | null, slot: HTMLElement | null) {
@@ -117,17 +112,15 @@ function startSessionInteraction(threadId: string) {
   startInteraction(isLoaded ? "return_session" : "open_session", { key: threadId })
 }
 
-/** Start the interaction of the chat, file, diff or board `tab` shows. Other items have no view that would end one. */
+/** Start the interaction of the chat or item `tab` shows. */
 function startContentInteraction(tab: Tab) {
   const item = shownItem(tab)
   if (!item) {
     if (tab.historyFile) startInteraction("open_chat", { key: tab.historyFile })
     return
   }
-  const isBoard = item.kind === "factory" && parseFactoryPath(item.path).taskId === null
-  if (ITEM_KINDS[item.kind].holdsFile) startInteraction("open_file", { key: item.path })
-  else if (item.kind === "diff") startInteraction("open_diff")
-  else if (isBoard) startInteraction("open_board")
+  const opening = ITEM_KINDS[item.kind].opening(item)
+  if (opening) startInteraction(opening.name, { key: opening.key })
 }
 
 /** Start recording what the user waits for when `next` comes to the front of the tabs open until now. */
@@ -183,7 +176,7 @@ function ActiveTabScope({ tab, updateTab, replaceItem, children }: {
   return <ChromeTabContext.Provider value={value}>{children}</ChromeTabContext.Provider>
 }
 
-export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, onTabsRestored, defaultConfig = DEFAULT_TAB_CONFIG, saveMarkdown, ref }: TabManagerProps) {
+export function TabManager({ children, chrome, busyTabs = "", isReplyStreaming, onTabsChange, onCloseTab, onActiveTabChange, onTabsRestored, defaultConfig = DEFAULT_TAB_CONFIG, saveUnsavedText, ref }: TabManagerProps) {
   const [openTabs] = useState(() => createStore<OpenTabs>({ tabs: [INITIAL_TAB], activeId: INITIAL_TAB.id }))
   const open = useStore(openTabs)
   const { tabs, activeId } = open
@@ -200,11 +193,11 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     if (restored.current) return
     restored.current = true
     setAreTabsRestored(true)
-    const saved = parseSavedTabs(window.sessionStorage.getItem(SAVED_TABS_KEY))
+    const saved = parseSavedTabs(readSessionState(SAVED_TABS))
     if (saved) openTabs.set(saved)
   }, [openTabs])
   useEffect(() => {
-    if (restored.current) window.sessionStorage.setItem(SAVED_TABS_KEY, JSON.stringify(open))
+    if (restored.current) writeSessionState(SAVED_TABS, JSON.stringify(open))
   }, [open])
 
   // Announced once what the user opened is on the page
@@ -264,29 +257,37 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
 
   /** Counts what the user picked to show: a later pick cancels a replacement that still waits. */
   const lastPick = useRef(0)
-  /** Run `replace`, which ends what `tab` holds, once its Markdown text is stored. Text that cannot be stored keeps its tab, `openBeside` then runs instead. */
-  const replaceOnceSaved = useCallback((tab: Tab, replace: () => void, openBeside: () => void) => {
+  /** Run `replace`, which ends the item `tab` holds or, with `endsTab`, also what its side panel holds, once the unsaved text is stored. Text that cannot be stored keeps its tab, `openBeside` then runs instead. */
+  const replaceOnceSaved = useCallback((tab: Tab, replace: () => void, openBeside: () => void, endsTab = false) => {
     const pick = lastPick.current
-    const markdown = markdownHeldBy(tab)
-    if (markdown === null || !saveMarkdown) return replace()
+    const heldPath = tab.workspaceItem?.path
+    const endedId = endsTab ? tab.id : tab.workspaceItem && savedItemId(tab.id, tab.workspaceItem)
+    const saving = endedId === null ? null : saveUnsavedText?.(endedId)
+    if (!saving) return replace()
     const { activeId } = openTabs.get()
-    void saveMarkdown(markdown).then((isSaved) => {
+    void saving.then((isSaved) => {
       const current = openTabs.get()
       const latest = current.tabs.find(({ id }) => id === tab.id)
       const hasUserMovedOn = pick !== lastPick.current || current.activeId !== activeId
-      if (hasUserMovedOn || !latest || markdownHeldBy(latest) !== markdown) return
+      if (hasUserMovedOn || latest?.workspaceItem?.path !== heldPath) return
       if (isSaved) replace()
       else openBeside()
     })
-  }, [openTabs, saveMarkdown])
+  }, [openTabs, saveUnsavedText])
 
   useImperativeHandle(ref, () => ({
     switchToTab,
     getTabs: () => openTabs.get().tabs,
     openTab: (tab: Tab) => addInFront({ ...tab, chatProjectSlug: tab.projectSlug }),
-    showChat: (historyFile, tabId = openTabs.get().activeId) => {
+    showChat: (historyFile, requestedTabId = openTabs.get().activeId) => {
       lastPick.current += 1
-      if (busyTabs.split(" ").includes(tabId)) {
+      // A second copy of a chat would never get the reply that still streams into the first
+      const streamingTab = openTabs.get().tabs.find((tab) => tab.historyFile === historyFile && isReplyStreaming?.(tab.id))
+      const tabId = streamingTab?.id ?? requestedTabId
+      const target = openTabs.get().tabs.find(({ id }) => id === tabId)
+      const wouldStopReply = target?.historyFile !== historyFile && isReplyStreaming?.(tabId)
+      const isTabBusy = busyTabs.split(" ").includes(tabId)
+      if (wouldStopReply || (isTabBusy && !streamingTab)) {
         openInNewTab({ historyFile, projectSlug: parseHistoryFile(historyFile).slug })
         return
       }
@@ -301,10 +302,14 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
             config: { ...tab.config, tools: null },
           } : { itemHidden: true }),
         }))
+        if (streamingTab) switchToTab(tabId)
       }
-      const target = openTabs.get().tabs.find(({ id }) => id === tabId)
-      if (!target || target.historyFile === historyFile) show()
-      else replaceOnceSaved(target, show, () => openInNewTab({ historyFile, projectSlug: parseHistoryFile(historyFile).slug }))
+      const openBeside = () => {
+        if (streamingTab) switchToTab(tabId)
+        else openInNewTab({ historyFile, projectSlug: parseHistoryFile(historyFile).slug })
+      }
+      // Also for the tab's own chat: an editor ends when the chat covers it
+      if (target) replaceOnceSaved(target, show, openBeside, target.historyFile !== historyFile)
     },
     showItem: (item) => {
       lastPick.current += 1
@@ -345,19 +350,25 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
       }
       const held = currentFront.workspaceItem
       const isSameArchitecture = item.kind === "architecture" && held?.kind === "architecture" && held.projectSlug === item.projectSlug
-      replaceOnceSaved(currentFront, () => {
+      const show = () => {
         recordOpening({ ...currentFront, ...showingItem(item) })
         // The held item of the same architecture names the system it shows
         updateTab(current.activeId, () => ({ ...showingItem(item), workspaceItem: isSameArchitecture ? held : item }))
-      }, () => openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug }))
+      }
+      if (isSameArchitecture) show()
+      else replaceOnceSaved(currentFront, show, () => openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug }))
     },
     attachDocument: (tabId) => {
       const currentFront = frontTab(openTabs.get())
       const threadId = piThreadOf(currentFront)
       if (!threadId || currentFront.id === tabId) return
-      updateTab(tabId, ({ workspaceItem }) => (
+      const attach = () => updateTab(tabId, ({ workspaceItem }) => (
         workspaceItem?.kind === "workbench" ? { workspaceItem: { ...workspaceItem, chat: { sessionId: threadId } } } : {}
       ))
+      // The thread it showed until now ends, with a file edited there
+      const saving = saveUnsavedText?.(tabId)
+      if (!saving) return attach()
+      void saving.then((isSaved) => { if (isSaved) attach() })
     },
     relocateHistories: (newPathByOldPath) => changeTabs((tab) => {
       const historyFile = tab.historyFile ? newPathByOldPath.get(tab.historyFile) : undefined
@@ -368,7 +379,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     }),
     relocateProject: (oldSlug, newSlug) => changeTabs((tab) => relocatedTab(tab, oldSlug, newSlug)),
     relocateDocument: (oldPath, newPath) => changeTabs((tab) => renamedTab(tab, oldPath, newPath)),
-  }), [openTabs, changeTabs, updateTab, bringToFront, switchToTab, addInFront, openInNewTab, recordOpening, replaceOnceSaved, busyTabs])
+  }), [openTabs, changeTabs, updateTab, bringToFront, switchToTab, addInFront, openInNewTab, recordOpening, replaceOnceSaved, saveUnsavedText, busyTabs, isReplyStreaming])
 
   useEffect(() => {
     onTabsChangeRef.current?.(tabs)

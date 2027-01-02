@@ -1,5 +1,6 @@
 // The calls to the backend's HTTP API, gathered from one module per topic.
-export { ApiError, currentConnectionPool, leaveConnectionPool } from "../http/request"
+export { ApiError } from "../http/request"
+export { currentConnectionPool, leaveConnectionPool } from "../http/connectionPool"
 export * from "./models"
 export * from "./system"
 export * from "./logins"

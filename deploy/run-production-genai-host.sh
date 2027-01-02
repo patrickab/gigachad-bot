@@ -12,7 +12,7 @@ if [[ -z ${GIGACHAD_ENV_FILE+x} ]]; then
 fi
 source "${repo_root}/deploy/lib.sh"
 # ~/.secrets first, so it wins over the environment file: the gateway reads API keys and GIGACHAD_TOOLS_TOKEN from it.
-# Tool processes get only genai-host's child allowlist, never these keys.
+# Tool processes get only allow-listed variables (genai-host/src/tools/childEnv.ts), never these keys.
 load_secrets
 source "${repo_root}/deploy/load-env.sh"
 

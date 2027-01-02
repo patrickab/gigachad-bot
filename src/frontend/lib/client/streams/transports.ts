@@ -1,7 +1,8 @@
 // Opens the WebSockets and EventSources of the stream clients and parses their JSON messages. The performance records see
 // only messages of connections opened here.
+import { currentConnectionPool, isCredentialedPool, leaveConnectionPool } from "../http/connectionPool"
 import { reportStreamMessage } from "../setup"
-import type { StreamLink, StreamTransport } from "./connection"
+import { HEARTBEAT_TYPE, type StreamLink, type StreamTransport } from "./connection"
 
 /** A WebSocket whose messages go to `onMessage`; binary ones arrive as `ArrayBuffer`. */
 export function openWebSocket(url: string, onMessage: (data: string | ArrayBuffer) => void): WebSocket {
@@ -32,7 +33,7 @@ interface JsonSocketHooks {
 }
 
 /** One connection of a stream over a WebSocket of JSON messages; `readFrame` answers null for a message to ignore. */
-export function openJsonSocket<Frame, Message>(
+export function openJsonSocket<Frame, Message extends { type?: unknown }>(
   url: string,
   link: StreamLink<Frame, never>,
   readFrame: (message: Message) => Frame | null,
@@ -40,7 +41,9 @@ export function openJsonSocket<Frame, Message>(
 ): StreamTransport {
   const socket = openWebSocket(url, (data) => {
     const message = parseMessage<Message>(data)
-    const frame = message === null ? null : readFrame(message)
+    link.heard(message?.type)
+    if (message === null || message.type === HEARTBEAT_TYPE) return
+    const frame = readFrame(message)
     if (frame !== null) link.deliver(frame)
   })
   socket.onopen = () => {
@@ -58,16 +61,32 @@ export function openJsonSocket<Frame, Message>(
   }
 }
 
-function reportEvent(event: Event): void {
-  reportStreamMessage((event as MessageEvent<string>).data, event.type)
-}
-
-/** An EventSource whose events go to `listeners` by their name. One added to it later is missing from the performance records. */
-export function openEventSource(url: string, listeners: Record<string, (event: Event) => void>): EventSource {
-  const source = new EventSource(url)
+/**
+ * One connection of a stream over server-sent events, which go to `listeners` by their name. It shares its connection with
+ * requests: after a drop, which `onDropped` reports, the next one and later requests take a fresh one.
+ */
+export function openEventSource<Frame, Cursor>(
+  url: string,
+  link: StreamLink<Frame, Cursor>,
+  listeners: Record<string, (event: Event) => void>,
+  onDropped: () => void = link.dropped,
+): Required<StreamTransport> {
+  const pool = currentConnectionPool()
+  const source = new EventSource(url, { withCredentials: isCredentialedPool(pool) })
+  const hear = (event: Event) => {
+    reportStreamMessage((event as MessageEvent<string>).data, event.type)
+    link.heard(event.type)
+  }
+  source.addEventListener(HEARTBEAT_TYPE, hear)
   for (const [type, listener] of Object.entries(listeners)) {
-    source.addEventListener(type, reportEvent)
+    source.addEventListener(type, hear)
     source.addEventListener(type, listener)
   }
-  return source
+  const breakOff = () => {
+    leaveConnectionPool(pool)
+    onDropped()
+  }
+  source.onopen = () => link.opened()
+  source.onerror = breakOff
+  return { close: () => source.close(), breakOff }
 }

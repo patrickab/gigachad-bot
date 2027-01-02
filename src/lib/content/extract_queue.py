@@ -1,10 +1,11 @@
-"""Extracts PDFs to markdown in the background, one at a time on this machine.
+"""Extracts PDFs to markdown in the background, one at a time on this machine and after a chat that waits for its own.
 
 Between `start` and `stop` one queue per process takes PDFs. One that failed is not tried again for `FAILURE_MEMORY_SECONDS`.
 """
 
 import asyncio
 from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 import logging
 from pathlib import Path
@@ -21,6 +22,14 @@ log = logging.getLogger(__name__)
 FAILURE_MEMORY_SECONDS = 600
 SHUTDOWN_SECONDS = 5
 _PARSE_LOCK = "mineru-extraction"
+_QUEUE_TURN_LOCK = "mineru-queue-turn"
+# Several times the interval at which a waiting chat tries `parse_lock`.
+_CHAT_HEAD_START_SECONDS = 0.2
+
+
+def parse_lock() -> AbstractAsyncContextManager[None]:
+    """Lets one PDF be parsed at a time, across processes. Hold it from looking for a stored extraction until the parse is stored."""
+    return async_file_lock(_PARSE_LOCK)
 
 
 class PdfKey(NamedTuple):
@@ -123,9 +132,11 @@ class ExtractionQueue:
         while True:
             key = await self._waiting.get()
             try:
-                # Held until the parse is stored: another process then finds it instead of parsing the PDF again.
-                async with async_file_lock(_PARSE_LOCK):
-                    await self._extract(self._requests[key])
+                # One queue at a time gets in line, and only after a pause: a waiting chat takes the freed parse lock first.
+                async with async_file_lock(_QUEUE_TURN_LOCK):
+                    await asyncio.sleep(_CHAT_HEAD_START_SECONDS)
+                    async with parse_lock():
+                        await self._extract(self._requests[key])
                 self._lacked_environment.discard(key)
             except heavy_jobs.HeavyJobsEnvironmentError as error:
                 log.warning("Background MinerU extraction of %s could not start: %s", key.name, error)

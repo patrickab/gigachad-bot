@@ -141,13 +141,13 @@ flowchart LR
     | Check | Paths |
     |---|---|
     | API types against the backend's schema | the app's Python sources, the generated types, the frontend's `package.json` and lockfile |
-    | Copies of the factory's answers and the generated models | TypeScript sources of `packages/` and `genai-host/src/`, `agents/`, `bun.lock`, the copies, the generated Python models and the script that writes them |
+    | Copies of the factory's answers and the generated models | TypeScript sources of `packages/` and `genai-host/src/`, `agents/`, `bun.lock`, the copies, the frontend's own answer types (`brainstorm.ts`, `factory.ts` and `factoryAnswers.ts` in `src/frontend/lib/domain/`), the generated Python models and the script that writes them |
     | `tests/test_package_manifests.py` | the app's Python sources, the root's and each Python package's `pyproject.toml` |
     | `area-order`, `pi/no-core-import` and `answers` tests of `packages/agent-factory` | its sources (no tests) and JSON files in `src/`, its `package.json` |
     | `agent-contracts`, `role-child` and `tool-server` tests of `packages/agent-factory` | `agents/contracts/*.ts` |
     | `packages/memory-store/ts/plugin-kit.test.ts` | the TypeScript sources of `packages/memory-store/ts/` |
     | `tests/test_deploy_units.py` | `deploy/`, the map explorer's `deploy/`, the backend's and preview gate's launchers, the machine settings' script and reader, `src/lib/foundation/addresses.py`, `tests/shell.py` |
-    | `tests/test_factory_answers_copy.py` | `scripts/sync-factory-answers.sh`, `packages/agent-factory/scripts/generate-models.ts` |
+    | `tests/test_factory_answers_copy.py` | `scripts/sync-factory-answers.sh`, `packages/agent-factory/scripts/generate-models.ts` and `generate-answer-tables.ts` |
 
   - Comparing the test times of two states (`factory/gates.sh --times [RUN]`): the CPU time of an unchanged suite also differs between runs, by a quarter and under load by up to 40 %: compare several runs of
     both states, taken in turn under `factory slot --use measurement`. Leave out the first run in a fresh checkout: the
@@ -358,8 +358,10 @@ Deeper behavior from here on.
   the repo's checkout. `features/pi` shows a session's factory notices and opens its panel
   (`features/factory/panel`), its only import from `features/factory`; the panel imports neither `features/pi` nor the rest of
   `features/factory`; what both need lives in `lib/domain/factory.ts`.
-  - Factory answers (`waves.list`, `brainstorm.get`, `plans.get`) pass one parser at the API boundary
-    (`lib/domain/factoryAnswers.ts`); an unknown version or shape shows one line in the view that asked, never a render
+  - The factory answers that `FactoryAnswers` in `lib/domain/factoryAnswers.ts` names pass one parser at the API boundary,
+    there too. Its tables (`lib/factory-answers/answer-tables.ts`) are generated from that interface by
+    `scripts/sync-factory-answers.sh`: run it after a change of an answer's type. An unknown version
+    or shape shows one line in the view that asked, never a render
 - **Repo** (`factory.yaml`, `.factory/agents/{coder,reviewer}.md`): hooks, gates, protected paths, preview, role
   prompts.
 
@@ -510,6 +512,9 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 - Work declared outside a Pi session (the CLI, the board) has no origin: watch the board, or block on
   `factory tasks.wait '{"wave": "<id>"}'`.
 - How a session's notifier learns that something is due: [below](#how-a-supervisor-hears-of-news)
+- A thread of an agent engine is woken with the notices as text, which the thread views parse
+  (`lib/domain/factoryNotices.ts`). Its test reads the factory's published sample notices, so after a rewording run
+  `bun scripts/answer-samples.ts` in `packages/agent-factory`, then `scripts/sync-factory-answers.sh`.
 - In a Pi tab a notice with a card (`details.card`, version 1; `details.key` names it) shows the card; one without
   (only in old transcripts) its first line that opens to its text (`features/pi/FactoryNotices.tsx`, custom message type `factory-notice`). A
   settled `factory` tool result with a card shows it the same way (`FactoryTool.tsx`), otherwise its row.
@@ -596,6 +601,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
 - **The settings dialog** shows the repository's settings read-only with their source, a value the repository does not set
   marked `(default)`. It edits only the factory models list, which all repositories share: Save stores a changed one.
 - **The new-task dialog** overrides the big tier's model for one task.
+- **Unsent text** of the new-task dialog, a message to a coder, an answer or a correction stays in the browser until it is sent or
+  emptied (`src/frontend/lib/draftStore.ts`); attached images stay until a reload.
 - **Factory models** (`models.get|set`): the list of `provider/model` ids tasks and settings may use.
 
 ## Observability
@@ -608,7 +615,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   Tokens in count cache reads; cost is the provider's figure. Cards in a Pi tab's transcript: [notices](#notices).
 - **Waves on the board** (`waveTree.ts`, `WaveTree.tsx`): built from the rows of `waves.list`, read with `tasks.list` on the same
   refresh events; an open container reads its outcome by `waves.get`, a closed one nothing. A wave is a container inside a column (`waveColumn`): `building` (once a task of it is done),
-  `reviewing`, `merging` in Merging; `blocked` (a rejected wave too) or interrupted in the Waiting block;
+  `reviewing`, `merging` in Merging; a wave that needs attention (`blocked`, a rejected one too, interrupted or stuck) in the Waiting block;
   `merged`, `cancelled` in Finished, closed by default. Inside: its done tasks, a link to the declaring session, the
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
   runs, the merged commit range). Waves of one column sharing a tag
@@ -624,7 +631,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - A page keeps the thread it was opened from: its changes run as that thread's session, whichever thread is in front
   - Agents open through `agentWindow.ts`, which the phone does not provide
 - **Waves in a Pi tab** (`features/factory/panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
-  `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`features/pi/useThreadWork.ts`)
+  `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`features/threads/useThreadWork.ts`)
   - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its page
   - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the agents table of `waves.list`: plans,
     their waves, tasks and agents come from `brainstorm.get` (the factory overview), and a wave outside a plan shows on the board
@@ -635,7 +642,9 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     - Waits for you holds open questions and plans to approve; a draft without goals waits for nobody, and a plan that only needs approval stands nowhere else
     - A plan opens to its goals, their tasks with commit, and the agents on them (`PlanTree.tsx`)
   - The last look (`useLastLook.ts`) is kept per device and per list, and moves on when the owner leaves the view: what landed stays new while he reads. A glance under a second does not count
-  - Tree, graph and page share one state look (`nodeLook`) and one progress figure (`NodeFacts.progress`): a plan's done tasks of all, a goal without tasks counting as one
+  - A plan's group follows the state of its work node: one that waits stands under Next until a goal of it merged, then under Being built
+  - A task outside a wave reads in the tree and on its idea's page by the board's words (`panel/taskLook.ts`)
+  - Tree, graph and page, also their links to a plan, share one state look (`nodeLook`) and one progress figure (`NodeFacts.progress`): a plan's done tasks of all, a goal without tasks counting as one
   - An item's page (`BrainstormDocument.tsx`) differs by what it is
     - Plan or idea: its texts, questions, decisions and goals. A landed plan shows its changelog entries, joined by the plan's name (`planChangelog.ts`), or its goal titles without one
     - Goal: what must hold, then its tasks
@@ -649,7 +658,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - The graph of all plans in scope (`FactoryGraphPage.tsx`): a press on a card opens its page and lights its links
     - A wave's link to a wave of another plan is drawn between the two, and ends at the plan's card where that plan is closed
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
-    (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
+    (first line the title, the rest the text), Shift+Enter a newline, Esc clears
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and
     `Withdraw approval` replaces the button; approval may be written while the start is refused
   - A missed start needs no open client: at its start and every 5 minutes the backend asks for due plans and wakes the
@@ -720,6 +729,8 @@ thread-workspaces).
       without a slot ([reading sessions](architecture.md#reading-sessions)): to do what needs no file change and report, or
       to summarize the whole session when nothing is left
     - A message by the user after the landing takes the place of that turn; when the agent cannot be woken, a notice says so
+    - When the merge fails or is called off with the agent's turn, a notice says that the agent was not woken, and the next merge
+      without a new review wakes it. A new review names its own work; a hold or the end of the workspace drops the plan
   - **Merge now**: no review and no gates, for a change that must go live at once (`workspaces.land` with `skipGates`)
     - It takes no turn in the merge queue. A merge at its gates finds the target moved, brings it in and runs them again
     - A conflict still stops it. The full run after the merge is the only check

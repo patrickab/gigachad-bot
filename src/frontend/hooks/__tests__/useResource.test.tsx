@@ -1,8 +1,8 @@
 // How views load a shared resource: on mount or only when empty, with retries, aborts and late failures.
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { useQuietResource, useResourceOnMount } from "@/hooks/useResource"
-import { architectureResource, revalidateOnActivation, type Resource } from "@/lib/client"
+import { useAnnouncedResource, useQuietResource, useResourceOnMount } from "@/hooks/useResource"
+import { architectureResource, createResource, revalidateOnActivation, type Resource } from "@/lib/client"
 
 afterEach(() => {
   cleanup()
@@ -75,6 +75,25 @@ describe("useResourceOnMount", () => {
     expect(loads[0].signal?.aborted).toBe(true)
     await act(async () => { loads[0].reject(new Error("late")) })
     expect(result.current.error).toBeNull()
+  })
+})
+
+describe("useAnnouncedResource", () => {
+  it("shares one read between views that hear the same change, and keeps the value while a read fails", async () => {
+    const read = vi.fn<() => Promise<string>>().mockResolvedValueOnce("first").mockRejectedValueOnce(new Error("backend down")).mockResolvedValueOnce("second")
+    const resource = createResource(read)
+    const views = [renderHook(() => useAnnouncedResource(resource)), renderHook(() => useAnnouncedResource(resource))]
+    const announce = () => act(async () => { await Promise.all(views.map(({ result }) => result.current.readAgain())) })
+    const shown = () => views.map(({ result }) => ({ value: result.current.value, error: result.current.error }))
+    expect(read).not.toHaveBeenCalled()
+
+    await announce()
+    expect(shown()).toEqual(Array(2).fill({ value: "first", error: null }))
+    await announce()
+    expect(shown()).toEqual(Array(2).fill({ value: "first", error: "backend down" }))
+    await announce()
+    expect(shown()).toEqual(Array(2).fill({ value: "second", error: null }))
+    expect(read).toHaveBeenCalledTimes(3)
   })
 })
 

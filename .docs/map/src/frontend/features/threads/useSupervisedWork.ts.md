@@ -25,7 +25,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../pi/PiSessionPicker.tsx.md)
-- [`src/frontend/features/pi/sessionNews.ts`](../pi/sessionNews.ts.md)
+- [`src/frontend/features/threads/sessionNews.ts`](sessionNews.ts.md)
 - [`src/frontend/features/threads/sessionStandings.ts`](sessionStandings.ts.md)
 
 ## Interfaces

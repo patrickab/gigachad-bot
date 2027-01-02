@@ -1,17 +1,20 @@
-// A factory task's agent beside its diff: its timeline and a message box to the coder.
+// A factory task's agent beside its diff: its timeline and a message box to the coder. An unsent message outlives the panel.
 "use client"
 
-import { useState } from "react"
 import { Composer, COMPOSER_ICON_BUTTON } from "@/components/ui/Composer"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FilePanel } from "@/features/editor/FilePanel"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { callFactory } from "@/lib/client"
 import type { FactoryTask, FactoryTimelineEntry } from "@/lib/domain/factory"
+import { createTextDraftStore, dropSentDraft, PHONE_DRAFT_PREFIX, useDraftValue } from "@/lib/draftStore"
 import { AttachImageButton, ImageChips, useRequestImages } from "./requestImages"
 import { TaskTimeline } from "./TaskTimeline"
 
 const PANEL_WIDTH_PX = 420
+
+// The phone's task screen shows the same draft, so prefix and key are the phone's
+const messageDrafts = createTextDraftStore(PHONE_DRAFT_PREFIX)
 
 /** A message starts new rounds of a resting task, reaches a running coder as a follow-up and answers the question it waits for. */
 export function AgentPanel({ task, entries, timelineError, canMessage, onSent, onClose }: {
@@ -22,11 +25,11 @@ export function AgentPanel({ task, entries, timelineError, canMessage, onSent, o
   onSent: () => void
   onClose: () => void
 }) {
-  const [text, setText] = useState("")
-  const pictures = useRequestImages()
-  const { run: send, pending, error } = useAsyncAction(async (message: string) => {
-    await callFactory("tasks.message", { id: task.id, text: await pictures.attach(message) })
-    setText("")
+  const { key: draftKey, value: text } = useDraftValue(messageDrafts, `task:${task.id}`)
+  const pictures = useRequestImages(draftKey)
+  const { run: send, pending, error } = useAsyncAction(async () => {
+    await callFactory("tasks.message", { id: task.id, text: await pictures.attach(text.trim()) })
+    dropSentDraft(messageDrafts, draftKey, text)
     pictures.clear()
     onSent()
   }, "Could not send the message")
@@ -40,8 +43,8 @@ export function AgentPanel({ task, entries, timelineError, canMessage, onSent, o
           <Composer
             label="Message to the coder"
             value={text}
-            onValueChange={setText}
-            onSubmit={() => void send(text.trim())}
+            onValueChange={(typed) => messageDrafts.write(draftKey, typed)}
+            onSubmit={() => void send()}
             disabled={!canMessage}
             busy={pending}
             canSend={text.trim().length > 0 || pictures.images.length > 0}

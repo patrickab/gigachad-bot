@@ -1,12 +1,14 @@
-// Read-only preview of a chat in the picker: its last turns, read from its history file.
+// Read-only preview of a chat in the picker: its last turns, read from its history file, or why they could not be read.
 "use client"
 
 import { useMemo } from "react"
-import { useReportPreview } from "@/components/ui/CommandPicker"
+import { PreviewControls, useReportPreview } from "@/components/ui/CommandPicker"
+import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import { ConversationColumn, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { useLoaded } from "@/hooks/useLoaded"
 import { loadChatHistory, type ChatListing } from "@/lib/client"
 import { pairMessages, type Pair } from "@/lib/domain/pairs"
+import { errorMessage } from "@/lib/utils"
 import { ChatPairBody, pairLabel } from "./ChatPair"
 
 const PREVIEW_TURNS = 6
@@ -41,10 +43,11 @@ export function prefetchChatPreviews(chats: readonly ChatListing[], count = 8): 
 }
 
 export function ChatPreview({ chat }: { chat: ChatListing }) {
-  const pairs = useLoaded(`${chat.historyFile}\n${chat.updatedAt}`, loadPreviewOfKey).value
+  const { value: pairs, error, reload } = useLoaded(`${chat.historyFile}\n${chat.updatedAt}`, loadPreviewOfKey)
   useReportPreview(Boolean(pairs))
   const turns = useMemo(() => (pairs ?? []).map((pair): PreviewTurn => ({ key: `pair-${pair.qaIndex}`, label: pairLabel(pair.user), live: false, pair })), [pairs])
   return <div className="relative flex h-full w-full flex-col overflow-hidden">
+    {error ? <PreviewControls><LoadFailure message={errorMessage(error, "Could not load the preview")} onRetry={reload} /></PreviewControls> : null}
     {pairs && <ConversationColumn<PreviewTurn>
       key={chat.historyFile}
       turns={turns}

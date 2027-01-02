@@ -5,16 +5,19 @@ import type { ReactNode } from "react"
 import { fakeTab, fakeTabContext } from "@/__tests__/tabFixtures"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import type { ChatListing, ChatSearchHit } from "@/lib/client"
+import type { Message } from "@/lib/domain/types"
 import { ChatPicker } from "../ChatPicker"
 
 const api = vi.hoisted(() => ({
   chats: [] as ChatListing[],
   search: vi.fn<(query: string, limit?: number, signal?: AbortSignal) => Promise<ChatSearchHit[]>>(),
+  history: vi.fn(async (): Promise<{ messages: Message[] }> => ({ messages: [] })),
 }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   listAllChats: async () => api.chats,
   searchChats: (query: string, limit?: number, signal?: AbortSignal) => api.search(query, limit, signal),
+  loadChatHistory: () => api.history(),
 }))
 // Not shown here, and most of what this file would import
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
@@ -47,6 +50,7 @@ const titles = (group: HTMLElement) => within(group).getAllByRole("option").map(
 afterEach(() => {
   api.chats = []
   api.search.mockReset()
+  api.history.mockReset()
 })
 
 describe("ChatPicker", () => {
@@ -73,6 +77,19 @@ describe("ChatPicker", () => {
 
     expect(await screen.findByRole("option", { name: /Loose/ })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("option", { name: /Other/ })).toHaveAttribute("aria-selected", "false")
+  })
+
+  it("offers to read a chat's failed preview again", async () => {
+    api.chats = [chat("broken.json", "Broken", 1)]
+    api.history.mockRejectedValue(new Error("Backend unreachable"))
+    renderPicker()
+    const retry = await screen.findByRole("button", { name: "Retry" })
+    expect(screen.getByRole("alert")).toHaveTextContent("Backend unreachable")
+
+    api.history.mockResolvedValue({ messages: [{ role: "user", content: "Recovered question" }, { role: "assistant", content: "" }] })
+    fireEvent.click(retry)
+    await waitFor(() => expect(document.querySelector("[data-turn-key]")).toBeInTheDocument())
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("opens a picked chat without a pair to reveal", async () => {

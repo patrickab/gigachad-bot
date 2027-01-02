@@ -13,6 +13,7 @@ Provides:
 - The announcement of a thread about to be started, which the backend answers before preparing it
 - The list of every listed thread, or of named ones only, where a thread the list does not show is left out
 - A send with a message key, which can be repeated without the message arriving twice
+- An interrupt whose answer holds the messages that waited and why the turn still runs if it could not be stopped
 - What a new thread in a folder, with or without a picked agent, starts on, and what an existing thread runs on now
 - The usage dashboard's report and the user's skill library, which belong to no single thread
 
@@ -20,8 +21,8 @@ Invariants:
 - After a turn removal the caller must read the items again: the engine announces no removed items
 
 Facts:
-- A transcript read with `whole` is taken as a blob and parsed afterwards: read as JSON, each arriving part of megabytes takes main-thread time; a small page would show later as a blob
 - A message key is accepted only in mode `prompt`; a repeat of a key the thread holds succeeds and changes nothing
+- The answer to an interrupt is the only place that still holds the messages it took off the queue
 - 409 has several causes, among them a capability the thread's harness lacks (pending messages, context breakdown), a turn that still runs (turn removal), a waiting message the agent is just taking, a read-only import and an ended workspace
 - 404 on a waiting message means it is gone from the queue
 - A thread's configuration read fails with 404 or 400 once its agent was deleted or became invalid
@@ -53,69 +54,59 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sendToThread`](#interface-sendToThread) | function | ×7 | ×9 | Send a message; one with a `messageKey` can be sent again with it, in mode `prompt` only, without arriving twice. | `src/frontend/lib/client/api/threads.ts:150-153` |
 | [`fetchThreadBranches`](#interface-fetchThreadBranches) | function | ×4 | ×5 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:51-53` |
-| [`deleteThread`](#interface-deleteThread) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/threads.ts:187-189` |
-| [`interruptThread`](#interface-interruptThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:163-165` |
+| [`sendToThread`](#interface-sendToThread) | function | ×4 | ×6 | Send a message; one with a `messageKey` can be sent again with it, in mode `prompt` only, without arriving twice. | `src/frontend/lib/client/api/threads.ts:150-153` |
+| [`deleteThread`](#interface-deleteThread) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/threads.ts:188-190` |
+| [`interruptThread`](#interface-interruptThread) | function | ×3 | ×3 | Stop the running turn; the answer alone still holds the messages that waited. A host with an older backend answers… | `src/frontend/lib/client/api/threads.ts:164-166` |
+| [`runThreadCommand`](#interface-runThreadCommand) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:202-204` |
 | [`NewThread`](#interface-NewThread) | type | ×2 | ×4 | A new coding thread. | `src/frontend/lib/client/api/threads.ts:16` |
-| [`archiveThread`](#interface-archiveThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:183-185` |
+| [`archiveThread`](#interface-archiveThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:184-186` |
 | [`fetchLegacySessionItems`](#interface-fetchLegacySessionItems) | function | ×2 | ×3 | The whole transcript of a Pi or OMP session file that is not a thread. `held`, the items of an earlier read, saves… | `src/frontend/lib/client/api/threads.ts:131-140` |
 | [`fetchThread`](#interface-fetchThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:73-75` |
-| [`fetchThreadCommands`](#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:191-194` |
+| [`fetchThreadCommands`](#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:192-195` |
 | [`fetchThreadDefaults`](#interface-fetchThreadDefaults) | function | ×2 | ×2 | The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a… | `src/frontend/lib/client/api/threads.ts:41-43` |
 | [`fetchThreadHistory`](#interface-fetchThreadHistory) | function | ×2 | ×2 | An imported thread's history before the import, read from its original file. | `src/frontend/lib/client/api/threads.ts:143-147` |
 | [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:91-96` |
-| [`postSideQuestion`](#interface-postSideQuestion) | function | ×2 | ×2 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:254-256` |
-| [`reportWidgetError`](#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent with the next message. | `src/frontend/lib/client/api/threads.ts:315-318` |
-| [`runThreadCommand`](#interface-runThreadCommand) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:201-203` |
+| [`postSideQuestion`](#interface-postSideQuestion) | function | ×2 | ×2 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:255-257` |
+| [`reportWidgetError`](#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent with the next message. | `src/frontend/lib/client/api/threads.ts:316-319` |
+| [`runThreadShell`](#interface-runThreadShell) | function | ×2 | ×2 | Run a shell command in the thread's folder; with `context` its output goes to the agent with the next message. | `src/frontend/lib/client/api/threads.ts:159-161` |
 | [`LegacySessionItems`](#interface-LegacySessionItems) | interface | ×1 | ×2 |  | `src/frontend/lib/client/api/threads.ts:104-108` |
-| [`RemoveTurnOptions`](#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:210-213` |
+| [`RemoveTurnOptions`](#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:211-214` |
 | [`ThreadItemsRange`](#interface-ThreadItemsRange) | interface | ×1 | ×1 | Which part of a transcript to read: the newest page, or the one before item `before`; it reaches back to item `since`,… | `src/frontend/lib/client/api/threads.ts:85-89` |
 | [`announceThread`](#interface-announceThread) | function | ×1 | ×1 | Have the backend prepare the thread the user is about to start; it answers before the preparation is done. | `src/frontend/lib/client/api/threads.ts:65-67` |
-| [`answerThreadDialog`](#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:205-208` |
-| [`answerThreadSecret`](#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference, which the backend resolves, or the literal value; rejects with ApiError 422… | `src/frontend/lib/client/api/threads.ts:286-291` |
-| [`approveThreadPasskey`](#interface-approveThreadPasskey) | function | ×1 | ×1 | Approve a passkey request; rejects with ApiError 422 and the reason when the vault cannot be used now. | `src/frontend/lib/client/api/threads.ts:294-297` |
-| [`declineThreadSecret`](#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:299-302` |
+| [`answerThreadDialog`](#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:206-209` |
+| [`answerThreadSecret`](#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference, which the backend resolves, or the literal value; rejects with ApiError 422… | `src/frontend/lib/client/api/threads.ts:287-292` |
+| [`approveThreadPasskey`](#interface-approveThreadPasskey) | function | ×1 | ×1 | Approve a passkey request; rejects with ApiError 422 and the reason when the vault cannot be used now. | `src/frontend/lib/client/api/threads.ts:295-298` |
+| [`declineThreadSecret`](#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:300-303` |
 | [`fetchHarnesses`](#interface-fetchHarnesses) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:36-38` |
-| [`fetchSideQuestions`](#interface-fetchSideQuestions) | function | ×1 | ×1 | The thread's side-question forks, oldest first. | `src/frontend/lib/client/api/threads.ts:259-261` |
-| [`fetchSkills`](#interface-fetchSkills) | function | ×1 | ×1 | The user's skill library; it belongs to no thread. | `src/frontend/lib/client/api/threads.ts:197-199` |
+| [`fetchSideQuestions`](#interface-fetchSideQuestions) | function | ×1 | ×1 | The thread's side-question forks, oldest first. | `src/frontend/lib/client/api/threads.ts:260-262` |
+| [`fetchSkills`](#interface-fetchSkills) | function | ×1 | ×1 | The user's skill library; it belongs to no thread. | `src/frontend/lib/client/api/threads.ts:198-200` |
 | [`fetchThreadConfiguration`](#interface-fetchThreadConfiguration) | function | ×1 | ×1 | What the thread runs on now; rejects with ApiError 404 or 400 once its agent was deleted or became invalid. | `src/frontend/lib/client/api/threads.ts:46-48` |
-| [`fetchThreadContextBreakdown`](#interface-fetchThreadContextBreakdown) | function | ×1 | ×1 | Where the thread's context tokens go; rejects with ApiError 409 when the harness cannot tell. | `src/frontend/lib/client/api/threads.ts:243-245` |
-| [`fetchThreadContextUsage`](#interface-fetchThreadContextUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:273-275` |
-| [`fetchThreadPending`](#interface-fetchThreadPending) | function | ×1 | ×1 | The messages waiting for delivery, oldest first; rejects with ApiError 409 when the harness has neither steer nor queue. | `src/frontend/lib/client/api/threads.ts:226-228` |
-| [`fetchThreadPlot`](#interface-fetchThreadPlot) | function | ×1 | ×1 | The figure of a plot the thread's agent showed, by the id of its part. | `src/frontend/lib/client/api/threads.ts:321-324` |
-| [`fetchThreadSecrets`](#interface-fetchThreadSecrets) | function | ×1 | ×1 | The thread's open secret requests, oldest first. | `src/frontend/lib/client/api/threads.ts:278-281` |
-| [`fetchThreadToolStatus`](#interface-fetchThreadToolStatus) | function | ×1 | ×1 | The tool-server status lines set now on the thread. | `src/frontend/lib/client/api/threads.ts:248-251` |
-| [`fetchThreadUiParts`](#interface-fetchThreadUiParts) | function | ×1 | ×1 | The thread's UI-only tool output, oldest first. | `src/frontend/lib/client/api/threads.ts:305-308` |
-| [`fetchThreadUsage`](#interface-fetchThreadUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:310-312` |
+| [`fetchThreadContextBreakdown`](#interface-fetchThreadContextBreakdown) | function | ×1 | ×1 | Where the thread's context tokens go; rejects with ApiError 409 when the harness cannot tell. | `src/frontend/lib/client/api/threads.ts:244-246` |
+| [`fetchThreadContextUsage`](#interface-fetchThreadContextUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:274-276` |
+| [`fetchThreadPending`](#interface-fetchThreadPending) | function | ×1 | ×1 | The messages waiting for delivery, oldest first; rejects with ApiError 409 when the harness has neither steer nor queue. | `src/frontend/lib/client/api/threads.ts:227-229` |
+| [`fetchThreadPlot`](#interface-fetchThreadPlot) | function | ×1 | ×1 | The figure of a plot the thread's agent showed, by the id of its part. | `src/frontend/lib/client/api/threads.ts:322-325` |
+| [`fetchThreadSecrets`](#interface-fetchThreadSecrets) | function | ×1 | ×1 | The thread's open secret requests, oldest first. | `src/frontend/lib/client/api/threads.ts:279-282` |
+| [`fetchThreadToolStatus`](#interface-fetchThreadToolStatus) | function | ×1 | ×1 | The tool-server status lines set now on the thread. | `src/frontend/lib/client/api/threads.ts:249-252` |
+| [`fetchThreadUiParts`](#interface-fetchThreadUiParts) | function | ×1 | ×1 | The thread's UI-only tool output, oldest first. | `src/frontend/lib/client/api/threads.ts:306-309` |
+| [`fetchThreadUsage`](#interface-fetchThreadUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:311-313` |
 | [`fetchThreads`](#interface-fetchThreads) | function | ×1 | ×1 | Every listed thread, or only `threadIds`; one the list does not show is left out of the answer. | `src/frontend/lib/client/api/threads.ts:56-58` |
 | [`fetchToolOutput`](#interface-fetchToolOutput) | function | ×1 | ×1 | The whole text of a tool output that the items carry shortened. | `src/frontend/lib/client/api/threads.ts:99-102` |
-| [`fetchUsageReport`](#interface-fetchUsageReport) | function | ×1 | ×1 | The usage dashboard's report; `refresh` counts sessions that changed since the last refresh too. | `src/frontend/lib/client/api/threads.ts:264-271` |
-| [`markThreadReadNow`](#interface-markThreadReadNow) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:175-177` |
-| [`pinThread`](#interface-pinThread) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:171-173` |
+| [`fetchUsageReport`](#interface-fetchUsageReport) | function | ×1 | ×1 | The usage dashboard's report; `refresh` counts sessions that changed since the last refresh too. | `src/frontend/lib/client/api/threads.ts:265-272` |
+| [`markThreadReadNow`](#interface-markThreadReadNow) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:176-178` |
+| [`pinThread`](#interface-pinThread) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:172-174` |
 | [`postThread`](#interface-postThread) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:60-62` |
-| [`putThreadModel`](#interface-putThreadModel) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:167-169` |
-| [`removeThreadTurn`](#interface-removeThreadTurn) | function | ×1 | ×1 | Remove `turn` and every later turn; answers them, oldest first. Rejects with ApiError 409 while a turn runs. No event… | `src/frontend/lib/client/api/threads.ts:219-223` |
-| [`renameThread`](#interface-renameThread) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:179-181` |
-| [`runThreadShell`](#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder; with `context` its output goes to the agent with the next message. | `src/frontend/lib/client/api/threads.ts:159-161` |
+| [`putThreadModel`](#interface-putThreadModel) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:168-170` |
+| [`removeThreadTurn`](#interface-removeThreadTurn) | function | ×1 | ×1 | Remove `turn` and every later turn; answers them, oldest first. Rejects with ApiError 409 while a turn runs. No event… | `src/frontend/lib/client/api/threads.ts:220-224` |
+| [`renameThread`](#interface-renameThread) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:180-182` |
 | [`searchThreads`](#interface-searchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:69-71` |
-| [`steerThreadMessage`](#interface-steerThreadMessage) | function | ×1 | ×1 | Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. | `src/frontend/lib/client/api/threads.ts:237-240` |
-| [`takeBackThreadMessage`](#interface-takeBackThreadMessage) | function | ×1 | ×2 | Take a waiting message off the queue and answer its content; rejects with ApiError 409 once the agent is taking it, 404… | `src/frontend/lib/client/api/threads.ts:231-234` |
+| [`steerThreadMessage`](#interface-steerThreadMessage) | function | ×1 | ×1 | Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. | `src/frontend/lib/client/api/threads.ts:238-241` |
+| [`takeBackThreadMessage`](#interface-takeBackThreadMessage) | function | ×1 | ×1 | Take a waiting message off the queue and answer its content; rejects with ApiError 409 once the agent is taking it, 404… | `src/frontend/lib/client/api/threads.ts:232-235` |
 | [`threadImageUrl`](#interface-threadImageUrl) | function | ×1 | ×1 | URL of an image a transcript item refers to, usable as an `&lt;img>` src. | `src/frontend/lib/client/api/threads.ts:26-29` |
 | [`threadThumbnailUrl`](#interface-threadThumbnailUrl) | function | ×1 | ×1 | URL of a small preview of the engine's image at `imageUrl` (`threadImageUrl`), sharp up to 200 CSS px at a phone's… | `src/frontend/lib/client/api/threads.ts:32-34` |
 | [`ThreadItemsPage`](#interface-ThreadItemsPage) | interface | ×0 | ×0 | A page of the persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:78-82` |
 | [`ThreadShellRun`](#interface-ThreadShellRun) | type | ×0 | ×0 | A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. | `src/frontend/lib/client/api/threads.ts:156` |
 | [`withImagesOnApiBase`](#interface-withImagesOnApiBase) | function | ×0 | ×0 | The items with image URLs that load in the desktop app too, whose origin is not the backend's. | `src/frontend/lib/client/api/threads.ts:117-125` |
-
-<a id="interface-sendToThread"></a>
-
-**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:150-153` · function · ×7 files · ×9 uses
-
-```ts
-export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode, messageKey?: string): Promise<void>
-```
-
-Send a message; one with a `messageKey` can be sent again with it, in mode `prompt` only, without arriving twice.
 
 <a id="interface-fetchThreadBranches"></a>
 
@@ -127,9 +118,19 @@ export function fetchThreadBranches(cwd: string): Promise<ThreadBranches | null>
 
 The branches a new thread in `cwd` can start from; null when it gets no workspace of its own.
 
+<a id="interface-sendToThread"></a>
+
+**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:150-153` · function · ×4 files · ×6 uses
+
+```ts
+export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode, messageKey?: string): Promise<void>
+```
+
+Send a message; one with a `messageKey` can be sent again with it, in mode `prompt` only, without arriving twice.
+
 <a id="interface-deleteThread"></a>
 
-**`deleteThread`** · `src/frontend/lib/client/api/threads.ts:187-189` · function · ×3 files · ×4 uses
+**`deleteThread`** · `src/frontend/lib/client/api/threads.ts:188-190` · function · ×3 files · ×4 uses
 
 ```ts
 export function deleteThread(threadId: ThreadId): Promise<void>
@@ -137,10 +138,20 @@ export function deleteThread(threadId: ThreadId): Promise<void>
 
 <a id="interface-interruptThread"></a>
 
-**`interruptThread`** · `src/frontend/lib/client/api/threads.ts:163-165` · function · ×3 files · ×3 uses
+**`interruptThread`** · `src/frontend/lib/client/api/threads.ts:164-166` · function · ×3 files · ×3 uses
 
 ```ts
-export function interruptThread(threadId: ThreadId): Promise<void>
+export function interruptThread(threadId: ThreadId): Promise<Interruption | undefined>
+```
+
+Stop the running turn; the answer alone still holds the messages that waited. A host with an older backend answers nothing.
+
+<a id="interface-runThreadCommand"></a>
+
+**`runThreadCommand`** · `src/frontend/lib/client/api/threads.ts:202-204` · function · ×3 files · ×3 uses
+
+```ts
+export function runThreadCommand(threadId: ThreadId, name: string, args: string): Promise<void>
 ```
 
 <a id="interface-NewThread"></a>
@@ -155,7 +166,7 @@ A new coding thread.
 
 <a id="interface-archiveThread"></a>
 
-**`archiveThread`** · `src/frontend/lib/client/api/threads.ts:183-185` · function · ×2 files · ×2 uses
+**`archiveThread`** · `src/frontend/lib/client/api/threads.ts:184-186` · function · ×2 files · ×2 uses
 
 ```ts
 export function archiveThread(threadId: ThreadId, archived: boolean): Promise<void>
@@ -182,7 +193,7 @@ export function fetchThread(threadId: ThreadId): Promise<ThreadSummary>
 
 <a id="interface-fetchThreadCommands"></a>
 
-**`fetchThreadCommands`** · `src/frontend/lib/client/api/threads.ts:191-194` · function · ×2 files · ×2 uses
+**`fetchThreadCommands`** · `src/frontend/lib/client/api/threads.ts:192-195` · function · ×2 files · ×2 uses
 
 ```ts
 export async function fetchThreadCommands(threadId: ThreadId): Promise<ThreadCommand[]>
@@ -218,7 +229,7 @@ export async function fetchThreadItems(threadId: ThreadId, { signal, ...range }:
 
 <a id="interface-postSideQuestion"></a>
 
-**`postSideQuestion`** · `src/frontend/lib/client/api/threads.ts:254-256` · function · ×2 files · ×2 uses
+**`postSideQuestion`** · `src/frontend/lib/client/api/threads.ts:255-257` · function · ×2 files · ×2 uses
 
 ```ts
 export function postSideQuestion(threadId: ThreadId): Promise<ThreadSummary>
@@ -228,7 +239,7 @@ A hidden fork of the thread at its latest checkpoint, for a `/btw` side question
 
 <a id="interface-reportWidgetError"></a>
 
-**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:315-318` · function · ×2 files · ×2 uses
+**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:316-319` · function · ×2 files · ×2 uses
 
 ```ts
 export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void>
@@ -236,13 +247,15 @@ export async function reportWidgetError(threadId: string, widget: string, messag
 
 Hand a script error of a shown widget to the thread's agent with the next message.
 
-<a id="interface-runThreadCommand"></a>
+<a id="interface-runThreadShell"></a>
 
-**`runThreadCommand`** · `src/frontend/lib/client/api/threads.ts:201-203` · function · ×2 files · ×2 uses
+**`runThreadShell`** · `src/frontend/lib/client/api/threads.ts:159-161` · function · ×2 files · ×2 uses
 
 ```ts
-export function runThreadCommand(threadId: ThreadId, name: string, args: string): Promise<void>
+export function runThreadShell(threadId: ThreadId, command: string, context: boolean): Promise<ThreadShellRun>
 ```
+
+Run a shell command in the thread's folder; with `context` its output goes to the agent with the next message.
 
 <a id="interface-LegacySessionItems"></a>
 
@@ -254,7 +267,7 @@ export interface LegacySessionItems
 
 <a id="interface-RemoveTurnOptions"></a>
 
-**`RemoveTurnOptions`** · `src/frontend/lib/client/api/threads.ts:210-213` · interface · ×1 files · ×1 uses
+**`RemoveTurnOptions`** · `src/frontend/lib/client/api/threads.ts:211-214` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface RemoveTurnOptions
@@ -282,7 +295,7 @@ Have the backend prepare the thread the user is about to start; it answers befor
 
 <a id="interface-answerThreadDialog"></a>
 
-**`answerThreadDialog`** · `src/frontend/lib/client/api/threads.ts:205-208` · function · ×1 files · ×1 uses
+**`answerThreadDialog`** · `src/frontend/lib/client/api/threads.ts:206-209` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerThreadDialog(threadId: ThreadId, dialogId: string, answer: Json): Promise<void>
@@ -290,7 +303,7 @@ export function answerThreadDialog(threadId: ThreadId, dialogId: string, answer:
 
 <a id="interface-answerThreadSecret"></a>
 
-**`answerThreadSecret`** · `src/frontend/lib/client/api/threads.ts:286-291` · function · ×1 files · ×1 uses
+**`answerThreadSecret`** · `src/frontend/lib/client/api/threads.ts:287-292` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerThreadSecret(threadId: ThreadId, requestId: string, answer: string): Promise<void>
@@ -300,7 +313,7 @@ Answer with a `bw://` or `op://` reference, which the backend resolves, or the l
 
 <a id="interface-approveThreadPasskey"></a>
 
-**`approveThreadPasskey`** · `src/frontend/lib/client/api/threads.ts:294-297` · function · ×1 files · ×1 uses
+**`approveThreadPasskey`** · `src/frontend/lib/client/api/threads.ts:295-298` · function · ×1 files · ×1 uses
 
 ```ts
 export function approveThreadPasskey(threadId: ThreadId, requestId: string, approval: PasskeyApprovalAnswer): Promise<void>
@@ -310,7 +323,7 @@ Approve a passkey request; rejects with ApiError 422 and the reason when the vau
 
 <a id="interface-declineThreadSecret"></a>
 
-**`declineThreadSecret`** · `src/frontend/lib/client/api/threads.ts:299-302` · function · ×1 files · ×1 uses
+**`declineThreadSecret`** · `src/frontend/lib/client/api/threads.ts:300-303` · function · ×1 files · ×1 uses
 
 ```ts
 export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void>
@@ -326,7 +339,7 @@ export function fetchHarnesses(signal?: AbortSignal): Promise<Harness[]>
 
 <a id="interface-fetchSideQuestions"></a>
 
-**`fetchSideQuestions`** · `src/frontend/lib/client/api/threads.ts:259-261` · function · ×1 files · ×1 uses
+**`fetchSideQuestions`** · `src/frontend/lib/client/api/threads.ts:260-262` · function · ×1 files · ×1 uses
 
 ```ts
 export function fetchSideQuestions(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary[]>
@@ -336,7 +349,7 @@ The thread's side-question forks, oldest first.
 
 <a id="interface-fetchSkills"></a>
 
-**`fetchSkills`** · `src/frontend/lib/client/api/threads.ts:197-199` · function · ×1 files · ×1 uses
+**`fetchSkills`** · `src/frontend/lib/client/api/threads.ts:198-200` · function · ×1 files · ×1 uses
 
 ```ts
 export function fetchSkills(): Promise<SkillSummary[]>
@@ -356,7 +369,7 @@ What the thread runs on now; rejects with ApiError 404 or 400 once its agent was
 
 <a id="interface-fetchThreadContextBreakdown"></a>
 
-**`fetchThreadContextBreakdown`** · `src/frontend/lib/client/api/threads.ts:243-245` · function · ×1 files · ×1 uses
+**`fetchThreadContextBreakdown`** · `src/frontend/lib/client/api/threads.ts:244-246` · function · ×1 files · ×1 uses
 
 ```ts
 export function fetchThreadContextBreakdown(threadId: ThreadId, signal?: AbortSignal): Promise<ContextBreakdown>
@@ -366,7 +379,7 @@ Where the thread's context tokens go; rejects with ApiError 409 when the harness
 
 <a id="interface-fetchThreadContextUsage"></a>
 
-**`fetchThreadContextUsage`** · `src/frontend/lib/client/api/threads.ts:273-275` · function · ×1 files · ×1 uses
+**`fetchThreadContextUsage`** · `src/frontend/lib/client/api/threads.ts:274-276` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchThreadContextUsage(threadId: ThreadId): Promise<ContextUsage>
@@ -374,7 +387,7 @@ export async function fetchThreadContextUsage(threadId: ThreadId): Promise<Conte
 
 <a id="interface-fetchThreadPending"></a>
 
-**`fetchThreadPending`** · `src/frontend/lib/client/api/threads.ts:226-228` · function · ×1 files · ×1 uses
+**`fetchThreadPending`** · `src/frontend/lib/client/api/threads.ts:227-229` · function · ×1 files · ×1 uses
 
 ```ts
 export function fetchThreadPending(threadId: ThreadId): Promise<PendingMessage[]>
@@ -384,7 +397,7 @@ The messages waiting for delivery, oldest first; rejects with ApiError 409 when 
 
 <a id="interface-fetchThreadPlot"></a>
 
-**`fetchThreadPlot`** · `src/frontend/lib/client/api/threads.ts:321-324` · function · ×1 files · ×1 uses
+**`fetchThreadPlot`** · `src/frontend/lib/client/api/threads.ts:322-325` · function · ×1 files · ×1 uses
 
 ```ts
 export function fetchThreadPlot(threadId: ThreadId, callId: string): Promise<PlotFigure>
@@ -394,37 +407,37 @@ The figure of a plot the thread's agent showed, by the id of its part.
 
 <a id="interface-fetchThreadSecrets"></a>
 
-**`fetchThreadSecrets`** · `src/frontend/lib/client/api/threads.ts:278-281` · function · ×1 files · ×1 uses
+**`fetchThreadSecrets`** · `src/frontend/lib/client/api/threads.ts:279-282` · function · ×1 files · ×1 uses
 
 ```ts
-export async function fetchThreadSecrets(threadId: ThreadId): Promise<OpenSecretRequest[]>
+export async function fetchThreadSecrets(threadId: ThreadId, signal?: AbortSignal): Promise<OpenSecretRequest[]>
 ```
 
 The thread's open secret requests, oldest first.
 
 <a id="interface-fetchThreadToolStatus"></a>
 
-**`fetchThreadToolStatus`** · `src/frontend/lib/client/api/threads.ts:248-251` · function · ×1 files · ×1 uses
+**`fetchThreadToolStatus`** · `src/frontend/lib/client/api/threads.ts:249-252` · function · ×1 files · ×1 uses
 
 ```ts
-export async function fetchThreadToolStatus(threadId: ThreadId): Promise<ToolStatusLine[]>
+export async function fetchThreadToolStatus(threadId: ThreadId, signal?: AbortSignal): Promise<ToolStatusLine[]>
 ```
 
 The tool-server status lines set now on the thread.
 
 <a id="interface-fetchThreadUiParts"></a>
 
-**`fetchThreadUiParts`** · `src/frontend/lib/client/api/threads.ts:305-308` · function · ×1 files · ×1 uses
+**`fetchThreadUiParts`** · `src/frontend/lib/client/api/threads.ts:306-309` · function · ×1 files · ×1 uses
 
 ```ts
-export async function fetchThreadUiParts(threadId: ThreadId): Promise<UiPart[]>
+export async function fetchThreadUiParts(threadId: ThreadId, signal?: AbortSignal): Promise<UiPart[]>
 ```
 
 The thread's UI-only tool output, oldest first.
 
 <a id="interface-fetchThreadUsage"></a>
 
-**`fetchThreadUsage`** · `src/frontend/lib/client/api/threads.ts:310-312` · function · ×1 files · ×1 uses
+**`fetchThreadUsage`** · `src/frontend/lib/client/api/threads.ts:311-313` · function · ×1 files · ×1 uses
 
 ```ts
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage>
@@ -452,7 +465,7 @@ The whole text of a tool output that the items carry shortened.
 
 <a id="interface-fetchUsageReport"></a>
 
-**`fetchUsageReport`** · `src/frontend/lib/client/api/threads.ts:264-271` · function · ×1 files · ×1 uses
+**`fetchUsageReport`** · `src/frontend/lib/client/api/threads.ts:265-272` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchUsageReport(
@@ -466,7 +479,7 @@ The usage dashboard's report; `refresh` counts sessions that changed since the l
 
 <a id="interface-markThreadReadNow"></a>
 
-**`markThreadReadNow`** · `src/frontend/lib/client/api/threads.ts:175-177` · function · ×1 files · ×1 uses
+**`markThreadReadNow`** · `src/frontend/lib/client/api/threads.ts:176-178` · function · ×1 files · ×1 uses
 
 ```ts
 export function markThreadReadNow(threadId: ThreadId): Promise<void>
@@ -474,7 +487,7 @@ export function markThreadReadNow(threadId: ThreadId): Promise<void>
 
 <a id="interface-pinThread"></a>
 
-**`pinThread`** · `src/frontend/lib/client/api/threads.ts:171-173` · function · ×1 files · ×1 uses
+**`pinThread`** · `src/frontend/lib/client/api/threads.ts:172-174` · function · ×1 files · ×1 uses
 
 ```ts
 export function pinThread(threadId: ThreadId, pinned: boolean): Promise<void>
@@ -490,7 +503,7 @@ export function postThread(thread: NewThread): Promise<ThreadSummary>
 
 <a id="interface-putThreadModel"></a>
 
-**`putThreadModel`** · `src/frontend/lib/client/api/threads.ts:167-169` · function · ×1 files · ×1 uses
+**`putThreadModel`** · `src/frontend/lib/client/api/threads.ts:168-170` · function · ×1 files · ×1 uses
 
 ```ts
 export function putThreadModel(threadId: ThreadId, model: ModelRef): Promise<void>
@@ -498,7 +511,7 @@ export function putThreadModel(threadId: ThreadId, model: ModelRef): Promise<voi
 
 <a id="interface-removeThreadTurn"></a>
 
-**`removeThreadTurn`** · `src/frontend/lib/client/api/threads.ts:219-223` · function · ×1 files · ×1 uses
+**`removeThreadTurn`** · `src/frontend/lib/client/api/threads.ts:220-224` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { restoreFiles = true }: RemoveTurnOptions = {}): Promise<TurnId[]>
@@ -509,21 +522,11 @@ No event announces the removed items: read the items again afterwards.
 
 <a id="interface-renameThread"></a>
 
-**`renameThread`** · `src/frontend/lib/client/api/threads.ts:179-181` · function · ×1 files · ×1 uses
+**`renameThread`** · `src/frontend/lib/client/api/threads.ts:180-182` · function · ×1 files · ×1 uses
 
 ```ts
 export function renameThread(threadId: ThreadId, title: string): Promise<void>
 ```
-
-<a id="interface-runThreadShell"></a>
-
-**`runThreadShell`** · `src/frontend/lib/client/api/threads.ts:159-161` · function · ×1 files · ×1 uses
-
-```ts
-export function runThreadShell(threadId: ThreadId, command: string, context: boolean): Promise<ThreadShellRun>
-```
-
-Run a shell command in the thread's folder; with `context` its output goes to the agent with the next message.
 
 <a id="interface-searchThreads"></a>
 
@@ -535,7 +538,7 @@ export function searchThreads(query: string, signal?: AbortSignal): Promise<Thre
 
 <a id="interface-steerThreadMessage"></a>
 
-**`steerThreadMessage`** · `src/frontend/lib/client/api/threads.ts:237-240` · function · ×1 files · ×1 uses
+**`steerThreadMessage`** · `src/frontend/lib/client/api/threads.ts:238-241` · function · ×1 files · ×1 uses
 
 ```ts
 export function steerThreadMessage(threadId: ThreadId, messageId: string): Promise<void>
@@ -545,7 +548,7 @@ Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`
 
 <a id="interface-takeBackThreadMessage"></a>
 
-**`takeBackThreadMessage`** · `src/frontend/lib/client/api/threads.ts:231-234` · function · ×1 files · ×2 uses
+**`takeBackThreadMessage`** · `src/frontend/lib/client/api/threads.ts:232-235` · function · ×1 files · ×1 uses
 
 ```ts
 export function takeBackThreadMessage(threadId: ThreadId, messageId: string): Promise<TakenBackMessage>

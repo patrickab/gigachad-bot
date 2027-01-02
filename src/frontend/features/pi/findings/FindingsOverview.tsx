@@ -19,7 +19,7 @@ import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings
 import { cn, describeError } from "@/lib/utils"
 import type { FrontThread } from "../frontThread"
 import { useProjectThread } from "../projectThread"
-import { useThreadSessionIds } from "../useThreadWork"
+import { useThreadSessionIds } from "@/features/threads/useThreadWork"
 import { CleanUpButton, FindingActionsContext, findingKey, openFindings, SelectFindings, SelectionControls, useFindingActions, useFindingActionsContext, withoutFindings } from "./FindingActions"
 import { byCategory, findingPath, findingsOf, isQuickWin, levelOf, levelsOf, type FindingSource } from "./findingLevels"
 

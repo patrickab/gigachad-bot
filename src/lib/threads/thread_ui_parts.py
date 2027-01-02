@@ -143,17 +143,6 @@ class ThreadUiParts:
         oldest_first = sorted(rows, key=lambda row: (row[0], row[1]))
         return [UiPart(call_id, tool, at, content) for at, _, call_id, tool, content in oldest_first]
 
-    def told_context(self, thread_id: str) -> list[UiPart]:
-        """The parts that went to the agent with a message, newest first."""
-        with self._pool.connection() as connection:
-            rows = connection.execute(
-                "SELECT call_id, tool, at, content FROM thread_ui_parts"
-                " WHERE thread_id = %s AND content @> %s AND NOT content @> %s ORDER BY at DESC, seq DESC",
-                # A `!!` run is never sent: its `context` is false.
-                (thread_id, Jsonb({PENDING_CONTEXT_KEY: False}), Jsonb({"context": False})),
-            ).fetchall()
-        return [UiPart(*row) for row in rows]
-
     def restore_pending_context(self, thread_id: str, call_ids: list[str]) -> None:
         """Have taken parts go with the next message after all."""
         with self._pool.connection() as connection, connection.transaction():

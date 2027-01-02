@@ -1,5 +1,6 @@
 // The shared core of the stream clients: a connection that is open while someone subscribes, reconnects after a drop and
-// resumes where it stopped, and the connection state of each stream and of all together.
+// resumes where it stopped, and the connection state of each stream and of all together. A connection that fell silent
+// counts as dropped.
 import { onForeground, onOffline, onOnline } from "../setup"
 
 export type ConnectionState = "connecting" | "open" | "reconnecting" | "offline"
@@ -21,12 +22,25 @@ export function retryDelayMs(failedAttempts: number, { initialMs, maxMs }: Backo
   return Math.min(initialMs * 2 ** (failedAttempts - 1), maxMs)
 }
 
+/** The type of the message by which the backend shows every 15 s that a connection lives. */
+export const HEARTBEAT_TYPE = "ping"
+
+/** Silence after which a connection is suspected: a heartbeat is overdue. */
+const SUSPICIOUS_SILENCE_MS = 25_000
+/**
+ * How long a suspected connection has to show life before it is dropped. Longer than the time between two heartbeats: after
+ * a sleep or a frozen tab the silence looks long, and the next message of a healthy connection is still to come.
+ */
+const LAST_CHANCE_MS = 20_000
+
 const STATE_SEVERITY: Record<ConnectionState, number> = { open: 0, connecting: 1, reconnecting: 2, offline: 3 }
 
 /** How a transport reports on its connection; ignored once that connection is closed. */
 export interface StreamLink<Frame, Cursor> {
   /** The connection is up. Repeated calls do nothing. */
   opened(): void
+  /** A message of this type arrived, whatever it says. */
+  heard(messageType?: unknown): void
   /** Hand `frame` to every subscriber, unless its `cursor` is not after the last delivered one. */
   deliver(frame: Frame, cursor?: Cursor): void
   /** Move the cursor without a frame (a head the server announces); never moves it back. */
@@ -39,6 +53,8 @@ export interface StreamLink<Frame, Cursor> {
 
 export interface StreamTransport {
   close(): void
+  /** In place of `link.dropped()` when the connection fell silent: reports the drop, and leaves what would stay dead. */
+  breakOff?(): void
 }
 
 export interface StreamDefinition<Frame, Cursor> {
@@ -114,6 +130,11 @@ export function createReconnectingStream<Frame, Cursor = never>(
   // A link that is not this one belongs to a closed connection
   let currentLink: StreamLink<Frame, Cursor> | null = null
   let isOpen = false
+  let lastHeardMs = 0
+  // An older backend sends no heartbeat: its silence says nothing
+  let hasHeartbeat = false
+  let silenceTimer: ReturnType<typeof setTimeout> | undefined
+  let isSuspected = false
   let hasDroppedSinceOpen = false
   let failedAttempts = 0
   let isPlatformOffline = false
@@ -147,7 +168,25 @@ export function createReconnectingStream<Frame, Cursor = never>(
     transport = null
     currentLink = null
     isOpen = false
+    clearTimeout(silenceTimer)
     closing?.close()
+  }
+
+  function watchSilence(): void {
+    clearTimeout(silenceTimer)
+    const silentMs = Date.now() - lastHeardMs
+    isSuspected = silentMs >= SUSPICIOUS_SILENCE_MS
+    silenceTimer = isSuspected
+      ? setTimeout(judgeSilence, LAST_CHANCE_MS, lastHeardMs)
+      : setTimeout(watchSilence, SUSPICIOUS_SILENCE_MS - silentMs)
+  }
+
+  function judgeSilence(heardBeforeSuspicionMs: number): void {
+    const isSilent = lastHeardMs === heardBeforeSuspicionMs
+    const isLifeExpected = hasHeartbeat || !isOpen
+    if (!isSilent || !isLifeExpected) return watchSilence()
+    if (transport?.breakOff) transport.breakOff()
+    else currentLink?.dropped()
   }
 
   function scheduleReconnect(): void {
@@ -160,12 +199,18 @@ export function createReconnectingStream<Frame, Cursor = never>(
       opened() {
         if (link !== currentLink || isOpen) return
         isOpen = true
+        lastHeardMs = Date.now()
         failedAttempts = 0
         isPlatformOffline = false
         const isResyncOwed = hasDroppedSinceOpen && cursor === null
         hasDroppedSinceOpen = false
         setState("open")
         if (isResyncOwed) signalResync()
+      },
+      heard(messageType) {
+        if (link !== currentLink) return
+        lastHeardMs = Date.now()
+        if (messageType === HEARTBEAT_TYPE) hasHeartbeat = true
       },
       deliver(frame, frameCursor) {
         if (link !== currentLink) return
@@ -201,6 +246,9 @@ export function createReconnectingStream<Frame, Cursor = never>(
     reconnectTimer = undefined
     const link = createLink()
     currentLink = link
+    lastHeardMs = Date.now()
+    hasHeartbeat = false
+    watchSilence()
     const opened = definition.connect(cursor, link)
     // The transport may have dropped while it was being opened
     if (currentLink === link) transport = opened
@@ -209,6 +257,8 @@ export function createReconnectingStream<Frame, Cursor = never>(
 
   function onNetworkBack(): void {
     isPlatformOffline = false
+    // The timer may have slept with the page
+    if (transport && !isSuspected) watchSilence()
     if (isOpen) return setState("open")
     if (reconnectTimer === undefined) return
     setState(disconnectedState())

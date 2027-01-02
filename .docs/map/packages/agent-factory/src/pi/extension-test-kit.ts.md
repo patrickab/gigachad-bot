@@ -26,10 +26,6 @@ Facts:
 
 - [`packages/agent-factory/src/pi/index.ts`](index.ts.md)
 
-## Imported by
-
-- [`packages/agent-factory/scripts/tool-sizes.ts`](../../scripts/tool-sizes.ts.md)
-
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |

@@ -2,36 +2,18 @@
 // A chat keeps the tools it started with: a toggle in one tab never changes another tab's chat.
 import { useCallback, useEffect, useMemo } from "react"
 import { useTab } from "@/contexts/TabContext"
-import { setUserSetting, useUserSetting, useUserSettingsReady, type UserSettings } from "@/lib/settings/userSettings"
+import { setUserSetting, useUserSetting, useUserSettingsReady } from "@/lib/settings/userSettings"
 import { useResourceState } from "@/hooks/useResource"
 import { chatToolsResource } from "@/lib/client"
-import { chatTools } from "@/features/chat/tools"
+import { chatTools, startingTools } from "@/features/chat/tools"
 
 type Tools = ReturnType<typeof chatTools>
-type SavedTools = NonNullable<UserSettings["enabled_tools"]>
 
 interface EnabledToolsState {
   tools: Tools
   enabledTools: string[]
   toggleTool: (name: string) => void
   searchEnabled: boolean
-}
-
-function defaultTools(tools: Tools): string[] {
-  return tools.filter((tool) => tool.defaultEnabled).map((tool) => tool.name)
-}
-
-/** The user's saved choice, else the defaults; a tool new to that choice starts by default, or as the tool it follows. */
-function startingTools(tools: Tools, saved: SavedTools | null): string[] {
-  if (!saved) return defaultTools(tools)
-  const isOn = (name: string) => saved.enabled.includes(name)
-  const isKnown = (name: string) => saved.known.includes(name)
-  return tools
-    .filter((tool) => {
-      if (isKnown(tool.name)) return isOn(tool.name)
-      return tool.follows && isKnown(tool.follows) ? isOn(tool.follows) : tool.defaultEnabled
-    })
-    .map((tool) => tool.name)
 }
 
 // An open tab outlives an update: a list naming a tool no longer offered is of an older build and counts as none,

@@ -268,7 +268,7 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
                         hoverLift
                         className="group relative w-full rounded-xl border border-divider/40 overflow-hidden cursor-grab active:cursor-grabbing select-none transition-all shadow-[var(--shadow-md)]"
                       >
-                        <div className="p-4 flex flex-col gap-1 pr-6">
+                        <div className="p-4 flex flex-col gap-1 pr-6 [@media(hover:none)]:pr-10">
                           <span className="text-sm font-semibold text-ink">
                             {card.title}
                           </span>
@@ -285,7 +285,7 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
                             event.stopPropagation()
                             schedule(`card:${slug}:${card.id}`, card.title, () => deleteCard(card.id))
                           }}
-                          className="absolute top-3 right-3 shrink-0 opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-danger-soft text-ink-faint hover:text-danger transition-all"
+                          className="absolute top-3 right-3 shrink-0 hidden-until-hover group-hover:opacity-100 p-1.5 rounded-lg hover:bg-danger-soft text-ink-faint hover:text-danger transition-all"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>

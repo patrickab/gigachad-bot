@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import AsyncGenerator
 import gzip
 import json
 import socket
@@ -13,7 +14,7 @@ import uvicorn
 from websockets.asyncio.client import connect
 
 from backend import http_plumbing
-from backend.http_plumbing import TransferMiddleware, widen_socket_compression
+from backend.http_plumbing import TransferMiddleware, heartbeat, live_stream, widen_socket_compression
 
 BIG = {"points": [[i * 0.123456789, i * 1.5] for i in range(2000)]}
 
@@ -159,6 +160,56 @@ def test_corrupt_or_oversized_gzip_request_bodies_are_refused(monkeypatch: pytes
 
     monkeypatch.setattr(http_plumbing, "_MAX_INFLATED_REQUEST_BYTES", 1024)
     assert _gzip_put(gzip.compress(b"[" + b"0," * 5000 + b"0]")).status_code == 413
+
+
+async def test_an_idle_live_stream_sends_pings_a_page_can_hear(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(http_plumbing, "_HEARTBEAT_SECONDS", 0.01)
+    has_pinged = asyncio.Event()
+    bodies: list[bytes] = []
+
+    async def events() -> AsyncGenerator[dict[str, str]]:
+        await has_pinged.wait()
+        yield {"event": "change", "data": "{}"}
+
+    async def record(message: Message) -> None:
+        if body := message.get("body"):
+            bodies.append(body)
+            has_pinged.set()
+
+    async def stay_connected() -> Message:
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+    await live_stream(events())({"type": "http", "method": "GET", "headers": []}, stay_connected, record)
+
+    assert bodies[0] == b"event: ping\r\ndata: {}\r\n\r\n"
+
+
+async def test_a_socket_pings_during_the_block_and_keeps_its_error(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(http_plumbing, "_HEARTBEAT_SECONDS", 0.01)
+    has_pinged = asyncio.Event()
+    pings: list[str] = []
+
+    async def connect_client() -> Message:
+        return {"type": "websocket.connect"}
+
+    async def record(message: Message) -> None:
+        if message["type"] == "websocket.send":
+            pings.append(message["text"])
+            has_pinged.set()
+
+    # Not a `TestClient`: its thread starts tasks on the server's loop at any moment, which would be counted
+    websocket = WebSocket({"type": "websocket"}, connect_client, record)
+    await websocket.accept()
+    task_count = len(asyncio.all_tasks())
+    with pytest.raises(LookupError):
+        async with heartbeat(websocket):
+            await has_pinged.wait()
+            raise LookupError
+    await asyncio.sleep(0)  # the cancelled ping ends in the next turn of the loop
+
+    assert len(asyncio.all_tasks()) == task_count
+    assert json.loads(pings[0]) == {"type": "ping"}
 
 
 async def test_sockets_compress_against_the_full_window(monkeypatch: pytest.MonkeyPatch):

@@ -7,12 +7,12 @@ The generic picker over a list of paths, which the caller supplies. Without a se
 Consumes:
 - The file list from the caller
 - File texts from the backend's file viewer route, image and PDF from their raw URL
-- The shared decision of what a text file's content is (plot, diagram, Markdown, other)
+- The shared decision of what a text file's content is (plot, notebook, diagram, Markdown, other)
 - The file panel's messages for files that cannot be loaded
 
 Provides:
 - Hands the picked path to the caller; picking a folder opens it instead
-- A preview that draws plots and renders Markdown, and shows any other text, HTML included, as source
+- A preview that draws plots, renders Markdown and shows a notebook's cells and outputs, and shows any other text, HTML included, as source
 - Room for a status line, a control per row, own row names and an action for the left arrow at the top folder
 - Recorded as a `files` or `documents` picker; its preview counts once the text is read or its read failed, or the image or a page is drawn
 
@@ -63,11 +63,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileViewer`](#interface-FileViewer) | function | ×2 | ×2 | ArrowRight opens the highlighted folder, ArrowLeft goes up. | `src/frontend/features/editor/FileViewer.tsx:104-192` |
+| [`FileViewer`](#interface-FileViewer) | function | ×2 | ×2 | ArrowRight opens the highlighted folder, ArrowLeft goes up. | `src/frontend/features/editor/FileViewer.tsx:105-193` |
 
 <a id="interface-FileViewer"></a>
 
-**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:104-192` · function · ×2 files · ×2 uses
+**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:105-193` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FileViewer({

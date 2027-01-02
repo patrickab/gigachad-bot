@@ -40,13 +40,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadLinks`](#interface-ThreadLinks) | class | ×2 | ×3 | One user's thread links. Changes of other writers are kept. | `src/lib/content/workbench_links.py:50-138` |
-| [`Link`](#interface-Link) | class | ×1 | ×1 | The threads of one file: the active one (None: a new one starts), all in the order they were linked, and in `moved`… | `src/lib/content/workbench_links.py:27-47` |
-| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, with every thread of a file whose path changed still to be told the new one. | `src/lib/content/workbench_links.py:169-173` |
+| [`ThreadLinks`](#interface-ThreadLinks) | class | ×2 | ×3 | One user's thread links. Changes of other writers are kept. | `src/lib/content/workbench_links.py:47-132` |
+| [`Link`](#interface-Link) | class | ×1 | ×1 | The threads of one file: the active one (None: a new one starts), all in the order they were linked, and in `moved`… | `src/lib/content/workbench_links.py:24-44` |
+| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, with every thread of a file whose path changed still to be told the new one. | `src/lib/content/workbench_links.py:163-167` |
 
 <a id="interface-ThreadLinks"></a>
 
-**`ThreadLinks`** · `src/lib/content/workbench_links.py:50-138` · class · ×2 files · ×3 uses
+**`ThreadLinks`** · `src/lib/content/workbench_links.py:47-132` · class · ×2 files · ×3 uses
 
 ```python
 class ThreadLinks
@@ -59,7 +59,7 @@ One user's thread links. Changes of other writers are kept.
 
 <a id="interface-Link"></a>
 
-**`Link`** · `src/lib/content/workbench_links.py:27-47` · class · ×1 files · ×1 uses
+**`Link`** · `src/lib/content/workbench_links.py:24-44` · class · ×1 files · ×1 uses
 
 ```python
 class Link
@@ -70,7 +70,7 @@ those still to be told the file's new path.
 
 <a id="interface-owe_new_paths"></a>
 
-**`owe_new_paths`** · `src/lib/content/workbench_links.py:169-173` · function · ×1 files · ×1 uses
+**`owe_new_paths`** · `src/lib/content/workbench_links.py:163-167` · function · ×1 files · ×1 uses
 
 ```python
 def owe_new_paths(before: object, after: object) -> object

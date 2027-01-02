@@ -1,18 +1,19 @@
 # `src/frontend/components/ui/snap-view/SidebarView.tsx`
 
-The left sidebar's head with tool buttons, and the view docked in the sidebar in place of the navigation.
+Shows the view docked in the left sidebar, in place of the navigation.
 
 Consumes:
-- The open views, their kinds, the mode operations and the detach drag
+- The open views, their kinds and the detach drag
+- A kind's save-then-close, before a view with a ledge moves into a tab
 
 Provides:
 - The docked view, or null
-- A head with buttons for the app-wide tools and the open mode's tool, a float button and the collapse button
-- The docked view's rendering; a view that is no tool gets its own bar
+- A mode's tool fills the sidebar without a bar, a view with a ledge adds only its grip, any other view gets a bar with buttons to close the sidebar, cover the center, float and close
 
 Facts:
 - The list of a docked tool is marked with `data-mode-navigator`, which the arrow keys of the modes walk
-- Dragging the head takes a docked tool out into a window
+- The ledge opens the view large in a tab only after its save succeeded; a refused save keeps it in the sidebar
+- Dragging the bar of a view that is no tool takes it out into a window
 
 ## Directory
 
@@ -43,7 +44,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`useSidebarView`](#interface-useSidebarView) | function | ×2 | ×2 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:20-22` |
 | [`NAVIGATOR_ATTRIBUTE`](#interface-NAVIGATOR_ATTRIBUTE) | constant | ×1 | ×2 | Marks the list of the open mode, which the arrow keys walk. | `src/frontend/components/ui/snap-view/SidebarView.tsx:17` |
-| [`SidebarView`](#interface-SidebarView) | function | ×1 | ×1 | `view` filling the left sidebar: one with a ledge has just that, any other that is no tool a bar with a button for… | `src/frontend/components/ui/snap-view/SidebarView.tsx:25-55` |
+| [`SidebarView`](#interface-SidebarView) | function | ×1 | ×1 | `view` filling the left sidebar: one with a ledge has just that, any other that is no tool a bar with a button for… | `src/frontend/components/ui/snap-view/SidebarView.tsx:25-54` |
 
 <a id="interface-useSidebarView"></a>
 
@@ -67,7 +68,7 @@ Marks the list of the open mode, which the arrow keys walk.
 
 <a id="interface-SidebarView"></a>
 
-**`SidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:25-55` · function · ×1 files · ×1 uses
+**`SidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:25-54` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SidebarView({ view, onCollapse }: { view: OpenView; onCollapse: () => void })

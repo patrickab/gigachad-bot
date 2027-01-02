@@ -52,11 +52,11 @@ function blockAtLine(page: HTMLElement, source: string, line: number): Element |
 
 export function MarkdownEditor({ path, projectSlug, onNavigate, at = null, bottomPadding = 0, renderOver }: MarkdownEditorProps) {
   const [notice, setNotice] = useState<string | null>(null)
-  const { text, loadError, editPage, typeSource, settle } = useMarkdownDocument(path, setNotice)
+  const { text, loadError, editPage, typeSource, settle, settleToLeave } = useMarkdownDocument(path, setNotice)
   const [isSource, setIsSource] = useState(false)
   const [page, setPage] = useState<HTMLElement | null>(null)
   const [source, setSource] = useState<HTMLElement | null>(null)
-  useSavesOnMove(path, settle)
+  useSavesOnMove(path, settleToLeave)
   useFileOpening(path, text !== null, loadError !== null)
 
   const latestText = useRef(text)

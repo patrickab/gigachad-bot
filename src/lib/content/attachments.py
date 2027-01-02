@@ -201,6 +201,14 @@ class ChatUploads:
         read = await asyncio.to_thread(self._read_parsed, filename, work)
         if isinstance(read, AttachResult):
             return read
+        async with extract_queue.parse_lock():
+            return await self._parse_locked(filename, work)
+
+    async def _parse_locked(self, filename: str, work: Path) -> AttachResult:
+        # Read again: the PDF may have been extracted while this request waited for the lock.
+        read = await asyncio.to_thread(self._read_parsed, filename, work)
+        if isinstance(read, AttachResult):
+            return read
         try:
             md_path, images_dir = await parse_pdf(read, work / "mineru")
         except HeavyJobsEnvironmentError as error:

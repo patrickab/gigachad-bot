@@ -7,9 +7,13 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, Self
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from lib.storage.changes import UserScope
+
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from uuid import UUID
 
+    from psycopg import Connection
     from psycopg_pool import ConnectionPool
 
 
@@ -81,6 +85,10 @@ class UserSettings(BaseModel):
     harness_models: dict[str, list[str]] | None = None
     enabled_tools: EnabledTools | None = None
     diff_layout: Literal["unified", "split", "auto"] | None = None
+    # What every chat sends along with a question.
+    downscale_images: bool | None = None
+    search_domain: str | None = None
+    search_system_instructions: str | None = None
 
 
 def _valid_settings(stored: dict[str, Any]) -> dict[str, Any]:
@@ -97,22 +105,28 @@ def _valid_settings(stored: dict[str, Any]) -> dict[str, Any]:
     return kept
 
 
+def write_settings(connection: Connection, scope: UserScope, settings: dict[str, Any], changed_names: Iterable[str]) -> None:
+    """Replace the user's stored settings in the caller's transaction, which locked them, and tell the user's devices what changed."""
+    connection.execute("UPDATE users SET settings = %s WHERE id = %s", (Jsonb(settings), scope.user_id))
+    for name in changed_names:
+        scope.record(connection, kind="setting", key=name, operation="write" if name in settings else "delete")
+
+
 class UserSettingsStore:
-    def __init__(self, pool: ConnectionPool, user_id: UUID) -> None:
-        self._pool = pool
-        self._user_id = user_id
+    def __init__(self, pool: ConnectionPool, user_id: UUID, device_id: UUID | None = None) -> None:
+        self._scope = UserScope(pool, user_id, device_id)
 
     def load(self) -> UserSettings:
-        with self._pool.connection() as connection:
-            row = connection.execute("SELECT settings FROM users WHERE id = %s", (self._user_id,)).fetchone()
+        with self._scope.connection() as connection:
+            row = connection.execute("SELECT settings FROM users WHERE id = %s", (self._scope.user_id,)).fetchone()
         return UserSettings.model_validate(_valid_settings(row[0] if row else {}))
 
     def update(self, changes: UserSettings) -> UserSettings:
         """Store the fields set in *changes*, None resetting one to its default. Returns the result."""
         patch = changes.model_dump(mode="json", exclude_unset=True)
-        with self._pool.connection() as connection, connection.transaction():
-            row = connection.execute("SELECT settings FROM users WHERE id = %s FOR UPDATE", (self._user_id,)).fetchone()
+        with self._scope.connection() as connection, connection.transaction():
+            row = connection.execute("SELECT settings FROM users WHERE id = %s FOR UPDATE", (self._scope.user_id,)).fetchone()
             merged = {**(row[0] if row else {}), **patch}
             stored = {name: value for name, value in merged.items() if value is not None}
-            connection.execute("UPDATE users SET settings = %s WHERE id = %s", (Jsonb(stored), self._user_id))
+            write_settings(connection, self._scope, stored, patch)
         return UserSettings.model_validate(_valid_settings(stored))

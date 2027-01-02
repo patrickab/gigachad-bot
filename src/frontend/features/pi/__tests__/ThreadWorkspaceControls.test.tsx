@@ -94,6 +94,11 @@ describe("ThreadWorkspaceControls", () => {
     for (const text of details) expect(shownDetails).toHaveTextContent(text)
   })
 
+  it("does not call a merge with nothing to merge failed", async () => {
+    await renderControls({ ...OPEN, last_land: { ok: false, commit: null, reason: "empty", detail: null } })
+    expect(screen.getByRole("button", { name: "Workspace ws/session: open" })).toBeInTheDocument()
+  })
+
   it.each<{ name: string; workspace: Partial<ThreadWorkspace>; steps: string[]; details?: string[] }>([
     {
       name: "reviewing", steps: ["running | Review", "waiting | Merge"],

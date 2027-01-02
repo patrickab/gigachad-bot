@@ -15,6 +15,7 @@ import { registerFoldingColumn, REVEAL_EVENT } from "@/lib/findInPage"
 import { listenForReaderScroll } from "@/lib/readerScroll"
 import { isModKey, isKeyOwnedByTarget, prefersReducedMotion } from "@/lib/utils"
 import { ConversationTurnCard, PreviewChecksContext } from "./ConversationTurnCard"
+import { HoldTurnOpen } from "./TurnQuestion"
 import { TurnRail } from "./TurnRail"
 import { WideModeToggle } from "./WideModeToggle"
 
@@ -62,7 +63,7 @@ export interface ConversationColumnProps<T extends ConversationTurn> {
   renderBody: (turn: T, index: number, collapse: (() => void) | undefined) => ReactNode
   renderAfter?: (turn: T, index: number) => ReactNode
   renderBefore?: (turn: T, index: number) => ReactNode
-  /** Above the column, inside the scroller. */
+  /** At the top of the column, before its turns. */
   header?: ReactNode
   /** Below the last turn, inside the column. */
   footer?: ReactNode
@@ -153,12 +154,13 @@ function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => 
 /**
  * Every turn as a card, open or collapsed to its header over a preview.
  *
- * - The newest turn and a live one are open; a click opens or collapses the others
+ * - The newest turn, a live one and one whose question is edited are open; a click opens or collapses the others
  * - Opens at the end and follows it while the reader is there; earlier turns mount on scrolling up
  * - Ctrl/Cmd+Up/Down moves a focus over the turns, Enter opens or collapses the focused one, Escape drops it
  */
 export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, searchText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
+  const [heldKeys, setHeldKeys] = useState<readonly string[]>([])
   const [pageCount, setPageCount] = useState(TURN_PAGE_SIZE)
   /** First mounted turn while the reader is away from the end, null while following the end. */
   const [anchor, setAnchor] = useState<number | null>(null)
@@ -202,7 +204,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
 
   const endAnchored = Math.max(0, turns.length - pageCount)
   const start = Math.min(anchor ?? endAnchored, Math.max(0, turns.length - 1))
-  const isOpen = (turn: T, index: number) => turn.live || (toggled[turn.key] ?? index === turns.length - 1)
+  const isOpen = (turn: T, index: number) => turn.live || (toggled[turn.key] ?? (index === turns.length - 1 || heldKeys.includes(turn.key)))
 
   // A new turn collapses the one before it only for a reader at the end: one reading further up keeps every card as it is
   const lastKey = turns.at(-1)?.key
@@ -530,8 +532,8 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     if (focusedKey !== null) scrollToFocus()
   }, [focusedKey])
 
-  /** One expand and one collapse per key, so a memoized turn keeps its props. */
-  const [handlers] = useState(() => new Map<string, { expand: () => void; collapse: () => void }>())
+  /** One expand, collapse and hold per key, so a memoized turn keeps its props. */
+  const [handlers] = useState(() => new Map<string, { expand: () => void; collapse: () => void; hold: () => () => void }>())
   const handlersOf = (key: string) => {
     let entry = handlers.get(key)
     if (!entry) {
@@ -541,6 +543,10 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
           setFocusedKey(null)
         },
         collapse: () => setToggled((current) => ({ ...current, [key]: false })),
+        hold: () => {
+          setHeldKeys((current) => [...current, key])
+          return () => setHeldKeys((current) => current.filter((held) => held !== key))
+        },
       }
       handlers.set(key, entry)
     }
@@ -563,8 +569,8 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
       className="min-h-0 flex-1 overflow-y-auto text-ink outline-none [scrollbar-width:none]"
       style={{ paddingBottom, clipPath: isBarOverColumn ? cardsClip : undefined }}
     >
-      {header}
       <div ref={attachColumn} data-chat-column className="mx-auto" style={{ maxWidth: wide ? undefined : columnWidth }}>
+        {header}
         {(start > 0 || onLoadEarlier) && (
           <button ref={earlierRef} type="button" onClick={showEarlier} className="mx-auto mt-3 block rounded px-2 py-1 text-xs text-ink-muted hover:text-ink">
             Show earlier turns
@@ -573,13 +579,13 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
         <PreviewChecksContext value={previewChecksRef}>{turns.slice(start).map((turn, offset) => {
           const index = start + offset
           const open = isOpen(turn, index)
-          const { expand, collapse } = handlersOf(turn.key)
+          const { expand, collapse, hold } = handlersOf(turn.key)
           const after = renderAfter?.(turn, index)
           const before = renderBefore?.(turn, index)
           return (
             <Fragment key={turn.key}>
               {before}
-              <ConversationTurnCard
+              <HoldTurnOpen value={hold}><ConversationTurnCard
                 turnKey={turn.key}
                 label={turn.label}
                 icon={turn.icon}
@@ -592,7 +598,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
                 pendingText={open ? undefined : previewText?.(turn, index)}
                 onExpand={expand}
                 onResizeStart={wide ? undefined : startResize}
-              />
+              /></HoldTurnOpen>
               {after}
             </Fragment>
           )

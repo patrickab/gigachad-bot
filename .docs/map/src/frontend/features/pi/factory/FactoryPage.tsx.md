@@ -15,7 +15,7 @@ The page beside the factory's tree: the graph of the plans it lists.
 - [`src/frontend/features/pi/factory/openItem.ts`](openItem.ts.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](../projectThread.ts.md)
-- [`src/frontend/features/pi/useThreadWork.ts`](../useThreadWork.ts.md)
+- [`src/frontend/features/threads/useThreadWork.ts`](../../threads/useThreadWork.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 

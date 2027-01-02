@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { createRef, StrictMode, useContext } from "react"
 import { act, render } from "@testing-library/react"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
-import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/features/navigation/tabs"
-import { showingItem, tabSurface, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { TabStripContext, filesOfTabs, nextTab, savedItemId, type TabStripValue } from "@/features/navigation/tabs"
+import { showingItem, shownItem, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { PUT_AWAY, closeView, dockView, floatOwnView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { announceFileRemoval, liveThread, onFileClosed } from "@/lib/client"
 import { MAIN_OPENED_EVENT } from "@/lib/findInPage"
@@ -19,7 +19,7 @@ const tabShowing = (item: WorkspaceItem): Tab => ({ ...nextTab(), ...showingItem
 const notebookTab = (path = NOTEBOOK) => tabShowing({ kind: "document", path, projectSlug: null })
 
 /** The tab manager with a probe in every tab or in its chrome: `probe` holds the context of the tab in front and the strip of open tabs. */
-function mount({ probeIn = "tabs", onCloseTab }: { probeIn?: "tabs" | "chrome"; onCloseTab?: (id: string) => void } = {}) {
+function mount({ probeIn = "tabs", onCloseTab, isReplyStreaming }: { probeIn?: "tabs" | "chrome"; onCloseTab?: (id: string) => void; isReplyStreaming?: (tabId: string) => boolean } = {}) {
   const manager = createRef<TabManagerHandle>()
   const probe = {} as { tab: TabContextValue; strip: TabStripValue }
   function Probe() {
@@ -29,7 +29,7 @@ function mount({ probeIn = "tabs", onCloseTab }: { probeIn?: "tabs" | "chrome"; 
     return null
   }
   const view = render(probeIn === "tabs"
-    ? <TabManager ref={manager} onCloseTab={onCloseTab}><Probe /></TabManager>
+    ? <TabManager ref={manager} onCloseTab={onCloseTab} isReplyStreaming={isReplyStreaming}><Probe /></TabManager>
     : <TabManager ref={manager} chrome={(stack) => <><Probe />{stack}</>}>{null}</TabManager>)
   return { manager, probe, view }
 }
@@ -60,9 +60,9 @@ describe("a file closed in its tab", () => {
     const { manager, probe } = mount()
     act(() => manager.current!.showItem(doc))
     act(() => probe.tab.hideItem())
-    expect(tabSurface(probe.tab.tab)).toBe("chat")
+    expect(shownItem(probe.tab.tab)).toBeNull()
     act(() => manager.current!.showItem(doc))
-    expect(tabSurface(probe.tab.tab)).toBe("document")
+    expect(shownItem(probe.tab.tab)).toEqual(doc)
     expect(manager.current!.getTabs()).toHaveLength(1)
   })
 
@@ -74,7 +74,7 @@ describe("a file closed in its tab", () => {
     act(() => manager.current!.openTab(nextTab()))
     act(() => manager.current!.showItem(doc))
     expect(probe.tab.tab.id).toBe(first)
-    expect(tabSurface(probe.tab.tab)).toBe("document")
+    expect(shownItem(probe.tab.tab)).toEqual(doc)
     expect(manager.current!.getTabs()).toHaveLength(2)
   })
 
@@ -206,6 +206,26 @@ describe("chrome", () => {
     const configs = manager.current!.getTabs().map((tab) => tab.config.selectedModel)
     expect(configs).toEqual(["probe", second.config.selectedModel])
     expect(probe.tab.tab.historyFile).toBe("p/a.json")
+  })
+
+  it("keeps its chat while a reply streams into it: another chat opens in a new tab, the same one where it is", () => {
+    const { manager } = mount({ isReplyStreaming: () => true })
+    act(() => manager.current!.openTab({ ...nextTab(), historyFile: "p/a.json" }))
+    const openChats = () => manager.current!.getTabs().slice(1).map((tab) => tab.historyFile)
+    act(() => manager.current!.showChat("p/a.json"))
+    expect(openChats()).toEqual(["p/a.json"])
+    act(() => manager.current!.showChat("p/b.json"))
+    expect(openChats()).toEqual(["p/a.json", "p/b.json"])
+  })
+
+  it("goes back to the tab a reply streams into instead of loading that chat a second time", () => {
+    const streaming = { ...nextTab(), historyFile: "p/a.json" }
+    const { manager, probe } = mount({ isReplyStreaming: (tabId) => tabId === streaming.id })
+    act(() => manager.current!.openTab(streaming))
+    act(() => manager.current!.showChat("p/b.json"))
+    act(() => manager.current!.showChat("p/a.json"))
+    expect(probe.tab.tab.id).toBe(streaming.id)
+    expect(manager.current!.getTabs().slice(1).map((tab) => tab.historyFile)).toEqual(["p/a.json", "p/b.json"])
   })
 
   it("resets the tab's tools when it opens another chat, not when the same chat shows again", () => {
@@ -370,37 +390,78 @@ describe("a workbench whose document left the tab", () => {
   })
 })
 
-describe("a Markdown workbench whose tab is to show something else", () => {
+describe("an unsaved document whose tab is to show something else", () => {
   const note: WorkspaceItem = { kind: "workbench", path: "/repo/note.md", projectSlug: null }
   const other: WorkspaceItem = { ...note, path: "/repo/other.md" }
+  const unsavedItems: [string, WorkspaceItem][] = [
+    ["a Markdown file", note],
+    ["a LaTeX file", { kind: "workbench", path: "/repo/talk/main.tex", projectSlug: null, texFolder: "/repo/talk" }],
+    ["a notebook", { kind: "document", path: NOTEBOOK, projectSlug: null }],
+    ["a text document", { kind: "document", path: "project/p/notes.txt", projectSlug: "p" }],
+    ["a diff", { kind: "diff", path: "/repo", projectSlug: null }],
+  ]
 
-  /** The note's tab in front, whose save answers `isStored`. */
-  function mountNote(isStored: boolean) {
+  /** The tab of `item` in front, whose save answers `isStored`. */
+  function mountUnsaved(item: WorkspaceItem, isStored: boolean) {
     const save = vi.fn(async (_path: string) => isStored)
     const manager = createRef<TabManagerHandle>()
-    render(<TabManager ref={manager} saveMarkdown={save}>{null}</TabManager>)
-    act(() => manager.current!.showItem(note))
+    render(<TabManager ref={manager} saveUnsavedText={save}>{null}</TabManager>)
+    act(() => manager.current!.showItem(item))
     return { save, shownPaths: () => manager.current!.getTabs().map(({ workspaceItem }) => workspaceItem?.path ?? null), manager }
   }
 
-  it("is replaced once its text is stored", async () => {
-    const { manager, save, shownPaths } = mountNote(true)
-    await act(async () => manager.current!.showItem(other))
-    expect(save.mock.calls).toEqual([[note.path]])
+  it.each(unsavedItems)("is replaced once its text is stored: %s", async (_case, item) => {
+    const { manager, save, shownPaths } = mountUnsaved(item, true)
+    act(() => manager.current!.showItem(other))
+    expect(shownPaths()).toEqual([item.path])
+    await act(async () => {})
+    expect(save.mock.calls).toEqual([[item.path]])
     expect(shownPaths()).toEqual([other.path])
   })
 
-  it("stays when its text cannot be stored, the other file or chat opens in a new tab", async () => {
-    const { manager, shownPaths } = mountNote(false)
-    const noteTab = manager.current!.getTabs()[0].id
+  it.each(unsavedItems)("stays when its text cannot be stored, the other file or chat opens in a new tab: %s", async (_case, item) => {
+    const { manager, shownPaths } = mountUnsaved(item, false)
+    const unsavedTab = manager.current!.getTabs()[0].id
     await act(async () => manager.current!.showItem(other))
-    expect(shownPaths()).toEqual([note.path, other.path])
-    await act(async () => manager.current!.showChat("chat.json", noteTab))
-    expect(shownPaths()).toEqual([note.path, other.path, null])
+    expect(shownPaths()).toEqual([item.path, other.path])
+    await act(async () => manager.current!.showChat("chat.json", unsavedTab))
+    expect(shownPaths()).toEqual([item.path, other.path, null])
+  })
+
+  it("stays in view when its text cannot be stored and the chat it covers is opened", async () => {
+    const { manager } = mountUnsaved(note, false)
+    act(() => manager.current!.openTab({ ...tabShowing(doc), historyFile: "chat.json" }))
+    await act(async () => manager.current!.showChat("chat.json"))
+    const [, covering, chat] = manager.current!.getTabs()
+    expect(shownItem(covering)).toEqual(doc)
+    expect(chat).toMatchObject({ historyFile: "chat.json", workspaceItem: null })
+  })
+
+  it.each([
+    ["gets the chat it is snapped beside once its text is stored", true, { ...note, chat: { sessionId: "t1" } }],
+    ["keeps its chat when its text cannot be stored", false, note],
+  ])("%s", async (_case, isStored, attached) => {
+    const { manager, save } = mountUnsaved({ kind: "pi", path: "repo", projectSlug: null, pi: { threadId: "t1", repo: "/repo" } }, isStored)
+    act(() => manager.current!.showItem(note))
+    const [chat, document] = manager.current!.getTabs()
+    act(() => manager.current!.switchToTab(chat.id))
+    act(() => manager.current!.attachDocument(document.id))
+    expect(save.mock.calls).toEqual([[document.id]])
+    expect(manager.current!.getTabs()[1].workspaceItem).toEqual(note)
+    await act(async () => {})
+    expect(manager.current!.getTabs()[1].workspaceItem).toEqual(attached)
+  })
+
+  it("saves only its own tab's editors of a session, whose repository other tabs show too", async () => {
+    const { manager, save } = mountUnsaved({ kind: "pi", path: "/repo", projectSlug: null, pi: { threadId: "t1", repo: "/repo" } }, true)
+    const [session] = manager.current!.getTabs()
+    await act(async () => manager.current!.showItem(doc))
+    expect(save.mock.calls).toEqual([[savedItemId(session.id, session.workspaceItem!)]])
+    expect(save).not.toHaveBeenCalledWith("/repo")
   })
 
   it("shows the file picked last", async () => {
-    const { manager, shownPaths } = mountNote(true)
+    const { manager, shownPaths } = mountUnsaved(note, true)
     await act(async () => {
       manager.current!.showItem(other)
       manager.current!.showItem(doc)
@@ -409,7 +470,7 @@ describe("a Markdown workbench whose tab is to show something else", () => {
   })
 
   it("stays when the user picks it again before its text is stored", async () => {
-    const { manager, shownPaths } = mountNote(true)
+    const { manager, shownPaths } = mountUnsaved(note, true)
     await act(async () => {
       manager.current!.showItem(other)
       manager.current!.showItem(note)

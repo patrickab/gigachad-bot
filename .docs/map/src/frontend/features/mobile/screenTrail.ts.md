@@ -25,6 +25,7 @@ State:
 - [`src/frontend/features/mobile/new/NewSession.tsx`](new/NewSession.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/shown.tsx`](thread/shown.tsx.md)
+- [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](workbench/DocumentScreen.tsx.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchTabs.tsx`](workbench/WorkbenchTabs.tsx.md)
 
 ## Interfaces
@@ -33,10 +34,10 @@ State:
 | --- | --- | --- | --- | --- | --- |
 | [`dropQueryParam`](#interface-dropQueryParam) | function | ×2 | ×2 | So that a reload does not apply the param again. | `src/frontend/features/mobile/screenTrail.ts:40-46` |
 | [`replaceScreen`](#interface-replaceScreen) | function | ×2 | ×3 |  | `src/frontend/features/mobile/screenTrail.ts:19-22` |
+| [`useReplaceScreen`](#interface-useReplaceScreen) | function | ×2 | ×4 | `replaceScreen` that does nothing once the calling screen was left: the user is elsewhere then. | `src/frontend/features/mobile/screenTrail.ts:25-33` |
 | [`hasScreenBefore`](#interface-hasScreenBefore) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/screenTrail.ts:17` |
 | [`noteRewrittenAddress`](#interface-noteRewrittenAddress) | function | ×1 | ×1 |  | `src/frontend/features/mobile/screenTrail.ts:35-37` |
 | [`noteScreen`](#interface-noteScreen) | function | ×1 | ×1 | Coming back to the screen before drops the one left. | `src/frontend/features/mobile/screenTrail.ts:11-15` |
-| [`useReplaceScreen`](#interface-useReplaceScreen) | function | ×1 | ×3 | `replaceScreen` that does nothing once the calling screen was left: the user is elsewhere then. | `src/frontend/features/mobile/screenTrail.ts:25-33` |
 
 <a id="interface-dropQueryParam"></a>
 
@@ -55,6 +56,16 @@ So that a reload does not apply the param again.
 ```ts
 export function replaceScreen(router: ReplacingRouter, href: string)
 ```
+
+<a id="interface-useReplaceScreen"></a>
+
+**`useReplaceScreen`** · `src/frontend/features/mobile/screenTrail.ts:25-33` · function · ×2 files · ×4 uses
+
+```ts
+export function useReplaceScreen(): (href: string) => void
+```
+
+`replaceScreen` that does nothing once the calling screen was left: the user is elsewhere then.
 
 <a id="interface-hasScreenBefore"></a>
 
@@ -81,13 +92,3 @@ export function noteScreen(address: string)
 ```
 
 Coming back to the screen before drops the one left.
-
-<a id="interface-useReplaceScreen"></a>
-
-**`useReplaceScreen`** · `src/frontend/features/mobile/screenTrail.ts:25-33` · function · ×1 files · ×3 uses
-
-```ts
-export function useReplaceScreen(): (href: string) => void
-```
-
-`replaceScreen` that does nothing once the calling screen was left: the user is elsewhere then.

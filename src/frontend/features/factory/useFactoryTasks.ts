@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { useStore } from "@/hooks/useStore"
-import { callFactory, factoryRead, FACTORY_VIEWS, heldFactoryAnswers, subscribeFactoryReads } from "@/lib/client"
+import { callFactory, factoryRead, FACTORY_VIEWS, heldFactoryAnswers, readFactoryAnswer, subscribeFactoryReads } from "@/lib/client"
 import type { FactoryTask, FactoryTaskDetail, FactoryTaskStart, FactoryWave, FactoryWaveDetail, FactoryWaveRow } from "@/lib/domain/factory"
 import { createStore } from "@/lib/store"
 import { errorMessage } from "@/lib/utils"
@@ -115,12 +115,12 @@ export function useOpenedDetail<T>(id: string | null, revision: string | null, s
 }
 
 const TASK_DETAIL: DetailSource<FactoryTaskDetail> = {
-  read: (id) => callFactory<FactoryTaskDetail>("tasks.get", { id }),
+  read: (id) => readFactoryAnswer("tasks.get", { id }),
   revisionOf: taskRevision,
   failureText: "Could not load the task",
 }
 const WAVE_DETAIL: DetailSource<FactoryWaveDetail> = {
-  read: async (id) => (await callFactory<{ wave: FactoryWaveDetail }>("waves.get", { id })).wave,
+  read: async (id) => (await readFactoryAnswer("waves.get", { id })).wave,
   revisionOf: (wave) => waveRevision(waveRowOf(wave)),
   failureText: "Could not load the wave",
 }
@@ -150,6 +150,7 @@ export interface FactoryLaunch {
   body: FactoryTaskStart
   /** Null while the start runs. */
   error: string | null
+  onAccepted?: () => void
 }
 
 const NO_LAUNCHES: FactoryLaunch[] = []
@@ -173,17 +174,22 @@ async function runLaunch(launch: FactoryLaunch): Promise<void> {
   try {
     // The list holds the task before its launch goes, so the card never blinks out
     await startTask(launch.body)
-    setLaunches(repo, (current) => current.filter((candidate) => candidate.id !== launch.id))
   } catch (cause) {
     const error = errorMessage(cause, "Could not start the task")
     setLaunches(repo, (current) => current.map((candidate) => candidate.id === launch.id ? { ...candidate, error } : candidate))
+    return
   }
+  setLaunches(repo, (current) => current.filter((candidate) => candidate.id !== launch.id))
+  launch.onAccepted?.()
 }
 
-/** Starts a task that shows as a launch until it is in its repo's list; a refused one stays until it is retried or dismissed. */
-export function launchTask(body: FactoryTaskStart): Promise<void> {
+/**
+ * Starts a task that shows as a launch until it is in its repo's list; a refused one stays until it is retried or dismissed.
+ * `onAccepted` runs once the factory accepted it, also on a retry.
+ */
+export function launchTask(body: FactoryTaskStart, onAccepted?: () => void): Promise<void> {
   launchCount += 1
-  const launch: FactoryLaunch = { id: `launch-${launchCount}`, body, error: null }
+  const launch: FactoryLaunch = { id: `launch-${launchCount}`, body, error: null, onAccepted }
   setLaunches(body.repo, (current) => [...current, launch])
   return runLaunch(launch)
 }

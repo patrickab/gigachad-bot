@@ -286,6 +286,42 @@ describe("typed source refused over another change of the same lines", () => {
   })
 })
 
+describe("a file that is gone", () => {
+  const GONE = new ApiError("The file was deleted", 409, "file_gone")
+
+  it("keeps typed text in the source and offers it once when the editor is left", async () => {
+    render(<ReplacedTexts />)
+    const view = await openEditor()
+    await press("Show the source")
+    vi.useFakeTimers()
+    mocks.areReadsRefused = true
+    mocks.write.mockRejectedValue(GONE)
+    type("mine")
+    await pauseTyping()
+    expect(source()).toHaveValue("mine")
+    expect(screen.getByText("The file was deleted")).toBeInTheDocument()
+    expect(offered()).toEqual([])
+
+    type("mine, more")
+    await act(async () => { expect(await saveOpenDocument("/a.md")).toBe(true) })
+    await act(async () => view.unmount())
+    expect(offered()).toEqual(["mine, more"])
+    expect(mocks.write.mock.calls.map(([, , base]) => base)).toEqual(["text", "text"])
+    await press("Close message")
+  })
+
+  it("offers a page edit, which leaves the page", async () => {
+    render(<ReplacedTexts />)
+    await openEditor()
+    mocks.write.mockRejectedValue(GONE)
+    await edit("mine")
+    expect(preview()).toHaveTextContent("text")
+    expect(screen.getByText("The file was deleted")).toBeInTheDocument()
+    expect(offered()).toEqual(["mine"])
+    await press("Close message")
+  })
+})
+
 it.each([
   ["a\nTHEIRS\nz", "a\nmine\nz", "mine"],
   ["a\nTHEIRS\nz", "a\nmine\nmore\nz", "mine\nmore"],

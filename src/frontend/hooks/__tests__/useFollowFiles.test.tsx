@@ -54,6 +54,11 @@ describe("useFollowFiles watching", () => {
   })
 })
 
+it("does not subscribe to the sync feed without anything to follow", () => {
+  renderHook(() => useFollowFiles([], vi.fn()))
+  expect(feed.listeners.size).toBe(0)
+})
+
 describe("useFollowFiles changes", () => {
   it("reports a change of a followed file and of any file inside a followed folder, nothing else", () => {
     const onChange = vi.fn()

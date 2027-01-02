@@ -1,7 +1,6 @@
 // A Markdown file opened from a chat shows in the file panel as a page to edit, also where Neovim is on.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
-import { announceFileMove } from "@/lib/client"
 import { FilePanelProvider, FilePanelSlot, useOpenFile } from "../FilePanel"
 import { RootFileView } from "../RootFileView"
 
@@ -51,20 +50,15 @@ it("saves the text file's unsaved edits before a notebook takes its place", asyn
   expect(screen.getByText("terminal")).toBeInTheDocument()
 })
 
-it("follows a rename of the shown file and scrolls to an asked line only once", async () => {
+it("scrolls to an asked line only once", async () => {
   const shown = vi.fn()
   Element.prototype.scrollIntoView = shown
-  const onPathChange = vi.fn()
-  render(<FilePanelProvider><RootFileView path="/p/a.md" at={{ line: 5 }} onPathChange={onPathChange} onClose={() => {}} /><FilePanelSlot /></FilePanelProvider>)
+  render(<FilePanelProvider><RootFileView path="/p/a.md" at={{ line: 5 }} onPathChange={() => {}} onClose={() => {}} /><FilePanelSlot /></FilePanelProvider>)
   await waitFor(() => expect(shown).toHaveBeenCalledTimes(1))
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Show the source" })) })
   await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Show the page" })) })
   expect(await screen.findByText("second")).toBeInTheDocument()
   expect(shown).toHaveBeenCalledTimes(1)
-
-  act(() => announceFileMove({ from: "/p/other.md", to: "/p/x.md" }))
-  act(() => announceFileMove({ from: "/p/a.md", to: "/p/b.md" }))
-  expect(onPathChange.mock.calls).toEqual([["/p/b.md"]])
 })
 
 it("opens as a page at the asked line, without a terminal", async () => {

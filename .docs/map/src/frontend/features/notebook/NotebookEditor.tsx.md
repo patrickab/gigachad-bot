@@ -9,7 +9,7 @@ Consumes:
 - The backend's Jupyter proxy, through one service manager per editor
 
 Provides:
-- The live notebook model bound into the given text store, with callbacks to save and to run a cell by index
+- The live notebook model bound into the given text store, with callbacks to save, to run a cell by index and to tell whether the last failed save was refused because the file is gone
 - Ctrl/Cmd+S inside the editor saves through the app's file API
 
 Invariants:

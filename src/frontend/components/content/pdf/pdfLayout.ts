@@ -52,6 +52,11 @@ export function pageTop(aspects: number[], pageWidth: number, page: number): num
   return pageTops(aspects.slice(0, page), pageWidth)[page - 1]
 }
 
+/** Height of all pages at `pageWidth`, each with the gap below it. */
+export function pagesHeight(aspects: number[], pageWidth: number): number {
+  return aspects.reduce((height, aspect) => height + Math.round(pageWidth * aspect) + PAGE_GAP, 0)
+}
+
 /** The `scrollTop` that shows the same spot of the same page once pages are `nextWidth` instead of `previousWidth` px wide. */
 export function scrollTopAfterWidthChange(scrollTop: number, aspects: number[], previousWidth: number, nextWidth: number): number {
   const previousTops = pageTops(aspects, previousWidth)

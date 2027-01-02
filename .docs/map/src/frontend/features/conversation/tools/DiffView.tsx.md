@@ -32,7 +32,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
-- [`src/frontend/features/pi/FactoryTool.tsx`](../../pi/FactoryTool.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](ToolRowFrame.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../../pi/findings/FindingPage.tsx.md)
 
 ## Interfaces

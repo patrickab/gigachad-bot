@@ -98,7 +98,7 @@ From the repository root:
   - The backend trusts the app's origin `tauri://localhost` without configuration (contract `desktop-app`)
 - Against the host's server over Tailscale: with Tailscale up on this machine, enter `https://<host>.<tailnet>.ts.net`
   - Tailscale Serve routes `/api` on that origin to the backend
-- Zoom: Ctrl+= / Ctrl+- in 10% steps, Ctrl+0 back to the default 125%; the level is kept in the webview's storage (`page-zoom`)
+- Zoom: Ctrl+= / Ctrl+- or Ctrl+wheel in 10% steps, Ctrl+0 back to the default 125%; Ctrl+wheel and pinches over what zooms itself (canvases, PDFs, plots) leave it alone; the level is kept in the webview's storage (`page-zoom`)
 
 ## Modes
 
@@ -149,17 +149,19 @@ The AppImage, the Windows installer's app and the APK update themselves from the
 
 | System | Manifest the app reads | Asset | What happens on an update |
 |---|---|---|---|
-| Linux | `latest.json` | `gigachad-bot_<version>_amd64.AppImage` | Replaces the AppImage and relaunches |
-| Windows | `latest-windows.json` | `gigachad-bot_<version>_x64-setup.exe` | The installer runs with a progress bar only, then starts the app; per user, no administrator |
+| Linux | `latest.json` | `gigachad-bot_<version>_amd64.AppImage` | Replaces the AppImage at once; the running app goes on, the next start runs the new version |
+| Windows | `latest-windows.json` | `gigachad-bot_<version>_x64-setup.exe` | Waits for a click; then the installer ends the app, runs with a progress bar only and starts the app again; per user, no administrator |
 | Android | `latest-android.json` | `gigachad-bot_<version>_arm64.apk` | Downloads at once, installs once the app was left for a minute; see below |
 
 **In the app**
-- `desktop_update_check` → `{ kind: "none" }` or `{ kind: "available", version }`
+- `desktop_update_check` → `{ kind: "none" }` or `{ kind: "available", version }`; always `none` once the running AppImage replaced itself
 - `desktop_update_install` checks again, downloads and installs; on Linux and Windows it verifies the signature against the built-in `pubkey` first
 - Any failure leaves the installed version untouched and is logged (`desktop update <step> failed: <reason>`)
 - Trigger (`src/frontend/lib/platform/desktop.ts`): once per page load with a stored server origin, so at launch and after choosing or changing the address
-  - Silent: no prompt; on `available` a small "Updating…" pill (element id `desktop-updating`) shows while it works
-  - Never later in a session, so a running turn is never interrupted; the browser platform has no update path
+  - On `available` a small "Updating…" pill (element id `desktop-updating`) shows while it works; on Windows it first offers "Update and restart"
+    - Its "Later" button puts the offer away without installing, until the next page load
+  - Never ends the app unasked while it is in use: that would lose a running chat reply and unsent text
+  - The browser platform has no update path
 - Works in both modes: the dev page holds the update permissions through its runtime grant
 
 **Android** (`gen/android/.../AppPlugin.kt`)
@@ -203,10 +205,14 @@ The app has no GUI test harness here (no WebKitWebDriver). Run these by hand in 
 - [ ] The GTK file chooser opens from the composer's attach button; cancelling it leaves the composer usable
 - [ ] An external link opens in the system browser, exactly once, and the app stays on its page
 - [ ] A notification shows (finish a Pi turn while the window is unfocused)
+- [ ] Android: a notification shows while the app is open (finish a Pi turn of a session not on screen)
 - [ ] The presentation (`/present`) and share (`/share`) pages open
 - [ ] First start with no stored address shows the server-address prompt and makes no backend request before an
       address is chosen
 - [ ] Changing the address in Settings restarts the app against the new server
+- [ ] With a newer release published:
+  - Linux: the AppImage is replaced while the app goes on; a page reload shows no second "Updating…", the next start runs the new version
+  - Windows: nothing installs until "Update and restart" is clicked; then the new version starts
 - [ ] Dev mode, with a dev instance serving frontend and `/api` on one origin:
   - Switching on in Settings restarts into the loading view, then the server's page; the app starts at all (a wrong
     permission name in the runtime grant panics here) and the page has Tauri's IPC globals (zoom keys, an external
@@ -214,8 +220,9 @@ The app has no GUI test harness here (no WebKitWebDriver). Run these by hand in 
   - A frontend edit shows in the window without a rebuild
   - An API-only origin (a backend without frontend) or an unreachable one shows the error view; its link returns to prod
   - "Desktop › Switch to production mode" returns to the bundled page
-- [ ] The theme colours load from the chosen server: `<origin>/api/theme.css` arrives with no flash of the fallback
-      colours. In the browser, also check that the console shows no hydration warning about `<head>`
+- [ ] The theme colours load from the chosen server: code and link colours come from `<origin>/api/theme.css`, and may
+      switch from the fallback once shortly after the start. A server that never answers leaves the window usable, not
+      blank. In the browser, also check that the console shows no hydration warning about `<head>`
 
 ## WebKitGTK: what fails or differs
 

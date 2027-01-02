@@ -84,20 +84,20 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileLinks`](markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×10 | ×16 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:5-9` |
-| [`loadMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-loadMarkdownRenderer) | function | ×4 | ×4 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:50-53` |
+| [`loadMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-loadMarkdownRenderer) | function | ×4 | ×4 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:52-55` |
 | [`blocksShownBy`](markdown/sourceBlocks.ts.md#interface-blocksShownBy) | function | ×2 | ×2 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` |
 | [`selectionToMarkdown`](markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×2 | ×2 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:136-145` |
 | [`withBlockBelow`](markdown/insertBlock.ts.md#interface-withBlockBelow) | function | ×2 | ×2 | `source` with `block` below the line of `cursor`, or at the end without one and while it is in the YAML header, which… | `src/frontend/components/content/markdown/insertBlock.ts:6-11` |
-| [`MarkdownProps`](markdown/loadRenderer.ts.md#interface-MarkdownProps) | interface | ×1 | ×1 |  | `src/frontend/components/content/markdown/loadRenderer.ts:11-30` |
+| [`MarkdownProps`](markdown/loadRenderer.ts.md#interface-MarkdownProps) | interface | ×1 | ×1 |  | `src/frontend/components/content/markdown/loadRenderer.ts:11-32` |
 | [`Outline`](markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:28-55` |
-| [`currentMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-currentMarkdownRenderer) | constant | ×1 | ×2 |  | `src/frontend/components/content/markdown/loadRenderer.ts:60` |
+| [`currentMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-currentMarkdownRenderer) | constant | ×1 | ×2 |  | `src/frontend/components/content/markdown/loadRenderer.ts:62` |
 | [`followAnchorLink`](markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it, false when it names nothing there. | `src/frontend/components/content/markdown/anchors.ts:53-61` |
 | [`formulaSource`](markdown/katex.ts.md#interface-formulaSource) | function | ×1 | ×1 | The formula as it is written in markdown, shown until KaTeX is loaded. | `src/frontend/components/content/markdown/katex.ts:37-40` |
 | [`katexIfLoaded`](markdown/katex.ts.md#interface-katexIfLoaded) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/katex.ts:10` |
 | [`loadKatex`](markdown/katex.ts.md#interface-loadKatex) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/katex.ts:12-22` |
-| [`paddedStyle`](markdown/loadRenderer.ts.md#interface-paddedStyle) | function | ×1 | ×1 | The root's `style` with `padding`, less above and below for the space a line has over its letters, so all sides look… | `src/frontend/components/content/markdown/loadRenderer.ts:33-37` |
+| [`paddedStyle`](markdown/loadRenderer.ts.md#interface-paddedStyle) | function | ×1 | ×1 | The root's `style` with `padding`, less above and below for the space a line has over its letters, so all sides look… | `src/frontend/components/content/markdown/loadRenderer.ts:35-39` |
 | [`singleDollarEnd`](markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:50-59` |
-| [`subscribeMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-subscribeMarkdownRenderer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/loadRenderer.ts:55-58` |
+| [`subscribeMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-subscribeMarkdownRenderer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/loadRenderer.ts:57-60` |
 
 **`FileLinks`** · `src/frontend/components/content/markdown/loadRenderer.ts:5-9` · interface · ×10 files · ×16 uses
 
@@ -107,7 +107,7 @@ export interface FileLinks
 
 Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
 
-**`loadMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:50-53` · function · ×4 files · ×4 uses
+**`loadMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:52-55` · function · ×4 files · ×4 uses
 
 ```ts
 export function loadMarkdownRenderer(): void
@@ -139,7 +139,7 @@ export function withBlockBelow(source: string, cursor: number | null, block: str
 
 `source` with `block` below the line of `cursor`, or at the end without one and while it is in the YAML header, which must stay first.
 
-**`MarkdownProps`** · `src/frontend/components/content/markdown/loadRenderer.ts:11-30` · interface · ×1 files · ×1 uses
+**`MarkdownProps`** · `src/frontend/components/content/markdown/loadRenderer.ts:11-32` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface MarkdownProps
@@ -151,7 +151,7 @@ export interface MarkdownProps
 export function Outline({ root }: { root: RefObject<HTMLDivElement | null> })
 ```
 
-**`currentMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:60` · constant · ×1 files · ×2 uses
+**`currentMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:62` · constant · ×1 files · ×2 uses
 
 ```ts
 export const currentMarkdownRenderer
@@ -185,7 +185,7 @@ export const katexIfLoaded
 export function loadKatex(): Promise<Katex>
 ```
 
-**`paddedStyle`** · `src/frontend/components/content/markdown/loadRenderer.ts:33-37` · function · ×1 files · ×1 uses
+**`paddedStyle`** · `src/frontend/components/content/markdown/loadRenderer.ts:35-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function paddedStyle(style: CSSProperties | undefined, padding: number | undefined): CSSProperties | undefined
@@ -204,7 +204,7 @@ Index of the closing `$` of the math opened at `open`, or -1 when it is a litera
 Pandoc's rule: no space after the opening and before the closing `$`. Stricter than pandoc, no letter, digit or `_`
 follows the closing one, so `"$HOME" "$PATH"` stays text.
 
-**`subscribeMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:55-58` · function · ×1 files · ×1 uses
+**`subscribeMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:57-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeMarkdownRenderer(listener: () => void): () => void

@@ -3,14 +3,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 import type { Edge, Node, ReactFlowInstance, Viewport } from "@xyflow/react"
 import { absolutePositions, FALLBACK_SIZE } from "@/components/diagram/nestedNodes"
+import { useCameraGestures } from "@/hooks/useCameraGestures"
 import { useElementSize } from "@/hooks/useElementSize"
-import { useEventListener } from "@/hooks/useEventListener"
-import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
-import { useWheelGestures } from "@/hooks/useWheelGestures"
 import type { Point, Rect } from "@/lib/domain/edgeRouting"
-import type { ViewportSize } from "@/lib/domain/viewport"
-import { CAMERA_REVEAL_EVENT } from "@/lib/findInPage"
+import { zoomOffsetCamera, type ViewportSize } from "@/lib/domain/viewport"
 import { prefersReducedMotion } from "@/lib/utils"
 
 /** The zoom range at a host scale of 1. */
@@ -60,10 +57,17 @@ function framedViewport(nodes: readonly Node[], box: ViewportSize, framing: Diag
   return { x: offset.x - left * zoom, y: offset.y - top * zoom, zoom }
 }
 
-/** The viewport at another zoom that keeps what lies at `anchor`, a point of the box, in place. */
-export function zoomedAt(viewport: Viewport, zoom: number, anchor: Point): Viewport {
-  const ratio = zoom / viewport.zoom
-  return { x: anchor.x - (anchor.x - viewport.x) * ratio, y: anchor.y - (anchor.y - viewport.y) * ratio, zoom }
+export const clampZoom = (zoom: number, hostScale = 1) => Math.min(MAX_ZOOM * hostScale, Math.max(MIN_ZOOM * hostScale, zoom))
+
+/** React Flow's view as the shared camera hooks read and move it; only to be called once there is a `flow`. */
+export function flowCamera<FlowNode extends Node, FlowEdge extends Edge>(flow: ReactFlowInstance<FlowNode, FlowEdge> | null) {
+  return {
+    read: () => {
+      const { x, y, zoom } = flow!.getViewport()
+      return { offset: { x, y }, scale: zoom }
+    },
+    move: (offset: Point, scale: number) => void flow!.setViewport({ ...offset, zoom: scale }),
+  }
 }
 
 /** The nearest offset along one axis that shows a stretch of the graph; one longer than the box is shown from its start. */
@@ -107,12 +111,26 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
   const awaitsFirstCardsRef = useRef(true)
   const isSettlingRef = useRef(framing === "fit")
   const settleTimerRef = useRef<number | undefined>(undefined)
-  const takeCamera = useCallback(() => {
+  const endFirstFraming = useCallback(() => {
     awaitsFirstCardsRef.current = false
     isSettlingRef.current = false
     window.clearTimeout(settleTimerRef.current)
   }, [])
   useEffect(() => () => window.clearTimeout(settleTimerRef.current), [])
+
+  const { read, move } = flowCamera(flow)
+  const { stop: stopGlide, rescaleGlide } = useCameraGestures(boxRef, {
+    isEnabled: flow !== null,
+    read,
+    move,
+    clampScale: (zoom) => clampZoom(zoom, hostScale),
+    onTakeCamera: endFirstFraming,
+  })
+  /** For every move that is not a gesture's: a zoom still gliding would pull the view away again. */
+  const takeCamera = useCallback(() => {
+    endFirstFraming()
+    stopGlide()
+  }, [endFirstFraming, stopGlide])
 
   const frame = useCallback((nextFraming: DiagramFraming, duration: number) => {
     const box = boxRef.current
@@ -252,50 +270,26 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
     const { x, y, zoom } = flow.getViewport()
     void flow.setViewport({ x: x - delta.x, y: y - delta.y, zoom })
   }, [flow, takeCamera])
-  const withinLimits = useCallback((zoom: number) => {
-    const { hostScale } = latestRef.current
-    return Math.min(MAX_ZOOM * hostScale, Math.max(MIN_ZOOM * hostScale, zoom))
-  }, [])
-  const zoomBy = useCallback((factor: number, anchor: Point, duration = 0) => {
-    if (!flow) return
-    takeCamera()
-    const viewport = flow.getViewport()
-    void flow.setViewport(zoomedAt(viewport, withinLimits(viewport.zoom * factor), anchor), { duration })
-  }, [flow, takeCamera, withinLimits])
   const stepZoom = useCallback((factor: number) => {
     const box = boxRef.current
-    if (box) zoomBy(factor, { x: box.clientWidth / 2, y: box.clientHeight / 2 }, glideMs())
-  }, [boxRef, zoomBy])
+    if (!flow || !box) return
+    takeCamera()
+    const { x, y, zoom } = flow.getViewport()
+    const nextZoom = clampZoom(zoom * factor, latestRef.current.hostScale)
+    const zoomed = zoomOffsetCamera({ x, y, scale: zoom }, nextZoom, { x: box.clientWidth / 2, y: box.clientHeight / 2 })
+    void flow.setViewport({ x: zoomed.x, y: zoomed.y, zoom: nextZoom }, { duration: glideMs() })
+  }, [flow, boxRef, takeCamera])
   const zoomIn = useCallback(() => stepZoom(ZOOM_STEP), [stepZoom])
   const zoomOut = useCallback(() => stepZoom(1 / ZOOM_STEP), [stepZoom])
 
-  useEventListener(boxRef, CAMERA_REVEAL_EVENT, (event) => {
-    if (!flow) return
-    event.preventDefault()
-    const { x: shiftX, y: shiftY } = event.detail
-    const isInView = shiftX === 0 && shiftY === 0
-    if (!isInView) takeCamera()
-    const { x, y, zoom } = flow.getViewport()
-    void flow.setViewport({ x: x + shiftX, y: y + shiftY, zoom }, { duration: isInView ? 0 : glideMs(), interpolate: "linear" })
-  })
-
-  useWheelGestures(boxRef, { isEnabled: flow !== null, onPan: panBy, onZoom: zoomBy })
-  useTwoFingerGesture(boxRef, {
-    enabled: flow !== null,
-    begin: () => { takeCamera(); return flow!.getViewport() },
-    update: (start, { ratio, cx, cy, mx, my }) => {
-      const zoomed = zoomedAt(start, withinLimits(start.zoom * ratio), { x: cx, y: cy })
-      void flow!.setViewport({ ...zoomed, x: zoomed.x + mx - cx, y: zoomed.y + my - cy })
-    },
-  })
   useViewportReframe(boxRef, {
     hostScale,
     ready: flow !== null && givenHostScale !== undefined,
-    read: () => {
-      const { x, y, zoom } = flow!.getViewport()
-      return { offset: { x, y }, scale: zoom }
+    read,
+    write: (offset, scale) => {
+      rescaleGlide(scale / read().scale)
+      move(offset, scale)
     },
-    write: (offset, scale) => void flow!.setViewport({ ...offset, zoom: scale }),
   })
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {

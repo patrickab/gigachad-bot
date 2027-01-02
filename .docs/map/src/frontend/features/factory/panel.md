@@ -2,19 +2,19 @@
 
 The agent factory's views in the app: plans and their progress, decisions awaiting the user, and analytics.
 
-The agent factory has coding agents work in the background; these views are where its owner follows that work, answers and corrects the agents, and sees where money and time went. A wave is a batch of tasks built and merged together, and a brainstorm is the factory's record of plans, ideas, questions and decisions. The app shell, the other factory screens and the coding-agent tab show these views.
+The agent factory has coding agents work in the background; these views are where its owner follows that work, answers and corrects the agents, sets a repository up and sees where money and time went. A wave is a batch of tasks built and merged together, and a brainstorm is the factory's record of plans, ideas, questions and decisions. The coding-agent tab shows most of these views, and the app shell and the other factory screens use parts of them.
 
-Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read the factory's answers through reads shared between views; the factory overview reads only while it is shown. Plain TypeScript models (brainstormOverview.ts, then brainstormDocument.ts and decideInbox.ts) turn the brainstorm into cards, documents and the inbox of open decisions, which the components draw. The owner's changes to the brainstorm go back under the session the view belongs to, without which the factory refuses them, and the factory refuses an edit of a field that changed meanwhile. A failed read of the brainstorm keeps the last answer and reports why.
+The factory's tree (`FactorySidebar.tsx`) groups what waits for the owner, what is being built, what comes next and what landed since the last look, and an entry opens as a page beside the tab (`FactoryItemPage.tsx`). `usePlanPages.ts` reads the repository's brainstorm through `useBrainstorm.ts` for the tree, the graph of plans and these pages, and plain TypeScript models (`brainstormOverview.ts`, then `factoryList.ts`, `brainstormDocument.ts` and `decideInbox.ts`) turn it into cards, groups, documents and open decisions, which the components draw. A plan's group and state follow the factory's own judgement in the answer's work graph rather than one derived here, and a task's shown state and its look in the tree come from `taskLook.ts`, which the other factory screens use too. The owner's changes go back under the session the view belongs to, without which the factory refuses them, and an editor never overwrites a text someone else changed meanwhile (`BrainstormRecords.tsx`). Unsent answers to questions and corrections are kept as drafts in browser storage until sent or cleared. A failed read of the brainstorm keeps the last answer and reports why.
 
 ## Boundaries
 
-- The coding-agent feature (`features/pi`) may import this directory but not the rest of `features/factory` (src/frontend/eslint.config.mjs)
+- The coding-agent feature (`features/pi`) and the shared thread feature (`features/threads`) may import this directory but not the rest of `features/factory` (src/frontend/eslint.config.mjs)
 
 ## Where to change
 
-- Which section, card or status a plan, idea or task gets: `src/frontend/features/factory/panel/brainstormOverview.ts`, `src/frontend/features/factory/panel/fastLaneCards.ts`, `src/frontend/features/factory/panel/planTree.ts`
+- Which group of the tree, card or status a plan, idea, goal or task gets: `src/frontend/features/factory/panel/brainstormOverview.ts`, `src/frontend/features/factory/panel/factoryList.ts`, `src/frontend/features/factory/panel/fastLaneCards.ts`, `src/frontend/features/factory/panel/planGoals.ts`, `src/frontend/features/factory/panel/taskLook.ts`
 - Add a section to a plan or idea page (needs a heading and its content): `src/frontend/features/factory/panel/BrainstormDocument.tsx`, `src/frontend/features/factory/panel/brainstormDocument.ts`
-- How the user answers, edits or deletes a brainstorm item: `src/frontend/features/factory/panel/BrainstormCards.tsx`, `src/frontend/features/factory/panel/useBrainstorm.ts`
+- How the user answers, edits or deletes a brainstorm item: `src/frontend/features/factory/panel/BrainstormRecords.tsx`, `src/frontend/features/factory/panel/useBrainstorm.ts`
 - Show more of a session's waves (a new part of the factory's answer must also be asked for in `lib/client/state/factoryViews.ts`): `src/frontend/features/factory/panel/useSessionWaves.ts`
 - Add or rearrange a section of the analytics page: `src/frontend/features/factory/panel/InsightCharts.tsx`, `src/frontend/features/factory/panel/WaveAnalytics.tsx`
 
@@ -29,9 +29,9 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`planGraph/`](panel/planGraph.md)                                | The factory panel's graph of plans, waves and tasks, showing what waits for what, with details for each card. |
 | [`setup/`](panel/setup.md)                                        | The form in which the user sets up a repository's `factory.yaml`, the settings file of the agent factory. |
 | [`AgentLine.tsx`](panel/AgentLine.tsx.md)                         | One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent on click |
-| [`BrainstormDocument.tsx`](panel/BrainstormDocument.tsx.md)       | Full page for one brainstorm idea or plan, with its texts, questions, specifications and work |
+| [`BrainstormDocument.tsx`](panel/BrainstormDocument.tsx.md)       | Full pages for a brainstorm idea, a plan and a plan's goal, with texts edited in place and the work on them. |
 | [`BrainstormRecords.tsx`](panel/BrainstormRecords.tsx.md)         | The editable pieces of the brainstorm's records that the factory's tree and pages share. An editor never overwrites a… |
-| [`DecideInbox.tsx`](panel/DecideInbox.tsx.md)                     | Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan |
+| [`DecideInbox.tsx`](panel/DecideInbox.tsx.md)                     | Inbox in the factory panel of what waits on the owner; a row expands to answer it, approve it or open its plan |
 | [`DecidedForYou.tsx`](panel/DecidedForYou.tsx.md)                 | List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction |
 | [`FactoryDocs.tsx`](panel/FactoryDocs.tsx.md)                     | Page showing how much of the repository's map an orchestrator or coder agent loads, with token counts and texts |
 | [`FactoryGraphPage.tsx`](panel/FactoryGraphPage.tsx.md)           | Page with the graph of all of a repository's plans and the links between them. |
@@ -54,17 +54,18 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`WaveAnalytics.tsx`](panel/WaveAnalytics.tsx.md)                 | The factory's analytics page: where money and time went, for all waves or a single one |
 | [`agentWindow.ts`](panel/agentWindow.ts.md)                       | The context through which any view below the app shell opens a factory agent's page |
 | [`brainstormDocument.ts`](panel/brainstormDocument.ts.md)         | Models the page of one brainstorm idea or plan: its headings and its merged question, decision and foreign-spec lists. |
-| [`brainstormOverview.ts`](panel/brainstormOverview.ts.md)         | The model of the factory overview: every idea and plan of a brainstorm as a card in one section |
+| [`brainstormOverview.ts`](panel/brainstormOverview.ts.md)         | The model of the factory overview: every idea and plan of a brainstorm as a card in one section. |
 | [`cardRuns.ts`](panel/cardRuns.ts.md)                             | Runs the owner's actions on a factory card and keeps a failure's message with that card |
 | [`decideInbox.ts`](panel/decideInbox.ts.md)                       | Collects the open brainstorm questions and unapproved plans that wait on the owner into one ordered list |
 | [`decisionsByNodeId.ts`](panel/decisionsByNodeId.ts.md)           | Hook giving the owner's open decisions by plan graph node without changing identity needlessly |
 | [`factoryList.ts`](panel/factoryList.ts.md)                       | The groups of the factory's tree: which plan, idea or fast-lane task stands where, each once. |
-| [`fastLaneCards.ts`](panel/fastLaneCards.ts.md)                   | Turns factory tasks started outside a plan into cards of the Plans tab's Building and Landed sections |
+| [`fastLaneCards.ts`](panel/fastLaneCards.ts.md)                   | Turns factory tasks started outside a plan into cards of the Building, Landed and Parked sections. |
 | [`mapAgentView.ts`](panel/mapAgentView.ts.md)                     | Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts |
 | [`planChangelog.ts`](panel/planChangelog.ts.md)                   | What the repository's changelog says of one plan. Its entries name their plan, while their titles are free text. |
 | [`planGoals.ts`](panel/planGoals.ts.md)                           | The goals of a plan as the tree, the plan's page and a goal's own page show them: each specification with the wave that… |
-| [`planStatus.ts`](panel/planStatus.ts.md)                         | What the brainstorm graph says of the state of a plan, a goal (its `specification`), a wave and a task. |
+| [`planStatus.ts`](panel/planStatus.ts.md)                         | What the brainstorm graph says by itself: the looks of a record no work node speaks for, and the entry of an agent's… |
 | [`sortableTable.tsx`](panel/sortableTable.tsx.md)                 | Shared cell styles, sortable column headers and row sorting for the factory's analytics tables |
+| [`taskLook.ts`](panel/taskLook.ts.md)                             | Which state a factory task shows, whether that one is final, and how it looks in the factory's tree. |
 | [`useBrainstorm.ts`](panel/useBrainstorm.ts.md)                   | Loads a repository's brainstorm, keeps it current and sends the owner's additions, edits and deletions. |
 | [`useFastLaneTasks.ts`](panel/useFastLaneTasks.ts.md)             | Gives the Plans tab a repository's fast-lane factory tasks and the time they were read. |
 | [`useLastLook.ts`](panel/useLastLook.ts.md)                       | When the owner last looked at a factory list, so that it can tell what landed since. Kept per device. |
@@ -96,13 +97,17 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 - [`src/frontend/features/pi/`](../pi.md)
 - [`src/frontend/features/pi/factory/`](../pi/factory.md)
 - [`src/frontend/features/pi/repo-map/`](../pi/repo-map.md)
+- [`src/frontend/features/threads/`](../threads.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isWaveFinal`](panel/waveTone.ts.md#interface-isWaveFinal) | constant | ×4 | ×6 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
+| [`shownState`](panel/taskLook.ts.md#interface-shownState) | function | ×6 | ×13 | The state the screens show for `task`: `interrupted` before any other, `starting` until it has one. | `src/frontend/features/factory/panel/taskLook.ts:6-9` |
+| [`FINISHED_STATES`](panel/taskLook.ts.md#interface-FINISHED_STATES) | constant | ×5 | ×5 |  | `src/frontend/features/factory/panel/taskLook.ts:16` |
+| [`isWaveFinal`](panel/waveTone.ts.md#interface-isWaveFinal) | constant | ×5 | ×7 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
 | [`FactorySetupDialog`](panel/setup/FactorySetupDialog.tsx.md#interface-FactorySetupDialog) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:18-26` |
+| [`knownState`](panel/taskLook.ts.md#interface-knownState) | function | ×3 | ×3 | `unknown` for a state this frontend does not know. | `src/frontend/features/factory/panel/taskLook.ts:12-14` |
 | [`waveTone`](panel/waveTone.ts.md#interface-waveTone) | function | ×3 | ×2 |  | `src/frontend/features/factory/panel/waveTone.ts:7-12` |
 | [`AGENT_VIEW`](panel/agentWindow.ts.md#interface-AGENT_VIEW) | constant | ×2 | ×3 | The kind under which an agent's page is known to the snap views. | `src/frontend/features/factory/panel/agentWindow.ts:7` |
 | [`AgentWindowContext`](panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/agentWindow.ts:12` |
@@ -115,11 +120,25 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`FactoryViewOf`](panel/usePlanPages.ts.md#interface-FactoryViewOf) | type | ×1 | ×1 | What the factory view was opened for: its plans show in full at first, a session's own ones alone. | `src/frontend/features/factory/panel/usePlanPages.ts:22` |
 | [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×2 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:34-38` |
 | [`SessionFactory`](panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×6 |  | `src/frontend/features/factory/panel/useSessionWaves.ts:11-23` |
-| [`WaveAnalytics`](panel/WaveAnalytics.tsx.md#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` |
+| [`WaveAnalytics`](panel/WaveAnalytics.tsx.md#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:55-85` |
 | [`useSessionWaves`](panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi… | `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` |
 | [`useSetupQuestion`](panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` |
 
-**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×4 files · ×6 uses
+**`shownState`** · `src/frontend/features/factory/panel/taskLook.ts:6-9` · function · ×6 files · ×13 uses
+
+```ts
+export function shownState(task: { state: string | null; interrupted: boolean }): FactoryShownState
+```
+
+The state the screens show for `task`: `interrupted` before any other, `starting` until it has one.
+
+**`FINISHED_STATES`** · `src/frontend/features/factory/panel/taskLook.ts:16` · constant · ×5 files · ×5 uses
+
+```ts
+export const FINISHED_STATES: readonly FactoryShownState[]
+```
+
+**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×5 files · ×7 uses
 
 ```ts
 export const isWaveFinal
@@ -130,6 +149,14 @@ export const isWaveFinal
 ```tsx
 export function FactorySetupDialog({ repo, open, onClose, onSaved, dismiss }: FactorySetupDialogProps)
 ```
+
+**`knownState`** · `src/frontend/features/factory/panel/taskLook.ts:12-14` · function · ×3 files · ×3 uses
+
+```ts
+export function knownState(state: string): FactoryShownState
+```
+
+`unknown` for a state this frontend does not know.
 
 **`waveTone`** · `src/frontend/features/factory/panel/waveTone.ts:7-12` · function · ×3 files · ×2 uses
 
@@ -247,7 +274,7 @@ The chat a document is discussed with.
 export interface SessionFactory
 ```
 
-**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` · function · ×1 files · ×2 uses
+**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:55-85` · function · ×1 files · ×2 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

@@ -5,6 +5,7 @@ import { sidebarTakeover, useOffersSidebar } from "@/components/ui/SidebarTakeov
 import { saveOpenDocument } from "@/features/editor/openDocuments"
 import { DiffViewer } from "@/features/editor/diff/DiffViewer"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { announceFileMove } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
   fetchRootDiffFiles: vi.fn<typeof import("@/lib/client/api").fetchRootDiffFiles>(),
@@ -274,6 +275,22 @@ describe("DiffViewer", () => {
     await act(async () => expect(await neovim.save("mine", "/repo/a.txt", "older")).toBe("theirs and mine"))
     expect(api.writeRootFile).toHaveBeenCalledWith("/repo/a.txt", "mine", "older")
     expect(neovim.document?.content).toBe("theirs and mine")
+  })
+
+  it("keeps the session of an edited file that is renamed, and saves to the new path", async () => {
+    neovim.enabled = true
+    api.fetchRootDiffContent.mockResolvedValue({ base_content: "old", content: "new" })
+    api.writeRootFile.mockReset().mockResolvedValue("mine")
+    const view = render(<DiffViewer root="/repo" onClose={() => {}} />)
+    fireEvent.click(within(await view.findByLabelText("Diff for a.txt")).getByRole("button", { name: "Edit diff" }))
+    await view.findByText("neovim")
+
+    act(() => announceFileMove({ from: "/repo/a.txt", to: "/repo/b.txt" }))
+    expect(neovim.document).toMatchObject({ key: "/repo/a.txt", path: "/repo/b.txt" })
+    expect(follow.files).toEqual(["/repo/b.txt"])
+
+    await act(async () => { await neovim.save("mine", "/repo/b.txt", "new") })
+    expect(api.writeRootFile).toHaveBeenCalledExactlyOnceWith("/repo/b.txt", "mine", "new")
   })
 
   it("merges folder chains without files into one sidebar row, branching folders stay separate", async () => {

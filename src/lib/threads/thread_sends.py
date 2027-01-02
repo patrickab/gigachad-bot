@@ -7,6 +7,7 @@ the engine leaves the output for the next one.
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 import logging
 import re
 from typing import TYPE_CHECKING
@@ -14,15 +15,15 @@ from typing import TYPE_CHECKING
 import psycopg
 
 from lib.factory_client.factory_workspaces import UnrelatedHistory
+from lib.foundation.upstream import ContractModel, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.threads import engine, spare_threads, thread_shell, thread_workspaces, workspace_follow_up_store
 from lib.threads.thread_ui_parts import ThreadUiParts
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import AsyncIterator, Iterable
 
     from psycopg_pool import ConnectionPool
 
-    from lib.threads.thread_ui_parts import UiPart
     from lib.threads.thread_workspaces import TurnPlace, WorkspaceConflict
     from lib.threads.workspace_follow_up_store import WorktreeRequest
 
@@ -41,7 +42,14 @@ _AGENT_NOTICE = re.compile(r"\n\n<agent-notice>[^<]*</agent-notice>\Z")
 # A skill call and the request after it. `$x^2$` and other formulas are none.
 _SKILL_CALL = re.compile(r"(?:/skill:(?=\S)|\$(?=(?=\S*[A-Za-z])\w(?:[\w.-]*\w)?(?:\s|\Z)))(\S+)\s*(.*)", re.DOTALL)
 
-_SKILL_END = re.compile(r"</skill>\n\n")
+_ENGINE_FAILURES = (UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed, engine.ThreadNotFound)
+
+
+class Interruption(ContractModel):
+    """The messages a stop kept from being dropped, and why the turn goes on if it could not be stopped."""
+
+    returned: list[engine.TakenBackMessage]
+    failure: str | None
 
 
 async def send(
@@ -82,13 +90,66 @@ async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> en
     The `!` output that went with it goes with the next message. `SessionBusy`, with the message still waiting, while
     another send is at work.
     """
-    async with thread_workspaces.kept_in_place(pool, thread_id):
-        return await _take_back_in_place(pool, thread_id, message_id)
+    async with thread_workspaces.kept_in_place(pool, thread_id), _merge_paused(pool, thread_id):
+        return await _take_off_queue(pool, thread_id, message_id)
 
 
-async def _take_back_in_place(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage:
-    turn = message = None
-    # Paused before the message is taken: the merge must not read its turn's end as the agent's.
+async def interrupt(pool: ConnectionPool, thread_id: str) -> Interruption:
+    """Take back every waiting message, which the engine would drop, then stop the turn.
+
+    One the engine refuses to give back comes as its text alone. A failed stop raises only when nothing was taken back.
+    """
+    taken, refused = await _take_back_all(pool, thread_id)
+    try:
+        await engine.interrupt(thread_id)
+    except _ENGINE_FAILURES as exc:
+        if not taken:
+            raise
+        return Interruption(returned=taken, failure=str(exc))
+    return Interruption(returned=[*taken, *refused], failure=None)
+
+
+async def _take_back_all(
+    pool: ConnectionPool, thread_id: str
+) -> tuple[list[engine.TakenBackMessage], list[engine.TakenBackMessage]]:
+    """The waiting messages taken off the queue, and the texts of those the engine refused to give back."""
+    # Without a waiting message the stop need not wait for the lock.
+    if not await _waiting_messages(thread_id):
+        return [], []
+    try:
+        async with thread_workspaces.kept_in_place(pool, thread_id), _merge_paused(pool, thread_id):
+            return await _empty_queue(pool, thread_id)
+    except thread_workspaces.SessionBusy:
+        # The stop must not fail for it: the send at work holds the merge back itself.
+        return await _empty_queue(pool, thread_id)
+
+
+async def _waiting_messages(thread_id: str) -> list[engine.PendingMessage]:
+    try:
+        return await engine.pending_messages(thread_id)
+    except engine.CapabilityUnsupported:
+        return []
+
+
+async def _empty_queue(
+    pool: ConnectionPool, thread_id: str
+) -> tuple[list[engine.TakenBackMessage], list[engine.TakenBackMessage]]:
+    taken, refused = [], []
+    for message in await _waiting_messages(thread_id):
+        try:
+            taken.append(await _take_off_queue(pool, thread_id, message.id))
+        except engine.ThreadNotFound:
+            continue  # the agent read it
+        except _ENGINE_FAILURES:
+            log.warning("message %s of thread %s was not taken back before the stop", message.id, thread_id, exc_info=True)
+            refused.append(engine.TakenBackMessage(text=typed_text(message.text), images=[]))
+    return taken, refused
+
+
+@asynccontextmanager
+async def _merge_paused(pool: ConnectionPool, thread_id: str) -> AsyncIterator[None]:
+    """Keep a scheduled merge from reading the end of a message's turn as the agent's while the body takes it back."""
+    turn, is_taken = None, False
     try:
         is_merge_to_follow = await thread_workspaces.pause_merge(pool, thread_id)
     except thread_workspaces.MergeUnderway:
@@ -98,46 +159,37 @@ async def _take_back_in_place(pool: ConnectionPool, thread_id: str, message_id: 
         # The message's turn ends as interrupted, so the merge waits for the latest one instead.
         is_merge_waiting_for_message = is_merge_to_follow and not (await engine.get_thread(thread_id)).is_read_only
         latest_turn = await engine.latest_turn(thread_id) if is_merge_waiting_for_message else None
-        ui_parts = ThreadUiParts(pool)
-        told_parts = await asyncio.to_thread(ui_parts.told_context, thread_id)
-        message = await engine.take_back_pending(thread_id, message_id)
-        turn = latest_turn
-        sent_parts, text = _split_sent(told_parts, message.text)
-        if sent_parts:
-            sent_call_ids = [part.call_id for part in sent_parts]
-            try:
-                await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, sent_call_ids)
-            except psycopg.Error:
-                # The message is off the queue: its text must still reach the user.
-                log.exception("`!` output %s of thread %s stays told, though its message was taken back", sent_call_ids, thread_id)
+        yield
+        turn, is_taken = latest_turn, True
     finally:
         try:
             await workspace_follow_up_store.resume_merge(pool, thread_id, turn)
         except psycopg.Error:
-            if message is None:
+            if not is_taken:
                 raise
-            log.exception("the merge of thread %s was not resumed after message %s was taken back", thread_id, message_id)
+            log.exception("the merge of thread %s was not resumed after a message was taken back", thread_id)
+
+
+async def _take_off_queue(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage:
+    message = await engine.take_back_pending(thread_id, message_id)
+    sent_call_ids, text = _split_sent(message.text)
+    if sent_call_ids:
+        try:
+            await asyncio.to_thread(ThreadUiParts(pool).restore_pending_context, thread_id, sent_call_ids)
+        except psycopg.Error:
+            # The message is off the queue: its text must still reach the user.
+            log.exception("`!` output %s of thread %s stays told, though its message was taken back", sent_call_ids, thread_id)
     return message.model_copy(update={"text": text})
 
 
-async def typed_texts(pool: ConnectionPool, thread_id: str, texts: list[str]) -> list[str]:
-    """Messages sent to a running turn as the user typed them, without what `send` added."""
-    # The told parts are every output the thread ever sent: read only for a message that may hold one.
-    is_context_likely = any(thread_shell.may_hold_context(text) for text in texts)
-    told_parts = await asyncio.to_thread(ThreadUiParts(pool).told_context, thread_id) if is_context_likely else []
-    return [_split_sent(told_parts, text)[1] for text in texts]
+def typed_text(message: str) -> str:
+    """A message sent to a running turn as the user typed it, a skill block aside: without the notices `send` added."""
+    return _split_sent(message)[1]
 
 
-def _split_sent(told_parts: list[UiPart], message: str) -> tuple[list[UiPart], str]:
-    """The parts that went with a message, and its text without them and the notice to the agent."""
-    text = _AGENT_NOTICE.sub("", message)
-    # The parts stand first or after the skill block, whose content may hold its own end tag.
-    ends = [end.end() for end in _SKILL_END.finditer(text)] if text.startswith("<skill ") else []
-    for start in [0, *ends]:
-        parts, typed = thread_shell.split_context(told_parts, text[start:])
-        if parts:
-            return parts, text[:start] + typed
-    return [], text
+def _split_sent(message: str) -> tuple[list[str], str]:
+    """The ids of the parts that went with a message, and its text without them and the notice to the agent."""
+    return thread_shell.split_context(_AGENT_NOTICE.sub("", message))
 
 
 async def _send_from(

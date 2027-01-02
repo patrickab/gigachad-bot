@@ -87,6 +87,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => {
     browseDirectories: vi.fn(async () => ({ path: "/home/me", parent: null, directories: [] })),
     addFileRoot: vi.fn(), createArchitectureSource: vi.fn(), createWorktree: vi.fn(), fetchProviderUsage: vi.fn(async () => ({ reports: [] })),
     readSubagentThreads: vi.fn(async () => []), readUnmergedThreads: vi.fn(async () => []), removeFileRoot: vi.fn(),
+    readThreadWorkspace: vi.fn(async () => ({ workspace: null, preview: null })),
   }
 })
 vi.mock("@/lib/client/api/documents", async (importOriginal) => ({
@@ -202,6 +203,31 @@ describe("Project navigation", () => {
     expect(view.queryByRole("textbox", { name: "Rename Proj" })).not.toBeInTheDocument()
     expect(view.queryByRole("alert")).not.toBeInTheDocument()
     expect(view.getByRole("button", { name: "Proj" })).toBeInTheDocument()
+  })
+
+  it("renames a project only once its open documents are saved", async () => {
+    const saveProjectDocuments = vi.fn<(slug: string) => Promise<boolean>>()
+    fixtures.renameProject.mockResolvedValue("renamed")
+    const view = render(<Sidebar saveProjectDocuments={saveProjectDocuments} />)
+    const renameProject = async () => {
+      fireEvent.doubleClick(view.getByRole("button", { name: "Proj" }))
+      const input = view.getByRole("textbox", { name: "Rename Proj" })
+      fireEvent.change(input, { target: { value: "Renamed" } })
+      await act(async () => { fireEvent.keyDown(input, { key: "Enter" }) })
+    }
+
+    saveProjectDocuments.mockResolvedValueOnce(false)
+    await renameProject()
+    expect(fixtures.renameProject).not.toHaveBeenCalled()
+    expect(await view.findByRole("alert")).toHaveTextContent("could not be saved")
+    fireEvent.keyDown(document, { key: "Escape" })
+
+    const saved = Promise.withResolvers<boolean>()
+    saveProjectDocuments.mockReturnValueOnce(saved.promise)
+    await renameProject()
+    expect(fixtures.renameProject).not.toHaveBeenCalled()
+    await act(async () => saved.resolve(true))
+    expect(fixtures.renameProject).toHaveBeenCalledWith("proj", "Renamed")
   })
 
   it("reads the disk again when a folder closes, instead of showing the tree held from before it opened", async () => {

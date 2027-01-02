@@ -1,20 +1,22 @@
 # `src/frontend/app/_components/FloatViewButton.tsx`
 
-Buttons that move what a tab shows into a floating window, by clicking or dragging them out.
+Button that moves what a tab shows into a floating window, by clicking or dragging it out.
 
 Consumes:
-- The open views of the floating view system, the tab context and tab strip
-- The open document's save
+- The floating view system, to open the view of the given kind and to float the tab's docked views
+- The tab context and tab strip
+- The open editors' save-then-leave rule for the shown path
 
 Provides:
-- A float button for any view kind and one for the workbench document
+- One float button for any view kind
 
 Invariants:
-- Unsaved text is stored first: nothing moves when that fails or the tab shows something else by then
+- Unsaved text is stored first: nothing moves when a save is refused, or the tab shows something else by then
 
 Facts:
 - A tab that was opened for the content closes and its docked views float too; any other tab goes back to its chat
 - The floating view is opened after the docked ones so that it lies on top
+- A second click or drag while a save still runs is ignored
 
 ## Directory
 
@@ -39,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatViewButton`](#interface-FloatViewButton) | function | ×1 | ×4 | Move what the tab shows into a floating window, by a click or by dragging the button out. | `src/frontend/app/_components/FloatViewButton.tsx:20-54` |
+| [`FloatViewButton`](#interface-FloatViewButton) | function | ×1 | ×4 | Move what the tab shows into a floating window, by a click or by dragging the button out. | `src/frontend/app/_components/FloatViewButton.tsx:20-48` |
 
 <a id="interface-FloatViewButton"></a>
 
-**`FloatViewButton`** · `src/frontend/app/_components/FloatViewButton.tsx:20-54` · function · ×1 files · ×4 uses
+**`FloatViewButton`** · `src/frontend/app/_components/FloatViewButton.tsx:20-48` · function · ×1 files · ×4 uses
 
 ```tsx
 export function FloatViewButton({ kind, path, title, repo, className }: { kind: SnapViewKind; path: string; title?: string; repo?: string | null; className?: string })

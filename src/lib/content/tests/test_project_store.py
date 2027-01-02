@@ -4,10 +4,12 @@ import json
 
 import pytest
 
+from lib.content.architecture_workspace import ArchitectureStore
 from lib.content.chat_store import ChatStore
 from lib.content.project_store import ProjectStore
 from lib.content.references import Released
-from lib.storage.storage_namespace import PROJECTS_META, project_json
+from lib.storage.data_store import write_text
+from lib.storage.storage_namespace import PROJECTS_META, architecture_prefix, project_json
 from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.stores import compete_once
 
@@ -202,6 +204,15 @@ def test_changing_a_project_deleted_meanwhile_does_not_bring_it_back(projects, d
         projects.update_project(SLUG, archived=True)
 
     assert catalog(projects) == []
+
+
+def test_a_project_recreated_after_deletion_starts_without_diagrams(projects, data_store) -> None:
+    write_text(data_store, f"{architecture_prefix(SLUG)}/model.c4", "model {}")
+
+    projects.delete_project(SLUG, released=Released())
+    projects.create_project(SLUG)
+
+    assert ArchitectureStore.for_project(data_store, SLUG).source_paths() == []
 
 
 def test_deleting_a_chat_keeps_what_another_device_wrote_and_releases_the_chat_once(projects, data_store, monkeypatch) -> None:

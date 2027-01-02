@@ -69,5 +69,4 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/`](../scripts.md)
 - [`packages/agent-factory/src/`](../src.md)

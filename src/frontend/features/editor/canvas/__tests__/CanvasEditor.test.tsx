@@ -26,11 +26,18 @@ vi.mock("@/components/content/LaTeXMarkdown", async () => ({
 vi.mock("@/components/content/PlotElement", () => ({
   PlotElement: ({ figure }: { figure: unknown }) => <div data-testid="document-plot">{JSON.stringify(figure)}</div>,
 }))
-// The architecture window and the text editor have their own tests; here they only report what the canvas hands them.
-vi.mock("@/features/editor/architecture/LazyArchitectureWindow", () => ({
-  LazyArchitectureWindow: ({ path, onNavigate }: { path: string; onNavigate: (path: string) => void }) =>
-    <button type="button" data-testid="architecture-window" onClick={() => onNavigate("graph/proj/backend/backend.c4")}>{path}</button>,
-}))
+// The architecture window and the text editor have their own tests; here they only report what the canvas hands them,
+// and the architecture window saves its text when asked to.
+const saveWindowText = vi.hoisted(() => vi.fn(async () => true))
+vi.mock("@/features/editor/architecture/LazyArchitectureWindow", async () => {
+  const { useSavesOnMove } = await import("@/features/editor/openDocuments")
+  return {
+    LazyArchitectureWindow: function ArchitectureWindowStub({ path, onNavigate }: { path: string; onNavigate: (path: string) => void }) {
+      useSavesOnMove(path, saveWindowText)
+      return <button type="button" data-testid="architecture-window" onClick={() => onNavigate("graph/proj/backend/backend.c4")}>{path}</button>
+    },
+  }
+})
 vi.mock("@/features/editor/DocumentEditor", () => ({
   DocumentEditor: ({ path }: { path: string }) => <div data-testid="text-editor">{path}</div>,
 }))
@@ -224,6 +231,21 @@ describe("canvas history", () => {
 
     addPage(container)
     expect(toolbarButton(container, "Redo")).toBeDisabled()
+  })
+
+  it("removes a window only once its unsaved text is saved", async () => {
+    const seen: CanvasDocument[] = []
+    const { container } = render(<Harness seen={seen} slug="proj" />)
+    act(() => { toolbarButton(container, "Add to canvas").click() })
+    await act(async () => {})
+    act(() => { Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Architecture")!.click() })
+
+    saveWindowText.mockResolvedValueOnce(false)
+    await act(async () => { toolbarButton(container, "Undo").click() })
+    expect(latest(seen).attachments).toHaveLength(1)
+
+    await act(async () => { toolbarButton(container, "Undo").click() })
+    expect(latest(seen).attachments).toHaveLength(0)
   })
 })
 
@@ -579,6 +601,7 @@ describe("a canvas in a window beside the tab's canvas", () => {
     const heard = vi.fn()
     document.addEventListener("keydown", heard)
     pickTool("Pen", getByTestId("companion"))
+    fireEvent.pointerDown(document.body)
 
     fireEvent.keyDown(document.body, { key: "Escape" })
     expect(heard).toHaveBeenCalledTimes(1)

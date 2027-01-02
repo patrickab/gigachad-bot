@@ -29,33 +29,23 @@ Facts:
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../../features/chat/useProjectDocuments.ts.md)
-- [`src/frontend/features/editor/DocumentEditor.tsx`](../../features/editor/DocumentEditor.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureWindow.tsx`](../../features/editor/architecture/ArchitectureWindow.tsx.md)
 - [`src/frontend/features/editor/snapViews.tsx`](../../features/editor/snapViews.tsx.md)
 - [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](../../features/mobile/files/ArchitectureFileView.tsx.md)
-- [`src/frontend/features/mobile/files/FileBrowser.tsx`](../../features/mobile/files/FileBrowser.tsx.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
-- [`src/frontend/features/navigation/workspaceTree.ts`](../../features/navigation/workspaceTree.ts.md)
 - [`src/frontend/lib/client/api/references.ts`](../client/api/references.ts.md)
 - [`src/frontend/lib/client/state/resources.ts`](../client/state/resources.ts.md)
+- [`src/frontend/lib/paths.ts`](../paths.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isArchitecturePath`](#interface-isArchitecturePath) | constant | ×8 | ×11 |  | `src/frontend/lib/domain/architecturePaths.ts:4` |
 | [`architectureSlug`](#interface-architectureSlug) | constant | ×7 | ×7 |  | `src/frontend/lib/domain/architecturePaths.ts:5` |
 | [`architectureSource`](#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:7` |
+| [`isArchitecturePath`](#interface-isArchitecturePath) | constant | ×6 | ×8 |  | `src/frontend/lib/domain/architecturePaths.ts:4` |
 | [`defaultArchitectureEntry`](#interface-defaultArchitectureEntry) | constant | ×2 | ×3 | The entry a window opens without a file: the first system, else the first entry that has a view. | `src/frontend/lib/domain/architecturePaths.ts:9-10` |
-
-<a id="interface-isArchitecturePath"></a>
-
-**`isArchitecturePath`** · `src/frontend/lib/domain/architecturePaths.ts:4` · constant · ×8 files · ×11 uses
-
-```ts
-export const isArchitecturePath
-```
 
 <a id="interface-architectureSlug"></a>
 
@@ -74,6 +64,14 @@ export const architectureSource
 ```
 
 `graph/<slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace.
+
+<a id="interface-isArchitecturePath"></a>
+
+**`isArchitecturePath`** · `src/frontend/lib/domain/architecturePaths.ts:4` · constant · ×6 files · ×8 uses
+
+```ts
+export const isArchitecturePath
+```
 
 <a id="interface-defaultArchitectureEntry"></a>
 

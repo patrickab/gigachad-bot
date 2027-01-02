@@ -1,15 +1,16 @@
 # `src/frontend/features/pi/factory`
 
-Shows the agent factory beside an agent thread: its repository's plans, single entries, analytics and agent docs.
+Shows the agent factory beside an agent thread: its plans in the sidebar, entry pages, plan graph and analytics.
 
-It ties the factory's panel views to the agent thread in front, so that the user can follow and change factory work from the conversation: changes made on an entry's page run as that thread's session, and selected text there can be asked about.
+It ties the factory's panel views to the agent thread in front, so that the user can follow and change factory work from the conversation. The views are registered as ones that float and dock (`snapFactoryView.tsx`, `snapFactoryPage.tsx`).
 
-The views are registered as ones that float and dock: the overview sits in the left sidebar and shows the plans of the thread's repository, narrowed for a planning thread to what it owns. An entry's page is addressed by a path naming the record or node, its repository and the thread it is changed from.
+The overview sits in the left sidebar: opened for a project it shows the project's plans, and following a session it shows that session's own, with a button to start planning in a chat that has no brainstorm yet (`FactoryOverview.tsx`). An entry picked there or in the graph of plans opens beside the tab; its changes run as the session of the thread it was opened from, and text selected there can be asked about in a fork of that thread or commented on above its composer (`ThreadItemPage.tsx`). The page's path names the entry, its repository and that thread, so a page left open does not change plans as whatever thread is in front (`factoryPaths.ts`). An analytics page offers the waves of the session in front to pick from. A session known to have started no waves or plans gets no factory view of its own, while one opened for a project stays.
 
 ## Where to change
 
-- Change which plans the overview shows for a thread: `src/frontend/features/pi/factory/FactoryOverview.tsx`
-- Add a factory view or change where one opens: `src/frontend/features/pi/factory/snapFactoryView.tsx`
+- Change which plans the overview or graph shows for a thread: `src/frontend/features/pi/factory/FactoryOverview.tsx`, `src/frontend/features/pi/factory/FactoryPage.tsx`
+- Add a factory view or change where one opens: `src/frontend/features/pi/factory/snapFactoryPage.tsx`, `src/frontend/features/pi/factory/snapFactoryView.tsx`
+- Change what picking or pressing a session does to the open factory view: `src/frontend/features/pi/factory/snapFactoryView.tsx`
 
 ## Parent
 
@@ -20,9 +21,9 @@ The views are registered as ones that float and dock: the overview sits in the l
 | Name                                                              | Description |
 | ----------------------------------------------------------------- | --- |
 | [`FactoryAnalyticsPage.tsx`](factory/FactoryAnalyticsPage.tsx.md) | The factory's analytics, with the waves of the session in front to pick from. |
-| [`FactoryOverview.tsx`](factory/FactoryOverview.tsx.md)           | The sidebar's factory overview for the thread in front: its repository's plans and links to factory pages. |
+| [`FactoryOverview.tsx`](factory/FactoryOverview.tsx.md)           | The sidebar's factory overview: the plans of a project, or of the agent session in front. |
 | [`FactoryPage.tsx`](factory/FactoryPage.tsx.md)                   | The page beside the factory's tree: the graph of the plans it lists. |
-| [`ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)             | Shows a plan's page or the graph of all plans on behalf of a thread, whose session makes the changes. |
+| [`ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)             | Shows the page of one factory entry on behalf of a thread, whose session makes the changes. |
 | [`factoryPaths.ts`](factory/factoryPaths.ts.md)                   | Encodes and reads the path of a factory page: which entry, of which repository, changed from which thread. |
 | [`openItem.ts`](factory/openItem.ts.md)                           | The one selection of the factory's tree and graph: the entry whose page is open. |
 | [`snapFactoryPage.tsx`](factory/snapFactoryPage.tsx.md)           | Registers the pages beside the factory view: the graph of the repository's plans, and the factory's analytics. |
@@ -34,6 +35,7 @@ The views are registered as ones that float and dock: the overview sits in the l
 - [`src/frontend/components/ui/snap-view/`](../../components/ui/snap-view.md)
 - [`src/frontend/features/factory/panel/`](../factory/panel.md)
 - [`src/frontend/features/pi/`](../pi.md)
+- [`src/frontend/features/threads/`](../threads.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)

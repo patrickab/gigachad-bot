@@ -7,6 +7,7 @@ Listing per-device keys in one place shows what the browser stores and keeps rea
 Consumes:
 - The stored-string hook, which keeps readers in this tab and other tabs in sync
 - The zoom key name owned by the desktop platform
+- The key of the phone UI choice owned by `phoneStart.ts`
 
 Provides:
 - Typed settings with a fallback whenever the stored value is missing or unreadable
@@ -21,6 +22,7 @@ State:
 
 Facts:
 - Key names mix dashes, underscores and a `gigachad:` prefix; renaming one loses the user's stored value
+- The phone UI choice is also read by an inline script before the app starts, which expects the stored string `true`
 - Flags also accept "1" as true, because the phone offer stored its dismissal that way
 - The file panel is stored as a share between 0 and 1, not in pixels, so it fits any window
 
@@ -32,6 +34,7 @@ Facts:
 
 - [`src/frontend/hooks/useStoredString.ts`](../../hooks/useStoredString.ts.md)
 - [`src/frontend/lib/platform/desktop.ts`](../platform/desktop.ts.md)
+- [`src/frontend/lib/settings/phoneStart.ts`](phoneStart.ts.md)
 - [`src/frontend/lib/storage.ts`](../storage.ts.md)
 
 ## Imported by
@@ -61,15 +64,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEVICE_SETTINGS`](#interface-DEVICE_SETTINGS) | constant | ×20 | ×30 |  | `src/frontend/lib/settings/deviceSettings.ts:61-100` |
-| [`useDeviceSetting`](#interface-useDeviceSetting) | function | ×11 | ×14 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:117-121` |
-| [`readDeviceSetting`](#interface-readDeviceSetting) | function | ×3 | ×5 | The value now, for event handlers whose rendered value may be stale. | `src/frontend/lib/settings/deviceSettings.ts:108-110` |
-| [`writeDeviceSetting`](#interface-writeDeviceSetting) | function | ×1 | ×1 |  | `src/frontend/lib/settings/deviceSettings.ts:112-114` |
-| [`DeviceSetting`](#interface-DeviceSetting) | interface | ×0 | ×0 | A setting stored as a string under `key`; `fallback` applies while it is unset or unreadable. | `src/frontend/lib/settings/deviceSettings.ts:10-16` |
+| [`DEVICE_SETTINGS`](#interface-DEVICE_SETTINGS) | constant | ×20 | ×32 |  | `src/frontend/lib/settings/deviceSettings.ts:62-102` |
+| [`useDeviceSetting`](#interface-useDeviceSetting) | function | ×11 | ×16 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:119-123` |
+| [`readDeviceSetting`](#interface-readDeviceSetting) | function | ×3 | ×5 | The value now, for event handlers whose rendered value may be stale. | `src/frontend/lib/settings/deviceSettings.ts:110-112` |
+| [`writeDeviceSetting`](#interface-writeDeviceSetting) | function | ×1 | ×1 |  | `src/frontend/lib/settings/deviceSettings.ts:114-116` |
+| [`DeviceSetting`](#interface-DeviceSetting) | interface | ×0 | ×0 | A setting stored as a string under `key`; `fallback` applies while it is unset or unreadable. | `src/frontend/lib/settings/deviceSettings.ts:11-17` |
 
 <a id="interface-DEVICE_SETTINGS"></a>
 
-**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:61-100` · constant · ×20 files · ×30 uses
+**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:62-102` · constant · ×20 files · ×32 uses
 
 ```ts
 export const DEVICE_SETTINGS
@@ -77,7 +80,7 @@ export const DEVICE_SETTINGS
 
 <a id="interface-useDeviceSetting"></a>
 
-**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:117-121` · function · ×11 files · ×14 uses
+**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:119-123` · function · ×11 files · ×16 uses
 
 ```ts
 export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) => void]
@@ -87,7 +90,7 @@ The value and its setter, in sync across components and tabs.
 
 <a id="interface-readDeviceSetting"></a>
 
-**`readDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:108-110` · function · ×3 files · ×5 uses
+**`readDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:110-112` · function · ×3 files · ×5 uses
 
 ```ts
 export function readDeviceSetting<T>(setting: DeviceSetting<T>): T
@@ -97,7 +100,7 @@ The value now, for event handlers whose rendered value may be stale.
 
 <a id="interface-writeDeviceSetting"></a>
 
-**`writeDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:112-114` · function · ×1 files · ×1 uses
+**`writeDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:114-116` · function · ×1 files · ×1 uses
 
 ```ts
 export function writeDeviceSetting<T>(setting: DeviceSetting<T>, value: T)
@@ -105,7 +108,7 @@ export function writeDeviceSetting<T>(setting: DeviceSetting<T>, value: T)
 
 <a id="interface-DeviceSetting"></a>
 
-**`DeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:10-16` · interface · ×0 files · ×0 uses
+**`DeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:11-17` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface DeviceSetting<T>

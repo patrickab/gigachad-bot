@@ -37,7 +37,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`session-widget.ts`](views/session-widget.ts.md)         | Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling. |
 | [`task-detail.ts`](views/task-detail.ts.md)               | Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect. |
 | [`tree-input.ts`](views/tree-input.ts.md)                 | Gathers from the factory's state everything the work tree and agents table show, and what notifications judge. |
-| [`view-fixtures.ts`](views/view-fixtures.ts.md)           | Ready-made example data for the factory's tests, and the sample answers that guard its published answer format. |
+| [`view-fixtures.ts`](views/view-fixtures.ts.md)           | Ready-made example data for the factory's tests, and the samples that publish its answers and notices to readers. |
 | [`view-rows.ts`](views/view-rows.ts.md)                   | Turns the factory's state into the Pi panel's work tree (now, plans, history) and the agents table. |
 | [`wave-answers.ts`](views/wave-answers.ts.md)             | Builds the answers to "list the waves" and "show this wave", with plans, agents and brainstorm joined in. |
 
@@ -90,8 +90,8 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`waveCard`](views/cards.ts.md#interface-waveCard) | function | ×2 | ×11 | A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings. | `packages/agent-factory/src/views/cards.ts:287-316` |
 | [`waveState`](views/cards.ts.md#interface-waveState) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/cards.ts:118-121` |
 | [`workspaceCard`](views/cards.ts.md#interface-workspaceCard) | function | ×2 | ×9 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and what to do… | `packages/agent-factory/src/views/cards.ts:370-392` |
-| [`AnswerShapes`](views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:1019` |
-| [`EMPTY_TABLE`](views/view-fixtures.ts.md#interface-EMPTY_TABLE) | constant | ×1 | ×1 | A kept wave's table without agents, for fixtures whose readers ignore it. | `packages/agent-factory/src/views/view-fixtures.ts:35` |
+| [`AnswerShapes`](views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:1073` |
+| [`EMPTY_TABLE`](views/view-fixtures.ts.md#interface-EMPTY_TABLE) | constant | ×1 | ×1 | A kept wave's table without agents, for fixtures whose readers ignore it. | `packages/agent-factory/src/views/view-fixtures.ts:38` |
 | [`Keeps`](views/cards.ts.md#interface-Keeps) | type | ×1 | ×1 | What the agent's text keeps unscrubbed: besides the files of log and report rows, `paths` (`scrub`'s `keepPaths`) or… | `packages/agent-factory/src/views/cards.ts:706` |
 | [`MIN_WIDGET_LINES`](views/session-widget.ts.md#interface-MIN_WIDGET_LINES) | constant | ×1 | ×1 | The header line and one more. | `packages/agent-factory/src/views/session-widget.ts:522` |
 | [`RATE_DECIMALS`](views/cards.ts.md#interface-RATE_DECIMALS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:480` |
@@ -103,7 +103,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`WidgetState`](views/session-widget.ts.md#interface-WidgetState) | interface | ×1 | ×1 | What the user set by mouse; the surface keeps one per Pi session. | `packages/agent-factory/src/views/session-widget.ts:110-119` |
 | [`WidgetTone`](views/session-widget.ts.md#interface-WidgetTone) | type | ×1 | ×1 |  | `packages/agent-factory/src/views/session-widget.ts:22` |
 | [`WidgetView`](views/session-widget.ts.md#interface-WidgetView) | interface | ×1 | ×2 |  | `packages/agent-factory/src/views/session-widget.ts:141-146` |
-| [`answerSamples`](views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:998-1014` |
+| [`answerSamples`](views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:1001-1017` |
 | [`architectDetail`](views/task-detail.ts.md#interface-architectDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:54-69` |
 | [`blockedTasksCard`](views/cards.ts.md#interface-blockedTasksCard) | function | ×1 | ×1 | Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log. | `packages/agent-factory/src/views/cards.ts:186-198` |
 | [`brainstormAnswer`](views/brainstorm-answer.ts.md#interface-brainstormAnswer) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:130-178` |
@@ -116,16 +116,17 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`initialWidgetState`](views/session-widget.ts.md#interface-initialWidgetState) | function | ×1 | ×2 | Depth `default`, nothing toggled, sorted by `started` ascending, height null, scroll 0. | `packages/agent-factory/src/views/session-widget.ts:122-124` |
 | [`listWaveAnswer`](views/wave-answers.ts.md#interface-listWaveAnswer) | function | ×1 | ×1 | `waves.list`'s answer: the full one, or with `listing.parts` only the parts it names, any other absent. | `packages/agent-factory/src/views/wave-answers.ts:68` |
 | [`noticeInputs`](views/tree-input.ts.md#interface-noticeInputs) | function | ×1 | ×1 | What notifications (`notify.ts`) judge for the Pi session `origin` of the repository `repo` (null: none), and with… | `packages/agent-factory/src/views/tree-input.ts:143-170` |
+| [`noticeSamples`](views/view-fixtures.ts.md#interface-noticeSamples) | function | ×1 | ×1 | Notices of the shapes a reader tells apart by their text. `namespaceNotices`: the actions tier's, which this module may… | `packages/agent-factory/src/views/view-fixtures.ts:1023-1068` |
 | [`orchestratorDetail`](views/task-detail.ts.md#interface-orchestratorDetail) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/task-detail.ts:37-43` |
 | [`planDetails`](views/brainstorm-settled.ts.md#interface-planDetails) | function | ×1 | ×1 | The parts of the ended plans among `planIds`. | `packages/agent-factory/src/views/brainstorm-settled.ts:138-142` |
 | [`planStageFields`](views/plan-answer.ts.md#interface-planStageFields) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/plan-answer.ts:59-61` |
 | [`planWaves`](views/plan-answer.ts.md#interface-planWaves) | function | ×1 | ×1 | The plan of the store `store` and its waves, oldest first; `not_found` when the store is no plan, saying what an… | `packages/agent-factory/src/views/plan-answer.ts:47-57` |
 | [`promotionCard`](views/cards.ts.md#interface-promotionCard) | function | ×1 | ×1 | A promotion just started. | `packages/agent-factory/src/views/cards.ts:466-470` |
-| [`regeneratedShapes`](views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:1050-1058` |
+| [`regeneratedShapes`](views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:1104-1112` |
 | [`releaseCard`](views/cards.ts.md#interface-releaseCard) | function | ×1 | ×1 | The release the factory runs against master: what waits, what runs, the last promotion. | `packages/agent-factory/src/views/cards.ts:443-456` |
 | [`reviewerDetail`](views/task-detail.ts.md#interface-reviewerDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:45-52` |
 | [`row`](views/cards.ts.md#interface-row) | constant | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:50` |
-| [`sampleShapes`](views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:1038-1042` |
+| [`sampleShapes`](views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:1092-1096` |
 | [`scrolled`](views/session-widget.ts.md#interface-scrolled) | function | ×1 | ×1 | The state after the wheel moved `delta` lines over `total` lines. | `packages/agent-factory/src/views/session-widget.ts:537-541` |
 | [`servedSpecifications`](views/plan-answer.ts.md#interface-servedSpecifications) | function | ×1 | ×1 | The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:64-67` |
 | [`slimAnswer`](views/brainstorm-settled.ts.md#interface-slimAnswer) | function | ×1 | ×1 | The answer of `brainstorm.get` with `foldEnded`. | `packages/agent-factory/src/views/brainstorm-settled.ts:120-135` |
@@ -309,7 +310,7 @@ export function workspaceCard(workspace: WorkspaceView, title: string): FactoryC
 
 A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and what to do next.
 
-**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1019` · type · ×1 files · ×1 uses
+**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1073` · type · ×1 files · ×1 uses
 
 ```ts
 export type AnswerShapes
@@ -317,7 +318,7 @@ export type AnswerShapes
 
 The shape file `answer-shapes.json`: one shape per action.
 
-**`EMPTY_TABLE`** · `packages/agent-factory/src/views/view-fixtures.ts:35` · constant · ×1 files · ×1 uses
+**`EMPTY_TABLE`** · `packages/agent-factory/src/views/view-fixtures.ts:38` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EMPTY_TABLE: WaveTable
@@ -402,7 +403,7 @@ export type WidgetTone
 export interface WidgetView
 ```
 
-**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:998-1014` · function · ×1 files · ×1 uses
+**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:1001-1017` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerSamples(): AnswerSamples
@@ -519,6 +520,14 @@ the tree shows their agents.
   in the scope, whose looks the caller keeps and adds to the tree
 - `peers`: the other sessions' work on the repositories of its own, the tasks in `skip.peers` (final when read before) left out
 
+**`noticeSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:1023-1068` · function · ×1 files · ×1 uses
+
+```ts
+export function noticeSamples(namespaceNotices: NamespaceNotices): NoticeSample[]
+```
+
+Notices of the shapes a reader tells apart by their text. `namespaceNotices`: the actions tier's, which this module may not import.
+
 **`orchestratorDetail`** · `packages/agent-factory/src/views/task-detail.ts:37-43` · function · ×1 files · ×2 uses
 
 ```ts
@@ -555,7 +564,7 @@ export function promotionCard(promotion: Promotion): FactoryCard
 
 A promotion just started.
 
-**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1050-1058` · function · ×1 files · ×1 uses
+**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1104-1112` · function · ×1 files · ×1 uses
 
 ```ts
 export function regeneratedShapes(committed: AnswerShapes, fresh: AnswerShapes): AnswerShapes
@@ -586,7 +595,7 @@ export function reviewerDetail(wave: Pick<WaveView, "tag" | "reviews"> & { taskR
 export const row
 ```
 
-**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1038-1042` · function · ×1 files · ×1 uses
+**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:1092-1096` · function · ×1 files · ×1 uses
 
 ```ts
 export function sampleShapes(samples: AnswerSamples): AnswerShapes

@@ -55,7 +55,7 @@ function FilePreview({ path, cache }: { path: string; cache: Map<string, string>
     return () => clearTimeout(timer)
   }, [path])
   const kind = shownPath ? kindOf(shownPath) : null
-  const textPath = shownPath && (kind === "markdown" || kind === "text") ? shownPath : null
+  const textPath = kind !== "image" && kind !== "pdf" ? shownPath : null
   const loadCached = useCallback((textFile: string) => {
     const cached = cache.get(textFile)
     if (cached !== undefined) return Promise.resolve(cached)
@@ -77,6 +77,7 @@ function FilePreview({ path, cache }: { path: string; cache: Map<string, string>
         {error ? <div className="text-xs text-ink-faint">{LOAD_MESSAGES[loadFailureOf(error)]}</div>
           : text === null ? <div className="text-xs text-ink-faint">Loading preview…</div>
           : content?.kind === "plot" ? <PlotElement figure={content.figure} />
+          : content?.kind === "notebook" ? <LaTeXMarkdown showsDataImages content={content.markdown} />
           : isRendered ? <LaTeXMarkdown content={text} />
           : <pre className="whitespace-pre-wrap break-words font-mono text-[11px] text-ink-muted">{text}</pre>}
       </div>

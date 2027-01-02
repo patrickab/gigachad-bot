@@ -1,10 +1,14 @@
-// Undo and redo of one canvas or annotated PDF, one step per local gesture.
+// Undo and redo of one canvas or annotated PDF, one step per local gesture. `useTravelOnceSaved` takes a step only
+// once the text its removed windows hold unsaved is stored.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { historyChanges, restoreHistory, type CanvasDocument } from "@/lib/domain/canvasDocument"
+import { saveIfAnyOpen } from "@/features/editor/openDocuments"
 
 const HISTORY_LIMIT = 50
+
+type HistoryDirection = "undo" | "redo"
 
 interface CanvasHistoryEntry {
   before: CanvasDocument
@@ -91,14 +95,20 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
     gestureSnapped.current = false
   }, [])
 
-  const travel = useCallback((direction: "undo" | "redo"): boolean => {
+  /** The step `direction` would take now and the document it would leave, null without one. */
+  const nextStep = useCallback((direction: HistoryDirection) => {
     const stack = direction === "undo" ? undoStack : redoStack
     const entry = stack[stack.length - 1]
-    if (!entry?.after) return false
+    if (!entry?.after) return null
+    return { entry, restored: restoreHistory(liveRef.current.doc, historyChanges(entry.before, entry.after), direction) }
+  }, [undoStack, redoStack])
+
+  const travel = useCallback((direction: HistoryDirection): boolean => {
+    const step = nextStep(direction)
+    if (!step) return false
+    const { entry, restored } = step
     gestureRef.current = null
-    const current = liveRef.current.doc
-    const restored = restoreHistory(current, historyChanges(entry.before, entry.after), direction)
-    if (restored !== current) applyChange(restored)
+    if (restored !== liveRef.current.doc) applyChange(restored)
     if (direction === "undo") {
       setUndoStack((stack) => stack.slice(0, -1))
       setRedoStack((stack) => [...stack, entry])
@@ -107,10 +117,39 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
       setUndoStack((stack) => [...stack, entry].slice(-HISTORY_LIMIT))
     }
     return true
-  }, [undoStack, redoStack, applyChange])
+  }, [nextStep, applyChange])
 
   const undo = useCallback(() => travel("undo"), [travel])
   const redo = useCallback(() => travel("redo"), [travel])
 
-  return { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotUnlessOpen, snapshotOnce, endGesture, undo, redo, canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 }
+  return { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotUnlessOpen, snapshotOnce, endGesture, nextStep, undo, redo, canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 }
+}
+
+/**
+ * A function that undoes or redoes a step of `history` once the open editors of the attachment windows it removes are
+ * saved, at once without one. The step is not taken when a save is refused, whose editor shows why, or when meanwhile
+ * the history moved on, went away or was asked to travel again. `onTravelled` runs after a step taken.
+ */
+export function useTravelOnceSaved(history: ReturnType<typeof useCanvasHistory>, onTravelled: () => void) {
+  const latestHistory = useRef<typeof history | null>(null)
+  useLayoutEffect(() => {
+    latestHistory.current = history
+    return () => { latestHistory.current = null }
+  })
+  const lastRequest = useRef(0)
+
+  return async (direction: HistoryDirection) => {
+    const step = history.nextStep(direction)
+    if (!step) return
+    const request = ++lastRequest.current
+    const keptIds = new Set(step.restored.attachments.map(({ id }) => id))
+    const removedIds = history.liveRef.current.doc.attachments.map(({ id }) => id).filter((id) => !keptIds.has(id))
+    const saving = saveIfAnyOpen(removedIds)
+    if (saving) {
+      const isSaved = await saving
+      const hasMovedOn = request !== lastRequest.current || latestHistory.current?.nextStep(direction)?.entry !== step.entry
+      if (!isSaved || hasMovedOn) return
+    }
+    if (latestHistory.current?.[direction]()) onTravelled()
+  }
 }

@@ -4,6 +4,7 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import type { SocketObserver } from "../../streams/threadSocket"
 import { sessionRowsResource, watchSessionRows } from "../sessionRows"
 import { resetResources } from "../resource"
+import { harnessesResource } from "../threadLists"
 import { backendConfigResource } from "../resources"
 
 const backend = vi.hoisted(() => ({
@@ -11,9 +12,11 @@ const backend = vi.hoisted(() => ({
   reads: [] as (readonly string[] | null)[],
   observer: null as SocketObserver | null,
   isOpen: true,
+  fetchHarnesses: vi.fn<() => Promise<unknown[]>>(),
 }))
 
 vi.mock("../../api", () => ({
+  fetchHarnesses: backend.fetchHarnesses,
   fetchThreads: async (threadIds?: string[]) => {
     backend.reads.push(threadIds ?? null)
     return [...backend.threads].filter(([id]) => threadIds?.includes(id) ?? true).map(([, thread]) => thread)
@@ -78,6 +81,15 @@ it("reads the whole list for a thread it does not hold and after a dropped socke
   await vi.waitFor(() => expect(titles()).toEqual(["C", "B", "A"]))
   backend.observer!.onOpen!()
   await vi.waitFor(() => expect(backend.reads).toEqual([null, null, null]))
+})
+
+it("reads harnesses again whose first read failed once the thread socket opens", async () => {
+  backend.fetchHarnesses.mockRejectedValueOnce(new Error("offline")).mockResolvedValue([])
+  await watchList()
+  stops.push(harnessesResource.subscribe(() => {}))
+  await expect(harnessesResource.load()).rejects.toThrow("offline")
+  backend.observer!.onOpen!()
+  await vi.waitFor(() => expect(harnessesResource.get()).toEqual([]))
 })
 
 it("reads the whole list when an import changed: its original may be hidden or listed again", async () => {

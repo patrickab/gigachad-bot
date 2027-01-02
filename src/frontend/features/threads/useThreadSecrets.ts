@@ -1,15 +1,18 @@
-// The open secret requests of one agent thread, kept current while mounted, and their answers, which are only passed on.
-import { useCallback, useEffect, useRef, useState } from "react"
+// The open secret requests of one agent thread, read anew on mount and kept current while mounted, and their answers,
+// which are only passed on.
+import { useCallback, useEffect, useMemo } from "react"
 import { useAreReadsDue } from "@/contexts/FirstPaintContext"
+import { useAnnouncedResource } from "@/hooks/useResource"
 import {
-  answerThreadSecret, approveThreadPasskey, declineThreadSecret, fetchThreadSecrets, liveThread, observeThreadSocket,
+  answerThreadSecret, approveThreadPasskey, declineThreadSecret, liveThread, observeThreadSocket, threadSecretsResource,
 } from "@/lib/client"
 import type { OpenSecretRequest, PasskeyApprovalAnswer, ThreadId } from "@/lib/domain/threads"
-import { describeError } from "@/lib/utils"
+
+const NO_REQUESTS: OpenSecretRequest[] = []
 
 export interface ThreadSecrets {
   requests: OpenSecretRequest[]
-  /** The last read failed; `requests` keeps the list read before. */
+  /** The last read failed; `requests` keeps the list this view read before. */
   error: string | null
   /** Answer with a `bw://` or `op://` reference or a literal value; rejects with the reason when it is refused. */
   answer: (requestId: string, answer: string) => Promise<void>
@@ -18,66 +21,44 @@ export interface ThreadSecrets {
 }
 
 export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
-  // Keyed by thread: after a thread switch the previous thread's list is not shown while the new one is read
-  const [read, setRead] = useState<{ threadId: ThreadId; requests: OpenSecretRequest[]; error: string | null }>(
-    { threadId, requests: [], error: null },
-  )
-  const readGeneration = useRef(0)
-
-  const reread = useCallback(() => {
-    const generation = ++readGeneration.current
-    fetchThreadSecrets(threadId).then(
-      (open) => {
-        if (generation === readGeneration.current) setRead({ threadId, requests: open, error: null })
-      },
-      (failure: unknown) => {
-        if (generation !== readGeneration.current) return
-        const error = describeError(failure)
-        setRead((previous) => ({ threadId, requests: previous.threadId === threadId ? previous.requests : [], error }))
-      },
-    )
-  }, [threadId])
+  const resource = threadSecretsResource(threadId)
+  const { value, error, readAgain } = useAnnouncedResource(resource)
+  // A list read before this view mounted may hold requests answered since
+  const listBeforeMount = useMemo(() => resource.get(), [resource])
+  const requests = value === listBeforeMount ? NO_REQUESTS : value ?? NO_REQUESTS
 
   const areReadsDue = useAreReadsDue()
   useEffect(() => {
     if (!areReadsDue) return
-    const isThisThread = (changedThreadId: ThreadId) => changedThreadId === threadId
+    const readIfThisThread = (changedThreadId: ThreadId) => { if (changedThreadId === threadId) void readAgain() }
     const unobserve = observeThreadSocket({
-      onSecretsChanged: (changedThreadId) => { if (isThisThread(changedThreadId)) reread() },
+      onSecretsChanged: readIfThisThread,
       // Changes before the subscription were not announced
-      onSubscribed: (subscribedThreadId) => { if (isThisThread(subscribedThreadId)) reread() },
+      onSubscribed: readIfThisThread,
     })
     const release = liveThread(threadId).attach()
     // Another view may hold the thread already, then no subscription follows
-    reread()
+    void readAgain()
     return () => {
-      readGeneration.current += 1
       release()
       unobserve()
     }
-  }, [threadId, reread, areReadsDue])
+  }, [threadId, readAgain, areReadsDue])
 
   const answer = useCallback(async (requestId: string, secretAnswer: string) => {
     await answerThreadSecret(threadId, requestId, secretAnswer)
-    reread()
-  }, [threadId, reread])
+    void readAgain()
+  }, [threadId, readAgain])
 
   const approve = useCallback(async (requestId: string, approval: PasskeyApprovalAnswer) => {
     await approveThreadPasskey(threadId, requestId, approval)
-    reread()
-  }, [threadId, reread])
+    void readAgain()
+  }, [threadId, readAgain])
 
   const decline = useCallback(async (requestId: string) => {
     await declineThreadSecret(threadId, requestId)
-    reread()
-  }, [threadId, reread])
+    void readAgain()
+  }, [threadId, readAgain])
 
-  const isCurrentThread = read.threadId === threadId
-  return {
-    requests: isCurrentThread ? read.requests : [],
-    error: isCurrentThread ? read.error : null,
-    answer,
-    approve,
-    decline,
-  }
+  return { requests, error, answer, approve, decline }
 }

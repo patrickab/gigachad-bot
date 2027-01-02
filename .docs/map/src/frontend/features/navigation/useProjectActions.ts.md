@@ -2,17 +2,19 @@
 
 Renames, archives and deletes projects from their sidebar rows.
 
-A rename can change the project's slug, the identifier that prefixes its chats and files. The owner is then told, so open tabs can follow, and the chat list is read again.
+A rename moves the project's files and can change its slug, the identifier that prefixes its chats and files. Open documents of the project are therefore saved first, and afterwards the owner is told, so open tabs can follow, and the chat list is read again.
 
 Consumes:
 - The project context's rename, archive and delete, the branch context's refresh and the undo-delete scheduler
+- The owner's save of a project's open documents and its follow-up of a changed slug
 
 Provides:
-- A rename that rejects with the reason, e.g. a taken name
+- A rename that rejects with the reason, e.g. a taken name or an open document that could not be saved, in which case the project is not renamed
 - Delete with undo, and archive or restore with an error text for the sidebar
 
 Invariants:
 - The pending delete key is `project:<slug>`: the sidebar hides the row by that exact key
+- Open documents are saved before the rename: it moves the files, and their editors reopen from what is stored
 
 Facts:
 - An archive change requested while another one runs is ignored
@@ -39,12 +41,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useProjectActions`](#interface-useProjectActions) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useProjectActions.ts:10-32` |
+| [`useProjectActions`](#interface-useProjectActions) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useProjectActions.ts:16-41` |
+| [`ProjectRenameHandlers`](#interface-ProjectRenameHandlers) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/useProjectActions.ts:10-14` |
 
 <a id="interface-useProjectActions"></a>
 
-**`useProjectActions`** · `src/frontend/features/navigation/useProjectActions.ts:10-32` · function · ×2 files · ×2 uses
+**`useProjectActions`** · `src/frontend/features/navigation/useProjectActions.ts:16-41` · function · ×2 files · ×2 uses
 
 ```ts
-export function useProjectActions(onProjectRenamed: (oldSlug: string, newSlug: string) => void)
+export function useProjectActions({ saveProjectDocuments, onProjectRenamed }: ProjectRenameHandlers)
+```
+
+<a id="interface-ProjectRenameHandlers"></a>
+
+**`ProjectRenameHandlers`** · `src/frontend/features/navigation/useProjectActions.ts:10-14` · interface · ×1 files · ×1 uses
+
+```ts
+export interface ProjectRenameHandlers
 ```

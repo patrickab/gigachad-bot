@@ -1,4 +1,4 @@
-// Tests which agent sessions the sidebar lists where, and what deleting one there does.
+// Tests which agent sessions the sidebar lists where, and what archiving or deleting one in a session list does.
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { stubFakeSocket } from "@/__tests__/fakeSocket"
@@ -9,7 +9,7 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import { isInside } from "@/lib/paths"
 import { piSessionRepository } from "@/features/threads/sessionCheckouts"
 import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
-import { unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
+import { unmountedPiWorkspaces, usePiSidebar, useSessionRemoval } from "../usePiSidebar"
 
 const front = { item: null as WorkspaceItem | null }
 const readFront = () => ({ tab: { workspaceItem: front.item } as Tab, dropItem: () => { front.item = null } })
@@ -17,6 +17,7 @@ const backend = vi.hoisted(() => ({
   threads: [] as ThreadSummary[],
   repositories: [] as PiRepository[],
   remove: vi.fn<(threadId: string) => Promise<void>>(),
+  archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
 }))
 vi.mock("@/lib/paths", async (importOriginal) => {
   const paths = await importOriginal<typeof import("@/lib/paths")>()
@@ -27,6 +28,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchThreads: async () => backend.threads,
   fetchPiRepositories: async () => backend.repositories,
   readUnmergedThreads: async () => [],
+  archiveThread: (threadId: string, archived: boolean) => backend.archive(threadId, archived),
   deleteThread: async (threadId: string) => {
     await backend.remove(threadId)
     backend.threads = backend.threads.filter((listed) => listed.threadId !== threadId)
@@ -39,6 +41,7 @@ afterEach(() => {
   backend.threads = []
   backend.repositories = []
   backend.remove.mockReset()
+  backend.archive.mockReset()
   front.item = null
 })
 
@@ -98,6 +101,25 @@ describe("deleting a session from the sidebar", () => {
     await waitFor(() => expect(labels()).toContain("shown"))
     expect(front.item).toEqual(threadItem(shown, null))
   })
+})
+
+it("keeps a session the user opened in the tab while an archive ran", async () => {
+  const archival = Promise.withResolvers<void>()
+  backend.archive.mockReturnValue(archival.promise)
+  const shown = row("shown", "/git/proj")
+  const opened = threadItem(thread("other", "/git/proj"), null)
+  front.item = threadItem(shown.thread, null)
+  const { result } = renderHook(() => useSessionRemoval(readFront))
+  let removal: Promise<void> | undefined
+  act(() => { removal = result.current.remove(shown, "archive") })
+  await waitFor(() => expect(backend.archive).toHaveBeenCalledWith("shown", true))
+
+  front.item = opened
+  await act(async () => {
+    archival.resolve()
+    await removal
+  })
+  expect(front.item).toEqual(opened)
 })
 
 it("opens another session on a press, not the one in front", async () => {

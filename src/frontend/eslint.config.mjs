@@ -79,7 +79,7 @@ const crossFeature = (from, to) => ({
   allow: { to: { element: { type: "feature", captured: { feature: to }, fileInternalPath: publicEntry } } },
 })
 
-// The factory's session panel is an element of its own inside `features/factory`: `features/pi` may import it, not the rest.
+// The factory's session panel is an element of its own inside `features/factory`: `features/pi` and `features/threads` may import it, not the rest.
 const FACTORY_PANEL = { type: "factory-panel" }
 const importsFactoryPanel = (from) => ({ from: { element: from }, allow: { to: { element: { ...FACTORY_PANEL, fileInternalPath: publicEntry } } } })
 
@@ -116,6 +116,7 @@ export default defineConfig([
           importsFactoryPanel({ type: "app" }),
           importsFactoryPanel({ type: "feature", captured: { feature: "factory" } }),
           importsFactoryPanel({ type: "feature", captured: { feature: "pi" } }),
+          importsFactoryPanel({ type: "feature", captured: { feature: "threads" } }),
           { from: { element: FACTORY_PANEL }, allow: { to: { element: { type: "feature", captured: { feature: "editor" }, fileInternalPath: publicEntry } } } },
           crossFeature("navigation", "conversation"),
           crossFeature("navigation", "factory"),
@@ -127,6 +128,7 @@ export default defineConfig([
           crossFeature("workbench", "editor"),
           crossFeature("workbench", "notebook"),
           crossFeature("workbench", "pi"),
+          crossFeature("workbench", "threads"),
           crossFeature("factory", "pi"),
           crossFeature("pi", "editor"),
           crossFeature("pi", "settings"),
@@ -138,13 +140,14 @@ export default defineConfig([
           crossFeature("schedules", "threads"),
           crossFeature("settings", "store"),
           crossFeature("store", "sign-in"),
+          // What the phone shares with `features/pi` lives in `features/threads`.
           crossFeature("mobile", "threads"),
           crossFeature("mobile", "factory"),
-          crossFeature("mobile", "pi"),
           crossFeature("mobile", "sign-in"),
           crossFeature("mobile", "editor"),
           crossFeature("mobile", "chat"),
           crossFeature("mobile", "settings"),
+          crossFeature("mobile", "workbench"),
           crossFeature("zettelkasten", "editor"),
         ],
       }],

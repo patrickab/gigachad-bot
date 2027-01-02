@@ -1,7 +1,7 @@
 // The infinite pan/zoom canvas of ink, diagrams, frames, attachments and text notes, plain or synced live with the server.
 "use client"
 
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react"
 import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { useMenuPopover } from "@/components/ui/MenuPopover"
@@ -16,7 +16,7 @@ import { isToolButton, useRubberBand, type Band } from "@/features/editor/canvas
 import { useCanvasAttachments } from "@/features/editor/canvas/attachments/useCanvasAttachments"
 import { useCanvasInsert } from "@/features/editor/canvas/attachments/useCanvasInsert"
 import { useCanvasScreenshot } from "@/features/editor/canvas/attachments/useCanvasScreenshot"
-import { useCanvasHistory } from "@/features/editor/canvas/useCanvasHistory"
+import { useCanvasHistory, useTravelOnceSaved } from "@/features/editor/canvas/useCanvasHistory"
 import { useCollaborativeCanvas } from "@/features/editor/canvas/useCollaborativeCanvas"
 import { canvasEndpoint, type CanvasEndpoint } from "@/lib/client"
 import { useTabActive } from "@/contexts/TabContext"
@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils"
 import { isInOwnAttachment } from "@/features/editor/canvas/attachments/canvasTransfer"
 import { CanvasAddMenu } from "@/features/editor/canvas/attachments/CanvasAddMenu"
 import { CanvasAttachmentWindow } from "@/features/editor/canvas/attachments/CanvasAttachmentWindow"
+import { EnclosingDocument } from "@/features/editor/openDocuments"
 import { CanvasDotGrid } from "@/features/editor/canvas/camera/CanvasDotGrid"
 import { CanvasFrameView } from "@/features/editor/canvas/attachments/CanvasFrameView"
 import { CanvasLassoTrace, CanvasScreenshotBox, CanvasSelectionActions, CanvasSelectionOutline } from "@/features/editor/canvas/selection/CanvasSelectionOverlay"
@@ -83,6 +84,11 @@ function isPasteTargetOfCanvas(target: EventTarget | null, root: HTMLElement | n
   return !(target instanceof Element) || (root?.contains(target) ?? false) || !target.closest("[data-canvas-editor]")
 }
 
+/** What the windows on a canvas belong to. A drawing stored in its window has no path, the document around it then counts. */
+function OwnDocument({ path, children }: { path?: string; children: ReactNode }) {
+  return path ? <EnclosingDocument path={path}>{children}</EnclosingDocument> : children
+}
+
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false, onWindowFillChange }: CanvasEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -104,7 +110,8 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   // Empty until the canvas is measured
   const view = { minX: -offset.x / scale, minY: -offset.y / scale, maxX: (canvasSize.width - offset.x) / scale, maxY: (canvasSize.height - offset.y) / scale }
   const drawn = isAllDrawn ? doc : inkAndNotesInView(doc, view)
-  const { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotUnlessOpen, snapshotOnce, endGesture, undo: undoHistory, redo: redoHistory, canUndo, canRedo } = useCanvasHistory(doc, onChange)
+  const history = useCanvasHistory(doc, onChange)
+  const { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotUnlessOpen, snapshotOnce, endGesture, canUndo, canRedo } = history
   const { beginDrag, startDrag } = useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture })
   const selection = useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag, isOwnTarget: isOwnKeyTarget })
   const { clear: clearLassoSelection, select } = selection
@@ -134,8 +141,9 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   }, [clearLassoSelection, clearDiagramSelection])
 
   // A restore can drop or bring back what is selected
-  const undo = () => { if (undoHistory()) clearSelection() }
-  const redo = () => { if (redoHistory()) clearSelection() }
+  const travelOnceSaved = useTravelOnceSaved(history, clearSelection)
+  const undo = () => void travelOnceSaved("undo")
+  const redo = () => void travelOnceSaved("redo")
 
   // The lasso and the screenshot last for one drag and give way to the ink tool chosen before
   const chosenBandTool = tool === "draw" || band ? null : tool
@@ -330,7 +338,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
           />
 
           {/* Their own scope keeps nested canvases, diagrams and PDFs out of the top bar this canvas uses */}
-          <TopBarSlotProvider>
+          <TopBarSlotProvider><OwnDocument path={docPath}>
             {doc.attachments.map((att) => (
               <CanvasAttachmentWindow
                 key={att.id}
@@ -350,10 +358,11 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
                 onDismissFailure={dismissFailure}
                 onPdfAspect={attachments.setAspect}
                 pdfPen={pdfPen}
+                isGuest={isGuest}
                 renderNestedCanvas={renderNestedCanvas}
               />
             ))}
-          </TopBarSlotProvider>
+          </OwnDocument></TopBarSlotProvider>
 
           {band?.tool === "screenshot" && <CanvasScreenshotBox from={band.points[0]!} to={band.points[band.points.length - 1]!} scale={scale} offset={offset} />}
 

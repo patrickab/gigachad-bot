@@ -34,6 +34,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/answer-samples.ts`](../../scripts/answer-samples.ts.md)
 - [`packages/agent-factory/src/actions/action.ts`](action.ts.md)
 - [`packages/agent-factory/src/actions/actions-help.ts`](actions-help.ts.md)
 - [`packages/agent-factory/src/actions/actions-notices.ts`](actions-notices.ts.md)
@@ -52,7 +53,7 @@ Facts:
 | [`ACTIONS`](#interface-ACTIONS) | constant | ×2 | ×6 | Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load. | `packages/agent-factory/src/actions/namespaces.ts:35-43` |
 | [`CallOptions`](action-loading.ts.md#interface-CallOptions) | re-export | ×2 | ×4 | from packages/agent-factory/src/actions/action-loading.ts | `packages/agent-factory/src/actions/namespaces.ts:10` |
 | [`NAMESPACES`](#interface-NAMESPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/namespaces.ts:14` |
-| [`namespaceNotices`](#interface-namespaceNotices) | function | ×0 | ×0 | The notices of each namespace's items in `looked` (by namespace name), in the namespaces' order. | `packages/agent-factory/src/actions/namespaces.ts:17-21` |
+| [`namespaceNotices`](#interface-namespaceNotices) | function | ×1 | ×1 | The notices of each namespace's items in `looked` (by namespace name), in the namespaces' order. | `packages/agent-factory/src/actions/namespaces.ts:17-21` |
 
 <a id="interface-callAction"></a>
 
@@ -110,7 +111,7 @@ export const NAMESPACES: readonly LoadedNamespace[]
 
 <a id="interface-namespaceNotices"></a>
 
-**`namespaceNotices`** · `packages/agent-factory/src/actions/namespaces.ts:17-21` · function · ×0 files · ×0 uses
+**`namespaceNotices`** · `packages/agent-factory/src/actions/namespaces.ts:17-21` · function · ×1 files · ×1 uses
 
 ```ts
 export function namespaceNotices(looked: LookedItems): Notice[]

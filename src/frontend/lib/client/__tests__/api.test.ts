@@ -51,6 +51,18 @@ describe("api.ts — fileForm helper", () => {
 
 })
 
+describe("api.ts — pastePiVideo", () => {
+  it.each([
+    ["by its absolute path, so a session in another folder finds it", "/git/shop", "/git/shop/.pi/pastes/clip.mp4"],
+    ["relative where a space would end the mention early", "/git/my shop", ".pi/pastes/clip.mp4"],
+  ])("names the stored video %s", async (_, folder, mentioned) => {
+    const stored = { path: `${folder}/.pi/pastes/clip.mp4`, mention: ".pi/pastes/clip.mp4" }
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(stored)))
+
+    await expect(api.pastePiVideo(new File(["frog"], "clip.mp4"), { cwd: folder })).resolves.toBe(mentioned)
+  })
+})
+
 describe("the zettelkasten's relayed refusals", () => {
   it.each([
     ["an edit", () => api.editZettelkastenNote("raft", "new", "old")],

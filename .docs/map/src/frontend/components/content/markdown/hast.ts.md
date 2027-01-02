@@ -26,12 +26,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HastNode`](#interface-HastNode) | interface | ×3 | ×20 |  | `src/frontend/components/content/markdown/hast.ts:3-9` |
+| [`HastNode`](#interface-HastNode) | interface | ×3 | ×21 |  | `src/frontend/components/content/markdown/hast.ts:3-9` |
 | [`textOf`](#interface-textOf) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/hast.ts:11-15` |
 
 <a id="interface-HastNode"></a>
 
-**`HastNode`** · `src/frontend/components/content/markdown/hast.ts:3-9` · interface · ×3 files · ×20 uses
+**`HastNode`** · `src/frontend/components/content/markdown/hast.ts:3-9` · interface · ×3 files · ×21 uses
 
 ```ts
 export interface HastNode

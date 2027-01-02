@@ -8,7 +8,7 @@ Holds the inbox's order still while the pointer is over the list or the keyboard
 
 ## Imports
 
-- [`src/frontend/features/pi/inboxGroups.ts`](inboxGroups.ts.md)
+- [`src/frontend/features/threads/inboxGroups.ts`](../threads/inboxGroups.ts.md)
 
 ## Imported by
 

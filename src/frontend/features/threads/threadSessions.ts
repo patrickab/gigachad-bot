@@ -103,7 +103,7 @@ export function useNowUntil(untils: readonly (number | undefined)[]): number {
 }
 
 const SUBAGENTS_POLL_MS = 10_000
-// Not `load`, which would join a request hanging on a dead connection for good
+// Not `load`, which would join a replaced request that hangs as well
 const loadSubagentThreads = () => subagentThreadsResource.reread()
 
 /** The status of every row by its key, kept current while the page is visible. */

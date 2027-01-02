@@ -47,6 +47,7 @@ Facts:
 - [`src/lib/factory_client/factory_cli.py`](../factory_client/factory_cli.py.md)
 - [`src/lib/factory_client/factory_supervisors.py`](../factory_client/factory_supervisors.py.md)
 - [`src/lib/foundation/heavy_jobs.py`](heavy_jobs.py.md)
+- [`src/lib/host_files/latex.py`](../host_files/latex.py.md)
 - [`src/lib/host_programs/jupyter.py`](../host_programs/jupyter.py.md)
 - [`src/lib/host_programs/neovim_session.py`](../host_programs/neovim_session.py.md)
 - [`src/lib/host_programs/plugins.py`](../host_programs/plugins.py.md)
@@ -59,8 +60,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`owned_environment`](#interface-owned_environment) | function | ×5 | ×5 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:112-114` |
-| [`user_program_environment`](#interface-user_program_environment) | function | ×4 | ×5 | This process's environment without `BACKEND_ONLY_ENV` and without its virtualenv on PATH. | `src/lib/foundation/process_owner.py:80-85` |
+| [`owned_environment`](#interface-owned_environment) | function | ×6 | ×6 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:112-114` |
+| [`user_program_environment`](#interface-user_program_environment) | function | ×5 | ×6 | This process's environment without `BACKEND_ONLY_ENV` and without its virtualenv on PATH. | `src/lib/foundation/process_owner.py:80-85` |
 | [`process_stat`](#interface-process_stat) | function | ×3 | ×7 | The `ProcessStat` of *pid*, None when there is no such process. | `src/lib/foundation/process_owner.py:60-71` |
 | [`stop_owned`](#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:173-176` |
 | [`reap_orphans`](#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL this user's marked processes whose owner no longer runs, return their pids. | `src/lib/foundation/process_owner.py:179-181` |
@@ -71,7 +72,7 @@ Facts:
 
 <a id="interface-owned_environment"></a>
 
-**`owned_environment`** · `src/lib/foundation/process_owner.py:112-114` · function · ×5 files · ×5 uses
+**`owned_environment`** · `src/lib/foundation/process_owner.py:112-114` · function · ×6 files · ×6 uses
 
 ```python
 def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
@@ -81,7 +82,7 @@ def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
 
 <a id="interface-user_program_environment"></a>
 
-**`user_program_environment`** · `src/lib/foundation/process_owner.py:80-85` · function · ×4 files · ×5 uses
+**`user_program_environment`** · `src/lib/foundation/process_owner.py:80-85` · function · ×5 files · ×6 uses
 
 ```python
 def user_program_environment() -> dict[str, str]

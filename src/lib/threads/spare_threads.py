@@ -160,11 +160,11 @@ async def place_for_turn(
 
 async def inject(pool: ConnectionPool, thread_id: str, text: str, summary: str) -> None:
     """Give the thread's agent *text* where its next turn belongs; a running turn gets it between its steps."""
-    async with place_for_turn(pool, thread_id, "work") as place:
-        folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
-        await engine.inject(thread_id, text if folder_note is None else f"{folder_note.text}\n\n{text}", summary)
-        if place is not None and folder_note is not None:
-            await thread_workspaces.mark_folder_told(pool, thread_id, place)
+    async with (
+        place_for_turn(pool, thread_id, "work") as place,
+        thread_workspaces.with_folder_note(pool, thread_id, place, text) as noted_text,
+    ):
+        await engine.inject(thread_id, noted_text, summary)
 
 
 async def _start(

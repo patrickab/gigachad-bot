@@ -84,6 +84,25 @@ it("replaces a canvas that changed on disk only when the user asks for a save", 
   view.unmount()
 })
 
+it("brings back a canvas that is gone only when the user saves again", async () => {
+  api.loadFileViewerText.mockResolvedValue(CHANGED_ON_DISK)
+  api.writeRootFile.mockImplementation(async (_path: string, _content: string, base: string) => {
+    if (base !== "") throw new ApiError("gone", 409, "file_gone")
+  })
+  const view = await openCanvas()
+  await drawAndAutosave()
+  await drawAndAutosave()
+  expect(api.writeRootFile).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole("alert")).toHaveTextContent("gone")
+
+  await pressSave()
+  expect(screen.getByRole("alert")).toHaveTextContent("Save again")
+  await pressSave()
+  expect(api.writeRootFile).toHaveBeenLastCalledWith("/repo/board.canvas", expect.any(String), "")
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  view.unmount()
+})
+
 it("writes nothing on closing after a refused save", async () => {
   api.writeRootFile.mockRejectedValueOnce(new ApiError("nothing was saved", 409))
   const view = await openCanvas()

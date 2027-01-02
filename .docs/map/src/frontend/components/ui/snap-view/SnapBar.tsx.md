@@ -1,15 +1,17 @@
 # `src/frontend/components/ui/snap-view/SnapBar.tsx`
 
-Title bar of a floating view or one docked in the left sidebar, used to drag and close it.
+Title bar of a view that floats, is docked in the left sidebar or lies on the stage, used to drag and close it.
 
 Consumes:
-- The view's kind for its title and controls, and the key scope handle
+- The view's kind for its title and noun, and the key scope handle
+- The save-aware close of a view kind
 
 Provides:
-- The bar with title, controls of the content, extra buttons and close
+- The bar with the view's name, a leading slot, the caller's extra buttons and close
 - The bar button style
 
 Facts:
+- Close runs the kind's `save` first: the view stays when it is refused, and `onClosed` is called only once the view closed
 - A press on a button does not start a drag
 
 ## Directory

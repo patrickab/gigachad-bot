@@ -29,11 +29,12 @@ class UpstreamContractError(Exception):
 
 
 class UpstreamRequestFailed(Exception):
-    """The upstream service refused the request, `status` and `message` are its own."""
+    """The upstream service refused the request: `status`, `message` and the `reason`, where it names one, are its own."""
 
-    def __init__(self, status: int, message: str) -> None:
+    def __init__(self, status: int, message: str, reason: str | None = None) -> None:
         super().__init__(message)
         self.status = status
+        self.reason = reason
 
 
 class AnswerModel(BaseModel):

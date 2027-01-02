@@ -8,6 +8,8 @@ Consumes:
 - The picked hit of `GET /api/threads/search`: item id (null when the engine names no item), ordinal of the match inside that item's whole text, snippet
 - The thread's loaded items, in which the matches to step over are found
 - The turn marker `data-turn-key` that the conversation column puts on each turn
+- The shared hit bar (`features/conversation/searchHits`), which also takes the step and clear keys
+- The split of a prompt into typed text and what the app added (`features/threads/skillText`)
 
 Provides:
 - The thread view's `search` prop: what to reveal, the scroll container and the hit bar as header
@@ -17,16 +19,16 @@ Provides:
 Invariants:
 - Turn keys come from `threadTurnKey`, which the transcript uses too
 - Matches are looked for case-insensitive, non-overlapping, and in user and assistant text only
-- A hit's ordinal counts the skill file a prompt opens with; the ordinal within a turn leaves those matches out, as the transcript folds the file away
+- A hit's ordinal counts the skill file and agent notices a prompt holds; the ordinal within a turn leaves those matches out, as the transcript does not show them
 
 State:
 - One module-wide focus (thread, query, known hits, current index): only one thread shows a search at a time, and it is lost on reload
 
 Facts:
+- Matches in the skill file and notices are taken to be an item's first ones: a notice further down the text, as in joined messages, shifts the hit's ordinal
 - While a search is set and the thread has earlier items not loaded, they are loaded, as the hits are counted over the whole transcript
-- A match in a skill file is neither counted nor stepped to
+- A match in a skill file or notice is not among the hits counted or stepped to
 - Matches in link targets and math source are counted although they are not rendered, which can shift the later ordinals of their turn
-- The keys act only from the page body or the transcript, never from a field, button or editable element
 - Every change of the items recounts all matches over all loaded items
 
 ## Directory
@@ -35,15 +37,12 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/contexts/KeyScope.tsx`](../../contexts/KeyScope.tsx.md)
-- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../conversation/ConversationColumn.tsx.md)
+- [`src/frontend/features/conversation/searchHits.tsx`](../conversation/searchHits.tsx.md)
 - [`src/frontend/features/conversation/useTextHighlights.ts`](../conversation/useTextHighlights.ts.md)
-- [`src/frontend/features/pi/PiSearchBar.tsx`](PiSearchBar.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 - [`src/frontend/features/threads/skillText.ts`](../threads/skillText.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
-- [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 
@@ -56,19 +55,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadSearchHit`](#interface-ThreadSearchHit) | interface | ×1 | ×3 | The `ordinal`-th match in the whole text of item `itemId`, the skill file it opens with included. | `src/frontend/features/pi/searchFocus.ts:19-23` |
-| [`focusThreadSearchHit`](#interface-focusThreadSearchHit) | function | ×1 | ×1 | Shows `hit` in thread `threadId`; `listed` are the thread's known hits. | `src/frontend/features/pi/searchFocus.ts:56-59` |
-| [`useThreadSearch`](#interface-useThreadSearch) | function | ×1 | ×1 | Jumps to and paints the hit shown in `threadId`; `header` is the bar over its hits. | `src/frontend/features/pi/searchFocus.ts:162-224` |
-| [`ThreadSearchFocus`](#interface-ThreadSearchFocus) | interface | ×0 | ×0 |  | `src/frontend/features/pi/searchFocus.ts:25-33` |
-| [`clearThreadSearchHit`](#interface-clearThreadSearchHit) | function | ×0 | ×0 |  | `src/frontend/features/pi/searchFocus.ts:68-70` |
-| [`findQuery`](#interface-findQuery) | function | ×0 | ×0 | Case-insensitive occurrences of the query, never overlapping. | `src/frontend/features/pi/searchFocus.ts:78-89` |
-| [`locateThreadHit`](#interface-locateThreadHit) | function | ×0 | ×0 | The turn of `items` that holds `hit`, and the hit's ordinal among the query's shown matches in that turn: null for a… | `src/frontend/features/pi/searchFocus.ts:130-147` |
-| [`stepThreadSearchHit`](#interface-stepThreadSearchHit) | function | ×0 | ×0 | The next (`1`) or previous (`-1`) known hit of the shown thread, wrapping. | `src/frontend/features/pi/searchFocus.ts:62-66` |
-| [`useThreadSearchFocus`](#interface-useThreadSearchFocus) | function | ×0 | ×0 |  | `src/frontend/features/pi/searchFocus.ts:72-75` |
+| [`ThreadSearchHit`](#interface-ThreadSearchHit) | interface | ×1 | ×3 | The `ordinal`-th match in the whole text of item `itemId`, the skill file it opens with included. | `src/frontend/features/pi/searchFocus.ts:16-20` |
+| [`focusThreadSearchHit`](#interface-focusThreadSearchHit) | function | ×1 | ×1 | Shows `hit` in thread `threadId`; `listed` are the thread's known hits. | `src/frontend/features/pi/searchFocus.ts:53-56` |
+| [`useThreadSearch`](#interface-useThreadSearch) | function | ×1 | ×1 | Jumps to and paints the hit shown in `threadId`; `header` is the bar over its hits. | `src/frontend/features/pi/searchFocus.ts:150-204` |
+| [`ThreadSearchFocus`](#interface-ThreadSearchFocus) | interface | ×0 | ×0 |  | `src/frontend/features/pi/searchFocus.ts:22-30` |
+| [`clearThreadSearchHit`](#interface-clearThreadSearchHit) | function | ×0 | ×0 |  | `src/frontend/features/pi/searchFocus.ts:65-67` |
+| [`findQuery`](#interface-findQuery) | function | ×0 | ×0 | Case-insensitive occurrences of the query, never overlapping. | `src/frontend/features/pi/searchFocus.ts:75-86` |
+| [`locateThreadHit`](#interface-locateThreadHit) | function | ×0 | ×0 | The turn of `items` that holds `hit`, and the hit's ordinal among the query's shown matches in that turn: null for a… | `src/frontend/features/pi/searchFocus.ts:127-144` |
+| [`stepThreadSearchHit`](#interface-stepThreadSearchHit) | function | ×0 | ×0 | The next (`1`) or previous (`-1`) known hit of the shown thread, wrapping. | `src/frontend/features/pi/searchFocus.ts:59-63` |
+| [`useThreadSearchFocus`](#interface-useThreadSearchFocus) | function | ×0 | ×0 |  | `src/frontend/features/pi/searchFocus.ts:69-72` |
 
 <a id="interface-ThreadSearchHit"></a>
 
-**`ThreadSearchHit`** · `src/frontend/features/pi/searchFocus.ts:19-23` · interface · ×1 files · ×3 uses
+**`ThreadSearchHit`** · `src/frontend/features/pi/searchFocus.ts:16-20` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface ThreadSearchHit
@@ -78,7 +77,7 @@ The `ordinal`-th match in the whole text of item `itemId`, the skill file it ope
 
 <a id="interface-focusThreadSearchHit"></a>
 
-**`focusThreadSearchHit`** · `src/frontend/features/pi/searchFocus.ts:56-59` · function · ×1 files · ×1 uses
+**`focusThreadSearchHit`** · `src/frontend/features/pi/searchFocus.ts:53-56` · function · ×1 files · ×1 uses
 
 ```ts
 export function focusThreadSearchHit(threadId: string, query: string, hit: ThreadSearchHit, listed: readonly ThreadSearchHit[] = [hit]): void
@@ -88,7 +87,7 @@ Shows `hit` in thread `threadId`; `listed` are the thread's known hits.
 
 <a id="interface-useThreadSearch"></a>
 
-**`useThreadSearch`** · `src/frontend/features/pi/searchFocus.ts:162-224` · function · ×1 files · ×1 uses
+**`useThreadSearch`** · `src/frontend/features/pi/searchFocus.ts:150-204` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadSearch(threadId: string): ThreadTranscriptSearch | undefined
@@ -98,7 +97,7 @@ Jumps to and paints the hit shown in `threadId`; `header` is the bar over its hi
 
 <a id="interface-ThreadSearchFocus"></a>
 
-**`ThreadSearchFocus`** · `src/frontend/features/pi/searchFocus.ts:25-33` · interface · ×0 files · ×0 uses
+**`ThreadSearchFocus`** · `src/frontend/features/pi/searchFocus.ts:22-30` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadSearchFocus
@@ -106,7 +105,7 @@ export interface ThreadSearchFocus
 
 <a id="interface-clearThreadSearchHit"></a>
 
-**`clearThreadSearchHit`** · `src/frontend/features/pi/searchFocus.ts:68-70` · function · ×0 files · ×0 uses
+**`clearThreadSearchHit`** · `src/frontend/features/pi/searchFocus.ts:65-67` · function · ×0 files · ×0 uses
 
 ```ts
 export function clearThreadSearchHit(): void
@@ -114,7 +113,7 @@ export function clearThreadSearchHit(): void
 
 <a id="interface-findQuery"></a>
 
-**`findQuery`** · `src/frontend/features/pi/searchFocus.ts:78-89` · function · ×0 files · ×0 uses
+**`findQuery`** · `src/frontend/features/pi/searchFocus.ts:75-86` · function · ×0 files · ×0 uses
 
 ```ts
 export function findQuery(query: string): TextFinder | null
@@ -124,7 +123,7 @@ Case-insensitive occurrences of the query, never overlapping.
 
 <a id="interface-locateThreadHit"></a>
 
-**`locateThreadHit`** · `src/frontend/features/pi/searchFocus.ts:130-147` · function · ×0 files · ×0 uses
+**`locateThreadHit`** · `src/frontend/features/pi/searchFocus.ts:127-144` · function · ×0 files · ×0 uses
 
 ```ts
 export function locateThreadHit(items: readonly ThreadItem[], hit: ThreadSearchHit, query: string): { turnKey: string; ordinal: number | null } | null
@@ -135,7 +134,7 @@ match. Null when the hit is absent.
 
 <a id="interface-stepThreadSearchHit"></a>
 
-**`stepThreadSearchHit`** · `src/frontend/features/pi/searchFocus.ts:62-66` · function · ×0 files · ×0 uses
+**`stepThreadSearchHit`** · `src/frontend/features/pi/searchFocus.ts:59-63` · function · ×0 files · ×0 uses
 
 ```ts
 export function stepThreadSearchHit(delta: 1 | -1): void
@@ -145,7 +144,7 @@ The next (`1`) or previous (`-1`) known hit of the shown thread, wrapping.
 
 <a id="interface-useThreadSearchFocus"></a>
 
-**`useThreadSearchFocus`** · `src/frontend/features/pi/searchFocus.ts:72-75` · function · ×0 files · ×0 uses
+**`useThreadSearchFocus`** · `src/frontend/features/pi/searchFocus.ts:69-72` · function · ×0 files · ×0 uses
 
 ```ts
 export function useThreadSearchFocus(threadId: string): ThreadSearchFocus | null

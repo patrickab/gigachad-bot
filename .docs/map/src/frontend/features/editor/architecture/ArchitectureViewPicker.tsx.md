@@ -20,6 +20,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/ActionMenu.tsx`](../../../components/ui/ActionMenu.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](ArchitectureMenu.tsx.md)
 - [`src/frontend/lib/domain/architecture.ts`](../../../lib/domain/architecture.ts.md)
 
@@ -31,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureViewPicker`](#interface-ArchitectureViewPicker) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx:12-61` |
+| [`ArchitectureViewPicker`](#interface-ArchitectureViewPicker) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx:13-62` |
 
 <a id="interface-ArchitectureViewPicker"></a>
 
-**`ArchitectureViewPicker`** · `src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx:12-61` · function · ×1 files · ×1 uses
+**`ArchitectureViewPicker`** · `src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx:13-62` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureViewPicker({ elements, shown, onInclude, iconOnly }: {

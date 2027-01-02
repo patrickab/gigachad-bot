@@ -11,9 +11,11 @@ Consumes:
 - The harness (the agent program a session runs on) picked for a new session
 
 Provides:
-- The draft, images, model and thinking level handed to the Pi tab when a folder is picked, and the draft and images back when the folder is dropped
+- A folder pick moves the composer's stored draft, attachments included, to the launcher and hands the Pi tab the picked model and thinking level; dropping the folder moves the draft back, attached images only
+- Reports to the shell when a reply starts and ends streaming into this tab's chat
 - Tab activity marks when the composer sends a message and when its chat turn ends
 - A notice at the composer of an empty chat, from the shell or for a refused folder pick or first message, joined with the chat's own notice
+- The editors the tab renders count as shown inside the tab's id, so saving that id saves them all
 
 Invariants:
 - Only the inner chat component subscribes to the messages, so a streamed token renders nothing above it
@@ -21,7 +23,7 @@ Invariants:
 - The tab's root stays unclipped, because a surface under the sidebar reaches left of it; the app's frame clips
 
 State:
-- The draft on its way to the launcher, the images on their way back and the notice for the empty chat, in the component
+- The model and thinking level on their way to the launcher and the notice for the empty chat, in the component
 
 Facts:
 - A new prop that `TabContent` hands `TabChat` also belongs in `ChatOfTab` in `__tests__/chatStreamingRenders.test.tsx`, whose render test must wire it as the app does
@@ -56,6 +58,7 @@ Facts:
 - [`src/frontend/features/editor/DocumentPicker.tsx`](../../features/editor/DocumentPicker.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](../../features/editor/FileViewer.tsx.md)
+- [`src/frontend/features/editor/openDocuments.ts`](../../features/editor/openDocuments.ts.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
@@ -75,13 +78,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewChatNotice`](#interface-NewChatNotice) | interface | ×1 | ×1 | What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. | `src/frontend/app/_components/TabContent.tsx:37-40` |
-| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed | `src/frontend/app/_components/TabContent.tsx:53-55` |
-| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat. While a reply streams into a hidden tab, it keeps the messages it had. | `src/frontend/app/_components/TabContent.tsx:61-67` |
+| [`NewChatNotice`](#interface-NewChatNotice) | interface | ×1 | ×1 | What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. | `src/frontend/app/_components/TabContent.tsx:38-41` |
+| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed | `src/frontend/app/_components/TabContent.tsx:62-64` |
+| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat. While a reply streams into a hidden tab, it keeps the messages it had. | `src/frontend/app/_components/TabContent.tsx:70-76` |
 
 <a id="interface-NewChatNotice"></a>
 
-**`NewChatNotice`** · `src/frontend/app/_components/TabContent.tsx:37-40` · interface · ×1 files · ×1 uses
+**`NewChatNotice`** · `src/frontend/app/_components/TabContent.tsx:38-41` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface NewChatNotice
@@ -91,7 +94,7 @@ What the composer of the new chat in tab `tabId` tells from the start, until a m
 
 <a id="interface-TabContent"></a>
 
-**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:53-55` · constant · ×1 files · ×1 uses
+**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:62-64` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TabContent
@@ -101,7 +104,7 @@ This wrapper reads no context, so its memo holds: a tab switch re-renders only t
 
 <a id="interface-TabChat"></a>
 
-**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:61-67` · function · ×0 files · ×0 uses
+**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:70-76` · function · ×0 files · ×0 uses
 
 ```tsx
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">)

@@ -95,15 +95,16 @@ Apart from these, `PictureFrame.tsx` frames a mermaid diagram or mind map that i
 | [`DiagramDetails`](diagram/DiagramDetails.tsx.md#interface-DiagramDetails) | function | ×1 | ×2 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:72-118` |
 | [`DrawnPaths`](diagram/DiagramShapes.tsx.md#interface-DrawnPaths) | function | ×1 | ×1 |  | `src/frontend/components/diagram/DiagramShapes.tsx:32-46` |
 | [`FALLBACK_SIZE`](diagram/nestedNodes.ts.md#interface-FALLBACK_SIZE) | constant | ×1 | ×1 | The size of a card not measured yet. | `src/frontend/components/diagram/nestedNodes.ts:7` |
-| [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:18` |
-| [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×2 | The zoom range at a host scale of 1. | `src/frontend/components/diagram/useSurfaceCamera.ts:17` |
+| [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:15` |
+| [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1. | `src/frontend/components/diagram/useSurfaceCamera.ts:14` |
 | [`NestableCard`](diagram/nestedNodes.ts.md#interface-NestableCard) | interface | ×1 | ×2 |  | `src/frontend/components/diagram/nestedNodes.ts:9-17` |
 | [`PictureFrame`](diagram/PictureFrame.tsx.md#interface-PictureFrame) | function | ×1 | ×2 |  | `src/frontend/components/diagram/PictureFrame.tsx:51-249` |
+| [`clampZoom`](diagram/useSurfaceCamera.ts.md#interface-clampZoom) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:60` |
+| [`flowCamera`](diagram/useSurfaceCamera.ts.md#interface-flowCamera) | function | ×1 | ×1 | React Flow's view as the shared camera hooks read and move it; only to be called once there is a `flow`. | `src/frontend/components/diagram/useSurfaceCamera.ts:63-71` |
 | [`reconcile`](diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | The `next` items with the selection, measurements and drags of the `current` ones; an item being dragged stays as it is. | `src/frontend/components/diagram/nestedNodes.ts:75-86` |
 | [`useConnectionRoutes`](diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run; `nodes` has parents before their children. Until a new route… | `src/frontend/components/diagram/useConnectionRoutes.ts:208-232` |
 | [`useFrameRoutes`](diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:301-334` |
 | [`useUnchangedItems`](diagram/useUnchangedItems.ts.md#interface-useUnchangedItems) | function | ×1 | ×2 | The given items, as the objects of the render before where their content is the same; so too the list and the parts of… | `src/frontend/components/diagram/useUnchangedItems.ts:60-63` |
-| [`zoomedAt`](diagram/useSurfaceCamera.ts.md#interface-zoomedAt) | function | ×1 | ×1 | The viewport at another zoom that keeps what lies at `anchor`, a point of the box, in place. | `src/frontend/components/diagram/useSurfaceCamera.ts:64-67` |
 
 **`useUnchangedValue`** · `src/frontend/components/diagram/useUnchangedItems.ts:54-57` · function · ×4 files · ×6 uses
 
@@ -235,13 +236,13 @@ export const FALLBACK_SIZE
 
 The size of a card not measured yet.
 
-**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:18` · constant · ×1 files · ×2 uses
+**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:15` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MAX_ZOOM
 ```
 
-**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:17` · constant · ×1 files · ×2 uses
+**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:14` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MIN_ZOOM
@@ -260,6 +261,20 @@ export interface NestableCard
 ```tsx
 export function PictureFrame({ source, bounds, children }: DiagramFrameProps)
 ```
+
+**`clampZoom`** · `src/frontend/components/diagram/useSurfaceCamera.ts:60` · constant · ×1 files · ×1 uses
+
+```ts
+export const clampZoom
+```
+
+**`flowCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:63-71` · function · ×1 files · ×1 uses
+
+```ts
+export function flowCamera<FlowNode extends Node, FlowEdge extends Edge>(flow: ReactFlowInstance<FlowNode, FlowEdge> | null)
+```
+
+React Flow's view as the shared camera hooks read and move it; only to be called once there is a `flow`.
 
 **`reconcile`** · `src/frontend/components/diagram/nestedNodes.ts:75-86` · function · ×1 files · ×2 uses
 
@@ -297,11 +312,3 @@ export function useUnchangedItems<T extends Item>(items: T[]): T[]
 ```
 
 The given items, as the objects of the render before where their content is the same; so too the list and the parts of a changed item.
-
-**`zoomedAt`** · `src/frontend/components/diagram/useSurfaceCamera.ts:64-67` · function · ×1 files · ×1 uses
-
-```ts
-export function zoomedAt(viewport: Viewport, zoom: number, anchor: Point): Viewport
-```
-
-The viewport at another zoom that keeps what lies at `anchor`, a point of the box, in place.

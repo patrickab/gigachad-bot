@@ -18,7 +18,8 @@ import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTabActive } from "@/contexts/TabContext"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useStore } from "@/hooks/useStore"
-import { isNotebookPath, kindOf } from "@/lib/paths"
+import { isInside, kindOf } from "@/lib/paths"
+import { onFileMove, onFileRemoval } from "@/lib/client"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { cn } from "@/lib/utils"
 import type { FileLoadFailure } from "@/hooks/useRootFileDocument"
@@ -228,12 +229,12 @@ function shownTabOf(front: PanelStand["front"], pinnedTabs: readonly PinnedTab[]
   return ownerId !== null ? OWNER_TAB : pinnedTabs[0]?.id ?? OWNER_TAB
 }
 
-/** Image, PDF, Markdown and notebook have viewers of their own, every other file opens as text. */
+/** Every other kind of file on disk has a viewer of its own. */
 function isTextPath(path: string): boolean {
-  return kindOf(path) === "text" && !isNotebookPath(path)
+  return kindOf(path) === "text"
 }
 
-/** Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a tab of its own. */
+/** Holds the file panel of one app tab and the file opened in it, which it follows through renames and closes when deleted. `onOpenInWorkbench` opens a file in the workbench of a tab of its own. */
 export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWorkbench?: (path: string) => void; children: ReactNode }) {
   const isNeovimEnabled = useNeovimSetting().enabled
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -307,6 +308,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setFile(null)
   }, [])
   const showBuffer = useCallback((path: string) => setFile((shown) => shown && { ...shown, path }), [])
+  useEffect(() => onFileMove(({ from, to }) => setFile((shown) => shown?.path === from ? { ...shown, path: to } : shown)), [])
   const showTab = useCallback((tab: PanelTab) => {
     if (tab !== OWNER_TAB) cover(tab)
     setFront(tab === OWNER_TAB ? null : { tab, isHeld: pinnedTabs.some(({ id, isHeld }) => id === tab && isHeld) })
@@ -407,6 +409,14 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
       return isSaved
     })
   }, [revealOwner])
+  useEffect(() => onFileRemoval((removed) => {
+    const shown = fileRef.current
+    if (shown === null || !isInside(shown.path, removed)) return
+    // An editor that saves only when asked does so first, and stays open when the deleted file has unsaved edits
+    const savesWhenAsked = kindOf(shown.path) === "plot" || (isNeovimEnabled && isTextPath(shown.path))
+    if (savesWhenAsked) void replaceFile(closeFile)
+    else closeFile()
+  }), [isNeovimEnabled, closeFile, replaceFile])
   const openFile = useCallback((path: string, line?: number) => {
     const shown = fileRef.current
     const joinsSession = shown !== null && isNeovimEnabled && isTextPath(shown.path) && isTextPath(path)

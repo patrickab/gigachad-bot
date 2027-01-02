@@ -2,7 +2,7 @@
 
 Creates, forks, archives and deletes a user's agent threads, in the order their records must be made and removed.
 
-A thread consists of an engine session, an owner record, a configuration record and sometimes a factory workspace; this file is the one place that decides the order of those steps. The thread routes, the spare threads and the workbench chats call it.
+A thread consists of an engine session, an owner record, a configuration record and sometimes a factory workspace; this file is the one place that decides the order of those steps. The thread routes, the spare threads, child sessions and the workbench chats call it.
 
 Consumes:
 - The engine client, the owner, configuration, import and secret records, and the thread's factory workspace
@@ -12,11 +12,13 @@ Provides:
 - Start of a thread in a folder, or in a workspace of its own when the resolved role asks for a worktree
 - Forks and side questions that share the parent's record and workspace
 - A deletion that changes nothing when the engine would refuse the thread or one of its side questions
+- The user's thread list and search, and marking a running thread that asks for a secret as `waiting`
 - Performance records of the time to open a worktree and to create the engine session
 
 Facts:
 - Starting waits in sequence for: place resolution, opening the workspace, engine thread creation, owner registration, config record, workspace binding
 - Only the start in a workspace undoes something on failure: the workspace is released
+- Archiving or deleting the thread a workspace was opened for releases the workspace first; a refused release fails the call
 - A delete asks the engine before it removes anything; a thread the engine lost, or an engine too old to be asked, passes that check
 - A `spare_place` argument registers the thread as a hidden spare of that place and marks its performance records `for_spare`
 - Callers check ownership and announce what changed
@@ -57,6 +59,7 @@ Facts:
 | [`start`](#interface-start) | function | ×0 | ×0 | Start a thread in *folder* itself, also where its place asks for a worktree; as a hidden spare with a *spare_place*. | `src/lib/threads/user_threads.py:31-43` |
 | [`start_in_resolved_place`](#interface-start_in_resolved_place) | function | ×0 | ×0 | Start a thread in *cwd*, or in a workspace of its own when its place asks for a worktree and the repository allows one. | `src/lib/threads/user_threads.py:64-91` |
 | [`start_side_question`](#interface-start_side_question) | function | ×0 | ×0 | A hidden fork of the thread at its latest checkpoint for a /btw question, with its record and in its workspace. | `src/lib/threads/user_threads.py:134-154` |
+| [`with_open_secrets`](#interface-with_open_secrets) | function | ×0 | ×0 | The summaries, with `waiting` for a running thread that asks the user for a secret. | `src/lib/threads/user_threads.py:286-295` |
 | [`with_record`](#interface-with_record) | function | ×0 | ×0 | The summary with the record's agent and with its role unless that is `coding`. | `src/lib/threads/user_threads.py:56-61` |
 | [`with_records`](#interface-with_records) | function | ×0 | ×0 | The summaries with the role and agent of each thread's record, which the engine does not know. | `src/lib/threads/user_threads.py:253-256` |
 | [`with_running_subagents`](#interface-with_running_subagents) | function | ×0 | ×0 | The user's listed threads a subagent still works for, also after their turn ended. | `src/lib/threads/user_threads.py:244-250` |
@@ -184,6 +187,16 @@ async def start_side_question(
 A hidden fork of the thread at its latest checkpoint for a /btw question, with its record and in its workspace.
 
 Without a checkpoint it is a new thread that is set up like its parent.
+
+<a id="interface-with_open_secrets"></a>
+
+**`with_open_secrets`** · `src/lib/threads/user_threads.py:286-295` · function · ×0 files · ×0 uses
+
+```python
+async def with_open_secrets(summaries: list[engine.ThreadSummary], secrets: ThreadSecrets) -> list[engine.ThreadSummary]
+```
+
+The summaries, with `waiting` for a running thread that asks the user for a secret.
 
 <a id="interface-with_record"></a>
 

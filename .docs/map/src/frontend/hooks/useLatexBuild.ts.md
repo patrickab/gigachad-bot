@@ -30,7 +30,7 @@ Facts:
 - [`src/frontend/hooks/useFollowFiles.ts`](useFollowFiles.ts.md)
 - [`src/frontend/lib/client/index.ts`](../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](../lib/domain/latex.ts.md)
-- [`src/frontend/lib/latexBuildQueue.ts`](../lib/latexBuildQueue.ts.md)
+- [`src/frontend/lib/domain/readOneAtATime.ts`](../lib/domain/readOneAtATime.ts.md)
 - [`src/frontend/lib/utils.ts`](../lib/utils.ts.md)
 
 ## Imported by

@@ -8,6 +8,7 @@ import "@gigachad/chat-ui/turn.css"
 import { AssistantMessageContent, ChatMessage } from "@/features/chat/messages/ChatMessage"
 import { MessageAttachments } from "@/features/conversation/MessageAttachments"
 import { isImageAttachment } from "@/features/conversation/attachments"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { VisualOutputs } from "@/components/content/VisualActions"
 import { ChatToolCall } from "@/features/chat/toolRenderers"
 import { toolDisplay } from "./tools"
@@ -40,10 +41,10 @@ function questionImages(user: Message): Attachment[] {
   return (user.attachments ?? []).filter(isImageAttachment)
 }
 
-/** A collapsed pair's preview: question images, used tools and answer head; null when it has none of them. */
+/** A collapsed pair's preview: question images, used tools, answer head and failure; null when it has none of them. */
 export function chatPairPreview(props: ChatPairPreviewProps): ReactNode {
   const { user, assistant } = props
-  const hasPreview = assistant.content || assistant.tool_calls?.length || questionImages(user).length
+  const hasPreview = assistant.content || assistant.failure || assistant.tool_calls?.length || questionImages(user).length
   return hasPreview ? <ChatPairPreview {...props} /> : null
 }
 
@@ -57,6 +58,7 @@ function ChatPairPreview({ user, assistant, globalIndex, onAttachmentClick }: Ch
     <TurnPreview tools={tools}>
       {images.length > 0 && <MessageAttachments attachments={images} onClick={(attachment) => onAttachmentClick?.(globalIndex, attachment)} />}
       {assistant.content ? <CollapsedAnswer content={assistant.content} /> : null}
+      <ErrorText className="whitespace-pre-wrap break-words">{assistant.failure}</ErrorText>
     </TurnPreview>
   )
 }
@@ -105,6 +107,7 @@ export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreamin
         <ChatMessage
           role="assistant"
           content={assistant.content}
+          failure={assistant.failure}
           toolRunning={assistant.tool_calls?.some((c) => c.status === "running")}
           isStreaming={isStreaming}
           index={globalIndex}

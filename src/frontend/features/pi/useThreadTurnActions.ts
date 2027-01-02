@@ -2,13 +2,15 @@
 // - Going back removes every later turn from the same thread and leaves the workspace's files as they are
 // - Edit removes the turn and every later one, then sends the new text with the prompt's images
 //   and restores the workspace's files on a harness with `fileRestore`
+// - An edit the engine cannot take yet is held like any message; one refused for good rejects with `UnsentEditError`
 // - Both are offered only on a harness with `checkpoints`
 // - Each handler rejects with an Error carrying the Pi tab's turn-error wording; the thread view shows it as its error notice
 import { useMemo } from "react"
-import { ApiError, fetchBytes, type OutgoingImage, type ThreadImage } from "@/lib/client"
+import { ApiError, fetchBytes, type OutgoingImage, type TakenBackMessage, type ThreadImage } from "@/lib/client"
 import type { Capability } from "@/lib/domain/threads"
 import { blobToDataUrl, describeError } from "@/lib/utils"
 import { useThreadActions, useThreadCapabilities, type ThreadActions } from "@/features/threads/useThread"
+import { followUpSender } from "@/features/threads/useThreadFollowUps"
 import type { ThreadTurnActions, UserItem } from "./ThreadTranscript"
 
 const CONFLICT_STATUS = 409
@@ -19,9 +21,16 @@ function turnErrorMessage(reason: unknown): string {
   return describeError(reason)
 }
 
-async function asTurnAction(action: () => Promise<void>): Promise<void> {
+/** An edit whose turns are removed but which was not sent: `unsent` is the only copy of it. */
+export class UnsentEditError extends Error {
+  constructor(readonly unsent: TakenBackMessage, reason: unknown) {
+    super(turnErrorMessage(reason), { cause: reason })
+  }
+}
+
+async function asTurnAction<Result>(action: () => Promise<Result>): Promise<Result> {
   try {
-    await action()
+    return await action()
   } catch (reason) {
     throw new Error(turnErrorMessage(reason), { cause: reason })
   }
@@ -42,22 +51,29 @@ function turnOf(prompt: UserItem) {
   return prompt.turnId
 }
 
-function turnActions(actions: ThreadActions, capabilities: ReadonlySet<Capability>): ThreadTurnActions {
+function turnActions(threadId: string, actions: ThreadActions, capabilities: ReadonlySet<Capability>): ThreadTurnActions {
   if (!capabilities.has("checkpoints")) return {}
 
   return {
     onRemoveFrom: (prompt) => asTurnAction(async () => { await actions.removeTurn(turnOf(prompt), { restoreFiles: false }) }),
-    onEdit: (prompt, text) => asTurnAction(async () => {
-      // Read before the removal, which drops them with the turn
-      const images = await Promise.all(prompt.images.map(outgoingImage))
-      await actions.removeTurn(turnOf(prompt), { restoreFiles: capabilities.has("fileRestore") })
-      await actions.send(text, images)
-    }),
+    onEdit: async (prompt, text) => {
+      const images = await asTurnAction(async () => {
+        // Read before the removal, which drops them with the turn
+        const promptImages = await Promise.all(prompt.images.map(outgoingImage))
+        await actions.removeTurn(turnOf(prompt), { restoreFiles: capabilities.has("fileRestore") })
+        return promptImages
+      })
+      try {
+        await followUpSender(threadId)(text, images, "steer")
+      } catch (reason) {
+        throw new UnsentEditError({ text, images }, reason)
+      }
+    },
   }
 }
 
 export function useThreadTurnActions(threadId: string): ThreadTurnActions {
   const actions = useThreadActions(threadId)
   const capabilities = useThreadCapabilities(threadId)
-  return useMemo(() => turnActions(actions, capabilities), [actions, capabilities])
+  return useMemo(() => turnActions(threadId, actions, capabilities), [threadId, actions, capabilities])
 }

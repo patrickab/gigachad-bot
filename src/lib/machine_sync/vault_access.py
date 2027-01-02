@@ -5,12 +5,10 @@ Holds references into Bitwarden and 1Password, never a secret: each host fetches
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import TYPE_CHECKING, Literal
 
-import httpx
-from pydantic import AwareDatetime, BaseModel, TypeAdapter, ValidationError
+from pydantic import AwareDatetime, BaseModel, TypeAdapter
 
 from lib.foundation import background
 from lib.machine_sync import machines
@@ -20,9 +18,6 @@ if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
 
 log = logging.getLogger(__name__)
-
-_SYNC_SECONDS = 30
-_TIMEOUT_SECONDS = 10
 
 Kind = Literal["secret", "passkey"]
 
@@ -165,29 +160,13 @@ def take_over(pool: ConnectionPool, incoming: list[StoredEntry]) -> None:
 _failures = background.FailureLog(log, "%s did not tell what agents may use of the vaults: %s")
 
 
-async def _ask(client: httpx.AsyncClient, pool: ConnectionPool, address: str, body: bytes) -> None:
-    """Take over what the host at *address* has newer."""
-    # Entries travel only in answers: a machine that merely looks like a host gets none it did not already name
-    try:
-        answer = await client.post(
-            f"https://{address}/api/machines/vault-access", content=body, headers={"Content-Type": "application/json"}
-        )
-        answer.raise_for_status()
-        newer = _NEWER.validate_json(answer.content)
-    except (httpx.HTTPError, ValidationError) as error:
-        _failures.failed(address, type(error).__name__)
-        return
-    _failures.succeeded(address)
-    await asyncio.to_thread(take_over, pool, newer)
-
-
 async def sync_forever(pool: ConnectionPool) -> None:
-    async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-
-        async def look() -> None:
-            hosts = await machines.other_host_addresses()
-            if hosts:
-                body = _HELD.dump_json(await asyncio.to_thread(held, pool))
-                await asyncio.gather(*(_ask(client, pool, address, body) for address in hosts))
-
-        await background.repeat(look, _SYNC_SECONDS, "What agents may use of the vaults could not be exchanged")
+    """Keep what agents may use the same on every host."""
+    await machines.exchange_forever(
+        "/api/machines/vault-access",
+        held=lambda: _HELD.dump_json(held(pool)),
+        answer_type=_NEWER,
+        take_over=lambda newer: take_over(pool, newer),
+        failures=_failures,
+        failure_message="What agents may use of the vaults could not be exchanged",
+    )

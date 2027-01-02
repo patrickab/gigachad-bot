@@ -8,7 +8,7 @@ Which sessions the user just stopped in this app: the thread list cannot tell a 
 
 ## Imported by
 
-- [`src/frontend/features/pi/sessionNews.ts`](../pi/sessionNews.ts.md)
+- [`src/frontend/features/threads/sessionNews.ts`](sessionNews.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](useThread.ts.md)
 
 ## Interfaces

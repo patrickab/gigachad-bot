@@ -34,6 +34,7 @@ Facts:
 
 - [`src/frontend/app/_components/AppEntry.tsx`](../../app/_components/AppEntry.tsx.md)
 - [`src/frontend/app/m/layout.tsx`](../../app/m/layout.tsx.md)
+- [`src/frontend/features/mobile/MobileClient.tsx`](../mobile/MobileClient.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../mobile/sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](SettingsMenu.tsx.md)
 
@@ -41,12 +42,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`isServerAddressMissing`](#interface-isServerAddressMissing) | function | ×2 | ×3 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:45-47` |
 | [`DesktopModeSetting`](#interface-DesktopModeSetting) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:90-107` |
 | [`ServerAddressForm`](#interface-ServerAddressForm) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:16-42` |
 | [`ServerAddressGate`](#interface-ServerAddressGate) | function | ×1 | ×2 | Client only: the prerender knows no platform | `src/frontend/features/settings/ServerAddress.tsx:50-52` |
 | [`ServerAddressPrompt`](#interface-ServerAddressPrompt) | function | ×1 | ×1 | Renders before any backend is known: must not call one | `src/frontend/features/settings/ServerAddress.tsx:55-68` |
 | [`ServerAddressSetting`](#interface-ServerAddressSetting) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:70-88` |
-| [`isServerAddressMissing`](#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:45-47` |
+
+<a id="interface-isServerAddressMissing"></a>
+
+**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:45-47` · function · ×2 files · ×3 uses
+
+```tsx
+export function isServerAddressMissing(): boolean
+```
+
+While true, nothing may call the backend
 
 <a id="interface-DesktopModeSetting"></a>
 
@@ -91,13 +102,3 @@ Renders before any backend is known: must not call one
 ```tsx
 export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string })
 ```
-
-<a id="interface-isServerAddressMissing"></a>
-
-**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:45-47` · function · ×1 files · ×2 uses
-
-```tsx
-export function isServerAddressMissing(): boolean
-```
-
-While true, nothing may call the backend

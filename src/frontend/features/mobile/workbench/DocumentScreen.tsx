@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react"
 import { Bot, ChevronDown } from "lucide-react"
-import { fileRootTree, loadTexProject, prepareWorkbench } from "@/lib/client"
+import { fileRootTree, loadTexProject } from "@/lib/client"
 import { isFolderNode, type FileTreeNode } from "@/lib/domain/files"
 import type { LatexIssue, TexProject } from "@/lib/domain/latex"
 import { workbenchKindOf } from "@/lib/domain/workbench"
@@ -15,11 +15,13 @@ import { useLatexBuild } from "@/hooks/useLatexBuild"
 import { useLoaded } from "@/hooks/useLoaded"
 import { preloadPdfViewer } from "@/components/content/LazyPdfViewer"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
+import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
 import { MobileScreen } from "../MobileScreen"
 import { MarkdownFileView, PdfFileView } from "../files"
 import { SourceEditor } from "../files/SourceEditor"
 import { AlertNote, BottomSheet, ICON_BUTTON, Segments, SheetRow, useShownSurface } from "../ui"
-import { WORKBENCH_HREF } from "../routes"
+import { documentHref, WORKBENCH_HREF } from "../routes"
+import { useReplaceScreen } from "../screenTrail"
 import { DocumentChatSheet } from "./DocumentChatSheet"
 
 interface DocumentChatTarget {
@@ -43,8 +45,14 @@ async function listLatexSources(folder: string): Promise<string[]> {
 
 /** `listedPath` is a stored key or a disk path. */
 export function DocumentScreen({ listedPath }: { listedPath: string }) {
-  const prepared = useLoaded(listedPath, prepareWorkbench)
-  const diskPath = prepared.value?.path ?? null
+  const replaceScreen = useReplaceScreen()
+  const [hasMoved, setMoved] = useState(false)
+  // A moved document's old path is gone: the address takes the new one, whose screen replaces this one
+  const prepared = usePreparedWorkbench(listedPath, (movedPath) => {
+    setMoved(true)
+    replaceScreen(documentHref(movedPath))
+  })
+  const diskPath = prepared.ready && !hasMoved ? listedPath : null
   const kind = diskPath ? workbenchKindOf(diskPath) : null
   const project = useLoaded(kind === "latex" ? diskPath : null, loadTexProject)
   // Ahead of prepare and build, after which the PDF would else wait for the viewer's code
@@ -75,7 +83,7 @@ export function DocumentScreen({ listedPath }: { listedPath: string }) {
     </button>
   )
 
-  const loadError = prepared.error ?? project.error
+  const loadError = prepared.error ?? (project.error ? errorMessage(project.error, "Could not open the document") : null)
   // Its content's paint is marked by the views that draw it
   useShownSurface("document", { isReady: false })
   return (
@@ -92,7 +100,7 @@ export function DocumentScreen({ listedPath }: { listedPath: string }) {
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {loadError ? <AlertNote>{errorMessage(loadError, "Could not open the document")}</AlertNote>
+          {loadError ? <AlertNote>{loadError}</AlertNote>
             : !diskPath ? <LoadingPlaceholder />
             : view === "source" && shownSource ? <SourceEditor key={shownSource} path={shownSource} />
             : kind === "markdown" ? <MarkdownFileView path={diskPath} />

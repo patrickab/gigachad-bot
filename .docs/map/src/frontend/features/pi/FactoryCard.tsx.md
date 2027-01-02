@@ -34,8 +34,8 @@ Facts:
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/Disclosure.tsx`](../../components/ui/Disclosure.tsx.md)
-- [`src/frontend/features/pi/FactoryNoticeRows.tsx`](FactoryNoticeRows.tsx.md)
 - [`src/frontend/features/pi/factoryCard.ts`](factoryCard.ts.md)
+- [`src/frontend/features/threads/FactoryNoticeRows.tsx`](../threads/FactoryNoticeRows.tsx.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/domain/severities.ts`](../../lib/domain/severities.ts.md)
 

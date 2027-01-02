@@ -2,7 +2,7 @@
 
 Threads prepared ahead of use, so a new thread need not wait for its worktree and its agent's process.
 
-A spare is a whole hidden thread with its worktree and agent process, which a new thread takes over. One is kept for each place (folder, branch, role and agent of a user) where a start was announced in the last minutes or that was used recently; a background job replaces claimed or outdated ones.
+A spare is a whole hidden thread with its worktree and agent process, which a new thread takes over. One is kept for each place (folder, branch, role and agent of a user) used or announced last; a background job replaces claimed or outdated ones.
 
 Consumes:
 - The agent engine, thread workspaces and owners
@@ -12,34 +12,29 @@ Consumes:
 
 Provides:
 - Starting a user's thread from a fitting spare, else the slow way
-- Preparing a spare at once for a start the browser announces, without the caller waiting
+- Counting a start the browser announces as use of its place, so that a spare is prepared at once without the caller waiting
 - Starting the agent process of a thread made the slow way behind the answer
 - The background job that keeps the spares
-- A place for a thread's turn, and injection of text into a thread, which give up the ready spares when no worktree has room
+- A place for a thread's turn, and injection of text into a thread with its folder note, which give up the ready spares when no worktree has room
 - Counting a message to a thread as recent use of the places in its workspace's repository
-- A `session` `start` performance record per thread start: whether a spare was used or why not, and whether the start was expected
+- A `session` `start` performance record per thread start: whether a spare was used or why not
 
 Invariants:
 - A ready spare is claimed or discarded only by whoever withdrew it in the database, so two callers never take the same one
-- A spare a user claimed is not deleted when its early process start fails
-- A user has at most one expected place, and announcing one does not count it as used
 
 Facts:
-- The upkeep runs once a minute and at once after a start or an expected one in the same worker
-- Spares are created under a database lock of their own, apart from the upkeep's, so an expected start waits for one creation at most and never for a whole round
-- It keeps at most a tenth of the machine's `agent_slots` spares: places expected in the last 10 minutes first, then those used in the last 24 hours, the latest first
-- A spare can be claimed as soon as it is ready, before its process is up
-- Spares no place keeps any more are deleted after the new one is created, as a deletion takes seconds, or before it when they hold the room it needs
+- The upkeep runs once a minute and at once after a start or an expected one in the same worker; one worker runs it at a time
+- It keeps at most a tenth of the machine's `agent_slots` spares, for the places used or announced in the last 24 hours, the latest first
+- A spare is marked ready only after its agent process started
+- A start that finds no room gives up the ready spares; with none ready it waits up to 10 s for spares being prepared
 - A spare is replaced, at claim or upkeep, when its thread or workspace was touched, instruction files changed, or the repository's worktree setup no longer gives a new thread a workspace as the spare has one or none
 - The upkeep also syncs a spare's workspace that is behind and replaces it on a conflict; an unreachable upstream does not replace it
-- A place whose spare cannot be prepared is forgotten until used or expected again, unless the upstream was unavailable
+- A place whose spare cannot be prepared is forgotten until used or announced again, unless the upstream was unavailable
 - A spare unready for over 5 minutes counts as left by a dead worker and is deleted
 - A start with a title takes no spare
 - Previews neither claim spares nor prepare them for an announced start, but do start a new thread's process early
-- A failed early process start of a new thread is only logged; the first message starts the process
-- The `session` `start` record does not include the early process start, which the caller does not wait for
-- Recorded refusals: `unused` means nothing asked for a spare here, `none` that the place counted but no ready spare fits, `outdated` changed instruction files, `changed` a different resolved setup, a touched thread or workspace or a changed worktree setup
-- A start that raises may be recorded without a `spare` reason or thread
+- A failed early process start of a new thread is only logged
+- Recorded values of `spare`: `used`, `none` (no fitting ready spare), `outdated` (instruction files changed), `changed` (different resolved setup, touched thread or workspace, or changed worktree setup), `failed` (checking the spare raised), `titled`, `preview`
 
 ## Directory
 

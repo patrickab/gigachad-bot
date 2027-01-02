@@ -581,6 +581,7 @@ function errorResponse(error: EngineError): Response {
     ...(error.capability ? { capability: error.capability } : {}),
     ...(error.field ? { field: error.field } : {}),
     ...(error.harness ? { harness: error.harness } : {}),
+    ...(error.conflict ? { conflict: error.conflict } : {}),
   };
   return Response.json({ error: body }, { status: STATUS_BY_CODE[error.code] });
 }

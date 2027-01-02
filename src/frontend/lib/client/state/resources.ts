@@ -1,14 +1,14 @@
 // The backend values every tab shows, such as models, projects, documents, file mounts and chat histories, one shared
 // resource each, and the functions that read them again after a change.
 
-import { createResource, HUNG_REQUEST_MS, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
+import { createResource, loadWithRetries, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
   fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchChatTools, fetchClaudeAccounts, fetchClaudeApiKeys, fetchHosts, fetchModels, fetchPiCatalog, fetchPreviewModels, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
   listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
   type ApiCredit, type ClaudeAccounts, type ShownFolders,
 } from "../api"
 import { getDeviceId } from "../http/deviceId"
-import { ApiError, currentConnectionPool, leaveConnectionPool } from "../http/request"
+import { ApiError } from "../http/request"
 import { onFileChange, onFileMove, onFileRemoval } from "./fileEvents"
 import { subscribeToChanges, syncCursorReady } from "../streams/changes"
 import { architectureSlug, isArchitecturePath } from "@/lib/domain/architecturePaths"
@@ -28,7 +28,7 @@ export const backendConfigResource = createResource((signal) => fetchBackendConf
 /** What a preview's model calls run on, null outside a preview. */
 export const previewModelsResource = createResource((signal) => fetchPreviewModels(signal))
 
-const CONFIG_RETRY_MS = 2_000
+const isRefusedLogin = (cause: unknown) => cause instanceof ApiError && (cause.status === 401 || cause.status === 403)
 
 /**
  * Load the config for a page without a `SettingsProvider`, again until it is read; a refused login (401, 403) is not
@@ -36,33 +36,10 @@ const CONFIG_RETRY_MS = 2_000
  */
 export function loadBackendConfigAtStart(): () => void {
   const stopped = new AbortController()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const run = async () => {
-    if (stopped.signal.aborted || backendConfigResource.get()) return
-    const pool = currentConnectionPool()
-    const attempt = new AbortController()
-    const stopAttempt = () => attempt.abort()
-    stopped.signal.addEventListener("abort", stopAttempt, { once: true })
-    const bound = setTimeout(() => {
-      attempt.abort()
-      // The next attempt must not wait on the same dead connection
-      leaveConnectionPool(pool)
-    }, HUNG_REQUEST_MS)
-    try {
-      await backendConfigResource.load(attempt.signal)
-    } catch (cause) {
-      const isRefused = cause instanceof ApiError && (cause.status === 401 || cause.status === 403)
-      if (!stopped.signal.aborted && !isRefused) timer = setTimeout(() => { void run() }, CONFIG_RETRY_MS)
-    } finally {
-      clearTimeout(bound)
-      stopped.signal.removeEventListener("abort", stopAttempt)
-    }
-  }
-  void run()
-  return () => {
-    clearTimeout(timer)
-    stopped.abort()
-  }
+  // Another reader may have loaded it since the last attempt
+  const loadUnlessHeld = async (signal: AbortSignal) => backendConfigResource.get() ?? backendConfigResource.load(signal)
+  void loadWithRetries(loadUnlessHeld, stopped.signal, (cause) => !isRefusedLogin(cause)).catch(() => {})
+  return () => stopped.abort()
 }
 
 /** The names of the tools a chat may enable. */
@@ -228,6 +205,14 @@ function chatPath(key: string): string | undefined {
   return name === "project.json" || name === "projects-meta.json" ? undefined : path
 }
 
+/** Call `listener` with the history file of every chat another device wrote, moved away or deleted. Returns the unsubscribe. */
+export function onChatChange(listener: (historyFile: string) => void): () => void {
+  return subscribeToChanges((event) => {
+    const historyFile = event.resource_kind === "document" ? chatPath(event.resource_key) : undefined
+    if (historyFile) listener(historyFile)
+  })
+}
+
 /** Whether the chat histories hold the chat at `path`: `files` has those outside projects, `branchMeta` also the projects'. */
 function isListedChat(path: string): boolean {
   const histories = historiesResource.get()
@@ -240,7 +225,7 @@ function withoutRemoved(documents: ProjectDocument[], path: string): ProjectDocu
   return kept.length === documents.length ? documents : kept
 }
 
-/** Keep the projects, the document lists, the file mounts and the chat histories current with changes made on any device, this one included. Returns the stop. */
+/** Keep the projects, the document lists, the file mounts, the chat histories, the models and the prompts current with changes made on any device, this one included. Returns the stop. */
 export function watchDocumentLists(): () => void {
   let seenHistories = historiesResource.get()
   const stops = [
@@ -253,6 +238,12 @@ export function watchDocumentLists(): () => void {
       }
       if (event.resource_kind !== "document") return
       const key = event.resource_key
+      if (key.startsWith("model/")) {
+        modelsResource.invalidate()
+        // The config carries the default models
+        backendConfigResource.invalidate()
+      }
+      if (key.startsWith("prompt/")) promptsResource.invalidate()
       // Creates, renames and deletes of projects all rewrite the catalog.
       if (key === "chat/projects-meta.json") projectsResource.invalidate()
       const chat = chatPath(key)

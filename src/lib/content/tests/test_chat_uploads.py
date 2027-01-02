@@ -154,6 +154,31 @@ def test_a_parse_never_leaves_its_text_to_another_pdf_of_the_same_name(monkeypat
     assert [text(old), text(new), text(old)] == ["text of OLD", "text of NEW", "text of OLD"]
 
 
+def test_a_pdf_sent_from_two_chats_at_once_is_parsed_once(monkeypatch) -> None:
+    assets = MemoryAssetStore()
+    chats = [ChatUploads(assets, "chat-1"), ChatUploads(assets, "chat-2")]
+    parses: list[str] = []
+
+    async def parse_pdf(pdf: Path, output_dir: Path) -> tuple[Path, Path]:
+        parses.append(pdf.name)
+        await asyncio.sleep(0.2)  # long enough for the other chat to look for the stored text
+        output_dir.mkdir()
+        markdown = output_dir / "paper.md"
+        markdown.write_text("text", encoding="utf-8")
+        return markdown, output_dir / "images"
+
+    async def send_from_both() -> list[str | None]:
+        results = await asyncio.gather(*(chat.parse(["paper.pdf"]) for chat in chats))
+        return [result.parsedMd for [result] in results]
+
+    monkeypatch.setattr(attachments, "parse_pdf", parse_pdf)
+    for chat in chats:
+        chat.store("paper.pdf", b"%PDF", "application/pdf", overwrite=False)
+
+    assert asyncio.run(send_from_both()) == ["text", "text"]
+    assert parses == ["paper.pdf"]
+
+
 def test_a_parse_ending_while_another_chat_replaces_the_pdf_leaves_no_old_text(monkeypatch) -> None:
     assets = MemoryAssetStore()
     old, new = ChatUploads(assets, "chat-1"), ChatUploads(assets, "chat-2")

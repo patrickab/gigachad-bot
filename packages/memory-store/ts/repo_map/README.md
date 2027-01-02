@@ -643,7 +643,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
   - Semantic zoom: a directory opens into its children once its circle is drawn at least 170 px in radius; a folded directory is a labelled cluster standing for everything below it
   - Imports fold coarser than nodes: a directory's imports resolve to its content once its children lie 50 px apart on screen; one weighted edge per pair of drawn nodes, at most 1,500 a frame, heaviest first
   - Labels at a fixed screen size, never overlapping
-  - Drag or two fingers on a trackpad pan, a mouse wheel or pinch zooms around the pointer (`src/frontend/lib/wheelGestures.ts`, the same on every canvas of gigachad), the fit control or F fits the view; a selection from outside the canvas moves the camera to the node, one on the canvas keeps it
+  - Drag or two fingers on a trackpad pan, a mouse wheel or pinch zooms around the pointer (`src/frontend/lib/wheelGestures.ts`, the same on every canvas of gigachad), two fingers on a touch screen do both (`src/frontend/lib/twoFingerGesture.ts`), the fit control or F fits the view; a selection from outside the canvas moves the camera to the node, one on the canvas keeps it
   - Legend doubles as the state filter (a directory stays while any file below it is shown); the imports switch hides import edges
   - Highlight: the selection (else the hovered node) shows what it imports (filled arrowheads, ring on the circle) and what imports it (open arrowheads, ring just outside), in two colours named in the legend; a selection dims everything else to 16% opacity
     - A directory stands for the files below it; a neighbour inside a folded cluster lights up the cluster
@@ -677,6 +677,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 | Alt+Left / Alt+Right, mouse buttons 3 / 4 | one step back / forward in the session history |
 | mouse wheel, pinch or Ctrl+wheel over the canvas | zoom |
 | two fingers on a trackpad over the canvas | pan |
+| two fingers on a touch screen over the canvas | pan and zoom |
 
 - Never handled nor `preventDefault`ed: Ctrl+= / Ctrl++ / Ctrl+- / Ctrl+0, and wheel with Ctrl held outside the canvas; page zoom stays the browser's or the shell's
 - The page calls no shell API and works the same in a browser; every asset and API URL is relative (`./client.js`, `./api/...`), so it works behind a reverse proxy that strips a path prefix, as long as the page URL ends with `/`

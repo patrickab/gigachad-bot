@@ -36,7 +36,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolRun`](#interface-ToolRun) | interface | ×8 | ×10 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
+| [`ToolRun`](#interface-ToolRun) | interface | ×7 | ×10 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
 | [`ToolCall`](#interface-ToolCall) | interface | ×6 | ×16 | `nestedCalls`: the calls the tool made while it ran. | `src/frontend/features/conversation/tools/types.ts:12` |
 | [`ImageContent`](#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`TextContent`](#interface-TextContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:4` |
@@ -45,7 +45,7 @@ Facts:
 
 <a id="interface-ToolRun"></a>
 
-**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-23` · interface · ×8 files · ×10 uses
+**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-23` · interface · ×7 files · ×10 uses
 
 ```ts
 export interface ToolRun

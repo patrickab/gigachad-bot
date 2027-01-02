@@ -39,7 +39,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TextHighlight`](#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:12-21` |
+| [`TextHighlight`](#interface-TextHighlight) | interface | ×2 | ×2 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:12-21` |
 | [`currentRange`](#interface-currentRange) | function | ×2 | ×2 | The shown hit's range, null when its text is not rendered the way the store counted it. | `src/frontend/features/conversation/useTextHighlights.ts:57-62` |
 | [`scrollToRange`](#interface-scrollToRange) | function | ×2 | ×2 | Instant: a smooth scroll would race the sentinel that loads an earlier page | `src/frontend/features/conversation/useTextHighlights.ts:103-108` |
 | [`useTextHighlights`](#interface-useTextHighlights) | function | ×2 | ×2 | Paints every hit in the texts mounted in `container`, the shown one apart, repainted as they change; the DOM stays… | `src/frontend/features/conversation/useTextHighlights.ts:65-99` |
@@ -50,7 +50,7 @@ Facts:
 
 <a id="interface-TextHighlight"></a>
 
-**`TextHighlight`** · `src/frontend/features/conversation/useTextHighlights.ts:12-21` · interface · ×2 files · ×3 uses
+**`TextHighlight`** · `src/frontend/features/conversation/useTextHighlights.ts:12-21` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface TextHighlight

@@ -6,9 +6,11 @@ It gathers the data and actions of projects, chats, documents and mounted code f
 
 Consumes:
 - The tab in front, for highlighting rows and the branches of its chat
+- The per-kind table of tab items, which names the row that stands for a shown item
 - Branch, project and undo-delete contexts
 - Host access, which gates the session inbox, plugins and adding file mounts
 - The setting whether sessions show in the tree
+- The shell's save of a project's open documents, run before a project rename, and its follow-up once the project's slug changed
 
 Provides:
 - Requests to open items, start chats and select projects through the shell's callbacks
@@ -18,14 +20,14 @@ Provides:
 Invariants:
 - Tree ids starting with `/`, which are folders on disk and their Sessions sections, use their own expansion store; all other ids use the workspace tree store
 - The component that builds the rows must not subscribe to the tab in front: a tab switch would build every row again. What acts on the front tab reads it when it acts
-- A row that stands for what a tab shows needs its id in the list of the front tab's row ids, or it is never marked
+- A kind of tab item gets its row marked only if its `sidebarRow` in the per-kind table returns the id the tree gives that row
 
 State:
 - Expanded rows are stored per device in two stores: workspace rows and folders on disk
 
 Facts:
 - Its effects end when the panel is shut and run again with every opening, so an effect that must run while the sidebar is closed does not belong here
-- The tree is one element memoised on its props, and the revealed question of the chat in front reaches it through a context, since it changes with the tab
+- The tree is one element memoised on its props, so the callbacks it takes have to be stable; the revealed question of the chat in front reaches it through a context, since it changes with the tab
 - Every hook's data is read in the one tree component, so a list that changes identity builds and renders all rows again
 - A chat's row is not marked while one of its questions is revealed
 - Plugins are polled every 10 seconds, because agents write them as folders on disk that no change event reports
@@ -51,6 +53,7 @@ Facts:
 - [`src/frontend/features/navigation/BranchContext.tsx`](BranchContext.tsx.md)
 - [`src/frontend/features/navigation/ChatBranchPreview.tsx`](ChatBranchPreview.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](ProviderUsage.tsx.md)
+- [`src/frontend/features/navigation/itemKinds.ts`](itemKinds.ts.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useDeleteChat.ts`](useDeleteChat.ts.md)
 - [`src/frontend/features/navigation/useProjectActions.ts`](useProjectActions.ts.md)
@@ -73,20 +76,20 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SidebarBody`](#interface-SidebarBody) | function | ×1 | ×2 |  | `src/frontend/features/navigation/SidebarBody.tsx:63-80` |
-| [`SidebarBodyProps`](#interface-SidebarBodyProps) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarBody.tsx:48-58` |
+| [`SidebarBodyProps`](#interface-SidebarBodyProps) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarBody.tsx:49-58` |
 
 <a id="interface-SidebarBody"></a>
 
 **`SidebarBody`** · `src/frontend/features/navigation/SidebarBody.tsx:63-80` · function · ×1 files · ×2 uses
 
 ```tsx
-export function SidebarBody({ onProjectSelect, onProjectRenamed, onNewChat, workbenches, onItemOpen, onAddFileMount, renderSettings, activeQaIndex }: SidebarBodyProps & { onAddFileMount: () => void })
+export function SidebarBody({ onProjectSelect, saveProjectDocuments, onProjectRenamed, onNewChat, workbenches, onItemOpen, onAddFileMount, renderSettings, activeQaIndex }: SidebarBodyProps & { onAddFileMount: () => void })
 ```
 
 <a id="interface-SidebarBodyProps"></a>
 
-**`SidebarBodyProps`** · `src/frontend/features/navigation/SidebarBody.tsx:48-58` · interface · ×1 files · ×1 uses
+**`SidebarBodyProps`** · `src/frontend/features/navigation/SidebarBody.tsx:49-58` · interface · ×1 files · ×1 uses
 
 ```tsx
-export interface SidebarBodyProps
+export interface SidebarBodyProps extends ProjectRenameHandlers
 ```

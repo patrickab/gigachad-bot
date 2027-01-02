@@ -25,6 +25,35 @@ describe("fileContentOf", () => {
   it("answers the figure of a plot", () => {
     expect(fileContentOf("figure.json", FIGURE)).toEqual({ kind: "plot", figure: JSON.parse(FIGURE) })
   })
+
+  it("answers a notebook's cells and outputs as Markdown", () => {
+    const outputs = [
+      { output_type: "stream", text: ["one\n", "two\n"] },
+      { output_type: "display_data", data: { "image/png": "AA\nAA\n", "image/svg+xml": "<svg/>", "text/plain": "<Figure>" } },
+      { output_type: "display_data", data: { "image/svg+xml": "<svg/>", "text/plain": "<SVG>" } },
+      { output_type: "error", traceback: ["\u001b[31mValueError\u001b[0m: no"] },
+    ]
+    const notebook = {
+      cells: [{ cell_type: "markdown", source: ["# Title\n", "Text"] }, { cell_type: "code", source: "print(1)", outputs }],
+      metadata: { language_info: { name: "python" } },
+    }
+
+    expect(fileContentOf("/repo/a.ipynb", JSON.stringify(notebook))).toEqual({
+      kind: "notebook",
+      markdown: [
+        "# Title\nText",
+        "```python\nprint(1)\n```",
+        "```text\none\ntwo\n```",
+        "![output](data:image/png;base64,AAAA)",
+        "[SVG image not shown]",
+        "```text\nValueError: no\n```",
+      ].join("\n\n"),
+    })
+  })
+
+  it.each(["{", '{"cells": [{"cell_type": "code"}]}'])("reads the broken notebook %j as source", (text) => {
+    expect(fileContentOf("/repo/a.ipynb", text).kind).toBe("source")
+  })
 })
 
 describe("withoutToolHeading", () => {

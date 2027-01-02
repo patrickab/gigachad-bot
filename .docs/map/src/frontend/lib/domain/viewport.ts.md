@@ -46,10 +46,10 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`OffsetCamera`](#interface-OffsetCamera) | interface | ×5 | ×8 | Shows world point `p` at screen point `p * scale + (x, y)`. | `src/frontend/lib/domain/viewport.ts:61` |
 | [`ViewportSize`](#interface-ViewportSize) | interface | ×3 | ×6 |  | `src/frontend/lib/domain/viewport.ts:4-7` |
+| [`zoomOffsetCamera`](#interface-zoomOffsetCamera) | function | ×3 | ×3 | Zooms to `scale`, bringing the world point shown at `from` to `to`. | `src/frontend/lib/domain/viewport.ts:64-67` |
 | [`ZoomAnchor`](#interface-ZoomAnchor) | type | ×2 | ×2 |  | `src/frontend/lib/domain/viewport.ts:15` |
 | [`cameraToOffset`](#interface-cameraToOffset) | function | ×2 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:18-23` |
 | [`offsetToCamera`](#interface-offsetToCamera) | function | ×2 | ×3 |  | `src/frontend/lib/domain/viewport.ts:25-31` |
-| [`zoomOffsetCamera`](#interface-zoomOffsetCamera) | function | ×2 | ×2 | Zooms to `scale`, bringing the world point shown at `from` to `to`. | `src/frontend/lib/domain/viewport.ts:64-67` |
 | [`reframeCamera`](#interface-reframeCamera) | function | ×1 | ×1 | Carries a view across a frame resize and a host zoom `factor`, keeping the world point at the frame's center centered. | `src/frontend/lib/domain/viewport.ts:70-74` |
 | [`zoomCamera`](#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 | [`InfiniteViewportCamera`](#interface-InfiniteViewportCamera) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/viewport.ts:9-13` |
@@ -72,6 +72,16 @@ Shows world point `p` at screen point `p * scale + (x, y)`.
 ```ts
 export interface ViewportSize
 ```
+
+<a id="interface-zoomOffsetCamera"></a>
+
+**`zoomOffsetCamera`** · `src/frontend/lib/domain/viewport.ts:64-67` · function · ×3 files · ×3 uses
+
+```ts
+export function zoomOffsetCamera(camera: OffsetCamera, scale: number, from: Point, to: Point = from): OffsetCamera
+```
+
+Zooms to `scale`, bringing the world point shown at `from` to `to`.
 
 <a id="interface-ZoomAnchor"></a>
 
@@ -98,16 +108,6 @@ Screen offset of the world origin for a camera centered on `centerX/centerY`.
 ```ts
 export function offsetToCamera(offset: Point, scale: number, viewport: ViewportSize): InfiniteViewportCamera
 ```
-
-<a id="interface-zoomOffsetCamera"></a>
-
-**`zoomOffsetCamera`** · `src/frontend/lib/domain/viewport.ts:64-67` · function · ×2 files · ×2 uses
-
-```ts
-export function zoomOffsetCamera(camera: OffsetCamera, scale: number, from: Point, to: Point = from): OffsetCamera
-```
-
-Zooms to `scale`, bringing the world point shown at `from` to `to`.
 
 <a id="interface-reframeCamera"></a>
 

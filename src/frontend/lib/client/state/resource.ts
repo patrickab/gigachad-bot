@@ -1,4 +1,6 @@
 // Backend values shared by every view: each resource is read once for all its callers, and again on demand.
+// A request that hangs on a dead connection is sent again over a new one. `loadWithRetries` also repeats a failed load.
+import { currentConnectionPool, leaveConnectionPool } from "../http/connectionPool"
 
 /** One backend value shared by every subscriber. */
 export interface Resource<T> {
@@ -8,8 +10,9 @@ export interface Resource<T> {
   /** Read from the backend. Concurrent callers share one request, which one caller's abort never cancels for the others. */
   load: (signal?: AbortSignal) => Promise<T>
   /**
-   * Announce that the value changed: a subscribed one is read again, an unsubscribed one forgotten, one never loaded stays unread.
-   * A read in progress is repeated and its callers get the later answer. A re-read that fails is retried by `revalidateStale`.
+   * Announce that the value changed: a subscribed one is read again, also after its first load failed, an unsubscribed one
+   * forgotten, one nobody tried to load stays unread. A read in progress is repeated and its callers get the later answer.
+   * A failed first load or re-read is retried by `revalidateStale`.
    */
   invalidate: () => void
   /** Read again, also a value never loaded. A read in progress is left alone, unless it hangs and is replaced. */
@@ -29,6 +32,8 @@ interface Flight<T> {
   /** A change was announced after the current request began: its answer is dropped and the request sent again. */
   stale: boolean
   sentAtMs: number
+  /** The connection pool the current request began in. */
+  connectionPool: number
   waitingCallerCount: number
   /** Runs to its end however many callers leave. */
   held: boolean
@@ -40,10 +45,14 @@ const staleRetries = new Set<() => void>()
 const ignore = () => {}
 /** How long a request may go unanswered before it counts as hanging on a dead connection. */
 export const HUNG_REQUEST_MS = 15_000
+/** Long enough to get past e.g. a backend restart. */
+const RETRY_DELAY_MS = 2_000
 
 export interface ResourceOptions<T> {
   /** Whether an answer equals the held value, which then stays the same object and notifies nobody. */
   same?: (current: T, next: T) => boolean
+  /** Whether `revalidateStale` retries a failed first load, by default true; false where the caller times and records its reads. */
+  retriesFailedFirstLoad?: boolean
 }
 
 /** Share `read`'s result between every caller and subscriber. */
@@ -55,15 +64,21 @@ export function createResource<T>(
   let flight: Flight<T> | null = null
   const listeners = new Set<() => void>()
 
-  /** Send `current`'s request, once more for as long as a change outdates its answer. */
-  const request = (current: Flight<T>) => {
+  /** Send `current`'s request, once more for as long as a change outdates its answer. Unless it `replacesHung`, it is replaced if it hangs. */
+  const request = (current: Flight<T>, replacesHung = false) => {
     const { controller } = current
     current.fresh = true
     current.stale = false
     current.sentAtMs = Date.now()
+    current.connectionPool = currentConnectionPool()
     queueMicrotask(() => { current.fresh = false })
+    // A replacement is not replaced in turn: a slow but healthy backend would never get to answer
+    const hangTimer = replacesHung ? undefined : setTimeout(() => {
+      if (flight === current && current.controller === controller) replaceRequest(current)
+    }, HUNG_REQUEST_MS)
     /** Whether this answer settles `current`; a stale one sends the request again instead. */
     const settles = () => {
+      clearTimeout(hangTimer)
       if (flight !== current || current.controller !== controller) return false
       if (!current.stale) return true
       request(current)
@@ -85,6 +100,8 @@ export function createResource<T>(
       (cause: unknown) => {
         if (!settles()) return
         flight = null
+        const isRetried = options?.retriesFailedFirstLoad ?? true
+        if (value === undefined && isRetried) staleRetries.add(retry)
         current.reject(cause)
       },
     )
@@ -95,7 +112,7 @@ export function createResource<T>(
     // Callers observe a promise of their own, so a read all of them left would reject unhandled
     promise.catch(ignore)
     const current: Flight<T> = {
-      promise, resolve, reject, controller: new AbortController(), fresh: false, stale: false, sentAtMs: 0, waitingCallerCount: 0, held: false,
+      promise, resolve, reject, controller: new AbortController(), fresh: false, stale: false, sentAtMs: 0, connectionPool: 0, waitingCallerCount: 0, held: false,
     }
     flight = current
     request(current)
@@ -105,9 +122,10 @@ export function createResource<T>(
   const isHung = (current: Flight<T>) => Date.now() - current.sentAtMs >= HUNG_REQUEST_MS
 
   const replaceRequest = (current: Flight<T>) => {
+    leaveConnectionPool(current.connectionPool)
     current.controller.abort()
     current.controller = new AbortController()
-    request(current)
+    request(current, true)
   }
 
   /** Outdate `current`'s request, unless it already sees the change. */
@@ -142,7 +160,8 @@ export function createResource<T>(
       staleRetries.delete(retry)
       return
     }
-    if (value === undefined) return
+    const hasFailedFirstLoad = value === undefined && staleRetries.has(retry)
+    if (value === undefined && !hasFailedFirstLoad) return
     const current = flight ?? begin()
     current.held = true
     staleRetries.add(retry)
@@ -204,14 +223,14 @@ export function resourceFamily<T>(
   return Object.assign(member, { members: () => [...members.values()] })
 }
 
-/** Invalidate `resource` and wait for the re-read of a subscribed value. A failed read keeps the value and rejects nothing. */
+/** Invalidate `resource` and wait for the re-read of a held, subscribed value. A failed read keeps the value and rejects nothing. */
 export async function refresh<T>(resource: Resource<T>): Promise<void> {
   resource.invalidate()
   // Only a subscribed value survives `invalidate`, which already reads it
   if (resource.get() !== undefined) await resource.load().catch(ignore)
 }
 
-/** Read every resource again whose latest re-read failed, and run what `retryWhenStale` holds. */
+/** Read every subscribed resource again whose first load or latest re-read failed, and run what `retryWhenStale` holds. */
 export function revalidateStale(): void {
   [...staleRetries].forEach((retry) => retry())
 }
@@ -222,6 +241,45 @@ export function retryWhenStale(read: () => void, signal: AbortSignal): void {
   const once = () => { staleRetries.delete(once); read() }
   staleRetries.add(once)
   signal.addEventListener("abort", () => staleRetries.delete(once), { once: true })
+}
+
+/** Run `load`, failing it after `HUNG_REQUEST_MS`, when later requests leave its connection. */
+async function loadInTime<T>(load: (signal: AbortSignal) => Promise<T>, signal: AbortSignal): Promise<T> {
+  const attempt = new AbortController()
+  const aborted = Promise.withResolvers<never>()
+  attempt.signal.addEventListener("abort", () => aborted.reject(attempt.signal.reason), { once: true })
+  const stop = () => attempt.abort(signal.reason)
+  signal.addEventListener("abort", stop, { once: true })
+  const connectionPool = currentConnectionPool()
+  const hangTimer = setTimeout(() => {
+    leaveConnectionPool(connectionPool)
+    attempt.abort(new Error(`The backend did not respond within ${HUNG_REQUEST_MS / 1000} seconds.`))
+  }, HUNG_REQUEST_MS)
+  try {
+    return await Promise.race([load(attempt.signal), aborted.promise])
+  } finally {
+    clearTimeout(hangTimer)
+    signal.removeEventListener("abort", stop)
+    // One failed part of a joint load ends the others
+    attempt.abort()
+  }
+}
+
+/** Run the time-limited `load` until it succeeds, again after each failure for which `isRetryDue`. Rejects once `signal` aborts. */
+export async function loadWithRetries<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  signal: AbortSignal,
+  isRetryDue: (cause: unknown, failureCount: number) => boolean,
+): Promise<T> {
+  for (let failureCount = 1; ; failureCount += 1) {
+    signal.throwIfAborted()
+    try {
+      return await loadInTime(load, signal)
+    } catch (cause) {
+      if (signal.aborted || !isRetryDue(cause, failureCount)) throw cause
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
+  }
 }
 
 /** Run `forget` with every `resetResources`, for state kept beside a resource. */

@@ -72,7 +72,8 @@ export function threadPath(threadId: string, route: string): string {
 async function errorMessage(response: Response): Promise<string> {
   const body: unknown = await response.json().catch(() => undefined);
   const detail = isRecord(body) ? body.detail : undefined;
-  return typeof detail === "string" ? detail : `${response.status} ${response.statusText}`;
+  const message = isRecord(detail) ? detail.message : detail; // `{code, message}` where the caller may tell the error by a code
+  return typeof message === "string" ? message : `${response.status} ${response.statusText}`;
 }
 
 /** Secrets the backend pushed by value, held in memory only: a restart of genai-host loses them. No value is ever logged. */

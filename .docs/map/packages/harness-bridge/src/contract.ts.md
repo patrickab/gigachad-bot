@@ -41,6 +41,7 @@ Invariants:
 - `attachHooks` takes hooks without `alsoTools` (`AttachedRunHooks`): which calls are gated is fixed at `createSession`
 
 Facts:
+- A message the harness refuses to start a turn with, e.g. without a login, makes `send` reject `conflict` without a conflict reason
 - A Pi session's `withholdsSecrets` is on by default, also without `extras` or an agent definition; it hides variables from shell commands but not from the Pi process, so it is no sandbox
 - An older engine service sends no `item.appended`, only whole `item.updated`
 - The contract has no field for a tool choice or for provider-enforced output: how a harness gets a schema answered is its own matter
@@ -133,7 +134,7 @@ Facts:
 | [`BuiltinTool`](#interface-BuiltinTool) | type | ×8 | ×13 | `browser`: a browser the engine itself gives the session's agent, not a tool of the harness. | `packages/harness-bridge/src/contract.ts:210-220` |
 | [`McpServer`](#interface-McpServer) | type | ×8 | ×14 |  | `packages/harness-bridge/src/contract.ts:221-234` |
 | [`AgentDefinition`](#interface-AgentDefinition) | type | ×6 | ×7 |  | `packages/harness-bridge/src/contract.ts:235-257` |
-| [`Engine`](#interface-Engine) | interface | ×6 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:734-943` |
+| [`Engine`](#interface-Engine) | interface | ×6 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:734-946` |
 | [`InjectedContext`](#interface-InjectedContext) | type | ×2 | ×2 | A text for the session's agent that did not come from the user, with a one-line summary for the user. | `packages/harness-bridge/src/contract.ts:371-386` |
 | [`Notice`](#interface-Notice) | type | ×2 | ×3 |  | `packages/harness-bridge/src/contract.ts:338` |
 | [`SessionVisibility`](#interface-SessionVisibility) | type | ×2 | ×3 | Whether a consumer shows the session among the user's own; `hidden` is for one a program runs for itself, e.g. a… | `packages/harness-bridge/src/contract.ts:263` |
@@ -273,7 +274,7 @@ export type AgentDefinition
 
 <a id="interface-Engine"></a>
 
-**`Engine`** · `packages/harness-bridge/src/contract.ts:734-943` · interface · ×6 files · ×7 uses
+**`Engine`** · `packages/harness-bridge/src/contract.ts:734-946` · interface · ×6 files · ×7 uses
 
 ```ts
 export interface Engine

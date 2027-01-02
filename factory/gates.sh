@@ -27,8 +27,8 @@
 #                                         `<git common dir>/check-logs/`, by default the newest with times
 #
 # - Hermetic: the steps run under `env -i` with HOME, USER, PATH, LANG, TERM and TMPDIR, so nothing else a parent
-#   exports (run.sh's GIGACHAD_*, the production unit, a Pi session, the factory engine) changes a result. Beside them they
-#   see this script's GIGACHAD_CHECK_CLEAN and GIGACHAD_MACHINE_FILE (below) and, where set, FACTORY_SLOT_HELD,
+#   exports (run.sh's GIGACHAD_*, the production unit, a Pi session, the factory engine) changes a result. NO_COLOR=1 keeps
+#   their tools' output plain on any TERM, as this script parses it. Beside them they see this script's GIGACHAD_CHECK_CLEAN and GIGACHAD_MACHINE_FILE (below) and, where set, FACTORY_SLOT_HELD,
 #   FACTORY_TEST_JOBS and POSTGRES_TEST_DATABASE_URL
 # - The machine file (packages/machine-settings): the script takes `cores` from the caller's file through
 #   scripts/machine-settings.sh, and `factory slot` sees that file too. The steps get a GIGACHAD_MACHINE_FILE that does not
@@ -99,8 +99,8 @@
 #     top of src/frontend, src/frontend/packages/ and the map explorer's stylesheet
 #   - `lint`: eslint on the changed frontend files, all of them for the paths that run every frontend test and for a path no
 #     rule knows
-#   - `packages`: the packages it touches, memory-store also for src/frontend/lib/repo-map/ and lib/wheelGestures.ts, which its explorer imports, all of
-#     them for a path no rule knows
+#   - `packages`: the packages it touches, memory-store also for src/frontend/lib/repo-map/ and the gestures in lib/
+#     (wheelGestures.ts, twoFingerGesture.ts), which its explorer imports, all of them for a path no rule knows
 #   - python, genai-host, openapi, c4 and desktop run whole
 #   - A suite whose bun or vitest configuration loads a changed file before the tests runs in full, whatever package the file
 #     lies in (`select_suites_set_up_with`, also with --affected)
@@ -175,9 +175,11 @@
 #     Every Python file of src/ but the tests reaches it, as does a package's pyproject.toml
 #   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory and the agent
 #     definitions in agents/, whose descriptions the actions' help holds (scripts/sync-factory-answers.sh --check)
+#   - the tables by which the frontend checks those answers, beside the copies, with the answers' types there and in
+#     src/frontend/lib/domain/{brainstorm,factory,factoryAnswers}.ts, by the same command
 #   - the Python models (src/lib/NAME/generated_models.py) and the factory's published types with the answer schemas of
 #     packages/agent-factory and genai-host/src and the contracts in agents/, by the same command
-#   - Of src/frontend/ only these files and the packages (the generator's version) reach it
+#   - Of src/frontend/ only the files named here and the packages (the generator's version) reach it
 #   - A wave task's merge compares only the one its paths can change: the API types cost seconds, as they load the backend.
 #     Such a pass never counts for the whole step (`step_scope`)
 # - The root package.json is a bun workspace of agents, genai-host, packages/*, perf and src/c4: one bun.lock and one node_modules at the root.
@@ -250,7 +252,7 @@ if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
         $(declare -f own_run postgres_image start_postgres)
         own_run $$ $(printf %q "$run_folder")" </dev/null >/dev/null 2>&1 &
     exec nice -n 10 env -i \
-        GIGACHAD_CHECK_CLEAN=1 HOME="$HOME" USER="${USER:-$(id -un)}" LANG="${LANG:-C.UTF-8}" TERM="${TERM:-dumb}" \
+        GIGACHAD_CHECK_CLEAN=1 HOME="$HOME" USER="${USER:-$(id -un)}" LANG="${LANG:-C.UTF-8}" TERM="${TERM:-dumb}" NO_COLOR=1 \
         TMPDIR="$run_folder" PATH="$PATH" \
         ${GIGACHAD_MACHINE_FILE:+GIGACHAD_MACHINE_FILE="$GIGACHAD_MACHINE_FILE"} \
         ${XDG_CONFIG_HOME:+XDG_CONFIG_HOME="$XDG_CONFIG_HOME"} \
@@ -370,7 +372,8 @@ add_repository_wide_checks() {
         pyproject.toml|src/lib/*/pyproject.toml) own_tests+=("$MANIFESTS_TEST") ;;
         src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json) compares_api_types=1 ;;
         packages/*.test.ts|genai-host/*.test.ts) ;;
-        agents/*|packages/*.ts|genai-host/src/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*)
+        agents/*|packages/*.ts|genai-host/src/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*\
+            |src/frontend/lib/domain/brainstorm.ts|src/frontend/lib/domain/factory.ts|src/frontend/lib/domain/factoryAnswers.ts)
             compares_factory_answers=1 ;;
     esac
     # Quick tests of rules over many files, which a task breaks without changing them.
@@ -382,13 +385,16 @@ add_repository_wide_checks() {
             own_tests+=(packages/agent-factory/src/agents/{agent-contracts,role-child,tool-server}.test.ts) ;;
         packages/memory-store/ts/*.ts|packages/memory-store/ts/*.tsx)
             own_tests+=(packages/memory-store/ts/plugin-kit.test.ts) ;;
+        src/frontend/app/globals.css|src/frontend/app/*.tsx|src/frontend/components/*.tsx|src/frontend/features/*.tsx\
+            |src/frontend/packages/chat-ui/src/*.tsx)
+            own_tests+=(src/frontend/__tests__/hiddenUntilHover.test.ts) ;;
     esac
     case "$1" in
         # What the units' test reads: the units and their launchers, and what those call.
         deploy/*|packages/memory-store/ts/repo_map/deploy/*|run-backend.sh|run-preview-gate.sh|scripts/machine-settings.sh\
             |packages/machine-settings/src/*|src/lib/foundation/addresses.py|tests/shell.py)
             own_tests+=(tests/test_deploy_units.py) ;;
-        scripts/sync-factory-answers.sh|packages/agent-factory/scripts/generate-models.ts)
+        scripts/sync-factory-answers.sh|packages/agent-factory/scripts/generate-models.ts|packages/agent-factory/scripts/generate-answer-tables.ts)
             own_tests+=(tests/test_factory_answers_copy.py) ;;
     esac
 }
@@ -527,7 +533,8 @@ EXPLORER_ZOOM=packages/memory-store/apps/repo-map-explorer/page/zoom.ts
 EXPLORER_STYLES=packages/memory-store/ts/repo_map/visualize/styles.css
 # The browser modules of the repo map, which the explorer imports from the frontend
 EXPLORER_MODULES=src/frontend/lib/repo-map/
-EXPLORER_GESTURES=src/frontend/lib/wheelGestures.ts
+EXPLORER_WHEEL=src/frontend/lib/wheelGestures.ts
+EXPLORER_TOUCH=src/frontend/lib/twoFingerGesture.ts
 
 # Sets `reached_steps` to the steps a change of path $1 reaches. A path no rule knows reaches every step but desktop.
 set_reached_steps() {
@@ -535,7 +542,8 @@ set_reached_steps() {
         .docs/*|docs/*|explorations/*|README.md|CHANGELOG.md|CONTEXT.md|LICENSE|"") reached_steps="" ;;
         src/desktop/*) reached_steps="desktop" ;;
         src/frontend/next.config.mjs|src/frontend/lib/platform/*) reached_steps="lint types frontend desktop" ;;
-        src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
+        src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json\
+            |src/frontend/lib/domain/brainstorm.ts|src/frontend/lib/domain/factory.ts|src/frontend/lib/domain/factoryAnswers.ts)
             reached_steps="lint types frontend openapi" ;;
         # The cases the frontend's and the Python tests share.
         src/frontend/lib/__tests__/*Cases.json) reached_steps="lint types frontend python" ;;
@@ -543,7 +551,7 @@ set_reached_steps() {
         src/frontend/components/content/HtmlFrame.tsx) reached_steps="lint types frontend python" ;;
         # src/lib/assistant/tests/test_chat_tools.py reads these cases too.
         src/frontend/features/chat/__tests__/attachedFilesCases.json) reached_steps="lint types frontend python" ;;
-        "$EXPLORER_MODULES"*|"$EXPLORER_GESTURES") reached_steps="lint types frontend packages" ;;
+        "$EXPLORER_MODULES"*|"$EXPLORER_WHEEL"|"$EXPLORER_TOUCH") reached_steps="lint types frontend packages" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
         # tests/test_prompt_store.py reads the tools a chat offers.
         genai-host/src/tools/chatTools.ts) reached_steps="types genai-host openapi python" ;;
@@ -606,7 +614,7 @@ reached_package_dirs() {
         [[ ! -d $dir ]] || printf '%s/\n' "$dir"
     done < <({
         grep -oE '^packages/[^/]+' <<<"$paths" || true
-        ! grep -qE "^($EXPLORER_MODULES|$EXPLORER_GESTURES$)" <<<"$paths" || echo packages/memory-store
+        ! grep -qE "^($EXPLORER_MODULES|$EXPLORER_WHEEL$|$EXPLORER_TOUCH$)" <<<"$paths" || echo packages/memory-store
         ! grep -q '^agents/' <<<"$paths" || echo packages/agent-factory
         ! grep -qE '^perf/.*\.(ts|json)$' <<<"$paths" || grep -l '"perf": "workspace:' packages/*/package.json | sed 's|/package.json$||'
         ! grep -qE '^agents/(.*\.ts|package\.json)$' <<<"$paths" ||

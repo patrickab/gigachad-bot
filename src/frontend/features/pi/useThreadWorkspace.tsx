@@ -9,12 +9,13 @@ import { PinnedPanel, usePanelTabShown, usePanelView } from "@/features/editor/F
 import { ReviewButton } from "@/features/editor/diff/ReviewAnnotations"
 import { LazyBranchDiff, LazyDiffViewer } from "@/features/editor/diff/LazyDiffViewer"
 import { useReviewNotes } from "@/features/editor/diff/review"
-import { saveOpenDocument } from "@/features/editor/openDocuments"
+import { useLeaveOnceSaved } from "@/features/editor/openDocuments"
 import { piSessionCheckout, usePiRepositoriesRead } from "@/features/threads/sessionCheckouts"
 import { useBranchReview, useLiveBranchDiff } from "@/features/editor/diff/useBranchDiff"
 import { useThreadSelector } from "@/features/threads/useThread"
+import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { isWorkspaceEnded, useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
-import { readThreadWorkspaceDiff, sendToThread, type LiveThreadState } from "@/lib/client"
+import { readThreadWorkspaceDiff, type LiveThreadState } from "@/lib/client"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
 import type { DiffStart } from "@/lib/domain/files"
 import type { ThreadWorkspace as WorkspaceState } from "@/lib/domain/threads"
@@ -30,12 +31,11 @@ export interface ThreadWorkspace {
 }
 
 const selectCwd = (state: LiveThreadState) => state.summary?.cwd ?? null
-const selectIsRunning = (state: LiveThreadState) => state.summary?.status === "running"
 
 /** Send `text` to the thread's agent: steering its running turn, else as a new prompt. */
 function useSendToThread(threadId: string): (text: string) => Promise<void> {
-  const isRunning = useThreadSelector(threadId, selectIsRunning)
-  return useCallback((text: string) => sendToThread(threadId, text, [], isRunning ? "steer" : "prompt"), [threadId, isRunning])
+  const { send } = useThreadFollowUps(threadId)
+  return useCallback((text: string) => send(text, [], "steer"), [send])
 }
 
 interface DiffProps {
@@ -119,20 +119,17 @@ export function useThreadWorkspace(threadId: string): ThreadWorkspace {
     setEditedCheckout(null)
   }, [])
   const { isShown, close, toggle } = usePanelView(DIFF_TAB_ID, openDiff, dropDiff)
+  const leaveOnceSaved = useLeaveOnceSaved(checkoutDiffId(threadId))
+  const closeSaved = useCallback(() => void leaveOnceSaved(close), [leaveOnceSaved, close])
   const controls = useMemo(() => {
-    // Closing ends the editor's session: what cannot be stored stays open
-    const saveAndClose = async () => {
-      if (await saveOpenDocument(checkoutDiffId(threadId))) close()
-    }
     const toggleDiff = () => {
-      const isClosingEdit = isShown && editedCheckout !== null
-      if (isClosingEdit) return void saveAndClose()
-      if (!isShown) startInteraction("open_diff")
+      if (isShown) return closeSaved()
+      startInteraction("open_diff")
       toggle()
     }
     return <ThreadWorkspaceControls threadId={threadId} onToggleDiff={toggleDiff} />
-  }, [threadId, isShown, editedCheckout, close, toggle])
+  }, [threadId, isShown, closeSaved, toggle])
   const panel = openedCount === null ? null
-    : <DiffTab threadId={threadId} openedCount={openedCount} editedCheckout={editedCheckout} onEditedCheckoutChange={setEditedCheckout} onClose={close} />
+    : <DiffTab threadId={threadId} openedCount={openedCount} editedCheckout={editedCheckout} onEditedCheckoutChange={setEditedCheckout} onClose={closeSaved} />
   return { controls, panel }
 }

@@ -1,77 +1,14 @@
-// The phone's view of a PDF file: the pages at phone width, zoomed by pinch or buttons, as the shared viewer's own zoom
-// controls need a mouse.
+// The phone's view of a PDF file: the shared viewer over the whole screen, which also ends the measured opening of the file.
 "use client"
 
-import { useLayoutEffect, useRef, useState } from "react"
-import { Minus, Plus } from "lucide-react"
+import { useState } from "react"
 import { fileViewerRawUrl } from "@/lib/client"
-import { useDebouncedValue } from "@/hooks/useDebouncedValue"
-import { useElementSize } from "@/hooks/useElementSize"
-import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { LazyPdfViewer } from "@/components/content/LazyPdfViewer"
 import { useFilePainted } from "../ui"
-import { PAGE_SIDE_GAP, RENDER_WIDTH } from "@/components/content/pdf/pdfLayout"
-import { ViewControlButton, ViewControls } from "./ViewControls"
-
-const MIN_ZOOM = 1
-const ZOOM_STEP = 0.5
-const ZOOM_SETTLE_MS = 150
-const WIDEST_FRAME_PX = RENDER_WIDTH + 2 * PAGE_SIDE_GAP
 
 /** `documentKey` names the document when its `path` changes with its content: page and zoom are kept. */
 export function PdfFileView({ path, documentKey = path }: { path: string; documentKey?: string }) {
-  const frameHostRef = useRef<HTMLDivElement>(null)
-  const { width: hostWidth } = useElementSize(frameHostRef)
-  const maxZoom = hostWidth > 0 ? Math.max(MIN_ZOOM, WIDEST_FRAME_PX / hostWidth) : MIN_ZOOM
-  const [zoom, setZoom] = useState(MIN_ZOOM)
-  // The spot that stays put while zooming: px from the host's left edge, and from the frame's
-  const [anchor, setAnchor] = useState({ hostX: 0, frameX: 0 })
-  const settledZoom = useDebouncedValue(zoom, ZOOM_SETTLE_MS)
   const [hasDrawnPage, setDrawnPage] = useState(false)
   useFilePainted(hasDrawnPage)
-
-  const zoomTo = (nextZoom: number, hostX: number) => {
-    const scrollLeft = frameHostRef.current?.scrollLeft ?? 0
-    setAnchor({ hostX, frameX: scrollLeft + hostX })
-    setZoom(Math.min(maxZoom, Math.max(MIN_ZOOM, nextZoom)))
-  }
-  const stepZoom = (direction: 1 | -1) => zoomTo(zoom + direction * ZOOM_STEP, hostWidth / 2)
-
-  useTwoFingerGesture(frameHostRef, {
-    begin: () => zoom,
-    update: (startZoom, frame) => zoomTo(startZoom * frame.ratio, frame.cx),
-  })
-
-  const appliedZoomRef = useRef(settledZoom)
-  useLayoutEffect(() => {
-    const host = frameHostRef.current
-    const ratio = settledZoom / appliedZoomRef.current
-    appliedZoomRef.current = settledZoom
-    if (!host || ratio === 1) return
-    host.scrollLeft = anchor.frameX * ratio - anchor.hostX
-  }, [settledZoom, anchor])
-
-  const previewScale = zoom / settledZoom
-  const previewOrigin = `${anchor.frameX}px 0`
-  return (
-    <div className="relative h-full">
-      <div ref={frameHostRef} className="h-full overflow-x-auto overflow-y-hidden touch-pan-x touch-pan-y">
-        <div
-          className="h-full"
-          style={{ width: hostWidth * settledZoom || "100%", transform: `scale(${previewScale})`, transformOrigin: previewOrigin }}
-        >
-          <LazyPdfViewer url={fileViewerRawUrl(path)} documentKey={documentKey} onPageRenderSettled={() => setDrawnPage(true)} />
-        </div>
-      </div>
-      <ViewControls>
-        <ViewControlButton label="Zoom out" onClick={() => stepZoom(-1)} disabled={zoom <= MIN_ZOOM}>
-          <Minus className="h-4 w-4" aria-hidden="true" />
-        </ViewControlButton>
-        <span className="min-w-12 text-center text-xs tabular-nums text-ink-muted">{Math.round(zoom * 100)}%</span>
-        <ViewControlButton label="Zoom in" onClick={() => stepZoom(1)} disabled={zoom >= maxZoom}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-        </ViewControlButton>
-      </ViewControls>
-    </div>
-  )
+  return <LazyPdfViewer url={fileViewerRawUrl(path)} documentKey={documentKey} onPageRenderSettled={() => setDrawnPage(true)} />
 }

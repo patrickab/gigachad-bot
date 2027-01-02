@@ -1,7 +1,7 @@
 // The way of a workspace's work into its target as a chain of steps: Review and Fix, as many rounds as it took, Merge, Full run.
 import { SEVERITIES } from "@/lib/domain/severities"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
-import { LANDING_FAILURES } from "./threadWorkspace"
+import { LANDING_FAILURES, NOTHING_TO_MERGE } from "./threadWorkspace"
 import { clockLabel, progressLabel } from "./WorkspaceProgress"
 
 export type ReviewRound = ThreadWorkspace["review_rounds"][number]
@@ -88,9 +88,6 @@ function mergeState(workspace: ThreadWorkspace): Pick<OtherStep, "state" | "note
   if (landing?.reason === NOTHING_TO_MERGE) return { state: "waiting", note: "Nothing to merge" }
   return { state: "waiting", note: state === "conflict" ? "Conflicts with the target" : "" }
 }
-
-/** The factory's reason for a landing without any work. */
-const NOTHING_TO_MERGE = "empty"
 
 /** Why the workspace's merge stands still until the user acts, null while nothing failed or the agent is on it. */
 export function mergeFailure({ state, last_land: landing, follow_up: followUp, conflict }: ThreadWorkspace): string | null {

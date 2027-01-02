@@ -102,8 +102,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`get_file_roots`](#interface-get_file_roots) | function | ×14 | ×49 |  | `src/backend/routes/deps.py:211-215` |
+| [`get_project_store`](#interface-get_project_store) | function | ×8 | ×29 |  | `src/backend/routes/deps.py:190-195` |
 | [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×17 |  | `src/backend/routes/deps.py:138-139` |
-| [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:190-195` |
 | [`get_thread_owners`](#interface-get_thread_owners) | function | ×6 | ×7 |  | `src/backend/routes/deps.py:66-67` |
 | [`get_document_store`](#interface-get_document_store) | function | ×5 | ×16 |  | `src/backend/routes/deps.py:134-135` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×8 |  | `src/backend/routes/deps.py:245-246` |
@@ -153,17 +153,9 @@ def get_file_roots(
 ) -> FileRoots
 ```
 
-<a id="interface-get_asset_store"></a>
-
-**`get_asset_store`** · `src/backend/routes/deps.py:138-139` · function · ×7 files · ×17 uses
-
-```python
-def get_asset_store(scope: UserScope = Depends(get_user_scope)) -> AssetStore
-```
-
 <a id="interface-get_project_store"></a>
 
-**`get_project_store`** · `src/backend/routes/deps.py:190-195` · function · ×7 files · ×27 uses
+**`get_project_store`** · `src/backend/routes/deps.py:190-195` · function · ×8 files · ×29 uses
 
 ```python
 def get_project_store(
@@ -171,6 +163,14 @@ def get_project_store(
     chats: ChatStore = Depends(get_chat_store),
     identity: RequestIdentity = Depends(get_request_identity),
 ) -> ProjectStore
+```
+
+<a id="interface-get_asset_store"></a>
+
+**`get_asset_store`** · `src/backend/routes/deps.py:138-139` · function · ×7 files · ×17 uses
+
+```python
+def get_asset_store(scope: UserScope = Depends(get_user_scope)) -> AssetStore
 ```
 
 <a id="interface-get_thread_owners"></a>

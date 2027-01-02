@@ -1,5 +1,5 @@
 // The platform of the Tauri app on Linux, Windows and Android; "desktop" names all three.
-// Creating it also opens external links in the system browser, applies the page zoom and updates the app.
+// Creating it also opens external links in the system browser, applies the page zoom and updates the app, on Windows after a click.
 import { closeWebNotification, notifyThroughWebApi, pickFilesThroughInput } from "./browser"
 import type { Platform } from "./index"
 import { OWN_WHEEL_ATTRIBUTE } from "../wheelGestures"
@@ -32,7 +32,7 @@ const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i
 const WRAPPING = /^[\s`'"<]+|[\s`'">]+$/g
 const HOSTNAME = /^(\[[\da-f:.]+\]|[a-z\d.-]+)$/i
 
-export const UPDATING_INDICATOR_ID = "desktop-updating"
+const UPDATE_PILL_ID = "desktop-updating"
 
 type UpdateCheck = { kind: "none" } | { kind: "available"; version: string }
 
@@ -183,13 +183,13 @@ function installZoom(page: Window, internals: TauriInternals): void {
   page.addEventListener("wheel", onWheel, { capture: true, passive: false })
 }
 
-/** Returns the indicator's removal. */
-function showUpdatingIndicator(page: Window): () => void {
-  const indicator = page.document.createElement("div")
-  indicator.id = UPDATING_INDICATOR_ID
-  indicator.setAttribute("role", "status")
-  indicator.textContent = "Updating…"
-  Object.assign(indicator.style, {
+/** Show the update pill in the window's corner, in place of an earlier one. */
+function showUpdatePill(page: Window, ...content: (string | Node)[]): HTMLElement {
+  page.document.getElementById(UPDATE_PILL_ID)?.remove()
+  const pill = page.document.createElement("div")
+  pill.id = UPDATE_PILL_ID
+  pill.append(...content)
+  Object.assign(pill.style, {
     position: "fixed",
     bottom: "12px",
     right: "12px",
@@ -200,25 +200,60 @@ function showUpdatingIndicator(page: Window): () => void {
     background: "var(--surface-elevated)",
     color: "var(--ink-muted)",
     border: "1px solid var(--divider)",
-    pointerEvents: "none",
   })
   // The module may load before `<body>` exists
-  ;(page.document.body ?? page.document.documentElement).append(indicator)
-  return () => indicator.remove()
+  ;(page.document.body ?? page.document.documentElement).append(pill)
+  return pill
 }
 
-/** Install a newer app build if there is one; the app relaunches on success, Android installs it once the app is left. */
-async function updateApp(page: Window, internals: TauriInternals): Promise<void> {
-  let removeIndicator: (() => void) | undefined
+function createPillButton(page: Window, text: string): HTMLButtonElement {
+  const button = page.document.createElement("button")
+  button.textContent = text
+  button.style.cursor = "pointer"
+  return button
+}
+
+/** Offer the update until the user accepts it (true) or puts it away for this page load (false). */
+function offerUpdate(page: Window): Promise<boolean> {
+  const accept = createPillButton(page, "Update and restart")
+  const dismiss = createPillButton(page, "✕")
+  dismiss.setAttribute("aria-label", "Later")
+  dismiss.style.marginLeft = "10px"
+  const pill = showUpdatePill(page, accept, dismiss)
+  return new Promise((resolve) => {
+    accept.addEventListener("click", () => resolve(true), { once: true })
+    dismiss.addEventListener(
+      "click",
+      () => {
+        pill.remove()
+        resolve(false)
+      },
+      { once: true },
+    )
+  })
+}
+
+function showUpdatingPill(page: Window): HTMLElement {
+  const pill = showUpdatePill(page, "Updating…")
+  pill.setAttribute("role", "status")
+  pill.style.pointerEvents = "none"
+  return pill
+}
+
+/** Install a newer app build if there is one: Linux runs it from the next start, Android installs it once the app is left. */
+async function updateApp(page: Window, internals: TauriInternals, os: string | undefined): Promise<void> {
+  let updatingPill: HTMLElement | undefined
   try {
     const check = (await internals.invoke("desktop_update_check")) as UpdateCheck
     if (check.kind !== "available") return
-    removeIndicator = showUpdatingIndicator(page)
+    // The Windows installer ends the app, and with it a running chat reply and unsent text
+    if (os === "windows" && !(await offerUpdate(page))) return
+    updatingPill = showUpdatingPill(page)
     await internals.invoke("desktop_update_install")
   } catch (error) {
     console.warn("desktop update failed", error)
   } finally {
-    removeIndicator?.()
+    updatingPill?.remove()
   }
 }
 
@@ -235,8 +270,7 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
   installExternalLinkHandler(page, openExternal)
   // Android's webview has no zoom command
   if (settings.os !== "android") installZoom(page, internals)
-  // Only as the page loads: the relaunch would end a running turn
-  if (settings.serverOrigin) void updateApp(page, internals)
+  if (settings.serverOrigin) void updateApp(page, internals, settings.os)
   return {
     kind: "desktop",
     serverOrigin: () => settings.serverOrigin,

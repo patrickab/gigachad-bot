@@ -1,5 +1,6 @@
 // The addresses of the phone UI's pages under `/m`. The static export has no dynamic segments, so ids ride in the query string;
 // hrefs are app-relative, raw URLs go through `appPath`.
+import { appPath } from "@/lib/paths"
 
 export type MobileFileKind = "document" | "pdf" | "architecture"
 
@@ -10,6 +11,7 @@ export const FILES_HREF = "/m/files"
 export const FACTORY_HREF = "/m/factory"
 export const NEW_HREF = "/m/new"
 const CANVAS_PATH = "/m/canvas"
+const THREAD_PATH = "/m/thread"
 
 export type NewSessionKind = "agent" | "chat" | "task"
 
@@ -18,7 +20,12 @@ function withQuery(path: string, params: Record<string, string>): string {
 }
 
 export function threadHref(threadId: string): string {
-  return withQuery("/m/thread", { id: threadId })
+  return withQuery(THREAD_PATH, { id: threadId })
+}
+
+/** The thread a page's address shows, null for any page but a thread's. */
+export function threadOfAddress({ pathname, search }: Pick<Location, "pathname" | "search">): string | null {
+  return pathname === appPath(THREAD_PATH) ? new URLSearchParams(search).get("id") : null
 }
 
 export function chatHref(historyFile: string): string {

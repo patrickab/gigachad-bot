@@ -53,6 +53,7 @@ Facts:
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/plan-card.ts`](../views/plan-card.ts.md)
+- [`packages/agent-factory/src/views/view-fixtures.ts`](../views/view-fixtures.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 
@@ -66,10 +67,10 @@ Facts:
 | [`BRAINSTORM_DIFF`](#interface-BRAINSTORM_DIFF) | constant | ×2 | ×3 | The type of the session message whose card shows what changed in the session's brainstorm. | `packages/agent-factory/src/base/card.ts:10` |
 | [`CardFinding`](#interface-CardFinding) | type | ×2 | ×3 |  | `packages/agent-factory/src/base/card.ts:15` |
 | [`CardTask`](#interface-CardTask) | type | ×2 | ×3 | A wave's task; `commit` the one it landed, absent when it landed none. | `packages/agent-factory/src/base/card.ts:19` |
+| [`CardTone`](#interface-CardTone) | type | ×2 | ×5 |  | `packages/agent-factory/src/base/card.ts:13` |
 | [`CardKind`](#interface-CardKind) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/card.ts:12` |
 | [`CardSection`](#interface-CardSection) | type | ×1 | ×4 | One section of a plan's summary; `items` is never empty. | `packages/agent-factory/src/base/card.ts:34` |
 | [`CardSpecification`](#interface-CardSpecification) | type | ×1 | ×1 | One specification of a landed plan; `cost` in DOLLARS, unlike `FactoryCard.cost`. | `packages/agent-factory/src/base/card.ts:21-32` |
-| [`CardTone`](#interface-CardTone) | type | ×1 | ×4 |  | `packages/agent-factory/src/base/card.ts:13` |
 | [`CardCommit`](#interface-CardCommit) | type | ×0 | ×0 | A commit: `sha` short (8 characters), `subject` its subject line. | `packages/agent-factory/src/base/card.ts:17` |
 
 <a id="interface-card"></a>
@@ -128,6 +129,14 @@ export type CardTask
 
 A wave's task; `commit` the one it landed, absent when it landed none.
 
+<a id="interface-CardTone"></a>
+
+**`CardTone`** · `packages/agent-factory/src/base/card.ts:13` · type · ×2 files · ×5 uses
+
+```ts
+export type CardTone
+```
+
 <a id="interface-CardKind"></a>
 
 **`CardKind`** · `packages/agent-factory/src/base/card.ts:12` · type · ×1 files · ×2 uses
@@ -155,14 +164,6 @@ export type CardSpecification
 ```
 
 One specification of a landed plan; `cost` in DOLLARS, unlike `FactoryCard.cost`.
-
-<a id="interface-CardTone"></a>
-
-**`CardTone`** · `packages/agent-factory/src/base/card.ts:13` · type · ×1 files · ×4 uses
-
-```ts
-export type CardTone
-```
 
 <a id="interface-CardCommit"></a>
 

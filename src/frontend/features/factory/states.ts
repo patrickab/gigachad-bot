@@ -1,18 +1,9 @@
-// What the factory screens show of a task's state: its status line, tone and board column. Also whether a task's or wave's row moved.
+// What the factory screens show of a task's state: its status line, tone and board column.
+// Also whether a task's or wave's row moved.
 import { RATE_LIMIT_WAIT_REASON } from "agent-factory/answers"
 import type { StatusTone } from "@/components/ui/StatusDot"
-import { TASK_STATE_LABELS, type FactoryShownState, type FactoryTask, type FactoryTaskState, type FactoryWaveRow } from "@/lib/domain/factory"
-
-/** The state the screens show for `task`: `interrupted` before any other, `starting` until it has one. */
-export function shownState(task: Pick<FactoryTask, "state" | "interrupted">): FactoryShownState {
-  if (task.interrupted) return "interrupted"
-  return task.state === null ? "starting" : knownState(task.state)
-}
-
-/** `unknown` for a state this frontend does not know. */
-export function knownState(state: FactoryTaskState): FactoryShownState {
-  return Object.hasOwn(TASK_STATE_LABELS, state) ? state : "unknown"
-}
+import { TASK_STATE_LABELS, type FactoryShownState, type FactoryTask, type FactoryWaveRow } from "@/lib/domain/factory"
+import { shownState } from "./panel/taskLook"
 
 interface BoardColumn {
   id: string
@@ -31,8 +22,6 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = [
   { id: "merging", title: "Merging", states: ["merging"], tone: "landing" },
   { id: "finished", title: "Finished", states: ["done", "cancelled"], tone: "done" },
 ]
-
-export const FINISHED_STATES: readonly FactoryShownState[] = ["done", "cancelled"]
 
 /** The shown state, the round once the first one started, and until when the task waits for a rate limit. */
 export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" | "round"> & Partial<Pick<FactoryTask, "reason">>): string {
@@ -70,4 +59,5 @@ export function waveRevision(wave: FactoryWaveRow): string {
   return `${wave.stage}|${wave.reason ?? ""}|${Number(wave.running)}|${Number(wave.interrupted)}|${Number(wave.attention)}|${taskStates}|${wave.endedAt ?? ""}|${wave.usage?.output ?? ""}`
 }
 
+export { FINISHED_STATES, knownState, shownState } from "./panel/taskLook"
 export { isWaveFinal, waveTone } from "./panel/waveTone"

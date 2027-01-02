@@ -25,8 +25,8 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../../features/mobile/thread/transcriptParts.tsx.md)
-- [`src/frontend/features/pi/FactoryNoticeRows.tsx`](../../features/pi/FactoryNoticeRows.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../features/pi/ThreadTranscript.tsx.md)
+- [`src/frontend/features/threads/FactoryNoticeRows.tsx`](../../features/threads/FactoryNoticeRows.tsx.md)
 
 ## Interfaces
 

@@ -3,7 +3,7 @@
 import asyncio
 import base64
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Coroutine, Iterable, Iterator
-from contextlib import aclosing, contextmanager
+from contextlib import aclosing, asynccontextmanager, contextmanager
 import gzip
 import hashlib
 import json
@@ -12,19 +12,21 @@ from typing import Any
 import zlib
 
 import brotli
-from fastapi import HTTPException, Request, Response
+from fastapi import HTTPException, Request, Response, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
+from sse_starlette.event import ServerSentEvent
 from sse_starlette.sse import EventSourceResponse
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from starlette.websockets import WebSocketDisconnect, WebSocketState
 from uvicorn.protocols.websockets import websockets_sansio_impl
 from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFactory
 
 from lib.model_access import completions
 
-# `(exceptions, status, detail)`: a `None` detail stands for the exception's own message
-Rule = tuple[type[Exception] | tuple[type[Exception], ...], int, str | None]
+# `(exceptions, status, detail)`: a `None` detail stands for the exception's own message, a dict holds `code` and `message`
+Rule = tuple[type[Exception] | tuple[type[Exception], ...], int, str | dict[str, str] | None]
 
 _DATA_URI_RE = re.compile(r"data:image/\w+;base64,(.+)")
 
@@ -69,7 +71,9 @@ def decode_image(base64_data: str | None) -> bytes | None:
     return base64.b64decode(base64_data)
 
 
+# A page that got one of these drops the connection once it is silent for three of them (`streams/connection.ts`)
 _HEARTBEAT_SECONDS = 15
+_HEARTBEAT_TYPE = "ping"
 _SSE_HEADERS = {
     # Some reverse proxies would hold a small stream back until it ends
     "Cache-Control": "no-cache, no-transform",
@@ -115,8 +119,34 @@ def sse_tool_event_stream(events: AsyncGenerator[tuple[str, Any], None]) -> Even
 
 
 def live_stream(events: AsyncIterator[dict[str, str]]) -> EventSourceResponse:
-    """Serve long-lived SSE events, pinging idle connections so proxies keep them open."""
-    return EventSourceResponse(events, ping=_HEARTBEAT_SECONDS)
+    """Serve long-lived SSE events with a regular `ping` event, which keeps proxies from closing an idle connection."""
+
+    def ping() -> ServerSentEvent:
+        # The library's own ping is a comment, and a browser drops an event without data: a page would see neither
+        return ServerSentEvent(event=_HEARTBEAT_TYPE, data="{}")
+
+    return EventSourceResponse(events, ping=_HEARTBEAT_SECONDS, ping_message_factory=ping)
+
+
+@asynccontextmanager
+async def heartbeat(websocket: WebSocket) -> AsyncIterator[None]:
+    """Send `{"type": "ping"}` regularly on the accepted *websocket* during the block, also beside other senders."""
+
+    async def ping() -> None:
+        while True:
+            await asyncio.sleep(_HEARTBEAT_SECONDS)
+            if websocket.application_state is not WebSocketState.CONNECTED:
+                return
+            try:
+                await websocket.send_json({"type": _HEARTBEAT_TYPE})
+            except WebSocketDisconnect:
+                return
+
+    pinging = asyncio.create_task(ping())
+    try:
+        yield
+    finally:
+        pinging.cancel()
 
 
 # The browser may keep the answer but asks on every use whether it changed

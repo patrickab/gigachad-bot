@@ -4,6 +4,7 @@ Draws one chat message: a question with its attachments, or an answer with its f
 
 Consumes:
 - An answer split into reasoning and text segments, in the order the model wrote them
+- The failure of a reply that did not complete, as a field beside its text
 
 Provides:
 - The message with its actions: edit for questions, copy and branch for answers
@@ -11,6 +12,7 @@ Provides:
 - An answer with one fold per reasoning segment at its place in the text, also for collapsed previews
 - One outline and one set of heading links for the whole answer, however many reasoning blocks lie between its texts
 - A reveal counter that opens all reasoning of an answer in the commit it changes in, for search hits
+- The failure of an answer below it, as an error text that is not part of the copied text
 
 Invariants:
 - Message text sits in an element marked `data-chat-text="<index>:<role>"`, which the search highlight looks up
@@ -37,6 +39,7 @@ Facts:
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/markdown/Outline.tsx`](../../../components/content/markdown/Outline.tsx.md)
 - [`src/frontend/components/content/markdown/anchors.ts`](../../../components/content/markdown/anchors.ts.md)
+- [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/conversation/MessageAttachments.tsx`](../../conversation/MessageAttachments.tsx.md)
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../../conversation/TurnQuestion.tsx.md)
 - [`src/frontend/lib/answerSegments.ts`](../../../lib/answerSegments.ts.md)
@@ -50,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantMessageContent`](#interface-AssistantMessageContent) | function | ×1 | ×1 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:85-105` |
-| [`ChatMessage`](#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:158` |
+| [`AssistantMessageContent`](#interface-AssistantMessageContent) | function | ×1 | ×1 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:88-108` |
+| [`ChatMessage`](#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:162` |
 
 <a id="interface-AssistantMessageContent"></a>
 
-**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:85-105` · function · ×1 files · ×1 uses
+**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:88-108` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AssistantMessageContent({ content, isStreaming = false, compact, headOnly = false, reasoningRevealSeq }: AssistantMessageContentProps)
@@ -63,7 +66,7 @@ export function AssistantMessageContent({ content, isStreaming = false, compact,
 
 <a id="interface-ChatMessage"></a>
 
-**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:158` · constant · ×1 files · ×2 uses
+**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:162` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const ChatMessage

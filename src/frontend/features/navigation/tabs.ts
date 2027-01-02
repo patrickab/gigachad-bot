@@ -5,12 +5,17 @@ import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { chatProjectOf, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { holdsFile, ITEM_KINDS, type ShownName } from "@/features/navigation/itemKinds"
 import { relocatedWorkbenchPath, workbenchKindOf } from "@/lib/domain/workbench"
-import { baseName, isInside, isNotebookPath, kindOf } from "@/lib/paths"
+import { baseName, isInside, kindOf } from "@/lib/paths"
 
 /** The open tabs, one of them in front. */
 export interface OpenTabs { tabs: Tab[]; activeId: string }
 
 export const frontTab = ({ tabs, activeId }: OpenTabs): Tab => tabs.find((tab) => tab.id === activeId)!
+
+/** The id under which `saveOpenDocument` saves the editors of `item` in tab `tabId`: its document's path. A session's path is only its repository, which other tabs show too, so it has an id of its tab's own. */
+export function savedItemId(tabId: string, item: WorkspaceItem): string {
+  return item.kind === "pi" ? `${tabId}:${item.kind}` : item.path
+}
 
 /** A fresh chat tab with `config` over the default tab config. */
 export function nextTab(config?: Partial<TabConfig>): Tab {
@@ -57,7 +62,7 @@ export function projectOfMovedFile(path: string, currentSlug: string | null): st
 export function renamedTab(tab: Tab, oldPath: string, newPath: string): Tab {
   const item = tab.workspaceItem
   if (!item || item.path !== oldPath || !holdsFile(item)) return tab
-  const sessionKey = item.kind === "workbench" || isNotebookPath(newPath) ? { sessionKey: item.sessionKey ?? oldPath } : {}
+  const sessionKey = item.kind === "workbench" || kindOf(newPath) === "notebook" ? { sessionKey: item.sessionKey ?? oldPath } : {}
   const movedItem = { ...item, path: newPath, projectSlug: projectOfMovedFile(newPath, item.projectSlug), viewName: undefined, ...sessionKey }
   return { ...tab, projectSlug: tab.itemHidden ? tab.projectSlug : movedItem.projectSlug, workspaceItem: movedItem }
 }
@@ -77,35 +82,18 @@ export function texBufferShown(tab: Tab, path: string): Tab {
   return { ...tab, ...showingItem({ ...item, path, sessionKey: item.sessionKey ?? item.path }) }
 }
 
-/** Whether `item` opens in a new tab instead of `active`: an image never replaces a LaTeX workbench, whose unsaved buffers would be lost. */
+/** Whether `item` opens in a new tab instead of `active`: an image opens beside a LaTeX workbench, which goes on with its Neovim session and chat. */
 export function opensBesideWorkbench(active: Tab | undefined, item: WorkspaceItem): boolean {
   const shown = active && shownItem(active)
   return item.kind === "document" && kindOf(item.path) === "image" && shown?.kind === "workbench" && workbenchKindOf(shown.path) === "latex"
 }
 
-/** The Pi item's thread, or the session of a tab saved before agent threads existed; null for a thread not started yet. */
-function piTargetOf(item: WorkspaceItem): { threadId: string } | { sessionId: string } | null {
-  if (item.kind !== "pi" || !item.pi) return null
-  if (item.pi.threadId) return { threadId: item.pi.threadId }
-  return item.pi.sessionId ? { sessionId: item.pi.sessionId } : null
-}
-
-function isSamePiTarget(item: WorkspaceItem | null, target: { threadId: string } | { sessionId: string }): boolean {
-  if (item?.kind !== "pi") return false
-  return "threadId" in target ? item.pi?.threadId === target.threadId : item.pi?.sessionId === target.sessionId
-}
-
 /** The tab that holds the same file, plugin, view or Pi thread as `item`, the active one first. Undefined for items that may open twice. */
 export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: string): Tab | undefined {
-  const piTarget = piTargetOf(item)
-  const isPlugin = item.kind === "plugin"
-  const isView = item.kind === "view"
-  if (!piTarget && !isPlugin && !isView && !holdsFile(item)) return undefined
-  const isSameContent = (shown: WorkspaceItem) => shown.path === item.path && shown.view === item.view
-    && (shown.viewRepo ?? null) === (item.viewRepo ?? null)
-    && (!isPlugin || shown.projectSlug === item.projectSlug)
-  const shows = ({ workspaceItem }: Tab) => workspaceItem?.kind === item.kind
-    && (piTarget ? isSamePiTarget(workspaceItem, piTarget) : isSameContent(workspaceItem))
+  const { identity } = ITEM_KINDS[item.kind]
+  const sought = identity(item)
+  if (sought === null) return undefined
+  const shows = ({ workspaceItem }: Tab) => workspaceItem?.kind === item.kind && identity(workspaceItem) === sought
   return tabs.find((tab) => tab.id === activeId && shows(tab)) ?? tabs.find(shows)
 }
 

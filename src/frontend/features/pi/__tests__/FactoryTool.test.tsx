@@ -75,6 +75,11 @@ describe("factory row", () => {
     expect(screen.getAllByText("default row")).toHaveLength(2)
   })
 
+  it("shows the same row when the name carries the tool server's prefix", () => {
+    show("mcp__factory__factory", { action: "waves.list" })
+    expect(screen.getByRole("button", { name: /factory.*waves/ })).toBeTruthy()
+  })
+
   it("names orchestrator messages and plan reads", () => {
     const id = "2a9081c8d4e5f607"
     show("factory", { action: "waves.message", id, text: "first\nsecond" })

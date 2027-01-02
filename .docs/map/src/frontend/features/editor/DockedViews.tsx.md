@@ -1,17 +1,17 @@
 # `src/frontend/features/editor/DockedViews.tsx`
 
-Shows the floating views docked in the current tab as tabs of its side panel.
+Shows the views docked in a tab as tabs of that tab's side panel.
 
 Consumes:
 - The open views and their kinds from the snap-view system
 - The side panel's pinned tabs
 
 Provides:
-- Each docked view's tab can be closed, which closes the view, or floated again by click or drag
+- Each docked view's panel tab can be closed, which closes the view once its kind saved it, or floated again by click or drag
 
 Facts:
 - A view whose panel tab is not shown is reported as covered
-- Outside a tab, or for an unknown kind, nothing is shown
+- Outside a tab, for a view on the stage or for an unknown kind, nothing is shown
 
 ## Directory
 

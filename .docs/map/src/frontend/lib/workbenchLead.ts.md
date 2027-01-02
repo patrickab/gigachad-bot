@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - The lead lines, and whether a thread is still owed them
 - A message text without its lead, so chat titles show the request
-- The delivery mode of a send: new turn while idle, else steering the running one or queued after it
+- The leads open document chats still owe their threads, for a thread's other views to send
 
 Invariants:
 - A lead is owed when the thread has no user message or its file moved, never judged by a message count
@@ -59,7 +59,6 @@ Facts:
 | [`hasFileMoved`](#interface-hasFileMoved) | function | ×1 | ×1 | Whether the file moved away from the shown thread since it was last told the file's path. | `src/frontend/lib/workbenchLead.ts:45-47` |
 | [`holdsUserMessage`](#interface-holdsUserMessage) | function | ×1 | ×1 |  | `src/frontend/lib/workbenchLead.ts:49-51` |
 | [`isLeadOwed`](#interface-isLeadOwed) | function | ×1 | ×1 | Whether the shown thread still has to be told its file: it holds no user message, or the file moved away from it. | `src/frontend/lib/workbenchLead.ts:54-56` |
-| [`sendModeOf`](#interface-sendModeOf) | function | ×1 | ×1 |  | `src/frontend/lib/workbenchLead.ts:64-67` |
 | [`withoutFileLead`](#interface-withoutFileLead) | function | ×1 | ×1 | `text`, a first message or a title cut from one, without its lead. | `src/frontend/lib/workbenchLead.ts:33-35` |
 | [`workbenchLead`](#interface-workbenchLead) | function | ×1 | ×1 |  | `src/frontend/lib/workbenchLead.ts:37-42` |
 | [`OwedLead`](#interface-OwedLead) | interface | ×0 | ×0 | A lead an open document's chat still owes its thread, for the thread's other views to send. | `src/frontend/lib/workbenchLead.ts:8-12` |
@@ -133,14 +132,6 @@ export function isLeadOwed(chat: OpenedWorkbenchChat, hasUserMessage: boolean): 
 ```
 
 Whether the shown thread still has to be told its file: it holds no user message, or the file moved away from it.
-
-<a id="interface-sendModeOf"></a>
-
-**`sendModeOf`** · `src/frontend/lib/workbenchLead.ts:64-67` · function · ×1 files · ×1 uses
-
-```ts
-export function sendModeOf(queueMode: "steer" | "followUp", isRunning: boolean): SendMode
-```
 
 <a id="interface-withoutFileLead"></a>
 

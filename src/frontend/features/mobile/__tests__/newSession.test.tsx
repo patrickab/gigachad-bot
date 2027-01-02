@@ -6,7 +6,7 @@ import type { Harness } from "@/lib/domain/threads"
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }))
 const backend = vi.hoisted(() => ({
   announceThread: vi.fn(), createThread: vi.fn(), startTask: vi.fn(), sendToThread: vi.fn(), fetchThreadDefaults: vi.fn(), fetchThreadBranches: vi.fn(), saveChat: vi.fn(),
-  uploadFactoryImage: vi.fn(),
+  uploadFactoryImage: vi.fn(), runThreadShell: vi.fn(),
 }))
 const REPOSITORIES = vi.hoisted(() => [{ path: "/w/repo", name: "repo", worktrees_path: "/w/worktrees/repo" }])
 const HARNESSES = vi.hoisted(() => [{
@@ -32,8 +32,9 @@ vi.mock("@/features/threads/threadLists", () => ({ useHarnessCatalog: () => ({ h
 vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/features/factory/useFactoryTasks")>()), startTask: backend.startTask }))
 
 import { chatDraftKey } from "../chat/newChat"
-import { readDraft, updateDraft } from "../drafts"
+import { readDraft, threadDraftKey, updateDraft } from "../drafts"
 import { NewSession } from "../new/NewSession"
+import { setUserSetting } from "@/lib/settings/userSettings"
 
 const CATALOG = { ollama: [], providers: [{ label: "OpenAI", provider_id: "openai", models: ["gpt"], source: null }], unavailable: [], defaults: {}, tab_order: [] }
 const LAST_MODEL = "openai/gpt"
@@ -84,6 +85,8 @@ describe("NewSession", () => {
   beforeEach(async () => {
     // Attached files outlive the screen
     updateDraft("new", { text: "", files: [], outgoing: null, error: null })
+    setUserSetting("launch_model", null)
+    setUserSetting("last_model", LAST_MODEL)
     vi.clearAllMocks()
     fetchHosts.mockResolvedValue([HERE])
     catalog.isRead = true
@@ -131,7 +134,56 @@ describe("NewSession", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/m/thread?id=t1"))
     expect(backend.createThread).toHaveBeenCalledTimes(1)
     expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo", branch: "main", model: expect.objectContaining({ harness: "pi-bare", model: "openai/gpt" }) })
-    expect(backend.sendToThread).toHaveBeenLastCalledWith("t1", "build it", [], "prompt")
+    expect(backend.sendToThread).toHaveBeenLastCalledWith("t1", "build it", [], "prompt", expect.any(String))
+  })
+
+  it("repeats an unchanged first message under its key, and sends a changed one under a new key", async () => {
+    backend.sendToThread.mockRejectedValue(new Error("no answer"))
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    for (const text of ["build it", "build it", "build it well"]) {
+      type(text)
+      press("Send")
+      await screen.findByText(/no answer/)
+    }
+    const [first, repeat, changed] = backend.sendToThread.mock.calls.map(([, , , , key]) => key)
+    expect(repeat).toBe(first)
+    expect(changed).not.toBe(first)
+  })
+
+  it("runs a typed shell command in the new thread instead of sending it to the agent", async () => {
+    backend.runThreadShell.mockResolvedValue(undefined)
+    await open("/m/new")
+    type("!!git status")
+    press("Send")
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/m/thread?id=t1"))
+    expect(backend.runThreadShell).toHaveBeenCalledWith("t1", "git status", false)
+    expect(backend.sendToThread).not.toHaveBeenCalled()
+  })
+
+  it("opens the thread while its first command still runs, and puts one that fails into the thread's draft with the reason", async () => {
+    const running = Promise.withResolvers<void>()
+    backend.runThreadShell.mockReturnValue(running.promise)
+    await open("/m/new")
+    type("!make build")
+    press("Send")
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/m/thread?id=t1"))
+    await act(async () => running.reject(new Error("no such folder")))
+    expect(readDraft(threadDraftKey("t1"))).toMatchObject({ text: "!make build", error: "no such folder" })
+    expect(field().value).toBe("")
+  })
+
+  it("shows the first shell command as on its way in the thread's field until it has run", async () => {
+    const running = Promise.withResolvers<void>()
+    backend.runThreadShell.mockReturnValue(running.promise)
+    backend.createThread.mockResolvedValueOnce({ threadId: "t-shell" })
+    await open("/m/new")
+    type("!npm test")
+    press("Send")
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/m/thread?id=t-shell"))
+    expect(readDraft(threadDraftKey("t-shell")).outgoing).toMatchObject({ text: "!npm test" })
+    await act(async () => running.resolve())
+    expect(readDraft(threadDraftKey("t-shell"))).toMatchObject({ text: "", outgoing: null })
   })
 
   it("announces the agent session it will create once per choice, and neither a chat nor a factory task", async () => {
@@ -317,6 +369,34 @@ describe("NewSession", () => {
     await screen.findByText(/settings are away/)
     expect(field().value).toBe("build it")
     expect(backend.createThread).not.toHaveBeenCalled()
+  })
+
+  it("starts although the defaults cannot be read when no last used model depends on them", async () => {
+    setUserSetting("last_model", null)
+    backend.fetchThreadDefaults.mockRejectedValue(new Error("no answer"))
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    type("build it")
+    press("Send")
+    await waitFor(() => expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo", branch: "main" }))
+  })
+
+  it("starts on the model kept for new sessions, over the last used one", async () => {
+    setUserSetting("launch_model", { harness: "pi-bare", model: "anthropic/opus", thinking: null })
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    type("build it")
+    press("Send")
+    await waitFor(() => expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo", model: { harness: "pi-bare", model: "anthropic/opus", thinking: null }, branch: "main" }))
+  })
+
+  it("says that the agent gets no worktree, until a branch with a setup of its own is picked", async () => {
+    backend.fetchThreadBranches.mockResolvedValue({ current: null, branches: ["next"], no_worktree: "unconfigured" })
+    await open("/m/new")
+    expect(await screen.findByText(/^No worktree/)).toBeInTheDocument()
+    press("Branch: none")
+    fireEvent.click(await screen.findByRole("button", { name: "next" }))
+    await waitFor(() => expect(screen.queryByText(/^No worktree/)).toBeNull())
   })
 
   it("goes on at the picked host with the kind, the project and the text", async () => {

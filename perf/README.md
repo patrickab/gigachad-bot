@@ -83,6 +83,7 @@ The app's page and the phone UI record; share and presentation pages record noth
 | `browser.socket` | messages of the data layer's WebSockets, EventSources and streamed replies, per type and cause | not the terminal and Neovim sockets |
 
 - Records say what was in front (`surface`), the `device` (`phone`: a page under `/m`; `app`: the desktop app; `desktop`: a browser) and, where something is countable, a size class. Names only, as everywhere
+- The size class of a session counts the messages of user and agent, on desktop and phone alike. Older phone records count tool calls and every other transcript item too: do not compare their size classes
 - Once recording is on, every request of the data layer carries `X-Trace-Id` and `X-Page`; the backend's `http.request` record takes `cause`, device, surface and size from the latter. Images and EventSources cannot be marked
 - `cause` is a rule of time, no proof: `user` while a running interaction marks requests, or at most 1 s after a key press, click or touch; else `background`
 - Agents' browsers (`navigator.webdriver` or `HeadlessChrome`) are stored as instance `agent`, previews stay `preview`. Without `--instance`, `perf.report` and `perf.follow` leave out both; `--trace` shows every instance

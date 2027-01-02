@@ -1,6 +1,6 @@
 // The dialog that starts a factory task: what it sends, the models it offers and when it refuses to start.
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { fireEvent, render, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react"
 import type { FactoryResolvedSettings, FactoryTaskStart } from "@/lib/domain/factory"
 
 const core = vi.hoisted(() => ({
@@ -29,11 +29,14 @@ const MODELS = ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"]
 vi.mock("@/lib/client/api", () => api)
 
 import { NewTaskDialog } from "@/features/factory/NewTaskDialog"
+import { retryLaunch, useFactoryLaunches } from "@/features/factory/useFactoryTasks"
+import { textDrafts } from "@/lib/draftStore"
 import { RESOLVED_SETTINGS } from "./factoryTask"
 
 const REPO = "/home/me/git/gigachad-bot"
 
 beforeEach(() => {
+  localStorage.clear()
   core.startTask.mockReset().mockResolvedValue({})
   core.getSettings.mockReset().mockResolvedValue(RESOLVED_SETTINGS)
   core.listTasks.mockReset().mockResolvedValue([])
@@ -163,5 +166,49 @@ describe("NewTaskDialog", () => {
     expect(title).not.toHaveAccessibleDescription()
     fireEvent.click(start)
     expect(core.startTask).toHaveBeenCalledWith({ repo: REPO, title: "feat: add dark mode", request: "Make it sticky" })
+  })
+
+  const typedDrafts = () => ["title", "request"].map((field) => textDrafts.read(`new-task-${field}:${REPO}`))
+  const TYPED = [" fix: keep the header in view ", " Make it sticky "]
+
+  async function startWithAnswerPending() {
+    const answer = Promise.withResolvers<unknown>()
+    core.startTask.mockReturnValue(answer.promise)
+    const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
+    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
+    fill(view)
+    fireEvent.click(view.getByRole("button", { name: "Start" }))
+    return { view, answer }
+  }
+
+  it("keeps the draft of a refused start and drops it once a retry is accepted", async () => {
+    const { answer } = await startWithAnswerPending()
+    expect(typedDrafts()).toEqual(TYPED)
+
+    answer.reject(new Error("The factory is down"))
+    const launches = renderHook(() => useFactoryLaunches(REPO))
+    await waitFor(() => expect(launches.result.current.at(-1)?.error).toBe("The factory is down"))
+    expect(typedDrafts()).toEqual(TYPED)
+
+    core.startTask.mockResolvedValue({})
+    await act(() => retryLaunch(REPO, launches.result.current.at(-1)!.id))
+    expect(typedDrafts()).toEqual(["", ""])
+  })
+
+  it("drops the draft once the start is accepted", async () => {
+    const { answer } = await startWithAnswerPending()
+
+    answer.resolve({})
+
+    await waitFor(() => expect(typedDrafts()).toEqual(["", ""]))
+  })
+
+  it("keeps a draft typed while the start was on its way", async () => {
+    const { view, answer } = await startWithAnswerPending()
+    fireEvent.change(view.getByLabelText("Request"), { target: { value: "The next task" } })
+
+    answer.resolve({})
+
+    await waitFor(() => expect(typedDrafts()).toEqual(["", "The next task"]))
   })
 })

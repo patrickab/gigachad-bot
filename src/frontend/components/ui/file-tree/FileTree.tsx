@@ -2,15 +2,15 @@
 // New `items` render only the rows whose item is another object, so a caller that keeps the unchanged ones pays for the changes alone.
 "use client"
 
-import { createContext, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ElementType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react"
+import { createContext, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ElementType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { ChevronDown, ChevronRight, Ellipsis, Plus, Trash2 } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { ActionMenu, ActionMenuItem } from "@/components/ui/ActionMenu"
 import { Collapse, COLLAPSE_TRANSITION } from "@/components/ui/Collapse"
 import type { DiffStatus } from "@/lib/domain/files"
-import { cn, errorMessage, toggled } from "@/lib/utils"
+import { cn, errorMessage, moveFocus, toggled } from "@/lib/utils"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
-import { MenuPopover } from "@/components/ui/MenuPopover"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { TREE_STEP_PX, TreeChevron, TreeElbow, TreeGuide } from "@/components/ui/TreeGuides"
@@ -139,7 +139,7 @@ const textIndentPx = (depth: number) => indentPx(depth) + LABEL_PADDING_PX
 /** Whether `item` heads a block of the tree, e.g. a project: it has a chevron, and no lines lead to its children. */
 const isHeading = (item: FileTreeItem) => item.type === "root" || item.sections !== undefined
 // An open menu keeps the actions shown and may overflow the row; touch screens cannot hover and always show them
-const ACTIONS_CLASS = "flex shrink-0 items-center max-w-0 overflow-hidden opacity-0 transition-opacity group-hover/row:max-w-32 group-hover/row:opacity-100 group-focus-within/row:max-w-32 group-focus-within/row:opacity-100 has-[[aria-expanded=true]]:max-w-32 has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:max-w-32 [@media(hover:none)]:opacity-100"
+const ACTIONS_CLASS = "flex shrink-0 items-center max-w-0 overflow-hidden hidden-until-hover transition-opacity group-hover/row:max-w-32 group-hover/row:opacity-100 group-focus-within/row:max-w-32 group-focus-within/row:opacity-100 has-[[aria-expanded=true]]:max-w-32 has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:max-w-32"
 const ACTION_CLASS = "shrink-0 rounded p-1 text-ink-faint hover:text-ink"
 
 /** A row's small icon button. */
@@ -155,21 +155,11 @@ export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger 
     <Icon aria-hidden className="h-3 w-3" />
   </button>
 }
-const MENU_ITEM_CLASS = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus:bg-hover focus:text-ink focus:outline-none"
 
 /** Every line of the tree has this height; fingers need more room. */
 const ROW_HEIGHT = "h-6 [@media(hover:none)]:h-7"
 
 type RowAction = NonNullable<FileTreeItem["actions"]>[number]
-
-/** Moves the focus `step` places on among the `selector` elements of the handling element, round the ends. */
-function moveFocus(event: ReactKeyboardEvent<HTMLElement>, selector: string, step: 1 | -1) {
-  const targets = [...event.currentTarget.querySelectorAll<HTMLElement>(selector)]
-  const at = targets.indexOf(document.activeElement as HTMLElement)
-  if (at < 0) return
-  event.preventDefault()
-  targets[(at + step + targets.length) % targets.length].focus()
-}
 
 /** A row's actions by where they show, without `onDelete`. */
 function splitActions<T>(item: FileTreeItem<T>): { inline: RowAction[]; menu: RowAction[] } {
@@ -552,43 +542,27 @@ function RowActions<T>({ item, section, onCreate }: { item: FileTreeItem<T>; sec
 }
 
 function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
-  const trigger = useRef<HTMLButtonElement>(null)
-  return <MenuPopover className="flex" trigger={(open, toggle) => <button ref={trigger} type="button" aria-label={`More actions for ${label}`}
-    aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={cn(ACTION_CLASS, open && "text-ink")}>
-    <Ellipsis className="h-3 w-3" />
-  </button>}>
-    {(open, close) => open && <RowMenuList label={label} actions={actions} trigger={trigger} close={close} />}
-  </MenuPopover>
-}
-
-function RowMenuList({ label, actions, trigger, close }: {
-  label: string
-  actions: RowAction[]
-  trigger: RefObject<HTMLButtonElement | null>
-  close: () => void
-}) {
-  const list = useRef<HTMLDivElement>(null)
-  useEffect(() => { list.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus() }, [])
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") trigger.current?.focus()
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
-    moveFocus(event, "[role=menuitem]", event.key === "ArrowDown" ? 1 : -1)
-  }
   const safe = actions.filter((action) => !action.danger)
   const destructive = actions.filter((action) => action.danger)
-  const item = (action: RowAction) => <button key={action.label} type="button" role="menuitem"
-    aria-label={action.menuLabel && action.label}
-    onClick={() => { close(); action.onClick() }}
-    className={cn(MENU_ITEM_CLASS, action.danger && "hover:text-danger focus-visible:text-danger")}>
-    <action.icon aria-hidden="true" className="h-3 w-3 shrink-0" />
-    <span className="truncate">{action.menuLabel ?? action.label}</span>
-  </button>
-  return <div ref={list} role="menu" aria-label={`${label} actions`} onKeyDown={onKeyDown}
-    className="absolute right-0 top-full z-20 mt-1 w-max min-w-36 max-w-56 rounded-lg bg-surface-elevated p-1 shadow-[var(--shadow-md)]">
-    {safe.map(item)}
-    {safe.length > 0 && destructive.length > 0 && <div role="separator" className="mx-1 my-1 border-t border-divider/50" />}
-    {destructive.map(item)}
-  </div>
+  return <ActionMenu label={`${label} actions`} align="right" className="max-w-56"
+    trigger={(open, toggle) => <button type="button" aria-label={`More actions for ${label}`}
+      aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={cn(ACTION_CLASS, open && "text-ink")}>
+      <Ellipsis className="h-3 w-3" />
+    </button>}>
+    {(close) => {
+      const item = (action: RowAction) => <ActionMenuItem key={action.label} aria-label={action.menuLabel && action.label}
+        onClick={() => { close(); action.onClick() }}
+        className={cn("focus:bg-hover focus:text-ink focus:outline-none", action.danger && "hover:text-danger focus-visible:text-danger")}>
+        <action.icon aria-hidden="true" className="h-3 w-3 shrink-0" />
+        <span className="truncate">{action.menuLabel ?? action.label}</span>
+      </ActionMenuItem>
+      return <>
+        {safe.map(item)}
+        {safe.length > 0 && destructive.length > 0 && <div role="separator" className="mx-1 my-1 border-t border-divider/50" />}
+        {destructive.map(item)}
+      </>
+    }}
+  </ActionMenu>
 }
 
 function InlineCreateForm({ action, depth, onDone, onCancel }: {

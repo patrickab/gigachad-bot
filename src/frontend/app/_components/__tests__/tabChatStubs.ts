@@ -12,7 +12,10 @@ export const branches = {
   refreshAll: async () => {},
   createBranch: vi.fn(async (_historyFile: string, _pairIndex: number) => ({ childFile: "child.json", chatId: "child" })),
 }
-const undoDelete = { schedule: () => {}, pending: () => false }
+export const undoDelete = {
+  schedule: vi.fn((_key: string, _label: string, _run: () => Promise<void>, _onUndo: () => void) => {}),
+  pending: () => false,
+}
 const settings = { ocrModel: "" }
 const neovimSetting = { available: false, enabled: false, setPreferred: () => {} }
 

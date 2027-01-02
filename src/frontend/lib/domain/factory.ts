@@ -7,6 +7,7 @@ import type {
   TaskView, TimelineData, TimelineEntry, TimelineKind, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
+import type { Brainstorm } from "./brainstorm"
 import { formatCount } from "@/lib/utils"
 
 type Schemas = components["schemas"]
@@ -14,9 +15,6 @@ type Schemas = components["schemas"]
 export type { FactoryActionName } from "@/lib/factory-answers/action-names"
 
 export type FactoryTaskAction = TaskActionName
-
-/** The factory's own repository, whose master `release.promote` promotes. */
-export const FACTORY_REPO = "/home/noob/git/gigachad-bot"
 
 export type FactoryPromotion = Promotion
 export type FactoryReleaseStatus = ReleaseStatus
@@ -86,7 +84,7 @@ export const TASK_STATE_LABELS: Record<FactoryShownState, string> = {
   unknown: "Unknown state",
 }
 
-const isShownState = (state: string): state is FactoryShownState => Object.hasOwn(TASK_STATE_LABELS, state)
+export const isShownState = (state: string): state is FactoryShownState => Object.hasOwn(TASK_STATE_LABELS, state)
 
 /** A task state's words in lower case for compact views; text that names no task state stays as it is. */
 export function compactStateLabel(state: string): string {
@@ -158,7 +156,9 @@ export type FactoryWaveList = Omit<WavesListAnswer, "workspaces" | "unknown">
 /** A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. */
 export type FactoryWaveRow = Required<WaveListRow>
 /** `waves.list` read with `parts`: only the parts asked for are there. */
-export type FactoryWaveListParts = Pick<FactoryWaveList, "version"> & Partial<Omit<FactoryWaveList, "version"> & Pick<WavesListParts, "unknown" | "activeAgents" | "cost"> & { waveRows: FactoryWaveRow[] }>
+export type FactoryWaveListParts = Pick<FactoryWaveList, "version"> & Partial<
+  Omit<FactoryWaveList, "version" | "brainstorm"> & Pick<WavesListParts, "unknown" | "activeAgents" | "cost"> & { brainstorm: Brainstorm | null; waveRows: FactoryWaveRow[] }
+>
 
 export type FactoryWaveTaskReview = FactoryWaveReview & { key: string; taskId: string }
 

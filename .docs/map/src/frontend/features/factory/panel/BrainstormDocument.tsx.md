@@ -1,30 +1,29 @@
 # `src/frontend/features/factory/panel/BrainstormDocument.tsx`
 
-Full page for one brainstorm idea or plan, with its texts, questions, specifications and work
+Full pages for a brainstorm idea, a plan and a plan's goal, with texts edited in place and the work on them.
 
-Cards in the overview stay short; this page holds the depth: texts edited in place, questions with their answers, decisions, points, feedback and the work done. A plan's specifications stand as fold-out rows, one open at a time, and an outline jumps to the sections below them.
+Cards in the overview stay short; these pages hold the depth: state, texts, questions, decisions and goals, with what is seldom needed behind one "More". A landed plan shows what the repository's changelog says it changed, its goals folded below.
 
 Consumes:
-- The document model, which decides the sections, their order and headings, which specification is unfolded and whether its texts are there
+- The document model, which decides the sections, their order and headings, and which of them go behind "More"
 - The record pieces of the brainstorm cards for every editable part
-- The unfolded specification (`tab`), held by the caller
-- The caller's actions with the loaded brainstorm in them, through which an ended plan is loaded
+- The caller's actions, the work tree's nodes and facts, and its parts for state, extra details and an unloaded plan
+- The repository's changelog from the factory, for a landed plan
 
 Provides:
-- The document view with its header, specifications, outline and sections
-- Edits and refusals reported against the document's card through the caller's actions
-- Showing an ended plan that is not loaded loads it
-- Where the caller passes a chat, selected text of the page or of an unfolded specification can be asked about or commented on, naming the record to the chat's agent
+- The idea or plan page and the goal page
+- The goals of a plan not yet started fold out to all they ask for
+- Links to ideas and plans draw the state of their work, not only the card's own
+- Where the caller passes a chat, selected text of the page or of a folded-out goal can be asked about or commented on, naming the record to the chat's agent
 
 Invariants:
 - A section shows only when the model lists a heading for it; content prepared for an unlisted section is never drawn
 - Points and feedback are read only
 
 Facts:
-- A folded specification's content is unmounted, so an editor open in it ends when it folds
-- A specification another plan builds on shows its texts here only when no card has its plan's name and its texts are loaded
-- The outline shows only with more than one heading and lists no specification's sections
-- The document prop shadows the browser's global document, so DOM access needs globalThis.document
+- A folded goal's content is unmounted, so an editor open in it ends when it folds
+- A specification another plan builds on shows its texts here only when no card has its plan's name
+- A changelog that cannot be read shows the failure with a retry above the goals; one without an entry for the plan shows the goals alone
 - A new section needs both a heading in the model and a content entry here
 
 ## Directory

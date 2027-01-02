@@ -26,8 +26,8 @@ Facts:
 
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
-- [`src/frontend/features/pi/PreviewBody.tsx`](PreviewBody.tsx.md)
-- [`src/frontend/features/pi/previewPick.ts`](previewPick.ts.md)
+- [`src/frontend/features/threads/PreviewBody.tsx`](../threads/PreviewBody.tsx.md)
+- [`src/frontend/features/threads/previewPick.ts`](../threads/previewPick.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 
 ## Imported by

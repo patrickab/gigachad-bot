@@ -10,11 +10,11 @@ import { navigateView, type OpenView, type SnapParams } from "@/components/ui/sn
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { architectureSlug, architectureSource } from "@/lib/domain/architecturePaths"
 import type { EdgeStyle } from "@/lib/domain/edgeRouting"
-import { baseName, kindOf } from "@/lib/paths"
+import { baseName } from "@/lib/paths"
 import { LazyArchitectureWindow } from "./architecture/LazyArchitectureWindow"
 import { LazyCompanionCanvas } from "./canvas/LazyCanvas"
 import { LazyDocumentEditor } from "./LazyDocumentEditor"
-import { LazyAnnotatedPdfViewer } from "./pdf/LazyAnnotatedPdfViewer"
+import { saveIfOpen } from "./openDocuments"
 
 const LazyFilePreview = dynamic(() => import("./RootFileView").then((m) => ({ default: m.FilePreview })), { ssr: false })
 
@@ -23,6 +23,8 @@ export function useDocumentTitle({ path, projectSlug, title }: SnapParams): stri
   const nameOf = useDisplayName()
   return title ?? nameOf(projectSlug, path) ?? baseName(path)
 }
+
+const saveShownDocument = ({ path }: SnapParams) => saveIfOpen(path)
 
 function useCanvasTitle(params: SnapParams): string {
   return useDocumentTitle(params).replace(/\.canvas$/, "")
@@ -35,6 +37,7 @@ export const canvasView = defineSnapView({
   hasLedge: true,
   useTitle: useCanvasTitle,
   render: ({ path, projectSlug }) => <div className="relative min-h-0 flex-1 bg-paper"><LazyCompanionCanvas path={path} projectSlug={projectSlug} /></div>,
+  save: saveShownDocument,
   tabItem: ({ path, projectSlug }) => ({ kind: "canvas", path, projectSlug }),
 })
 
@@ -54,6 +57,7 @@ export const diagramView = defineSnapView({
   icon: Network,
   useTitle: ({ path }) => architectureSource(path).replace(/\.c4$/, "") || "Architecture",
   render: (view) => <Diagram view={view} />,
+  save: saveShownDocument,
   tabItem: ({ path, projectSlug }) => ({ kind: "architecture", path, projectSlug }),
 })
 
@@ -67,10 +71,11 @@ export const documentView = defineSnapView({
   useTitle: useDocumentTitle,
   render: ({ path, projectSlug }) => (
     <div className="pdf-flush relative min-h-0 flex-1">
-      {kindOf(path) === "pdf" ? <LazyAnnotatedPdfViewer key={path} path={path} /> : <LazyDocumentEditor isFramed path={path} slug={projectSlug ?? ""} onClose={nothing} />}
+      <LazyDocumentEditor isFramed path={path} slug={projectSlug ?? ""} onClose={nothing} />
     </div>
   ),
   tabItem: ({ path, projectSlug }) => ({ kind: "document", path, projectSlug }),
+  save: saveShownDocument,
 })
 
 /** A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown. */

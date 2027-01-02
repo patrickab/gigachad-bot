@@ -1,8 +1,8 @@
 // The files of an empty chat's draft: picking a folder takes them into the new-session launcher, which takes images only.
-// - The real `TabContent`, composer and folder picker; the tab's surface is stubbed to its chat and the images it hands the launcher
+// - The real `TabContent`, composer and folder picker; the tab's surface is stubbed to its chat
 // - Attachments go in through the composer handle of `useTabChat`, as the mounted-file and document pickers add them
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ReactNode, RefObject } from "react"
 import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
@@ -11,12 +11,12 @@ import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { newPiItem, TabContext } from "@/contexts/TabContext"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
-import type { CarriedDraft } from "@/features/pi/PiTab"
+import { useDraftAttachments } from "@/features/conversation/composer/useDraftAttachments"
+import { newThreadSessionKey, piDraftKey } from "@/features/pi/composerInput"
 import type { Attachment } from "@/lib/domain/types"
 
 const { branchContext, resourceHooks, settingsContext, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
-const { composer, chatRequests, carried } = vi.hoisted(() => ({
-  carried: { draft: null as CarriedDraft | null },
+const { composer, chatRequests } = vi.hoisted(() => ({
   composer: { ref: null as RefObject<ChatInputHandle | null> | null },
   chatRequests: [] as unknown[],
 }))
@@ -32,10 +32,7 @@ vi.mock("../useTabChat", async (importOriginal) => {
   }
 })
 vi.mock("../WorkspaceSurface", () => ({
-  WorkspaceSurface: ({ chatBody, launcher }: { chatBody: ReactNode; launcher: { carried: CarriedDraft | null } }) => {
-    carried.draft = launcher.carried
-    return chatBody
-  },
+  WorkspaceSurface: ({ chatBody }: { chatBody: ReactNode }) => chatBody,
 }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
@@ -94,7 +91,6 @@ afterEach(() => {
   // Before the draft is forgotten: a mounted composer would still hold it
   cleanup()
   chatRequests.length = 0
-  carried.draft = null
   forgetComposerDraft(newChatDraftKey("t1"))
 })
 
@@ -123,7 +119,8 @@ describe("the files of an empty chat", () => {
     await pickFolder()
 
     expect(setWorkspaceItem).toHaveBeenCalledExactlyOnceWith(newPiItem("/mnt/notes", null))
-    expect(carried.draft?.attachments.map(({ name }) => name)).toEqual([IMAGE.name])
+    const launcherDraft = renderHook(() => useDraftAttachments("launcher", null, piDraftKey(newThreadSessionKey("/mnt/notes"))))
+    expect(launcherDraft.result.current.attachments.map(({ name }) => name)).toEqual([IMAGE.name])
     expect(screen.queryByText(/takes images only/)).toBeNull()
   })
 

@@ -6,16 +6,17 @@ import { createStore, type Store } from "@/lib/store"
 import type { ChatRequest, Message, Usage } from "@/lib/domain/types"
 
 export interface ChatState { messages: Message[]; isStreaming: boolean; usage: Usage }
-export interface ChatStreamCompletion { messages: Message[]; usage: Usage }
+export interface ChatSnapshot { messages: Message[]; usage: Usage }
 
 /** A question appended to the chat together with its still empty answer. */
 export interface AppendedPair {
   /**
    * Stream the reply into the answer and resolve to whether it completed; does nothing once the pair is no longer last.
    *
-   * - `onReply` gets the chat when the answer ends, also a cancelled or failed one, unless the pair left the chat
+   * - `save` gets the chat before the reply starts, with the empty answer, and again when the answer ends, also a
+   *   cancelled or failed one, unless the pair left the chat
    */
-  send: (request: ChatRequest, onReply: (reply: ChatStreamCompletion) => void) => Promise<boolean>
+  send: (request: ChatRequest, save: (chat: ChatSnapshot) => void) => Promise<boolean>
   /** Take the pair out again; false when the chat no longer shows it. */
   remove: () => boolean
 }
@@ -49,18 +50,21 @@ export function createChatStore(): ChatStore {
   const setUsage = (usage: Usage) => store.set({ ...store.get(), usage })
   const setStreaming = (isStreaming: boolean) => store.set({ ...store.get(), isStreaming })
 
-  const streamReply = async (placeholder: Message, request: ChatRequest, onReply: (reply: ChatStreamCompletion) => void) => {
-    // A stream writes its answer only while that answer is still the chat's last message: a reset, another chat loaded
-    // or the pair removed leave the list alone. `shown` is the copy of the accumulator last put into the list.
+  const streamReply = async (placeholder: Message, request: ChatRequest, save: (chat: ChatSnapshot) => void) => {
+    // A stream writes its answer only while that answer is still in the chat: a reset, another chat loaded or the pair
+    // removed leave the list alone. A save may put another device's turns behind it meanwhile.
+    // `shown` is the copy of the accumulator last put into the list.
     let shown = placeholder
     if (store.get().messages.at(-1) !== shown) return false
     const answer: Message = { role: "assistant", content: "" }
     const history = buildHistory(store.get().messages.slice(0, -2))
+    save({ messages: store.get().messages, usage: store.get().usage })
     setStreaming(true)
     const publish = () => {
-      if (store.get().messages.at(-1) !== shown) return
+      const index = store.get().messages.indexOf(shown)
+      if (index < 0) return
       shown = { ...answer }
-      update((current) => [...current.slice(0, -1), shown])
+      update((current) => current.with(index, shown))
     }
     let completed = false
     let usage = store.get().usage
@@ -78,15 +82,18 @@ export function createChatStore(): ChatStore {
         createTextSink: createTokenPacer,
       })
     } finally {
-      if (store.get().messages.at(-1) === shown) {
-        finalMessages = update((current) => deactivateSentImages([...current.slice(0, -1), { ...answer }], request.img_paths))
+      publish()
+      if (store.get().messages.includes(shown)) {
+        // The history carries text only: after a reply that did not complete, the next send has to bring the images again
+        const answeredImages = completed ? request.img_paths : []
+        finalMessages = update((current) => deactivateSentImages(current, answeredImages))
       }
       setStreaming(false)
       abort = null
     }
 
     if (!finalMessages) return false
-    onReply({ messages: finalMessages, usage })
+    save({ messages: finalMessages, usage })
     return completed
   }
 
@@ -94,7 +101,7 @@ export function createChatStore(): ChatStore {
     const placeholder: Message = { role: "assistant", content: "" }
     update((current) => [...current, question, placeholder])
     return {
-      send: (request, onReply) => streamReply(placeholder, request, onReply),
+      send: (request, save) => streamReply(placeholder, request, save),
       remove: () => {
         const answerIndex = store.get().messages.indexOf(placeholder)
         if (answerIndex < 0) return false

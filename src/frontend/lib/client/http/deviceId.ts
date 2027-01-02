@@ -1,18 +1,12 @@
-// The id of this installation, by which the change feed tells a device's own writes from those of others.
-import { clientPlatform } from "../setup"
+// The id by which the change feed tells a page's own writes from those of others. Every loaded page counts as a device of
+// its own, so that the tabs and windows of one browser hear of each other's changes.
 
-const DEVICE_ID_STORAGE_KEY = "gigachad-device-id"
+const deviceId = crypto.randomUUID()
 
-/** Undefined when storage keeps nothing (server render, blocked storage). */
-export function getDeviceId(): string | undefined {
-  const { storage } = clientPlatform()
-  const existing = storage.get(DEVICE_ID_STORAGE_KEY)
-  if (existing) return existing
-  storage.set(DEVICE_ID_STORAGE_KEY, crypto.randomUUID())
-  return storage.get(DEVICE_ID_STORAGE_KEY) ?? undefined
+export function getDeviceId(): string {
+  return deviceId
 }
 
 export function deviceHeaders(): Record<string, string> {
-  const deviceId = getDeviceId()
-  return deviceId ? { "X-Device-Id": deviceId } : {}
+  return { "X-Device-Id": deviceId }
 }

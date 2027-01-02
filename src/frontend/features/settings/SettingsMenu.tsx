@@ -2,9 +2,10 @@
 // (memory, zettelkasten, scheduled tasks, store, machines, passkeys and secrets) and the redeploy, all with host access only.
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, MessagesSquare, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, KeyRound, Settings, SlidersHorizontal, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
+import { Blend, MessagesSquare, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, SlidersHorizontal, BookOpen, Globe, Pencil, SquareTerminal, Rocket, type LucideIcon } from "lucide-react"
+import { PROMPT_EDITOR_WINDOW, SETTINGS_PLACES, type SettingsWindow } from "./LazySettings"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
 import { ThemeSection, ThemeSliders, scrollIntoView, useThemeDraft } from "./ThemeSection"
 import { ThemeToggle } from "./ThemeToggle"
@@ -27,10 +28,7 @@ interface SettingsMenuProps {
   prompts: Record<string, string>
   config: TabConfig
   onConfigChange: (config: Partial<TabConfig>) => void
-  onEditPrompts: () => void
-  onOpenStore: () => void
-  onOpenMachines: () => void
-  onOpenVaultAccess: () => void
+  onOpenWindow: (settingsWindow: SettingsWindow) => void
   searchEnabled: boolean
 }
 
@@ -74,14 +72,51 @@ function SwitchRow({ icon: Icon, label, checked, onToggle }: { icon: LucideIcon;
   )
 }
 
+/** Props of a text field that stores its setting once the user leaves it, also by closing the menu. */
+function useSettingField(name: "search_domain" | "search_system_instructions") {
+  const [stored, store] = useUserSetting(name)
+  const [draft, setDraft] = useState<string | null>(null)
+  const commit = () => {
+    if (draft !== null && draft !== stored) store(draft)
+    setDraft(null)
+  }
+  // A field that Escape removes gets no blur
+  const commitOnUnmount = useEffectEvent(commit)
+  useEffect(() => () => commitOnUnmount(), [])
+  return {
+    value: draft ?? stored,
+    onChange: (event: { target: { value: string } }) => setDraft(event.target.value),
+    onBlur: commit,
+  }
+}
+
+function WebSearchFields() {
+  const domain = useSettingField("search_domain")
+  const instructions = useSettingField("search_system_instructions")
+  return (
+    <div className="space-y-3 pt-2 pb-1">
+      <Field label="Domain filter" compact>
+        <input {...domain} aria-label="Domain filter" placeholder="site:nature.com -reddit.com" spellCheck={false} className={SMALL_FIELD_CLASS} />
+      </Field>
+      <Field label="System instructions" compact>
+        <textarea
+          {...instructions}
+          aria-label="System instructions"
+          placeholder="Optional guidance for the answer…"
+          rows={2}
+          spellCheck={false}
+          className={cn(SMALL_FIELD_CLASS, "resize-none")}
+        />
+      </Field>
+    </div>
+  )
+}
+
 export function SettingsMenu({
   prompts,
   config,
   onConfigChange,
-  onEditPrompts,
-  onOpenStore,
-  onOpenMachines,
-  onOpenVaultAccess,
+  onOpenWindow,
   searchEnabled,
 }: SettingsMenuProps) {
   const [promptOpen, setPromptOpen] = useState(false)
@@ -91,6 +126,7 @@ export function SettingsMenu({
   const neovim = useNeovimSetting()
   const [showsSessions, setShowsSessions] = useShowsSessions()
   const [glass, setGlass] = useUserSetting("glass")
+  const [downscaleImages, setDownscaleImages] = useUserSetting("downscale_images")
   const hostAccess = useHostAccess()
   const animatedBackground = useAnimatedBackground()
   const [, setAnimatedBackground] = useUserSetting("animated_background")
@@ -127,13 +163,13 @@ export function SettingsMenu({
                 <span className="-mr-2"><ThemeToggle /></span>
               </FoldRow>
               {themeOpen && <ThemeSection draft={themeDraft} />}
-              <FoldRow icon={BookOpen} label="System Prompt" open={promptOpen} onToggle={() => setPromptOpen((o) => !o)}>
-                <button aria-label="Edit prompts" onClick={() => { onEditPrompts(); close() }} className={SMALL_ICON_BUTTON_CLASS}>
+              <FoldRow icon={BookOpen} label="System prompt of this chat" open={promptOpen} onToggle={() => setPromptOpen((o) => !o)}>
+                <button aria-label="Edit prompts" onClick={() => { onOpenWindow(PROMPT_EDITOR_WINDOW); close() }} className={SMALL_ICON_BUTTON_CLASS}>
                   <Pencil className="h-3 w-3" />
                 </button>
               </FoldRow>
               {promptOpen && (
-                <div role="listbox" aria-label="System Prompt" className="mt-1 mb-1 flex flex-col gap-0.5">
+                <div role="listbox" aria-label="System prompt of this chat" className="mt-1 mb-1 flex flex-col gap-0.5">
                   {Object.keys(prompts).map((name) => (
                     <button
                       key={name}
@@ -164,7 +200,7 @@ export function SettingsMenu({
                 <div ref={scrollIntoView} className="flex flex-col gap-2 pb-1">
                   <div>
                     <SwitchRow icon={Blend} label="Glass" checked={glass} onToggle={() => setGlass(!glass)} />
-                    <SwitchRow icon={ImageDown} label="Downscale images" checked={config.downscaleImages} onToggle={() => onConfigChange({ downscaleImages: !config.downscaleImages })} />
+                    <SwitchRow icon={ImageDown} label="Downscale images" checked={downscaleImages} onToggle={() => setDownscaleImages(!downscaleImages)} />
                     {platform.kind === "desktop" && <>
                       <ServerAddressSetting rowClassName={ROW_CLASS} labelClassName={ROW_LABEL_CLASS} />
                       <DesktopModeSetting rowClassName={ROW_CLASS} labelClassName={ROW_LABEL_CLASS} />
@@ -176,27 +212,7 @@ export function SettingsMenu({
                         <Globe className="h-3.5 w-3.5" />
                         Web Search
                       </div>
-                      <div className="space-y-3 pt-2 pb-1">
-                        <Field label="Domain filter" compact>
-                          <input
-                            value={config.searchDomain}
-                            onChange={(e) => onConfigChange({ searchDomain: e.target.value })}
-                            placeholder="site:nature.com -reddit.com"
-                            spellCheck={false}
-                            className={SMALL_FIELD_CLASS}
-                          />
-                        </Field>
-                        <Field label="System instructions" compact>
-                          <textarea
-                            value={config.searchSystemInstructions}
-                            onChange={(e) => onConfigChange({ searchSystemInstructions: e.target.value })}
-                            placeholder="Optional guidance for the answer…"
-                            rows={2}
-                            spellCheck={false}
-                            className={cn(SMALL_FIELD_CLASS, "resize-none")}
-                          />
-                        </Field>
-                      </div>
+                      <WebSearchFields />
                     </div>
                   )}
                   <ThemeSliders draft={themeDraft} />
@@ -209,9 +225,9 @@ export function SettingsMenu({
                 {sidebarToolKinds().filter(({ sidebarTool }) => sidebarTool?.scope === "settings").map((tool) => (
                   <PlaceRow key={tool.kind} icon={tool.icon} label={<span className="inline-block first-letter:uppercase">{tool.noun}</span>} onOpen={() => { enterMode(tool); close() }} />
                 ))}
-                <PlaceRow icon={Store} label="Store" onOpen={() => { onOpenStore(); close() }} />
-                <PlaceRow icon={Network} label="gigachad network" onOpen={() => { onOpenMachines(); close() }} />
-                <PlaceRow icon={KeyRound} label="Passkeys and secrets" onOpen={() => { onOpenVaultAccess(); close() }} />
+                {SETTINGS_PLACES.map((place) => (
+                  <PlaceRow key={place.label} icon={place.icon} label={place.label} onOpen={() => { onOpenWindow(place); close() }} />
+                ))}
                 <button
                   type="button"
                   onClick={() => void redeploy.run()}

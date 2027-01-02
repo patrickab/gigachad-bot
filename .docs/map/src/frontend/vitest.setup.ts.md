@@ -26,7 +26,6 @@ Facts:
 - `Socket.prototype.connect` is replaced, so `fetch`, XHR and WebSocket requests a test did not stub fail instead of reaching a backend
 - `localStorage` is defined here because, per the source comment, Node's own is undefined without a backing file and hides jsdom's
 - The `localStorage` reset clears the in-memory instance, not a test's stub of the global
-- The data layer is configured twice: before the test file loads, then again so a test's mock of the storage module takes effect
 - The compile cache is flushed by hand after each file
 - The stand-in resize observer never reports, everything counts as visible, and the only media query that matches is reduced motion
 - A test's stub of a stand-in is undone after its file, not after the test
@@ -41,4 +40,3 @@ Facts:
 - [`src/frontend/lib/client/state/resource.ts`](lib/client/state/resource.ts.md)
 - [`src/frontend/lib/clientSetup.ts`](lib/clientSetup.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](lib/settings/userSettings.ts.md)
-- [`src/frontend/lib/storage.ts`](lib/storage.ts.md)

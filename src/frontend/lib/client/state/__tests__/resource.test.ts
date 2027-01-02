@@ -2,12 +2,14 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 import type { ChangeEvent } from "../../streams/changes"
+import { currentConnectionPool } from "../../http/connectionPool"
 import { createResource, refresh, resetResources, resourceFamily, revalidateStale } from "../resource"
 
 const feed = vi.hoisted(() => ({
   listeners: [] as ((event: ChangeEvent) => void)[], listProjects: vi.fn(), fileRootTree: vi.fn(), fetchWorktrees: vi.fn(),
   listChatHistories: vi.fn(async () => ({ files: [] as string[] })),
   fetchBranchMeta: vi.fn(async () => ({}) as Record<string, object>),
+  fetchModels: vi.fn(), fetchBackendConfig: vi.fn(), fetchPrompts: vi.fn(),
 }))
 vi.mock("../../api", async (importOriginal) => ({
   ...await importOriginal<object>(),
@@ -16,6 +18,9 @@ vi.mock("../../api", async (importOriginal) => ({
   fetchWorktrees: feed.fetchWorktrees,
   listChatHistories: feed.listChatHistories,
   fetchBranchMeta: feed.fetchBranchMeta,
+  fetchModels: feed.fetchModels,
+  fetchBackendConfig: feed.fetchBackendConfig,
+  fetchPrompts: feed.fetchPrompts,
 }))
 vi.mock("../../streams/changes", () => ({
   subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
@@ -176,6 +181,29 @@ describe("createResource", () => {
     }
   })
 
+  it("replaces a hanging request by itself over a fresh connection, once, so a slow answer still arrives", async () => {
+    vi.useFakeTimers()
+    try {
+      const { read, requests } = manualRead<number>()
+      const loaded = createResource(read).load()
+      const pool = currentConnectionPool()
+      await vi.advanceTimersByTimeAsync(14_999)
+      expect(requests).toHaveLength(1)
+
+      await vi.advanceTimersByTimeAsync(1)
+      expect(requests).toHaveLength(2)
+      expect(requests[0].signal.aborted).toBe(true)
+      expect(currentConnectionPool()).not.toBe(pool)
+
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(requests).toHaveLength(2)
+      requests[1].resolve(2)
+      await expect(loaded).resolves.toBe(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("rereads for a poll: a value never loaded too, not over a read under way, and in place of one that hangs", async () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     try {
@@ -310,6 +338,22 @@ describe("revalidateStale", () => {
   })
 })
 
+describe("a failed first load", () => {
+  it.each([
+    ["invalidate", (resource: { invalidate: () => void }) => resource.invalidate()],
+    ["revalidateStale", () => revalidateStale()],
+  ])("is repeated by %s while the value is subscribed", async (_name, readAgain) => {
+    const read = vi.fn<() => Promise<number>>().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(1)
+    const resource = createResource(read)
+    const unsubscribe = resource.subscribe(() => {})
+    await expect(resource.load()).rejects.toThrow("offline")
+
+    readAgain(resource)
+    await vi.waitFor(() => expect(resource.get()).toBe(1))
+    unsubscribe()
+  })
+})
+
 describe("resetResources", () => {
   it("forgets every value, family members included", async () => {
     const single = createResource(async () => 1)
@@ -388,6 +432,29 @@ describe("historiesResource", () => {
     // A re-read sends its request at once, so none is missed here.
     expect(feed.listChatHistories).toHaveBeenCalledTimes(reads)
     unsubscribe()
+    stop()
+  })
+})
+
+describe("models and prompts", () => {
+  it.each([
+    { key: "model/model-providers.yaml", read: ["modelsResource", "backendConfigResource"] },
+    { key: "prompt/tutor.md", read: ["promptsResource"] },
+  ] as const)("are read again after a change of $key", async ({ key, read }) => {
+    const resources = await import("../resources")
+    let version = 0
+    for (const fetch of [feed.fetchModels, feed.fetchBackendConfig, feed.fetchPrompts]) fetch.mockImplementation(async () => ++version)
+    const stop = resources.watchDocumentLists()
+    const held = read.map((name) => resources[name])
+    const unsubscribes = held.map((resource) => resource.subscribe(() => {}))
+    await Promise.all(held.map((resource) => resource.load()))
+    const before = held.map((resource) => resource.get())
+
+    for (const listener of feed.listeners) {
+      listener({ seq: 1, resource_kind: "document", resource_key: key, version: null, operation: "write", device_id: null })
+    }
+    await vi.waitFor(() => held.forEach((resource, index) => expect(resource.get()).not.toBe(before[index])))
+    unsubscribes.forEach((unsubscribe) => unsubscribe())
     stop()
   })
 })

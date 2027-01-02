@@ -31,6 +31,7 @@ import {
   fakePiPrompt,
   foldContext,
   heldInput,
+  refusedPrompt,
   reply,
 } from "../support/fakePi";
 import {
@@ -326,6 +327,15 @@ test("a request of a Pi process gone before its entry was read is still announce
   expect(storedRequests).toHaveLength(1);
   expect(announcedRequests).toEqual(storedRequests);
   expect(storedRequests[0]!.usage?.outputTokens).toBe(FAKE_PI_MESSAGE_USAGE.output);
+});
+
+test("a prompt Pi refuses rejects with a definite error, not as unavailable", async () => {
+  const refusing = await newSession();
+
+  const text = fakePiPrompt(refusedPrompt("No API key found"));
+  const sending = engine.sendOnce(refusing, { message: [{ type: "text", text }], key: "refused" });
+
+  await expect(sending).rejects.toMatchObject({ code: "conflict", message: expect.stringContaining("No API key found") });
 });
 
 test("a turn ends and frees its session when its Pi process is gone as the service looks for outside entries", async () => {

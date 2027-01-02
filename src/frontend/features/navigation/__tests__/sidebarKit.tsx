@@ -4,7 +4,7 @@ import { fireEvent } from "@testing-library/react"
 import { Sidebar as SidebarFrame } from "@/features/navigation/Sidebar"
 
 const IDLE_PROPS: ComponentProps<typeof SidebarFrame> = {
-  onProjectSelect: () => {}, onProjectRenamed: () => {}, onNewChat: () => {}, onItemOpen: () => {},
+  onProjectSelect: () => {}, saveProjectDocuments: () => null, onProjectRenamed: () => {}, onNewChat: () => {}, onItemOpen: () => {},
   renderSettings: () => null, workbenches: [], activeQaIndex: null,
 }
 

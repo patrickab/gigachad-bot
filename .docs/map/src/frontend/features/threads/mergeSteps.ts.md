@@ -30,16 +30,16 @@ Facts:
 
 - [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../pi/ThreadWorkspaceControls.tsx.md)
-- [`src/frontend/features/pi/sessionNews.ts`](../pi/sessionNews.ts.md)
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](WorkspaceSteps.tsx.md)
+- [`src/frontend/features/threads/sessionNews.ts`](sessionNews.ts.md)
 - [`src/frontend/features/threads/sessionStandings.ts`](sessionStandings.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workspaceSteps`](#interface-workspaceSteps) | function | ×3 | ×3 | Empty before the first review or merge. `isAgentWorking` tells a fix under way from one still awaited. | `src/frontend/features/threads/mergeSteps.ts:108-127` |
-| [`mergeFailure`](#interface-mergeFailure) | function | ×2 | ×2 | Why the workspace's merge stands still until the user acts, null while nothing failed or the agent is on it. | `src/frontend/features/threads/mergeSteps.ts:96-103` |
+| [`workspaceSteps`](#interface-workspaceSteps) | function | ×3 | ×3 | Empty before the first review or merge. `isAgentWorking` tells a fix under way from one still awaited. | `src/frontend/features/threads/mergeSteps.ts:105-124` |
+| [`mergeFailure`](#interface-mergeFailure) | function | ×2 | ×2 | Why the workspace's merge stands still until the user acts, null while nothing failed or the agent is on it. | `src/frontend/features/threads/mergeSteps.ts:93-100` |
 | [`ReviewFinding`](#interface-ReviewFinding) | type | ×1 | ×3 |  | `src/frontend/features/threads/mergeSteps.ts:8` |
 | [`RoundStep`](#interface-RoundStep) | interface | ×1 | ×1 |  | `src/frontend/features/threads/mergeSteps.ts:21-26` |
 | [`StepState`](#interface-StepState) | type | ×1 | ×2 | `running` is an agent at work, `merging` gates and the merge itself, `failed` needs the user. | `src/frontend/features/threads/mergeSteps.ts:11` |
@@ -49,7 +49,7 @@ Facts:
 
 <a id="interface-workspaceSteps"></a>
 
-**`workspaceSteps`** · `src/frontend/features/threads/mergeSteps.ts:108-127` · function · ×3 files · ×3 uses
+**`workspaceSteps`** · `src/frontend/features/threads/mergeSteps.ts:105-124` · function · ×3 files · ×3 uses
 
 ```ts
 export function workspaceSteps(workspace: ThreadWorkspace, isAgentWorking: boolean): WorkspaceStep[]
@@ -59,7 +59,7 @@ Empty before the first review or merge. `isAgentWorking` tells a fix under way f
 
 <a id="interface-mergeFailure"></a>
 
-**`mergeFailure`** · `src/frontend/features/threads/mergeSteps.ts:96-103` · function · ×2 files · ×2 uses
+**`mergeFailure`** · `src/frontend/features/threads/mergeSteps.ts:93-100` · function · ×2 files · ×2 uses
 
 ```ts
 export function mergeFailure({ state, last_land: landing, follow_up: followUp, conflict }: ThreadWorkspace): string | null

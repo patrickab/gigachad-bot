@@ -136,7 +136,7 @@ describe("FactoryBoard", () => {
 
   it("shows a blocked task and a rejected wave in the Waiting block atop Working, out of Working's count", () => {
     const { view, titles } = renderBoard([task("Task blocked", "blocked"), task("Task running", "running"), task("Task rejected", "done", { wave: "r" })], {
-      waves: [factoryWave("r", { tag: "r1", title: "Rejected wave", stage: "blocked", reason: "rejected", counts: { total: 1, done: 1 } })],
+      waves: [factoryWave("r", { tag: "r1", title: "Rejected wave", stage: "blocked", reason: "rejected", attention: true, counts: { total: 1, done: 1 } })],
     })
     const waiting = within(view.getByRole("region", { name: "Waiting" }))
     expect(waiting.getByRole("heading", { level: 4 })).toHaveTextContent("Waiting 2")
@@ -288,7 +288,7 @@ describe("FactoryBoard", () => {
     it("puts a rejected wave's container in Waiting, a merged one's in Finished closed", () => {
       const merged = task("Task merged", "done", { wave: "m" })
       const { view } = renderBoard([merged, task("Task rejected", "done", { wave: "r" })], { waves: [
-        factoryWave("r", { tag: "r1", title: "Rejected wave", stage: "blocked", reason: "rejected", counts: { total: 1, done: 1 } }),
+        factoryWave("r", { tag: "r1", title: "Rejected wave", stage: "blocked", reason: "rejected", attention: true, counts: { total: 1, done: 1 } }),
         factoryWave("m", { tag: "m1", title: "Merged wave", stage: "merged", counts: { total: 1, done: 1 } }),
       ] })
       expect(containers(view, "Waiting")).toEqual(["Rejected wave"])

@@ -56,6 +56,7 @@ Facts:
 | [`ATTACHMENT`](#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:12` |
 | [`CHAT`](#interface-CHAT) | constant | ×3 | ×14 |  | `src/lib/storage/storage_namespace.py:9` |
 | [`PROMPT`](#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage/storage_namespace.py:14` |
+| [`architecture_prefix`](#interface-architecture_prefix) | function | ×3 | ×3 | A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`. | `src/lib/storage/storage_namespace.py:83-85` |
 | [`pdf_stem`](#interface-pdf_stem) | function | ×3 | ×7 | *name* without its `.pdf` suffix in any case, by which its MinerU output is stored. | `src/lib/storage/storage_namespace.py:67-69` |
 | [`upload_id`](#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, the same after its project was renamed. None for any other key. | `src/lib/storage/storage_namespace.py:104-111` |
 | [`MINERU`](#interface-MINERU) | constant | ×2 | ×4 |  | `src/lib/storage/storage_namespace.py:20` |
@@ -64,7 +65,6 @@ Facts:
 | [`PROJECTS_META`](#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage/storage_namespace.py:29` |
 | [`PROJECT_JSON`](#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage/storage_namespace.py:26` |
 | [`WORKBENCH_CHATS`](#interface-WORKBENCH_CHATS) | constant | ×2 | ×5 |  | `src/lib/storage/storage_namespace.py:25` |
-| [`architecture_prefix`](#interface-architecture_prefix) | function | ×2 | ×2 | A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`. | `src/lib/storage/storage_namespace.py:83-85` |
 | [`chat_upload_prefix`](#interface-chat_upload_prefix) | function | ×2 | ×2 | Where a chat's attachments lie, *slug* being the project it belongs to. | `src/lib/storage/storage_namespace.py:88-93` |
 | [`library_markdown`](#interface-library_markdown) | function | ×2 | ×5 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:72-74` |
 | [`project_document_prefix`](#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage/storage_namespace.py:47-48` |
@@ -147,6 +147,16 @@ CHAT
 PROMPT
 ```
 
+<a id="interface-architecture_prefix"></a>
+
+**`architecture_prefix`** · `src/lib/storage/storage_namespace.py:83-85` · function · ×3 files · ×3 uses
+
+```python
+def architecture_prefix(slug: str) -> str
+```
+
+A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`.
+
 <a id="interface-pdf_stem"></a>
 
 **`pdf_stem`** · `src/lib/storage/storage_namespace.py:67-69` · function · ×3 files · ×7 uses
@@ -214,16 +224,6 @@ PROJECT_JSON
 ```python
 WORKBENCH_CHATS
 ```
-
-<a id="interface-architecture_prefix"></a>
-
-**`architecture_prefix`** · `src/lib/storage/storage_namespace.py:83-85` · function · ×2 files · ×2 uses
-
-```python
-def architecture_prefix(slug: str) -> str
-```
-
-A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`.
 
 <a id="interface-chat_upload_prefix"></a>
 

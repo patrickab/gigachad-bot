@@ -1,19 +1,23 @@
 # `src/frontend/features/pi/factory/FactoryOverview.tsx`
 
-The sidebar's factory overview for the thread in front: its repository's plans and links to factory pages.
+The sidebar's factory overview: the plans of a project, or of the agent session in front.
 
-It links to the graph of all plans, the analytics and the agent docs, and lets the user start planning in the current chat.
+It gives the factory panel's tree of plans its context: opened for a project, that project's plans; following the session in front, a session's own plans, and none for a session without plans or waves. From here the user also opens an entry's or the analytics page, or starts planning in the current chat.
 
 Consumes:
-- The front thread, its factory work and the shared factory sidebar
+- The thread in front, or for a project without one the project's chat not started yet
+- The thread's factory work, which tells whether the session runs plans or waves and under which ids
+- The factory panel's sidebar, which draws the tree
 - The `brainstorm.open` action, called with the thread's origin
 
 Provides:
-- The overview for a started thread, for a chat not started yet, or a note when no thread is in front
+- The tree for a started thread or a project's unstarted chat, or a note when there is no thread or the followed session has no plans
+- Opening a picked entry and the analytics as pages beside the tab
 
 Facts:
 - Only "Plan in this chat" makes a thread a planning session here; looking at the overview does not
-- It is offered only once every id of the thread was read, since opening earlier would point an existing brainstorm at the thread's folder
+- The button is offered only once every id of the thread was read, since opening earlier would point an existing brainstorm at the thread's folder
+- Following a session, a spinner shows until it is known whether the session has factory work; opened for a project, the tree shows at once
 - The `open_plans` record starts in a layout effect because cached plans end it in an effect of the same commit
 
 ## Directory
@@ -30,7 +34,7 @@ Facts:
 - [`src/frontend/features/pi/factory/openItem.ts`](openItem.ts.md)
 - [`src/frontend/features/pi/factory/snapFactoryPage.tsx`](snapFactoryPage.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](../projectThread.ts.md)
-- [`src/frontend/features/pi/useThreadWork.ts`](../useThreadWork.ts.md)
+- [`src/frontend/features/threads/useThreadWork.ts`](../../threads/useThreadWork.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)

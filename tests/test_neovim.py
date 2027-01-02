@@ -65,6 +65,26 @@ async def test_write_persists_through_save_and_failed_save_keeps_buffer_modified
 
 
 @requires_nvim
+async def test_a_refused_save_reports_its_reason_alone_and_another_error_keeps_its_text(neovim_home):
+    reason = "backend.c4:28: Expecting token of type 'EOF'\nbut found '}'"
+
+    async def save(path: str, text: str, base: str) -> str:
+        raise RuntimeError(reason)
+
+    async with _session(neovim_home, "a\n", save=save) as session:
+        await _typed(session, b"Gox\x1b")
+        assert await session.write("notes.md") == f"Save failed: {reason}"
+        with pytest.raises(NeovimRpcError) as typed_write:
+            await asyncio.wait_for(session._rpc.request("nvim_command", "w"), 10)
+        assert "stack traceback" not in str(typed_write.value)
+
+        # A hook ahead of the app's save fails in a form of its own
+        await session._rpc.request("nvim_command", "autocmd! BufWriteCmd <buffer> lua error('hook broke')")
+        failure = await session.write("notes.md")
+        assert "hook broke" in failure and "stack traceback" in failure
+
+
+@requires_nvim
 async def test_base_content_opens_readonly_left_diff_and_only_working_buffer_saves(neovim_home):
     saved: asyncio.Queue[str] = asyncio.Queue()
     save = _storing_into(saved)

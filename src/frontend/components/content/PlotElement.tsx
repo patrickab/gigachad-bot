@@ -16,6 +16,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import type { PlotFigure } from "@/lib/domain/types"
 import { saveBlob } from "@/lib/download"
 import { cn } from "@/lib/utils"
+import { OWN_WHEEL_ATTRIBUTE } from "@/lib/wheelGestures"
 import { chartHeightFor, readPlotTheme, reportFigure, subplotRowsFor, themedPlotLayout, withAppColors, withoutModelSizing, type PlotTheme } from "./plotTheme"
 
 interface DrawnPlot {
@@ -215,6 +216,7 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
   return (
     <div
       ref={hostRef}
+      {...{ [OWN_WHEEL_ATTRIBUTE]: "" }}
       className={cn(
         "group relative w-full overflow-hidden rounded-lg [&:fullscreen]:rounded-none [&:fullscreen]:bg-surface-elevated",
         fill && "h-full",
@@ -230,7 +232,7 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
           onInitialized={(_figure, graph) => { graphRef.current = graph }}
         />
       )}
-      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[[role=alert]]:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className="absolute right-2 top-2 z-10 flex gap-1 hidden-until-hover transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[[role=alert]]:opacity-100">
         <VisualActions visual={visual} />
         <button
           type="button"

@@ -71,11 +71,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | The task `taskId` of the repo at path `repo`. Key it by the task: its panes, timeline and open question are one task's. | `src/frontend/features/factory/TaskView.tsx:57-172` |
+| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | The task `taskId` of the repo at path `repo`. Key it by the task: its panes, timeline and open question are one task's. | `src/frontend/features/factory/TaskView.tsx:57-171` |
 
 <a id="interface-TaskView"></a>
 
-**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:57-172` · function · ×1 files · ×1 uses
+**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:57-171` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskView({ repo, taskId, onBack }: {

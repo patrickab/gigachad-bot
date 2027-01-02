@@ -1,15 +1,14 @@
 # `src/frontend/features/factory/panel/DecideInbox.tsx`
 
-Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan
+Inbox in the factory panel of what waits on the owner; a row expands to answer it, approve it or open its plan
 
 Consumes:
 - The decision items, ordered and worded by the decide inbox model
-- The brainstorm cards' answer field and answer recording
+- The brainstorm cards' answer field and answer recording, with its per-question draft key
 
 Provides:
-- Answering a brainstorm question in place; a plan approval only offers to open the plan
-- A `data-decision-id` attribute per row, which the overview uses to scroll to an item
-- A control size for rows' buttons and answer fields, dense by default
+- Answering a brainstorm question in place
+- A plan approval offers to approve it, when the brainstorm is writable and holds the plan, and to open the plan
 
 Invariants:
 - Which row is expanded is held by the caller, so it can open a row from outside
@@ -20,6 +19,7 @@ State:
 Facts:
 - With a read-only brainstorm a question shows a hint instead of the answer field
 - Lettered options found in the question's text become the answer field's choices
+- An unsent answer is kept per repository and question, so collapsing a row does not lose it
 
 ## Directory
 

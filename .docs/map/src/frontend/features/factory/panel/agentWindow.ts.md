@@ -27,9 +27,9 @@ Facts:
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
 - [`src/frontend/features/factory/snapAgentView.tsx`](../snapAgentView.tsx.md)
-- [`src/frontend/features/pi/ThreadAgents.tsx`](../../pi/ThreadAgents.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../../pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/factory/openItem.ts`](../../pi/factory/openItem.ts.md)
+- [`src/frontend/features/threads/ThreadAgents.tsx`](../../threads/ThreadAgents.tsx.md)
 
 ## Interfaces
 

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { offerLostText } from "@/components/ui/ReplacedTexts"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useDebouncedCall } from "@/hooks/useDebouncedSave"
-import { isRefusedOverStored, useRootFileDocument, type DocumentCodec, type FileLoadFailure } from "@/hooks/useRootFileDocument"
+import { isFileGone, isRefusedOverStored, useRootFileDocument, type DocumentCodec, type FileLoadFailure } from "@/hooks/useRootFileDocument"
 import { writeRootFile } from "@/lib/client"
 import {
   applyIncomingNotebook,
@@ -72,6 +72,7 @@ const lostText = (...notebooks: Parameters<typeof lostCellTexts>) => lostCellTex
  * - `initial`: the notebook to create the editor from, null while loading. Later changes only reach the bound model
  * - `bindModel`: hands over the editor's model, whose changes are then saved by themselves, or null when it goes away
  * - `save`: writes at once, resolves false when that failed
+ * - `isRefusedAsGone`: whether the last failed save was refused because the file is gone
  * - Unmounting saves what is not stored yet. Typed text that is lost then is offered in a message of `ReplacedTexts`
  */
 export function useNotebookFile(path: string) {
@@ -80,6 +81,7 @@ export function useNotebookFile(path: string) {
   const runningSaves = useRef(new Set<ModelSave>())
   const isClosed = useRef(false)
   const hasFailedSave = useRef(false)
+  const isLastFailureGone = useRef(false)
   const file = useRootFileDocument({
     path,
     codec: NOTEBOOK_CODEC,
@@ -142,6 +144,7 @@ export function useNotebookFile(path: string) {
     } catch (error) {
       runningSaves.current.delete(running)
       hasFailedSave.current = true
+      isLastFailureGone.current = isFileGone(error)
       reportUnsaved(running)
       throw error
     }
@@ -183,6 +186,8 @@ export function useNotebookFile(path: string) {
     }
   }, [flush, save])
 
+  const isRefusedAsGone = useCallback(() => isLastFailureGone.current, [])
+
   const readFailure = file.loadError && LOAD_FAILURES[file.loadError]
   // An open notebook stays shown when a later read fails: taking it away would lose its unsaved changes
   const isOpen = initial !== null
@@ -192,6 +197,7 @@ export function useNotebookFile(path: string) {
     saveError: saveFailure || (isOpen ? readFailure : null),
     bindModel,
     save,
+    isRefusedAsGone,
     reload: file.reload,
   }
 }

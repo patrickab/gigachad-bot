@@ -9,16 +9,19 @@ import {
   subscribeToCanvasMutationBatches,
 } from "@/lib/client"
 import { CANVAS_COLLECTIONS, COLLECTION_KIND, applyCanvasMutations, diffEntities, type CanvasAcceptedBatch, type CanvasDocument, type CanvasMutation } from "@/lib/domain/canvasDocument"
+import { describeError } from "@/lib/utils"
 
 type CanvasCollaborationStatus = "loading" | "synced" | "saving" | "offline" | "error"
 
-type Published = { endpoint: CanvasEndpoint; document: CanvasDocument | null; status: CanvasCollaborationStatus }
+type Published = { endpoint: CanvasEndpoint; document: CanvasDocument | null; status: CanvasCollaborationStatus; failureMessage?: string }
 
 export interface CollaborativeCanvas {
   document: CanvasDocument | null
   /** Takes a locally edited document, whose changes are sent after a short delay. */
   replace: (nextDocument: CanvasDocument) => void
   status: CanvasCollaborationStatus
+  /** Why the latest failed load or send failed. */
+  failureMessage?: string
   retry: () => void
 }
 
@@ -89,7 +92,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
   }, [])
 
   const fail = useCallback((session: Session, error: unknown, timer: "sendTimer" | "loadTimer", action: () => void) => {
-    if (sessionRef.current === session) patch(session.endpoint, { status: failureStatus() })
+    if (sessionRef.current === session) patch(session.endpoint, { status: failureStatus(), failureMessage: describeError(error) })
     const transient = !(error instanceof ApiError) || error.status === 408 || error.status === 429 || error.status >= 500
     // A closed session retries without limit: no Retry button is left for it
     const isOpen = sessionRef.current === session
@@ -218,7 +221,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     if (session.closeStream) return resend(session)
     session.attempts = 0
     clearTimeout(session.loadTimer)
-    patch(session.endpoint, { status: "loading" })
+    patch(session.endpoint, { status: "loading", failureMessage: undefined })
     load(session)
   }, [load, patch, resend])
 
@@ -236,5 +239,5 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     run(session, "sendTimer", () => send(session), SEND_DEBOUNCE_MS)
   }, [patch, run, send])
 
-  return { document: published.document, replace, status: published.status, retry }
+  return { document: published.document, replace, status: published.status, failureMessage: published.failureMessage, retry }
 }

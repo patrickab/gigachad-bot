@@ -41,7 +41,7 @@ export interface ListRowProps {
 }
 
 /** Hidden by width, so that they stay reachable by keyboard. */
-const ACTIONS_CLASS = "flex h-7 w-0 shrink-0 items-center overflow-hidden opacity-0 group-hover/line:w-auto group-hover/line:opacity-100 group-has-[:focus-visible]/line:w-auto group-has-[:focus-visible]/line:opacity-100 [@media(hover:none)]:w-auto [@media(hover:none)]:opacity-100"
+const ACTIONS_CLASS = "flex h-7 w-0 shrink-0 items-center overflow-hidden hidden-until-hover group-hover/line:w-auto group-hover/line:opacity-100 group-has-[:focus-visible]/line:w-auto group-has-[:focus-visible]/line:opacity-100 [@media(hover:none)]:w-auto"
 
 export function ListRow({ title, mark, meta, end, note, actions = [], label, isShown = false, isMuted = false, wraps = false, isUnread = false, onOpen, className }: ListRowProps) {
   const detailsClass = cn("shrink-0 text-[10px] text-ink-subtle", wraps && "leading-7", actions.length > 0 && "[@media(hover:hover)]:group-hover/line:hidden [@media(hover:hover)]:group-has-[:focus-visible]/line:hidden")

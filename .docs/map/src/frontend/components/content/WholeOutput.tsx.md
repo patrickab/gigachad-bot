@@ -25,8 +25,8 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../../features/conversation/tools/ToolCallRow.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](../../features/conversation/tools/ToolRowFrame.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../../features/mobile/thread/transcriptParts.tsx.md)
-- [`src/frontend/features/pi/FactoryTool.tsx`](../../features/pi/FactoryTool.tsx.md)
 
 ## Interfaces
 

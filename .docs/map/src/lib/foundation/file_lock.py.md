@@ -41,14 +41,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`async_file_lock`](#interface-async_file_lock) | function | ×5 | ×6 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:32-38` |
+| [`async_file_lock`](#interface-async_file_lock) | function | ×5 | ×7 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:32-38` |
 | [`file_lock`](#interface-file_lock) | function | ×3 | ×3 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:25-28` |
 | [`path_lock`](#interface-path_lock) | function | ×2 | ×3 | Hold the lock file *path*, made when missing. Blocks the thread while another holds it. | `src/lib/foundation/file_lock.py:42-46` |
 | [`try_path_lock`](#interface-try_path_lock) | function | ×1 | ×1 | Hold the lock file *path* when it is free; yields whether it is held now. | `src/lib/foundation/file_lock.py:50-53` |
 
 <a id="interface-async_file_lock"></a>
 
-**`async_file_lock`** · `src/lib/foundation/file_lock.py:32-38` · function · ×5 files · ×6 uses
+**`async_file_lock`** · `src/lib/foundation/file_lock.py:32-38` · function · ×5 files · ×7 uses
 
 ```python
 async def async_file_lock(name: str, poll_seconds: float = _POLL_SECONDS) -> AsyncIterator[None]

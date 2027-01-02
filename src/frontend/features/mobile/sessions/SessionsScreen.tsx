@@ -1,23 +1,28 @@
 // The phone's sessions list: agent sessions and chats, what waits and what runs first, then newest first, with a search and a
 // project filter. Archived sessions show in search results only. The decisions agents ask for stand above the list.
+// A login without host access sees its chats only, with no kind filter and no error about agent sessions.
 "use client"
 
 import Link from "next/link"
 import { Fragment, useEffect, useState } from "react"
 import { Bot, MessageCircle, MoreVertical, Server } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { useIsHostAccessDenied } from "@/contexts/SettingsContext"
+import { inboxGroup } from "@/features/threads/inboxGroups"
 import { usePiRepositoriesRead } from "@/features/threads/sessionCheckouts"
 import { ServerAddressForm } from "@/features/settings/ServerAddress"
 import { SessionDot } from "@/components/ui/SessionDot"
-import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
+import { useWatchedStandings } from "@/features/threads/sessionStandings"
+import { sessionStatusMark, useSessionRows } from "@/features/threads/threadSessions"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResourceOnMount } from "@/hooks/useResource"
-import { listAllChats, onForeground, projectsResource, type ChatListing, type SessionStatus } from "@/lib/client"
+import { listAllChats, onChatChange, onForeground, projectsResource, syncCursorReady, type ChatListing, type SessionStatus } from "@/lib/client"
 import { cancelInteraction, interactionPainted, startInteraction, type InteractionName } from "@/lib/perf"
 import { platform } from "@/lib/platform"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
+import { DesktopUiLink } from "../PhoneOffer"
 import { chatHref, threadHref } from "../routes"
 import { BottomSheet, EmptyNote, HeaderPicker, ICON_BUTTON, SearchField, SectionHeading, Segments, startSessionOpening, useShownSurface, type Choice } from "../ui"
 import { ChatActions, SessionActions } from "./SessionActions"
@@ -26,7 +31,7 @@ import { entryProject, matchedEntries, searchSessions, sessionEntries, type Sess
 const ROW_CLASS = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-hover"
 const ABANDONED_BY_LIST: InteractionName[] = ["open_session", "return_session", "open_chat", "new_session", "send"]
 
-/** Every chat of the login, null until read. Chats have no push: they are read again on each return to the foreground. */
+/** Every chat of the login, null until read; read again after another device changed one and on each return to the foreground. */
 function useAllChats(): { chats: ChatListing[] | null; error: string; dropChat: (historyFile: string) => void } {
   const [chats, setChats] = useState<ChatListing[] | null>(null)
   const [error, setError] = useState("")
@@ -36,15 +41,15 @@ function useAllChats(): { chats: ChatListing[] | null; error: string; dropChat: 
       controller.abort()
       controller = new AbortController()
       const { signal } = controller
-      listAllChats(signal).then(
+      syncCursorReady().then(() => listAllChats(signal)).then(
         (listed) => { setChats(listed); setError("") },
         (cause: unknown) => { if (!signal.aborted) setError(errorMessage(cause, "Could not load chats")) },
       )
     }
     read()
-    const stopForeground = onForeground(read)
+    const stops = [onForeground(read), onChatChange(read)]
     return () => {
-      stopForeground()
+      stops.forEach((stop) => stop())
       controller.abort()
     }
   }, [])
@@ -86,9 +91,11 @@ type EntryFilter = "all" | "agent" | "chat"
 const FILTERS: { value: EntryFilter; label: string }[] = [{ value: "all", label: "All" }, { value: "agent", label: "Agents" }, { value: "chat", label: "Chats" }]
 
 function groupOf(entry: SessionEntry, status: SessionStatus | undefined, nowMs: number): string {
-  if (status?.waiting) return "Needs you"
-  if (status?.running) return "Working"
-  if (entry.kind === "agent" && entry.row.pinned) return "Pinned"
+  const isPinned = entry.kind === "agent" && entry.row.pinned
+  const sessionGroup = status && inboxGroup(status, isPinned)
+  if (sessionGroup === "Needs you") return "Needs you"
+  if (sessionGroup === "Running") return "Working"
+  if (isPinned) return "Pinned"
   const dayStart = new Date(nowMs).setHours(0, 0, 0, 0)
   const at = Date.parse(entry.updatedAt)
   if (at >= dayStart) return "Today"
@@ -124,11 +131,12 @@ let lastProject = ALL_PROJECTS
 
 export function SessionsScreen() {
   const { rows, loading, error: rowsError } = useSessionRows()
-  const statuses = useSessionStatuses(rows)
+  const { statusOf } = useWatchedStandings(rows)
   const { chats, error: chatsError, dropChat } = useAllChats()
   const { repositories, isSettled: areRepositoriesSettled } = usePiRepositoriesRead()
   const { value: knownProjects, error: projectsError } = useResourceOnMount(projectsResource)
   const nowMs = useNowMs()
+  const isHostAccessDenied = useIsHostAccessDenied()
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<EntryFilter>("all")
   const [picked, setPicked] = useState(lastProject)
@@ -136,6 +144,7 @@ export function SessionsScreen() {
   const [menuEntry, setMenuEntry] = useState<SessionEntry | null>(null)
   const search = useDebouncedSearch(query.trim(), searchSessions)
 
+  const statusOfEntry = (entry: SessionEntry) => entry.kind === "agent" ? statusOf(entry.row) : undefined
   const isSearching = query.trim() !== ""
   const listed = sessionEntries(rows.filter((row) => !row.thread.archived), chats ?? [], repositories)
   const projectOf = (entry: SessionEntry) => entryProject(entry, repositories, knownProjects ?? [])
@@ -153,11 +162,12 @@ export function SessionsScreen() {
   const isNarrowed = filter !== "all" || project !== ALL_PROJECTS
   const entries = found.filter((entry) => (filter === "all" || entry.kind === filter)
     && (project === ALL_PROJECTS || projectOf(entry)?.value === project.value))
-  const grouped = GROUPS.map((name) => ({ name, entries: entries.filter((entry) => groupOf(entry, statuses.get(entry.key), nowMs) === name) }))
+  const grouped = GROUPS.map((name) => ({ name, entries: entries.filter((entry) => groupOf(entry, statusOfEntry(entry), nowMs) === name) }))
   const ordered = isSearching ? [{ name: "", entries }] : grouped.filter((group) => group.entries.length > 0)
   const shownKeys = new Set(ordered.flatMap((group) => group.entries).slice(0, shownCount).map((entry) => entry.key))
   const isPending = isSearching ? search.hits === null : loading || chats === null
-  const error = search.error || rowsError || chatsError || projectsError
+  const agentsError = isHostAccessDenied ? null : rowsError
+  const error = search.error || agentsError || chatsError || projectsError
 
   useEffect(() => { ABANDONED_BY_LIST.forEach(cancelInteraction) }, [])
   useShownSurface("sessions", { count: isPending ? undefined : entries.length, isReady: !isPending })
@@ -168,16 +178,16 @@ export function SessionsScreen() {
     else if (hits) interactionPainted("search_sessions", "results", { count: hitCount })
   }, [hits, search.error, hitCount])
 
-  return <MobileScreen title="Sessions" actions={<>{platform.kind === "desktop" && <ServerButton />}<HeaderPicker label="Project" choices={choices} current={project} onChange={pickProject} /></>}><div className="flex flex-col pb-4">
+  return <MobileScreen title="Sessions" actions={<><DesktopUiLink />{platform.kind === "desktop" && <ServerButton />}<HeaderPicker label="Project" choices={choices} current={project} onChange={pickProject} /></>}><div className="flex flex-col pb-4">
     <SessionSearch query={query} onChange={setQuery} />
-    <Segments label="Kinds" options={FILTERS} value={filter} onChange={setFilter} />
+    {!isHostAccessDenied && <Segments label="Kinds" options={FILTERS} value={filter} onChange={setFilter} />}
     <ErrorText className="px-4 py-2">{error}</ErrorText>
     <ul>
       {ordered.map((group) => {
         const shown = group.entries.filter((entry) => shownKeys.has(entry.key))
         return shown.length > 0 && <Fragment key={group.name}>
           {group.name && <li role="presentation"><SectionHeading>{group.name}</SectionHeading></li>}
-          {shown.map((entry) => <li key={entry.key}><EntryRow entry={entry} status={statuses.get(entry.key)} nowMs={nowMs} onMenu={setMenuEntry} /></li>)}
+          {shown.map((entry) => <li key={entry.key}><EntryRow entry={entry} status={statusOfEntry(entry)} nowMs={nowMs} onMenu={setMenuEntry} /></li>)}
         </Fragment>
       })}
     </ul>

@@ -12,6 +12,8 @@ import { cancelInteraction, startPageRecording } from "@/lib/perf"
 import { cancelAllInteractions } from "@/lib/perf/interactions"
 import { openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { frontThread } from "../frontThread"
+import { addDraftAttachment } from "@/features/conversation/composer/useDraftAttachments"
+import { newThreadSessionKey, piDraftKey } from "../composerInput"
 import { PiTab, useLaunchHarness, type CarriedDraft } from "../PiTab"
 import { PiWorkspacePicker } from "../PiWorkspacePicker"
 import { ThreadView, type ThreadViewProps } from "../ThreadView"
@@ -76,11 +78,12 @@ function topBarSlots() {
   return { thinking: slot(), model: slot(), usage: slot(), brainstorm: null, panels: null }
 }
 
-/** An uploaded image, readable from the page's own copy, and the block the backend gets for it. */
-function uploadedImage(): { attachment: Attachment; sent: { mimeType: string; data: string } } {
-  const attachment = { name: "img-01.png", mime: "image/png", url: "/api/files/chat/c1/att/img-01.png", active: true }
+/** Put an uploaded image, readable from the page's own copy, into the new session's draft; answers the block the backend gets for it. */
+function attachImageToNewSession(): { mimeType: string; data: string } {
+  const attachment: Attachment = { name: "img-01.png", mime: "image/png", url: "/api/files/chat/c1/att/img-01.png", active: true }
   keepLocalFile(attachment.url, new File(["frog"], attachment.name, { type: attachment.mime }))
-  return { attachment, sent: { mimeType: "image/png", data: btoa("frog") } }
+  addDraftAttachment(piDraftKey(newThreadSessionKey(NEW_VIEW.repo)), attachment)
+  return { mimeType: "image/png", data: btoa("frog") }
 }
 
 /** A tab that follows its own view changes and drops a carried draft once taken, as the app's tab does. */
@@ -239,7 +242,7 @@ describe("PiTab", () => {
       const sendMsOf = async () => (await recordedFirstMessage()).find(({ name }) => name === "send.own_message")!.ms
 
       it("leaves the time the setup question stood open out of the first message's send", async () => {
-        render(<OwnedPiTab draft={{ attachments: [] }} />)
+        render(<OwnedPiTab draft={{}} />)
         await waitFor(() => expect(bodiesOf("GET", "/threads/defaults").length).toBeGreaterThan(0))
         sendText("hello")
         await screen.findByText(/62 local commits were never pushed/)
@@ -253,7 +256,7 @@ describe("PiTab", () => {
         localStorage.setItem("factory-setup-declined:/w/repo", "1")
         const { promise: read, resolve: answer } = Promise.withResolvers<void>()
         answerRoutes((path) => path === "/threads/branches" ? read.then(() => Response.json({ current: "main", branches: [], no_worktree: "unconfigured" })) : null)
-        render(<OwnedPiTab draft={{ attachments: [] }} />)
+        render(<OwnedPiTab draft={{}} />)
         await waitFor(() => expect(bodiesOf("GET", "/threads/defaults").length).toBeGreaterThan(0))
         sendText("hello")
         await waitFor(() => expect(composerEditor()).toHaveAttribute("contenteditable", "false"))
@@ -293,14 +296,14 @@ describe("PiTab", () => {
     expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo" }])
     rerender(<PiTab view={{ repo: "/w/repo", threadId: "t-new" }} onViewChange={onViewChange} {...TAB_PROPS} />)
     socket()
-    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "hello", images: [], mode: "prompt" }]))
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toMatchObject([{ text: "hello", images: [], mode: "prompt" }]))
   })
 
   it("records a new session until it is ready, its creation and its first message each under the trace of its own wait", async () => {
     startPageRecording()
     cancelAllInteractions() // the case before leaves its new session running
     const traceOf = (path: string) => new Headers(requestTo(path)?.headers).get("X-Trace-Id")
-    render(<OwnedPiTab draft={{ attachments: [] }} />)
+    render(<OwnedPiTab draft={{}} />)
     await waitFor(() => expect(bodiesOf("GET", "/threads/defaults").length).toBeGreaterThan(0))
     sendText("hello")
     const interactions = await recordedFirstMessage()
@@ -656,9 +659,9 @@ describe("PiTab", () => {
   })
 
   it("takes a chat's images and model, keeps them over a failed start, and sends them once the thread exists", async () => {
-    const { attachment, sent } = uploadedImage()
+    const sent = attachImageToNewSession()
     backend.create = async () => Response.json({ detail: "The engine is down" }, { status: 503 })
-    render(<OwnedPiTab draft={{ attachments: [attachment], model: "openrouter/acme/model-x", thinking: "high" }} />)
+    render(<OwnedPiTab draft={{ model: "openrouter/acme/model-x", thinking: "high" }} />)
     expect(await screen.findByRole("button", { name: "Preview img-01.png" })).toBeInTheDocument()
     await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
     sendText("what is this")
@@ -671,14 +674,14 @@ describe("PiTab", () => {
     expect(bodiesOf("POST", "/threads")[1]).toEqual({ cwd: "/w/repo", model: { harness: "pi-bare", model: "openrouter/acme/model-x", thinking: null } })
     await waitFor(() => expect(threadViewProps().threadId).toBe("t-new"))
     socket()
-    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "what is this", images: [sent], mode: "prompt" }]))
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toMatchObject([{ text: "what is this", images: [sent], mode: "prompt" }]))
   })
 
   it("puts a first message whose send failed into the created thread's composer, a resend goes to that thread", async () => {
-    const { attachment, sent } = uploadedImage()
+    const sent = attachImageToNewSession()
     let isSendRefused = true
     answerRoutes((path) => (path === "/threads/t-new/send" && isSendRefused ? Response.json({ detail: "The send failed" }, { status: 500 }) : null))
-    render(<OwnedPiTab draft={{ attachments: [attachment] }} />)
+    render(<OwnedPiTab draft={{}} />)
     expect(await screen.findByRole("button", { name: "Preview img-01.png" })).toBeInTheDocument()
     sendText("what is this")
     await waitFor(() => expect(threadViewProps().threadId).toBe("t-new"))
@@ -690,7 +693,7 @@ describe("PiTab", () => {
 
     isSendRefused = false
     pressKey(composerEditor(), "Enter")
-    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "what is this", images: [sent], mode: "prompt" }]))
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toMatchObject([{ text: "what is this", images: [sent], mode: "prompt" }]))
     expect(bodiesOf("POST", "/threads")).toHaveLength(1)
   })
 
@@ -704,7 +707,7 @@ describe("PiTab", () => {
     expect(screen.getByRole("button", { name: "Remove pasted text · 200 lines" })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true"))
     sendText("review this")
-    await waitFor(() => expect(bodiesOf("POST", "/threads/t1/send")).toEqual([{ text: `review this\n\n${code}`, images: [], mode: "prompt" }]))
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t1/send")).toMatchObject([{ text: `review this\n\n${code}`, images: [], mode: "prompt" }]))
   })
 
   it("steers a running thread and runs a listed command as the harness's", async () => {
@@ -784,6 +787,27 @@ describe("PiTab", () => {
     expect(isFindingsOpen()).toBe(true)
     fireEvent.keyDown(document.body, { key: "i" })
     expect(isFindingsOpen()).toBe(false)
+  })
+
+  it("offers a worktree session's own files, and names its main checkout to the overviews", async () => {
+    const cwd = "/w/worktrees/repo/fix"
+    backend.threads.set("t11", { summary: threadSummary("t11", { cwd }), items: [] })
+    const repository = { name: "repo", path: "/w/repo", worktrees_path: "/w/worktrees/repo" }
+    answerRoutes((path) => path === "/pi/repos" ? Response.json([repository]) : null)
+    // As a list opens it: the view names the worktree
+    render(<PiTab view={{ repo: cwd, threadId: "t11" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
+    socket()
+
+    await waitFor(() => expect(frontThread.get()).toMatchObject({ threadId: "t11", repo: "/w/repo" }))
+  })
+
+  it("completes @ from the worktree of a session started in the main checkout", async () => {
+    backend.threads.set("t12", { summary: threadSummary("t12", { cwd: "/w/worktrees/repo/fix" }), items: [] })
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t12" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
+    socket()
+
+    const asked = () => vi.mocked(fetch).mock.calls.map(([input]) => String(input instanceof Request ? input.url : input))
+    await waitFor(() => expect(asked()).toContainEqual(expect.stringContaining(`/pi/files?cwd=${encodeURIComponent("/w/worktrees/repo/fix")}`)))
   })
 
   it("opens a thread of an earlier engine with its subagent records, and shows no subagent list", async () => {

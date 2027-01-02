@@ -2,7 +2,9 @@
 
 The desktop app's navigation: the sidebar tree, the open tabs with their switcher and the usage display.
 
-It decides what the user can open and in which tab it appears; the chats, editors and agent views shown there live in other features. `Sidebar.tsx` is the sidebar's always mounted frame. Its content, `SidebarBody.tsx`, starts with the first opening and rests while the sidebar is collapsed, so a collapsed sidebar loads nothing for it. The content gathers projects, chats, files and code folders (folders on the backend's disk, with their git worktrees and agent sessions) through its hooks, and `workspaceTree.ts` turns that data into rows without keeping state of its own. The rows are built without reading the tab in front and the ones that tab shows are marked in a step of their own, so a tab switch does not build the tree again (`SidebarBody.tsx`). Picking a row asks the app shell to show the item, and `TabManager.tsx` places it by the rules in `tabs.ts` and `itemKinds.ts`: in the tab that already holds it, a tab that has its LaTeX project open, a new tab or the front one. Open tabs are kept in the browser's session storage and survive a reload. A tab's content starts when the tab is first in front or previewed in the switcher and then stays mounted until the tab closes or shows another chat, so its work continues in the background, while sidebar and tab switcher exist once for the tab in front. Deleting a chat, project, file or folder mount waits in a shared undo scheduler, and the tree hides the affected rows by their pending key until the backend call has ended; agent sessions and worktrees are deleted without that wait.
+It decides what the user can open and in which tab it appears; the chats, editors and agent views shown there live in other features. `Sidebar.tsx` is the sidebar's always mounted frame. Its content, `SidebarBody.tsx`, mounts with the first opening and rests while the sidebar is collapsed, so what must also work then lives in the frame. The content gathers projects, chats, files and code folders (folders on the backend's disk, with their git worktrees and agent sessions) through its hooks, and `workspaceTree.ts` turns that data into rows without keeping state of its own. The rows are built without reading the tab in front and the ones that tab shows are marked in a step of their own, so a tab switch does not build the tree again (`SidebarBody.tsx`).
+
+Picking a row asks the app shell to show the item, and `TabManager.tsx` places it by the rules in `tabs.ts`: in the tab that already holds it, a tab that has its LaTeX project open, a new tab or the front one. What the rules need to know of each kind of item, such as when two are the same, how it is named and which sidebar row stands for it, is one table in `itemKinds.ts`. Before it replaces what a tab holds, it has the editors there store their unsaved text, and opens beside that tab when they cannot. Open tabs are kept across a reload, per browser tab in a browser and also across restarts in the native app. A tab's content starts when the tab is first in front or previewed in the switcher and then stays mounted until the tab closes or shows another chat, so its work continues in the background, while sidebar and tab switcher exist once for the tab in front. Deleting a chat, project, file or folder mount waits in a shared undo scheduler, and the tree hides the affected rows by their pending key until the backend call has ended; agent sessions and worktrees are deleted without that wait.
 
 ## Boundaries
 
@@ -14,7 +16,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 
 - Let tabs show a new kind of item: `src/frontend/features/navigation/itemKinds.ts`, `src/frontend/features/navigation/tabs.ts`
 - Change which rows the sidebar shows, their order, menus or drag and drop: `src/frontend/features/navigation/workspaceTree.ts`
-- Change which rows are marked for the tab in front: `src/frontend/features/navigation/SidebarBody.tsx`, `src/frontend/features/navigation/workspaceTree.ts`
+- Change which rows are marked for the tab in front: `src/frontend/features/navigation/SidebarBody.tsx`, `src/frontend/features/navigation/itemKinds.ts`
 - Change what the sidebar does while it is collapsed: `src/frontend/features/navigation/Sidebar.tsx`
 - Change what happens to open tabs when a file is renamed, moved or deleted: `src/frontend/features/navigation/TabManager.tsx`, `src/frontend/features/navigation/tabs.ts`
 - Change how often provider limits are refreshed: `src/frontend/features/navigation/ProviderUsage.tsx`
@@ -42,7 +44,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs. |
 | [`UsageDashboard.tsx`](navigation/UsageDashboard.tsx.md)               | Dashboard of token use and cost over time, by provider, model, day and project. |
 | [`formatReset.ts`](navigation/formatReset.ts.md)                       | Writes the minutes until a usage limit resets in their two largest units, such as `2d 5h`. |
-| [`itemKinds.ts`](navigation/itemKinds.ts.md)                           | Defines, for each kind of thing a tab can show, how it is named and whether it counts as an open file. |
+| [`itemKinds.ts`](navigation/itemKinds.ts.md)                           | Defines per kind of tab item how it is named, when two are the same, its sidebar row and its performance records. |
 | [`tabs.ts`](navigation/tabs.ts.md)                                     | The rules for tabs, free of UI: where an item opens, what moves and deletions do to tabs, and how tabs are restored. |
 | [`useArchivedDirectories.ts`](navigation/useArchivedDirectories.ts.md) | Remembers which code folders the user archived out of the sidebar, on this device. |
 | [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | Collects what the sidebar shows about code folders: files, git worktrees, git status, sessions and mode buttons. |
@@ -81,21 +83,28 @@ It decides what the user can open and in which tab it appears; the chats, editor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ITEM_KINDS`](navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×2 | ×2 |  | `src/frontend/features/navigation/itemKinds.ts:57-151` |
 | [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×2 | ×2 |  | `src/frontend/features/navigation/SidebarContext.tsx:135-137` |
 | [`BranchProvider`](navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 |  | `src/frontend/features/navigation/BranchContext.tsx:40-100` |
-| [`ITEM_KINDS`](navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/itemKinds.ts:33-87` |
 | [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:168-173` |
 | [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, up to its top edge when it brings a bar or ledge of its own… | `src/frontend/features/navigation/Sidebar.tsx:31-59` |
 | [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:85-133` |
 | [`SidebarToggleButton`](navigation/SidebarToggleButton.tsx.md#interface-SidebarToggleButton) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarToggleButton.tsx:11-19` |
-| [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:186-497` |
+| [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:179-508` |
 | [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:44-58` |
 | [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:114-195` |
-| [`TabStripContext`](navigation/tabs.ts.md#interface-TabStripContext) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/tabs.ts:216` |
-| [`nextTab`](navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×2 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:16-18` |
-| [`projectOfMovedFile`](navigation/tabs.ts.md#interface-projectOfMovedFile) | function | ×1 | ×1 | The project that stores the file `path`, null for a loose note, `currentSlug` for a file on disk. | `src/frontend/features/navigation/tabs.ts:46-49` |
-| [`tabShowingItem`](navigation/tabs.ts.md#interface-tabShowingItem) | function | ×1 | ×2 | The tab that holds the same file, plugin, view or Pi thread as `item`, the active one first. Undefined for items that… | `src/frontend/features/navigation/tabs.ts:99-110` |
+| [`TabStripContext`](navigation/tabs.ts.md#interface-TabStripContext) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/tabs.ts:204` |
+| [`nextTab`](navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×2 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:21-23` |
+| [`projectOfMovedFile`](navigation/tabs.ts.md#interface-projectOfMovedFile) | function | ×1 | ×1 | The project that stores the file `path`, null for a loose note, `currentSlug` for a file on disk. | `src/frontend/features/navigation/tabs.ts:51-54` |
+| [`savedItemId`](navigation/tabs.ts.md#interface-savedItemId) | function | ×1 | ×1 | The id under which `saveOpenDocument` saves the editors of `item` in tab `tabId`: its document's path. A session's path… | `src/frontend/features/navigation/tabs.ts:16-18` |
+| [`tabShowingItem`](navigation/tabs.ts.md#interface-tabShowingItem) | function | ×1 | ×2 | The tab that holds the same file, plugin, view or Pi thread as `item`, the active one first. Undefined for items that… | `src/frontend/features/navigation/tabs.ts:92-98` |
 | [`useBranchActions`](navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:106-108` |
+
+**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:57-151` · constant · ×2 files · ×2 uses
+
+```ts
+export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>
+```
 
 **`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:135-137` · function · ×2 files · ×2 uses
 
@@ -111,12 +120,6 @@ export function BranchProvider({ onFileClick, onHistoriesMoved, children }: {
   onHistoriesMoved?: (newPathByOldPath: ReadonlyMap<string, string>) => void
   children: ReactNode
 })
-```
-
-**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:33-87` · constant · ×1 files · ×1 uses
-
-```ts
-export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>
 ```
 
 **`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:168-173` · function · ×1 files · ×1 uses
@@ -149,10 +152,10 @@ While a view has taken the sidebar over, collapsing concerns that view and is no
 export function SidebarToggleButton()
 ```
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:186-497` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:179-508` · function · ×1 files · ×2 uses
 
 ```tsx
-export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, onTabsRestored, defaultConfig = DEFAULT_TAB_CONFIG, saveMarkdown, ref }: TabManagerProps)
+export function TabManager({ children, chrome, busyTabs = "", isReplyStreaming, onTabsChange, onCloseTab, onActiveTabChange, onTabsRestored, defaultConfig = DEFAULT_TAB_CONFIG, saveUnsavedText, ref }: TabManagerProps)
 ```
 
 **`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:44-58` · interface · ×1 files · ×1 uses
@@ -169,13 +172,13 @@ export function TabPicker()
 
 Closing the tab in front keeps the picker open.
 
-**`TabStripContext`** · `src/frontend/features/navigation/tabs.ts:216` · constant · ×1 files · ×1 uses
+**`TabStripContext`** · `src/frontend/features/navigation/tabs.ts:204` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TabStripContext
 ```
 
-**`nextTab`** · `src/frontend/features/navigation/tabs.ts:16-18` · function · ×1 files · ×2 uses
+**`nextTab`** · `src/frontend/features/navigation/tabs.ts:21-23` · function · ×1 files · ×2 uses
 
 ```ts
 export function nextTab(config?: Partial<TabConfig>): Tab
@@ -183,7 +186,7 @@ export function nextTab(config?: Partial<TabConfig>): Tab
 
 A fresh chat tab with `config` over the default tab config.
 
-**`projectOfMovedFile`** · `src/frontend/features/navigation/tabs.ts:46-49` · function · ×1 files · ×1 uses
+**`projectOfMovedFile`** · `src/frontend/features/navigation/tabs.ts:51-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function projectOfMovedFile(path: string, currentSlug: string | null): string | null
@@ -191,7 +194,15 @@ export function projectOfMovedFile(path: string, currentSlug: string | null): st
 
 The project that stores the file `path`, null for a loose note, `currentSlug` for a file on disk.
 
-**`tabShowingItem`** · `src/frontend/features/navigation/tabs.ts:99-110` · function · ×1 files · ×2 uses
+**`savedItemId`** · `src/frontend/features/navigation/tabs.ts:16-18` · function · ×1 files · ×1 uses
+
+```ts
+export function savedItemId(tabId: string, item: WorkspaceItem): string
+```
+
+The id under which `saveOpenDocument` saves the editors of `item` in tab `tabId`: its document's path. A session's path is only its repository, which other tabs show too, so it has an id of its tab's own.
+
+**`tabShowingItem`** · `src/frontend/features/navigation/tabs.ts:92-98` · function · ×1 files · ×2 uses
 
 ```ts
 export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: string): Tab | undefined

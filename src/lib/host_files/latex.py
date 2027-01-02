@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 import zlib
 
 from lib.foundation.file_lock import async_file_lock
+from lib.foundation.process_owner import owned_environment, user_program_environment
 from lib.host_files.disk_files import rewrite_text
 from lib.host_files.tex_source import COMMENT, plain_lines
 
@@ -174,7 +175,8 @@ async def _run_latexmk(command: list[str], directory: Path) -> tuple[int | None,
     process = await asyncio.create_subprocess_exec(
         *command,
         cwd=directory,
-        env={**os.environ, "max_print_line": "10000"},  # TeX wraps log lines at 79 characters, cutting error messages
+        # TeX wraps log lines at 79 characters, cutting error messages
+        env=owned_environment({**user_program_environment(), "max_print_line": "10000"}),
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,

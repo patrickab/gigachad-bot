@@ -6,20 +6,21 @@ Both the agent's browser tool and the user's live Browser panel work on the same
 
 Consumes:
 - The agent-browser command line, version 0.45.0 or newer, and its JSON answers
-- systemd-run where available, for a shared browser slice with a CPU limit
+- The browser environment and browser systemd scope of childEnv.ts: a shared browser slice with a CPU limit, where systemd scopes exist
 - A render device under /dev/dri the user can open; without one Chrome draws on the CPU
 
 Provides:
 - Command execution on a thread's browser, starting it when none runs
 - The port of the browser's live picture stream
 - Control state with change notifications
+- The open page's address and session storage, for another browser to open the same page
 - Release of idle browsers, keeping the profile: after 10 minutes unused and unwatched, or after 5 minutes unused while the machine is scarce even when watched
 
 Invariants:
 - An agent-browser session is named from a hash of the thread id, so a restarted genai-host finds a running browser again
 - An open panel calls `runningStreamPort` and `setViewport` by itself, so neither may start a browser
 - The stream port changes with every start of the daemon, so it is never cached
-- The agent acting or a human in control keeps a browser from idle release, even while the machine is scarce
+- The agent acting, a human in control or a caller's `keepOpen` keeps a browser from idle release, even while the machine is scarce
 - An action command is refused while a person holds control
 - Releasing keeps the Chrome profile; only closing for a deleted thread removes it
 

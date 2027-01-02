@@ -7,7 +7,6 @@ import { countStreamMessage } from "@/lib/perf/streamMessages"
 // Every page with a backend loads this file, and with it the desktop app's handler for external links
 import "@/lib/platform"
 import { injectedSettings, type DesktopSettings } from "@/lib/platform/desktop"
-import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 
 const API_ADDRESSES = {
   /** Absolute, or a path on the page's origin as in factory previews. */
@@ -39,11 +38,15 @@ function writeThemeStylesheet(base: string | null) {
   const link = document.createElement("link")
   link.rel = "stylesheet"
   link.href = `${base}/theme.css`
-  // Written while the head is parsed, so it blocks the first paint as a static <link> would
-  document.write(link.outerHTML)
+  // A server that never answers must not hold back the page: no engine lets a print stylesheet block it
+  link.media = "print"
+  link.onload = () => {
+    link.media = "all"
+  }
+  document.head.append(link)
 }
 
-/** The inline head script that loads the backend's color scheme before the first paint; nothing in a desktop app without a chosen server. */
+/** The inline head script that loads the backend's color scheme without blocking the page; nothing in a desktop app without a chosen server. */
 export function themeStylesheetScript(): string {
   return `(${writeThemeStylesheet})((${resolveApiBase})(location, (${injectedSettings})(window), ${JSON.stringify(API_ADDRESSES)}))`
 }
@@ -89,7 +92,6 @@ function onForeground(listener: () => void): () => void {
 export const browserClientPlatform: ClientPlatform = {
   apiBase,
   appOrigin: () => window.location.origin,
-  storage: { get: readStorage, set: writeStorage, remove: removeStorage },
   scheduleFrame,
   onOnline,
   onOffline,

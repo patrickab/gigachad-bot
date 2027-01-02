@@ -151,3 +151,18 @@ def test_postgres_identity_refreshes_a_stale_device_and_moves_a_device_to_its_ne
     bob = identity.get_request_identity(tailscale_login="bob@example.test", capabilities_header=None, device_id=device_id)
     assert bob.user_id != alice.user_id
     assert _device_row(postgres_pool, device_id)[0] == bob.user_id
+
+
+def test_a_new_device_removes_the_users_long_unseen_devices(postgres_identity, postgres_pool):
+    unseen, recent, new = (str(uuid4()) for _ in range(3))
+    for device_id in (unseen, recent):
+        identity.get_request_identity(tailscale_login="alice@example.test", capabilities_header=None, device_id=device_id)
+    with postgres_pool.connection() as connection:
+        for device_id, age in ((unseen, "8 days"), (recent, "6 days")):
+            connection.execute("UPDATE devices SET last_seen_at = now() - %s::interval WHERE id = %s", (age, device_id))
+
+    identity.get_request_identity(tailscale_login="alice@example.test", capabilities_header=None, device_id=new)
+
+    assert _device_row(postgres_pool, unseen) is None
+    assert _device_row(postgres_pool, recent) is not None
+    assert _device_row(postgres_pool, new) is not None

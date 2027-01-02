@@ -2,9 +2,9 @@
 
 Shows what an attachment holds, in a card on hover or a full preview, and lets text attachments be edited.
 
-It lets the user look into an attachment from the chips above the message box, from sent messages and from staged text. Hovering shows a small scrollable card; the full preview opens images in a floating window and PDFs and text in the tab's file panel, with text editable in Neovim depending on the setting.
+It lets the user look into an attachment from the chips above the message box, from sent messages and from staged text. Hovering shows a small scrollable card; the full preview opens images in a floating window and PDFs and text in the tab's file panel, where text can also be edited in Neovim when that is available.
 
-An edit is stored through the preview's `onContentChange`, and a rejected one means the edit did not happen. Text shown with rewritten image paths is read-only, or those paths would be saved into the file (AttachmentView.tsx).
+An edit is stored through the preview's `onContentChange`, and a rejected one means the edit did not happen. Closing the panel or switching its view first stores what Neovim holds unsaved, and a refused save keeps it open with the reason. Text shown with rewritten image paths is read-only, or those paths would be saved into the file (AttachmentView.tsx).
 
 ## Where to change
 
@@ -48,11 +48,11 @@ An edit is stored through the preview's `onContentChange`, and a rejected one me
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:118-128` |
+| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:122-132` |
 | [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | A preview card above the hovered or focused anchor: spread `anchorProps` on the anchor, render `card` anywhere. | `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:99-145` |
 | [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | `size` is the Tailwind height and width pair; `genericMuted` mutes the `generic` icon. | `src/frontend/features/conversation/preview/AttachmentView.tsx:33-39` |
 
-**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:118-128` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:122-132` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange, browsing }: {

@@ -18,7 +18,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`data_store.py`](storage/data_store.py.md)                   | Defines the storage contract for the app's files: what a store must offer, its errors and its key rules. |
 | [`database_copy.py`](storage/database_copy.py.md)             | Copies a PostgreSQL database under a new name on the same server, for previews that work on real data. |
 | [`db_schema.py`](storage/db_schema.py.md)                     | Creates and upgrades the PostgreSQL schema by applying numbered SQL files, each exactly once. |
-| [`identity_store.py`](storage/identity_store.py.md)           | Maps a trusted login name to its database user and keeps track of the user's browser devices. |
+| [`identity_store.py`](storage/identity_store.py.md)           | Maps a trusted login name to its database user and keeps track of the user's devices, one per loaded page of the app. |
 | [`json_docs.py`](storage/json_docs.py.md)                     | Reads and writes JSON documents by storage key, with metadata kept beside them. |
 | [`postgres_data_store.py`](storage/postgres_data_store.py.md) | Keeps a user's documents as rows in PostgreSQL, behind the app's storage interface. |
 | [`postgres_pool.py`](storage/postgres_pool.py.md)             | Provides the process's shared PostgreSQL connections, records slow statements and listens for notifications. |
@@ -50,50 +50,51 @@ The backend and the other packages of the backend's library reach the database t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AssetStore`](storage/asset_store.py.md#interface-AssetStore) | class | ×16 | ×63 | One user's binary assets. | `src/lib/storage/asset_store.py:45-173` |
-| [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×16 | ×30 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
+| [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×16 | ×30 | No file is stored under the key. | `src/lib/storage/data_store.py:48-49` |
 | [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×16 | ×64 |  | `src/lib/storage/postgres_pool.py:105-118` |
-| [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×15 | ×52 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
-| [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×15 | ×18 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:33-34` |
-| [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×15 | ×20 | *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:154-170` |
-| [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×11 | ×35 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
-| [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×10 | ×17 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:21-22` |
-| [`ABSENT`](storage/data_store.py.md#interface-ABSENT) | constant | ×7 | ×13 |  | `src/lib/storage/data_store.py:45` |
+| [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×15 | ×52 | One user's files by key. | `src/lib/storage/data_store.py:89-136` |
+| [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×15 | ×18 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:52-53` |
+| [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×15 | ×20 | *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:173-189` |
+| [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×11 | ×36 | The user, and the device (one loaded page) they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
+| [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×8 | ×10 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:24-25` |
+| [`ABSENT`](storage/data_store.py.md#interface-ABSENT) | constant | ×7 | ×13 |  | `src/lib/storage/data_store.py:64` |
 | [`library_pdf`](storage/storage_namespace.py.md#interface-library_pdf) | function | ×6 | ×11 |  | `src/lib/storage/storage_namespace.py:63-64` |
 | [`listen`](storage/postgres_pool.py.md#interface-listen) | function | ×6 | ×7 | The payloads sent to *channel* of the pool's database from now on, over a connection outside the pool. | `src/lib/storage/postgres_pool.py:129-137` |
 | [`Asset`](storage/asset_store.py.md#interface-Asset) | class | ×5 | ×11 |  | `src/lib/storage/asset_store.py:34-42` |
 | [`NOTE`](storage/storage_namespace.py.md#interface-NOTE) | constant | ×5 | ×10 |  | `src/lib/storage/storage_namespace.py:11` |
 | [`PostgresDataStore`](storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×5 | ×8 | One user's files. Every write and delete is logged for the user's devices. | `src/lib/storage/postgres_data_store.py:28-336` |
 | [`GRAPH`](storage/storage_namespace.py.md#interface-GRAPH) | constant | ×4 | ×5 |  | `src/lib/storage/storage_namespace.py:13` |
-| [`Revision`](storage/data_store.py.md#interface-Revision) | class | ×4 | ×18 | Names one state of a stored file. Only its store can read the token. | `src/lib/storage/data_store.py:38-41` |
+| [`Revision`](storage/data_store.py.md#interface-Revision) | class | ×4 | ×18 | Names one state of a stored file. Only its store can read the token. | `src/lib/storage/data_store.py:57-60` |
 | [`database_url`](storage/db_schema.py.md#interface-database_url) | function | ×4 | ×4 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:55-62` |
 | [`project_json`](storage/storage_namespace.py.md#interface-project_json) | function | ×4 | ×13 | A project's state: kanban, tabs, files, linked root. | `src/lib/storage/storage_namespace.py:51-53` |
-| [`read_text`](storage/data_store.py.md#interface-read_text) | function | ×4 | ×7 |  | `src/lib/storage/data_store.py:120-122` |
+| [`read_text`](storage/data_store.py.md#interface-read_text) | function | ×4 | ×7 |  | `src/lib/storage/data_store.py:139-141` |
+| [`retry_on_conflict`](storage/data_store.py.md#interface-retry_on_conflict) | function | ×4 | ×4 | Run *operation*, again after each conflict with another writer. | `src/lib/storage/data_store.py:28-41` |
 | [`ATTACHMENT`](storage/storage_namespace.py.md#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:12` |
 | [`CHAT`](storage/storage_namespace.py.md#interface-CHAT) | constant | ×3 | ×14 |  | `src/lib/storage/storage_namespace.py:9` |
 | [`JsonDocs`](storage/json_docs.py.md#interface-JsonDocs) | class | ×3 | ×6 |  | `src/lib/storage/json_docs.py:17-101` |
-| [`NameTaken`](storage/data_store.py.md#interface-NameTaken) | class | ×3 | ×6 | Something else already has the name or key an item was to get. | `src/lib/storage/data_store.py:25-26` |
+| [`NameTaken`](storage/data_store.py.md#interface-NameTaken) | class | ×3 | ×6 | Something else already has the name or key an item was to get. | `src/lib/storage/data_store.py:44-45` |
 | [`PDFS`](storage/storage_namespace.py.md#interface-PDFS) | constant | ×3 | ×9 |  | `src/lib/storage/storage_namespace.py:19` |
 | [`PROMPT`](storage/storage_namespace.py.md#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage/storage_namespace.py:14` |
+| [`architecture_prefix`](storage/storage_namespace.py.md#interface-architecture_prefix) | function | ×3 | ×3 | A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`. | `src/lib/storage/storage_namespace.py:83-85` |
 | [`pdf_stem`](storage/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×7 | *name* without its `.pdf` suffix in any case, by which its MinerU output is stored. | `src/lib/storage/storage_namespace.py:67-69` |
-| [`resolve_user`](storage/identity_store.py.md#interface-resolve_user) | function | ×3 | ×3 | The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`. | `src/lib/storage/identity_store.py:16-47` |
+| [`resolve_user`](storage/identity_store.py.md#interface-resolve_user) | function | ×3 | ×3 | The user owning *login*, registered with *device_id* when new. | `src/lib/storage/identity_store.py:18-55` |
 | [`upload_id`](storage/storage_namespace.py.md#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, the same after its project was renamed. None for any other key. | `src/lib/storage/storage_namespace.py:104-111` |
-| [`Entry`](storage/data_store.py.md#interface-Entry) | class | ×2 | ×7 | A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write. | `src/lib/storage/data_store.py:49-56` |
+| [`Entry`](storage/data_store.py.md#interface-Entry) | class | ×2 | ×7 | A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write. | `src/lib/storage/data_store.py:68-75` |
 | [`MODEL`](storage/storage_namespace.py.md#interface-MODEL) | constant | ×2 | ×7 |  | `src/lib/storage/storage_namespace.py:17` |
 | [`Meta`](storage/data_store.py.md#interface-Meta) | constant | ×2 | ×10 |  | `src/lib/storage/data_store.py:14` |
 | [`PROJECT`](storage/storage_namespace.py.md#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage/storage_namespace.py:10` |
 | [`PROJECTS_META`](storage/storage_namespace.py.md#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage/storage_namespace.py:29` |
 | [`PROJECT_JSON`](storage/storage_namespace.py.md#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage/storage_namespace.py:26` |
-| [`UserSettings`](storage/user_settings.py.md#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-83` |
-| [`UserSettingsStore`](storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:100-118` |
+| [`UserSettings`](storage/user_settings.py.md#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:71-91` |
+| [`UserSettingsStore`](storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:115-132` |
 | [`WORKBENCH_CHATS`](storage/storage_namespace.py.md#interface-WORKBENCH_CHATS) | constant | ×2 | ×5 |  | `src/lib/storage/storage_namespace.py:25` |
-| [`architecture_prefix`](storage/storage_namespace.py.md#interface-architecture_prefix) | function | ×2 | ×2 | A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`. | `src/lib/storage/storage_namespace.py:83-85` |
 | [`chat_upload_prefix`](storage/storage_namespace.py.md#interface-chat_upload_prefix) | function | ×2 | ×2 | Where a chat's attachments lie, *slug* being the project it belongs to. | `src/lib/storage/storage_namespace.py:88-93` |
-| [`create_text`](storage/data_store.py.md#interface-create_text) | function | ×2 | ×2 | Store a new file at *key*, FileExistsError when the key is taken. | `src/lib/storage/data_store.py:129-131` |
+| [`create_text`](storage/data_store.py.md#interface-create_text) | function | ×2 | ×2 | Store a new file at *key*, FileExistsError when the key is taken. | `src/lib/storage/data_store.py:148-150` |
 | [`library_markdown`](storage/storage_namespace.py.md#interface-library_markdown) | function | ×2 | ×5 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:72-74` |
-| [`overwrite_text`](storage/data_store.py.md#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/storage/data_store.py:150-151` |
+| [`overwrite_text`](storage/data_store.py.md#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/storage/data_store.py:169-170` |
 | [`project_document_prefix`](storage/storage_namespace.py.md#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage/storage_namespace.py:47-48` |
 | [`upgrade`](storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps of *directory*, by default the app's own, or none; return their names. | `src/lib/storage/db_schema.py:108-130` |
-| [`ByteStore`](storage/data_store.py.md#interface-ByteStore) | class | ×1 | ×1 | Files by key, in the database or in a workspace directory. | `src/lib/storage/data_store.py:59-67` |
+| [`ByteStore`](storage/data_store.py.md#interface-ByteStore) | class | ×1 | ×1 | Files by key, in the database or in a workspace directory. | `src/lib/storage/data_store.py:78-86` |
 | [`CHANNEL`](storage/changes.py.md#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
 | [`DatabaseCopyError`](storage/database_copy.py.md#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user and holds no password. | `src/lib/storage/database_copy.py:56-57` |
 | [`EVENT_KEYS`](storage/changes.py.md#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:18` |
@@ -105,7 +106,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`RESERVE_BYTES`](storage/database_copy.py.md#interface-RESERVE_BYTES) | constant | ×1 | ×1 |  | `src/lib/storage/database_copy.py:22` |
 | [`SANDBOX`](storage/storage_namespace.py.md#interface-SANDBOX) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:21` |
 | [`SchemaMisfit`](storage/db_schema.py.md#interface-SchemaMisfit) | class | ×1 | ×1 | A database cannot go on with the schema steps of a folder. The message says why. | `src/lib/storage/db_schema.py:42-43` |
-| [`StorageError`](storage/data_store.py.md#interface-StorageError) | class | ×1 | ×1 | The configured persistent storage could not complete an operation. | `src/lib/storage/data_store.py:17-18` |
+| [`StorageError`](storage/data_store.py.md#interface-StorageError) | class | ×1 | ×1 | The configured persistent storage could not complete an operation. | `src/lib/storage/data_store.py:20-21` |
 | [`WORKBENCH`](storage/storage_namespace.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:23` |
 | [`bring_copy_to_steps`](storage/db_schema.py.md#interface-bring_copy_to_steps) | function | ×1 | ×1 | Apply the pending steps of *directory* to a copy made of the database *source_url*, which is only read. | `src/lib/storage/db_schema.py:133-153` |
 | [`chat_upload`](storage/storage_namespace.py.md#interface-chat_upload) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:100-101` |
@@ -119,9 +120,10 @@ The backend and the other packages of the backend's library reach the database t
 | [`project_attachment_prefix`](storage/storage_namespace.py.md#interface-project_attachment_prefix) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:96-97` |
 | [`project_dir`](storage/storage_namespace.py.md#interface-project_dir) | function | ×1 | ×5 | A project's directory of chats. ValueError when *slug* is empty or holds a path separator. | `src/lib/storage/storage_namespace.py:56-60` |
 | [`project_document`](storage/storage_namespace.py.md#interface-project_document) | function | ×1 | ×3 |  | `src/lib/storage/storage_namespace.py:43-44` |
-| [`read_text_or_none`](storage/data_store.py.md#interface-read_text_or_none) | function | ×1 | ×2 |  | `src/lib/storage/data_store.py:134-138` |
+| [`read_text_or_none`](storage/data_store.py.md#interface-read_text_or_none) | function | ×1 | ×2 |  | `src/lib/storage/data_store.py:153-157` |
 | [`sandbox_asset`](storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×1 | ×2 | An asset of the sandbox, one for all chats that hold the same content. | `src/lib/storage/storage_namespace.py:114-116` |
-| [`write_text`](storage/data_store.py.md#interface-write_text) | function | ×1 | ×3 |  | `src/lib/storage/data_store.py:125-126` |
+| [`write_settings`](storage/user_settings.py.md#interface-write_settings) | function | ×1 | ×1 | Replace the user's stored settings in the caller's transaction, which locked them, and tell the user's devices what… | `src/lib/storage/user_settings.py:108-112` |
+| [`write_text`](storage/data_store.py.md#interface-write_text) | function | ×1 | ×3 |  | `src/lib/storage/data_store.py:144-145` |
 
 **`AssetStore`** · `src/lib/storage/asset_store.py:45-173` · class · ×16 files · ×63 uses
 
@@ -131,7 +133,7 @@ class AssetStore
 
 One user's binary assets.
 
-**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×16 files · ×30 uses
+**`StorageNotFoundError`** · `src/lib/storage/data_store.py:48-49` · class · ×16 files · ×30 uses
 
 ```python
 class StorageNotFoundError(StorageError, FileNotFoundError)
@@ -145,7 +147,7 @@ No file is stored under the key.
 def get_postgres_pool() -> ConnectionPool
 ```
 
-**`DataStore`** · `src/lib/storage/data_store.py:70-117` · class · ×15 files · ×52 uses
+**`DataStore`** · `src/lib/storage/data_store.py:89-136` · class · ×15 files · ×52 uses
 
 ```python
 class DataStore(ByteStore, Protocol)
@@ -156,7 +158,7 @@ One user's files by key.
 - A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is taken
 - Every write replaces the file's meta, or clears it when none is given
 
-**`InvalidStorageKey`** · `src/lib/storage/data_store.py:33-34` · class · ×15 files · ×18 uses
+**`InvalidStorageKey`** · `src/lib/storage/data_store.py:52-53` · class · ×15 files · ×18 uses
 
 ```python
 class InvalidStorageKey(ValueError)
@@ -164,7 +166,7 @@ class InvalidStorageKey(ValueError)
 
 The key is empty, absolute or leaves the storage root.
 
-**`validate_key`** · `src/lib/storage/data_store.py:154-170` · function · ×15 files · ×20 uses
+**`validate_key`** · `src/lib/storage/data_store.py:173-189` · function · ×15 files · ×20 uses
 
 ```python
 def validate_key(key: str, *, allow_empty: bool = False) -> str
@@ -172,15 +174,15 @@ def validate_key(key: str, *, allow_empty: bool = False) -> str
 
 *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root.
 
-**`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×11 files · ×35 uses
+**`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×11 files · ×36 uses
 
 ```python
 class UserScope
 ```
 
-The user, and the device they act from, that database access is limited to.
+The user, and the device (one loaded page) they act from, that database access is limited to.
 
-**`StorageConflictError`** · `src/lib/storage/data_store.py:21-22` · class · ×10 files · ×17 uses
+**`StorageConflictError`** · `src/lib/storage/data_store.py:24-25` · class · ×8 files · ×10 uses
 
 ```python
 class StorageConflictError(StorageError)
@@ -188,7 +190,7 @@ class StorageConflictError(StorageError)
 
 A file changed after the caller read the revision it is trying to save.
 
-**`ABSENT`** · `src/lib/storage/data_store.py:45` · constant · ×7 files · ×13 uses
+**`ABSENT`** · `src/lib/storage/data_store.py:64` · constant · ×7 files · ×13 uses
 
 ```python
 ABSENT
@@ -234,7 +236,7 @@ One user's files. Every write and delete is logged for the user's devices.
 GRAPH
 ```
 
-**`Revision`** · `src/lib/storage/data_store.py:38-41` · class · ×4 files · ×18 uses
+**`Revision`** · `src/lib/storage/data_store.py:57-60` · class · ×4 files · ×18 uses
 
 ```python
 class Revision
@@ -258,11 +260,23 @@ def project_json(slug: str) -> str
 
 A project's state: kanban, tabs, files, linked root.
 
-**`read_text`** · `src/lib/storage/data_store.py:120-122` · function · ×4 files · ×7 uses
+**`read_text`** · `src/lib/storage/data_store.py:139-141` · function · ×4 files · ×7 uses
 
 ```python
 def read_text(store: DataStore, key: str) -> tuple[str, Revision]
 ```
+
+**`retry_on_conflict`** · `src/lib/storage/data_store.py:28-41` · function · ×4 files · ×4 uses
+
+```python
+def retry_on_conflict[Result](
+    operation: Callable[[], Result], give_up_message: str, *, on_conflict: Callable[[], None] | None = None,
+) -> Result
+```
+
+Run *operation*, again after each conflict with another writer.
+
+StorageConflictError with *give_up_message* once that keeps happening. *on_conflict* runs after every conflict.
 
 **`ATTACHMENT`** · `src/lib/storage/storage_namespace.py:12` · constant · ×3 files · ×6 uses
 
@@ -282,7 +296,7 @@ CHAT
 class JsonDocs
 ```
 
-**`NameTaken`** · `src/lib/storage/data_store.py:25-26` · class · ×3 files · ×6 uses
+**`NameTaken`** · `src/lib/storage/data_store.py:44-45` · class · ×3 files · ×6 uses
 
 ```python
 class NameTaken(StorageError)
@@ -302,6 +316,14 @@ PDFS
 PROMPT
 ```
 
+**`architecture_prefix`** · `src/lib/storage/storage_namespace.py:83-85` · function · ×3 files · ×3 uses
+
+```python
+def architecture_prefix(slug: str) -> str
+```
+
+A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`.
+
 **`pdf_stem`** · `src/lib/storage/storage_namespace.py:67-69` · function · ×3 files · ×7 uses
 
 ```python
@@ -310,13 +332,15 @@ def pdf_stem(name: str) -> str
 
 *name* without its `.pdf` suffix in any case, by which its MinerU output is stored.
 
-**`resolve_user`** · `src/lib/storage/identity_store.py:16-47` · function · ×3 files · ×3 uses
+**`resolve_user`** · `src/lib/storage/identity_store.py:18-55` · function · ×3 files · ×3 uses
 
 ```python
 def resolve_user(pool: ConnectionPool, login: str, device_id: UUID | None) -> UUID
 ```
 
-The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`.
+The user owning *login*, registered with *device_id* when new.
+
+Refreshes the device every `DEVICE_SEEN_INTERVAL` and then removes the user's devices unseen for `DEVICE_RETENTION`.
 
 **`upload_id`** · `src/lib/storage/storage_namespace.py:104-111` · function · ×3 files · ×7 uses
 
@@ -326,7 +350,7 @@ def upload_id(key: str) -> str | None
 
 `<chat id>/<name>` of the chat upload at *key*, the same after its project was renamed. None for any other key.
 
-**`Entry`** · `src/lib/storage/data_store.py:49-56` · class · ×2 files · ×7 uses
+**`Entry`** · `src/lib/storage/data_store.py:68-75` · class · ×2 files · ×7 uses
 
 ```python
 class Entry
@@ -364,7 +388,7 @@ PROJECTS_META
 PROJECT_JSON
 ```
 
-**`UserSettings`** · `src/lib/storage/user_settings.py:67-83` · class · ×2 files · ×8 uses
+**`UserSettings`** · `src/lib/storage/user_settings.py:71-91` · class · ×2 files · ×8 uses
 
 ```python
 class UserSettings(BaseModel)
@@ -372,7 +396,7 @@ class UserSettings(BaseModel)
 
 Every per-user setting; None means unset, the frontend's default applies.
 
-**`UserSettingsStore`** · `src/lib/storage/user_settings.py:100-118` · class · ×2 files · ×4 uses
+**`UserSettingsStore`** · `src/lib/storage/user_settings.py:115-132` · class · ×2 files · ×4 uses
 
 ```python
 class UserSettingsStore
@@ -384,14 +408,6 @@ class UserSettingsStore
 WORKBENCH_CHATS
 ```
 
-**`architecture_prefix`** · `src/lib/storage/storage_namespace.py:83-85` · function · ×2 files · ×2 uses
-
-```python
-def architecture_prefix(slug: str) -> str
-```
-
-A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`.
-
 **`chat_upload_prefix`** · `src/lib/storage/storage_namespace.py:88-93` · function · ×2 files · ×2 uses
 
 ```python
@@ -400,7 +416,7 @@ def chat_upload_prefix(chat_id: str, slug: str | None = None) -> str
 
 Where a chat's attachments lie, *slug* being the project it belongs to.
 
-**`create_text`** · `src/lib/storage/data_store.py:129-131` · function · ×2 files · ×2 uses
+**`create_text`** · `src/lib/storage/data_store.py:148-150` · function · ×2 files · ×2 uses
 
 ```python
 def create_text(store: DataStore, key: str, content: str) -> Revision
@@ -416,7 +432,7 @@ def library_markdown(stem: str) -> str
 
 MinerU markdown extracted from the library PDF with *stem*.
 
-**`overwrite_text`** · `src/lib/storage/data_store.py:150-151` · function · ×2 files · ×3 uses
+**`overwrite_text`** · `src/lib/storage/data_store.py:169-170` · function · ×2 files · ×3 uses
 
 ```python
 def overwrite_text(store: DataStore, key: str, content: str) -> Revision
@@ -438,7 +454,7 @@ Apply all pending steps of *directory*, by default the app's own, or none; retur
 
 RuntimeError when an applied one was edited, or the database misses steps the base replaced.
 
-**`ByteStore`** · `src/lib/storage/data_store.py:59-67` · class · ×1 files · ×1 uses
+**`ByteStore`** · `src/lib/storage/data_store.py:78-86` · class · ×1 files · ×1 uses
 
 ```python
 class ByteStore(Protocol)
@@ -518,7 +534,7 @@ class SchemaMisfit(RuntimeError)
 
 A database cannot go on with the schema steps of a folder. The message says why.
 
-**`StorageError`** · `src/lib/storage/data_store.py:17-18` · class · ×1 files · ×1 uses
+**`StorageError`** · `src/lib/storage/data_store.py:20-21` · class · ×1 files · ×1 uses
 
 ```python
 class StorageError(RuntimeError)
@@ -630,7 +646,7 @@ A project's directory of chats. ValueError when *slug* is empty or holds a path 
 def project_document(slug: str, name: str) -> str
 ```
 
-**`read_text_or_none`** · `src/lib/storage/data_store.py:134-138` · function · ×1 files · ×2 uses
+**`read_text_or_none`** · `src/lib/storage/data_store.py:153-157` · function · ×1 files · ×2 uses
 
 ```python
 def read_text_or_none(store: DataStore, key: str) -> str | None
@@ -644,7 +660,15 @@ def sandbox_asset(sha256: str) -> str
 
 An asset of the sandbox, one for all chats that hold the same content.
 
-**`write_text`** · `src/lib/storage/data_store.py:125-126` · function · ×1 files · ×3 uses
+**`write_settings`** · `src/lib/storage/user_settings.py:108-112` · function · ×1 files · ×1 uses
+
+```python
+def write_settings(connection: Connection, scope: UserScope, settings: dict[str, Any], changed_names: Iterable[str]) -> None
+```
+
+Replace the user's stored settings in the caller's transaction, which locked them, and tell the user's devices what changed.
+
+**`write_text`** · `src/lib/storage/data_store.py:144-145` · function · ×1 files · ×3 uses
 
 ```python
 def write_text(store: DataStore, key: str, content: str, *, expected: Revision | None = None) -> Revision

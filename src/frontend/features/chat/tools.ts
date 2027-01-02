@@ -2,6 +2,7 @@
 // The server says which tools exist; one without an entry here gets a label from its name and starts enabled.
 
 import { Brain, FileText, Globe, LineChart, Network, Search, Sigma, Workflow, Wrench, type LucideIcon } from "lucide-react"
+import type { UserSettings } from "@/lib/settings/userSettings"
 
 interface ToolMeta {
   name: string
@@ -40,6 +41,18 @@ export function chatTools(offered: readonly string[] | undefined): readonly Tool
     ...TOOLS.filter((tool) => offered.includes(tool.name)),
     ...offered.filter((name) => !isKnown(name)).map((name) => ({ name, selectorLabel: labelOf(name), cardLabel: labelOf(name), icon: Wrench, defaultEnabled: true })),
   ]
+}
+
+/** The user's saved choice, else the defaults; a tool new to that choice starts by default, or as the tool it follows. */
+export function startingTools(tools: readonly ToolMeta[], saved: UserSettings["enabled_tools"]): string[] {
+  const isKnown = (name: string) => saved?.known.includes(name) ?? false
+  const isOn = (name: string) => saved?.enabled.includes(name) ?? false
+  return tools
+    .filter((tool) => {
+      if (isKnown(tool.name)) return isOn(tool.name)
+      return tool.follows && isKnown(tool.follows) ? isOn(tool.follows) : tool.defaultEnabled
+    })
+    .map((tool) => tool.name)
 }
 
 type ToolDisplay = { icon: LucideIcon; label: string }

@@ -13,7 +13,7 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot, FilePanelToggle } from "@/features/editor/FilePanel"
 import { threadWorkspaceResource, type BrowserPageCopy } from "@/lib/client"
 import { useThreadPreview } from "../useThreadPreview"
-import { KEEP_ALIVE_MS } from "../useWorkspacePreview"
+import { KEEP_ALIVE_MS } from "@/features/threads/useWorkspacePreview"
 
 const PREVIEW_URL = "http://preview.test/app"
 

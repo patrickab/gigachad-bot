@@ -67,9 +67,9 @@ Facts:
 | [`NeovimEditor`](#interface-NeovimEditor) | function | ×6 | ×6 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:168-181` |
 | [`useNeovimTerminal`](#interface-useNeovimTerminal) | function | ×5 | ×5 | Run one backend Neovim session for `document`, its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:56-159` |
 | [`NeovimSelection`](#interface-NeovimSelection) | type | ×2 | ×2 |  | `src/frontend/features/editor/NeovimEditor.tsx:34` |
-| [`NeovimDocument`](#interface-NeovimDocument) | interface | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:21-32` |
 | [`NeovimStatus`](#interface-NeovimStatus) | type | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:17-19` |
 | [`NeovimStopped`](#interface-NeovimStopped) | function | ×1 | ×1 | Fills its positioned parent with one button and why Neovim is not running. | `src/frontend/features/editor/NeovimEditor.tsx:184-193` |
+| [`NeovimDocument`](#interface-NeovimDocument) | interface | ×0 | ×0 |  | `src/frontend/features/editor/NeovimEditor.tsx:21-32` |
 
 <a id="interface-NeovimEditor"></a>
 
@@ -111,14 +111,6 @@ Run one backend Neovim session for `document`, its first buffer.
 export type NeovimSelection
 ```
 
-<a id="interface-NeovimDocument"></a>
-
-**`NeovimDocument`** · `src/frontend/features/editor/NeovimEditor.tsx:21-32` · interface · ×1 files · ×1 uses
-
-```tsx
-export interface NeovimDocument
-```
-
 <a id="interface-NeovimStatus"></a>
 
 **`NeovimStatus`** · `src/frontend/features/editor/NeovimEditor.tsx:17-19` · type · ×1 files · ×1 uses
@@ -136,3 +128,11 @@ export function NeovimStopped({ message, action, onAction }: { message?: string;
 ```
 
 Fills its positioned parent with one button and why Neovim is not running.
+
+<a id="interface-NeovimDocument"></a>
+
+**`NeovimDocument`** · `src/frontend/features/editor/NeovimEditor.tsx:21-32` · interface · ×0 files · ×0 uses
+
+```tsx
+export interface NeovimDocument
+```

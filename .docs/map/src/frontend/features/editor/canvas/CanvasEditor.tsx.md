@@ -2,7 +2,7 @@
 
 The infinite pan and zoom canvas itself: assembles ink, diagrams, frames, attachment windows, text notes and toolbar.
 
-Every place that shows an editable desktop canvas mounts this file's editor: scratch, stored, file-based, shared and nested canvases. The plain editor holds no document of its own: it wires the hooks for camera, history, ink, selection, diagram and attachments together and reports each edit to its owner. A second variant binds it to a live collaboration and tells the user when edits are not stored.
+Every place that shows an editable desktop canvas mounts this file's editor: stored, file-based, shared and nested canvases. The plain editor holds no document of its own: it wires the hooks for camera, history, ink, selection, diagram and attachments together and reports each edit to its owner. A second variant binds it to a live collaboration and tells the user when edits are not stored.
 
 Consumes:
 - A canvas document and a change callback from its owner, which does the persisting
@@ -17,6 +17,7 @@ Provides:
 - A collaboration-bound editor for full-screen database canvases, file-backed windows and share links, with a line and Retry while the sync status is error or offline
 - The one failed action of the canvas shown where it was taken: in the open add menu, at its window, or else on the canvas
 - Word to its host, through `onWindowFillChange`, whether one of the canvas's own windows fills it
+- Editors in its windows count as shown inside the canvas's `.canvas` path; a canvas stored inside a window has no path, so the document around it counts
 
 Invariants:
 - Camera state is local; every document edit goes through the change callback
@@ -24,7 +25,7 @@ Invariants:
 - Frames, diagrams and strokes share one transformed SVG group, so ink always lies over frame content
 - File-backed canvas windows stop opening at nesting depth 2, otherwise two canvases embedding each other would recurse forever
 - Undo, redo and typing belong to the innermost canvas around the event target, found by the `data-canvas-editor` attribute on each editor's root; undo and redo pressed outside every canvas go to the canvas at depth 0
-- The guest flag must reach every nested canvas: a guest's page must not open the owner's change feed
+- The guest flag must reach every nested canvas and attachment window: a guest's page must not open the owner's change feed
 
 State:
 - Whether the whole document is drawn yet, and the add menu's open state; the rest lives in the hooks it wires
@@ -40,7 +41,8 @@ Facts:
 - The line's text must hold after a permanent refusal (revoked link, deleted canvas), where nothing retries by itself
 - The canvas's failure line takes the pointer only on its dismiss button and is invisible while ink is drawn or erased or a rubber band is dragged
 - The add menu's open state is held here, so a failure of a closed menu shows on the canvas
-- Undo and redo drop the lasso and diagram selection, because a restore can bring back or remove what is selected
+- An undo or redo that removes attachment windows first saves what their editors hold unsaved, and is not taken when a save is refused
+- A taken undo or redo drops the lasso and diagram selection, because a restore can bring back or remove what is selected
 - The empty document for a nested canvas without contents must stay one shared constant: a fresh one per render would reset the nested editor
 - Attachments get their own top bar scope, so nested canvases, diagrams and PDFs do not put controls into the bar this canvas uses
 - Attachment windows and text notes are HTML positioned over the SVG, in a layer the camera moves as a whole during a gesture
@@ -88,6 +90,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/useCanvasPointer.ts`](useCanvasPointer.ts.md)
 - [`src/frontend/features/editor/canvas/useCanvasTextNotes.ts`](useCanvasTextNotes.ts.md)
 - [`src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`](useCollaborativeCanvas.ts.md)
+- [`src/frontend/features/editor/openDocuments.ts`](../openDocuments.ts.md)
 - [`src/frontend/hooks/useElementSize.ts`](../../../hooks/useElementSize.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useUndoRedoKeys.ts`](../../../hooks/useUndoRedoKeys.ts.md)
@@ -110,13 +113,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas synced with the server, with a warning and Retry while edits are not stored. | `src/frontend/features/editor/canvas/CanvasEditor.tsx:451-475` |
-| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:86-410` |
-| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:53-67` |
+| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas synced with the server, with a warning and Retry while edits are not stored. | `src/frontend/features/editor/canvas/CanvasEditor.tsx:460-484` |
+| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:92-419` |
+| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:54-68` |
 
 <a id="interface-CollaborativeCanvasEditor"></a>
 
-**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:451-475` · function · ×3 files · ×3 uses
+**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:460-484` · function · ×3 files · ×3 uses
 
 ```tsx
 export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps)
@@ -126,7 +129,7 @@ A canvas synced with the server, with a warning and Retry while edits are not st
 
 <a id="interface-CanvasEditor"></a>
 
-**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:86-410` · function · ×1 files · ×1 uses
+**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:92-419` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false, onWindowFillChange }: CanvasEditorProps)
@@ -134,7 +137,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
 
 <a id="interface-CanvasEditorProps"></a>
 
-**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:53-67` · interface · ×0 files · ×0 uses
+**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:54-68` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface CanvasEditorProps

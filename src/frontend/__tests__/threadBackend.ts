@@ -181,6 +181,7 @@ function itemsAnswer({ items, pageSize }: FakeThread, query: URLSearchParams): R
 
 function threadRoute(thread: FakeThread, route: string, { method, query, body }: FakeRequest): Response {
   if (method === "POST" && route === "/remove-turn") return removeTurn(thread, body as { turn: TurnId })
+  if (method === "POST" && route === "/interrupt") return json({ returned: [], failure: null })
   if (method !== "GET") return NO_CONTENT()
   switch (route) {
     case "/pending": return thread.pending === null ? UNSUPPORTED() : json(thread.pending ?? [])

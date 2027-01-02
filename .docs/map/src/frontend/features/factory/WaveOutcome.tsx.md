@@ -13,7 +13,7 @@ Provides:
 Facts:
 - Only failed gate runs are listed; passed ones are left out
 - Reviews show newest first, with the newest one's findings open
-- The session button is invisible until its row, a `group` element, is hovered or it has focus
+- With a mouse the session button is invisible until its row, a `group` element, is hovered or it has focus; on a device without hover it stays visible
 
 ## Directory
 

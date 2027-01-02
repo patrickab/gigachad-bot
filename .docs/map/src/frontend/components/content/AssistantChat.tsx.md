@@ -5,28 +5,26 @@ Reusable small assistant chat: streams model replies and shows the message list 
 Side assistants that need no stored thread use this: the backend keeps nothing, so the browser sends the whole history and the system prompt with every turn. It comes as a full chat, as a single question with one streamed answer, and as a shared send/stop button.
 
 Consumes:
-- The shared reply stream of the chat turn: folding, retrying a dead connection, history building and update pacing
+- The shared reply stream of the chat turn: folding, retrying a dead connection, history building, update pacing and the `failure` it sets on a reply
 - A model name and system prompt chosen by the host
 
 Provides:
 - A multi-turn chat whose state lives in the calling component, separate from the view that draws it
+- A failed reply shows what arrived and, below it, the failure as an error text
 - A one-question stream that returns a failure as a separate error and keeps in its text what arrived
 - At most one reply streams at a time per chat; a send during streaming is ignored
 
 Invariants:
 - A running stream is aborted when its owner unmounts, and an abort is never reported as an error
 - A failed reply offers no host actions: its text is partial, so applying it would damage a document
-- The one-question stream never writes the error into the text the host applies
 
 State:
 - Messages live in React state only and are lost when the owner unmounts
 
 Facts:
-- A stream that ends without `done` counts as failed, like an `error` event or a lost connection
-- The multi-turn chat's error line is worded `**Error:**`, unlike the one the chats write, so this file takes failures over from the shared stream
-- A failed reply's text, error line included, goes to the model as history with the next turn
-- A reply the user stopped is not failed: its partial text still offers the host's actions
+- The failure is a field of the reply beside its text, so it does not go to the model with the next turn; a reply that failed before any answer text is left out of the history
 - In the message list, a reply stopped before any text stays a lone `…`
+- A reply the user stopped is not failed: its partial text still offers the host's actions
 - Each request gets a fresh random chat id, also within one conversation
 - The reply is mutated in place and copied to state on a paced flush, so state lags the stream between flushes
 - Each flush replaces the last message of the list, which relies on nothing else being appended while a reply streams
@@ -40,10 +38,10 @@ Facts:
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/Composer.tsx`](../ui/Composer.tsx.md)
+- [`src/frontend/components/ui/ErrorText.tsx`](../ui/ErrorText.tsx.md)
 - [`src/frontend/lib/answerSegments.ts`](../../lib/answerSegments.ts.md)
 - [`src/frontend/lib/chatTurn.ts`](../../lib/chatTurn.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
-- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -54,16 +52,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantChat`](#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer. `renderActions` adds controls under finished replies, not under failed ones;… | `src/frontend/components/content/AssistantChat.tsx:139-196` |
-| [`useAssistantChat`](#interface-useAssistantChat) | function | ×2 | ×2 | A chat whose whole history and `systemPrompt` go with every turn; nothing is stored. | `src/frontend/components/content/AssistantChat.tsx:70-96` |
-| [`useOneShotStream`](#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question; when it fails, `text` keeps what arrived. | `src/frontend/components/content/AssistantChat.tsx:99-116` |
-| [`SendStopButton`](#interface-SendStopButton) | function | ×1 | ×1 |  | `src/frontend/components/content/AssistantChat.tsx:118-136` |
-| [`AssistantChatState`](#interface-AssistantChatState) | interface | ×0 | ×0 |  | `src/frontend/components/content/AssistantChat.tsx:62-67` |
-| [`AssistantMessage`](#interface-AssistantMessage) | interface | ×0 | ×0 |  | `src/frontend/components/content/AssistantChat.tsx:14-19` |
+| [`AssistantChat`](#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer. `renderActions` adds controls under finished replies, not under failed ones;… | `src/frontend/components/content/AssistantChat.tsx:120-180` |
+| [`useAssistantChat`](#interface-useAssistantChat) | function | ×2 | ×2 | A chat whose whole history and `systemPrompt` go with every turn; nothing is stored. | `src/frontend/components/content/AssistantChat.tsx:53-76` |
+| [`useOneShotStream`](#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question; when it fails, `text` keeps what arrived. | `src/frontend/components/content/AssistantChat.tsx:79-97` |
+| [`SendStopButton`](#interface-SendStopButton) | function | ×1 | ×1 |  | `src/frontend/components/content/AssistantChat.tsx:99-117` |
+| [`AssistantChatState`](#interface-AssistantChatState) | interface | ×0 | ×0 |  | `src/frontend/components/content/AssistantChat.tsx:45-50` |
 
 <a id="interface-AssistantChat"></a>
 
-**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:139-196` · function · ×2 files · ×2 uses
+**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:120-180` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AssistantChat({ chat, inputLabel, placeholder, disabled = false, surfaceClassName = "bg-surface", renderActions }: {
@@ -80,7 +77,7 @@ Message list and composer. `renderActions` adds controls under finished replies,
 
 <a id="interface-useAssistantChat"></a>
 
-**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:70-96` · function · ×2 files · ×2 uses
+**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:53-76` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAssistantChat(model: string, systemPrompt: string): AssistantChatState
@@ -90,7 +87,7 @@ A chat whose whole history and `systemPrompt` go with every turn; nothing is sto
 
 <a id="interface-useOneShotStream"></a>
 
-**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:99-116` · function · ×2 files · ×2 uses
+**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:79-97` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useOneShotStream(model: string)
@@ -100,7 +97,7 @@ One streamed reply to a single question; when it fails, `text` keeps what arrive
 
 <a id="interface-SendStopButton"></a>
 
-**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:118-136` · function · ×1 files · ×1 uses
+**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:99-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
@@ -116,16 +113,8 @@ export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabe
 
 <a id="interface-AssistantChatState"></a>
 
-**`AssistantChatState`** · `src/frontend/components/content/AssistantChat.tsx:62-67` · interface · ×0 files · ×0 uses
+**`AssistantChatState`** · `src/frontend/components/content/AssistantChat.tsx:45-50` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface AssistantChatState
-```
-
-<a id="interface-AssistantMessage"></a>
-
-**`AssistantMessage`** · `src/frontend/components/content/AssistantChat.tsx:14-19` · interface · ×0 files · ×0 uses
-
-```tsx
-export interface AssistantMessage
 ```

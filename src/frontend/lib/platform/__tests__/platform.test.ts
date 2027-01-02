@@ -211,8 +211,8 @@ describe("desktop update on load", () => {
   const updateCalls = () => invoke.mock.calls.filter(([command]) => command.startsWith("desktop_update_"))
 
   /** Answer the update commands with `check` and `install`, everything else with nothing. */
-  function fakeUpdater(serverOrigin: string | null, check: () => Promise<unknown>, install: () => Promise<unknown> = () => new Promise(() => {})) {
-    fakeTauri({ mode: "prod", serverOrigin })
+  function fakeUpdater(serverOrigin: string | null, check: () => Promise<unknown>, install: () => Promise<unknown> = () => new Promise(() => {}), os = "linux") {
+    fakeTauri({ mode: "prod", serverOrigin, os })
     invoke.mockImplementation(async (command: string) => {
       if (command === "desktop_update_check") return check() as Promise<undefined>
       if (command === "desktop_update_install") return install() as Promise<undefined>
@@ -252,6 +252,20 @@ describe("desktop update on load", () => {
       ["desktop_update_install"],
     ])
     expect(updatingIndicator()?.textContent).toBe("Updating…")
+  })
+
+  it.each([
+    ["installs on accepting", "button:not([aria-label])", [["desktop_update_check"], ["desktop_update_install"]], "Updating…"],
+    ["installs nothing on dismissing", '[aria-label="Later"]', [["desktop_update_check"]], undefined],
+  ])("on Windows, where installing ends the app, %s the offer", async (_outcome, choice, calls, pillText) => {
+    fakeUpdater(ORIGIN, async () => ({ kind: "available", version: "2.0.0" }), undefined, "windows")
+    await loadPlatform()
+    await settle()
+    expect(updateCalls()).toEqual([["desktop_update_check"]])
+    updatingIndicator()?.querySelector<HTMLElement>(choice)?.click()
+    await settle()
+    expect(updateCalls()).toEqual(calls)
+    expect(updatingIndicator()?.textContent).toBe(pillText)
   })
 
   it.each([

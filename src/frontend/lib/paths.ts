@@ -1,4 +1,5 @@
-// Helpers on slash-separated paths, file kinds, and this app's own URLs and storage keys.
+// Helpers on slash-separated paths, file kinds, and this app's own URLs.
+import { isArchitecturePath } from "@/lib/domain/architecturePaths"
 
 export function baseName(path: string): string {
   const i = path.lastIndexOf("/")
@@ -33,15 +34,9 @@ export function appPath(path: string): string {
 /** pdf.js's worker, which next.config.mjs copies into public/. */
 export const PDF_WORKER_URL = appPath("/pdf.worker.min.mjs")
 
-/** The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. */
-export function sessionKey(name: string): string {
-  const previewId = process.env.NEXT_PUBLIC_PREVIEW_ID
-  return previewId ? `${name}@${previewId}` : name
-}
-
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif", "ico"])
 
-export type FileKind = "image" | "pdf" | "markdown" | "text"
+export type FileKind = "image" | "pdf" | "markdown" | "canvas" | "plot" | "notebook" | "architecture" | "text"
 
 /** Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. */
 export function extOf(path: string): string {
@@ -50,17 +45,23 @@ export function extOf(path: string): string {
   return i <= 0 ? "" : name.slice(i + 1).toLowerCase()
 }
 
+/**
+ * The one rule for what kind of file `path` is, by which every view that opens files chooses. What a text holds: `fileContentOf`.
+ *
+ * - `notebook`: on disk only, as kernels and saves need the host path; a stored `.ipynb` is text
+ * - `architecture`: a stored `.c4` source of a project's diagram; on disk it is text
+ * - `plot`: the plot tool's `.plot.json`; any other `.json` is text
+ */
 export function kindOf(path: string): FileKind {
+  if (path.endsWith(".canvas")) return "canvas"
+  if (path.endsWith(".plot.json")) return "plot"
+  if (isDiskPath(path) && path.endsWith(".ipynb")) return "notebook"
+  if (isArchitecturePath(path)) return "architecture"
   const ext = extOf(path)
   if (IMAGE_EXTENSIONS.has(ext)) return "image"
   if (ext === "pdf") return "pdf"
   if (ext === "md" || ext === "markdown") return "markdown"
   return "text"
-}
-
-/** Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. */
-export function isNotebookPath(path: string): boolean {
-  return path.startsWith("/") && path.endsWith(".ipynb")
 }
 
 /** A relative path like `project/notes.md` is a stored key, not a file on disk. */

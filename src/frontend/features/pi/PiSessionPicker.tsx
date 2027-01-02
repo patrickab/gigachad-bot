@@ -11,10 +11,9 @@ import { SESSION_TEXT_WIDTH, SessionCard } from "@/components/ui/SessionCard"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, useTabActive, type WorkspaceItem } from "@/contexts/TabContext"
 import { piSessionPlace, piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
-import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { isSessionNamed, useSessionRows } from "@/features/threads/threadSessions"
 import {
-  archiveSessionRow, pinSessionRow, readSessionTranscript, searchSessionThreads,
+  pinSessionRow, readSessionTranscript, searchSessionThreads,
   type PiRepository, type SessionRow, type SessionStatus, type Transcript,
 } from "@/lib/client"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
@@ -27,7 +26,7 @@ import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
 import { ThreadTranscript } from "./ThreadTranscript"
 import { useFollowedStandings } from "@/features/threads/sessionStandings"
 import { useSupervisedWorkReads } from "@/features/threads/useSupervisedWork"
-import { PiStatusDot, useSessionDelete } from "./usePiSidebar"
+import { PiStatusDot, useReadFront, useSessionRemoval } from "./usePiSidebar"
 
 // Longer than a held arrow key takes per row, so a row passed by requests nothing
 const PREVIEW_REST_MS = 50
@@ -60,8 +59,6 @@ const isArchived = (row: SessionRow) => row.thread.archived
 // The app takes Ctrl+P (Cmd+P) from the browser's print dialog
 const isPinKey = (event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }) =>
   isModKey(event) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "p"
-
-type RowAction = "archive" | "restore" | "delete"
 
 /**
  * Read the previews of `wanted`, at once when the picker opens and later once it rests, and abort the reads of other rows.
@@ -178,20 +175,18 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   useSupervisedWorkReads(open ? listed.filter((row) => !isArchived(row)) : [])
   const repositories = usePiRepositories()
   const now = useNowMs()
-  const { tab, dropItem } = useTab()
+  const { tab } = useTab()
   const [query, setQuery] = useState("")
-  // Rows hidden while their archive, restore or delete runs
-  const [changing, setChanging] = useState<ReadonlySet<string>>(() => new Set())
+  const { hidden, error: actionError, setError: setActionError, remove, restore, dialog } = useSessionRemoval(useReadFront())
   // The row Delete armed: the next Delete or `a` acts on it, only while it is still the highlighted one
   const [armed, setArmed] = useState<string | null>(null)
-  const [actionError, setActionError] = useState("")
   const search = useDebouncedSearch(query.trim(), searchSessionThreads)
   const projectOf = (row: SessionRow) => piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)
   // By last use, as the list is newest first
   const projects = [...new Set(listed.filter((row) => !isArchived(row)).map(projectOf))]
   const filter = useProjectFilter(projects, [ARCHIVE_STOP])
   const inArchive = filter.active === ARCHIVE_STOP
-  const inProject = (row: SessionRow) => isArchived(row) === inArchive && !changing.has(row.key)
+  const inProject = (row: SessionRow) => isArchived(row) === inArchive && !hidden.has(row.key)
     && (filter.active === null || inArchive || projectOf(row) === filter.active)
   useResetOnChange(open, (isOpen) => { if (!isOpen) { setQuery(""); filter.reset(); setArmed(null); setActionError("") } })
   const rowsByKey = useMemo(() => new Map(listed.map((row) => [row.key, row])), [listed])
@@ -205,10 +200,6 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
       show()
     }
   }
-  const { confirmRemoval, dialog } = useUnmergedConfirmation()
-  const deleteSession = useSessionDelete()
-  // Includes the check for unmerged work: pressing the keys again starts no second removal
-  const removing = useRef(new Set<string>())
   const tabActive = useTabActive()
   // The open panel handles the key itself, for its highlighted row; in another picker or a modal it means nothing
   useEventListener("window", "keydown", (event) => {
@@ -221,35 +212,10 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   if (!hostAccess || !open) return dialog
 
   const rows = listed.filter(inProject)
-  const changeRow = async (row: SessionRow, action: RowAction) => {
-    setChanging((current) => new Set(current).add(row.key))
-    try {
-      if (action === "delete") await deleteSession(row)
-      else await archiveSessionRow(row, action === "archive")
-    } finally {
-      setChanging((current) => new Set([...current].filter((key) => key !== row.key)))
-    }
-  }
-  const remove = async (row: SessionRow, action: "archive" | "delete", onConfirmed: () => void) => {
-    if (removing.current.has(row.key)) return
-    removing.current.add(row.key)
-    setActionError("")
-    try {
-      if (!await confirmRemoval(row.key, row.title, action)) return
-      onConfirmed()
-      await changeRow(row, action)
-      // The front tab showing the archived thread falls back to the start page, as it does after a delete
-      if (action === "archive" && piThreadOf(tab) === row.key) dropItem()
-    } catch (cause) {
-      setActionError(errorMessage(cause, `Could not ${action} this session`))
-    } finally {
-      removing.current.delete(row.key)
-    }
-  }
   const openRow = async (row: SessionRow) => {
     setActionError("")
     try {
-      if (isArchived(row)) await changeRow(row, "restore")
+      if (isArchived(row)) await restore(row)
       onOpenItem(threadItem(row.thread, null))
     } catch (cause) {
       setActionError(errorMessage(cause, "Could not open this session"))
@@ -322,7 +288,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
         return true
       }
       const neighbour = neighbourKey(list, key)
-      void remove(entry.row, isDelete ? "delete" : "archive", () => { if (neighbour) list.highlight(neighbour) })
+      void remove(entry.row, isDelete ? "delete" : "archive", { onConfirmed: () => { if (neighbour) list.highlight(neighbour) } })
       return true
     }}
     onPick={(entry) => {

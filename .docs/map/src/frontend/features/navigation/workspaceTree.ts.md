@@ -10,11 +10,12 @@ Consumes:
 - The backend's `extraction_of` on a listed file, naming the PDF it was extracted from
 - Pending undo-delete keys (`project:`, `document:`, `history:`, `root:`), by which rows about to be deleted are hidden
 - Each project's plugins by project slug
+- The shared file-kind rule, which sorts a project's documents into canvases, files and diagram sources without a row of their own here
+- The per-kind table's id of a plugin's row, so that the tab in front can mark it
 
 Provides:
 - The whole tree in order: projects, mounts without a visible project, the general scope, unmounted checkouts with sessions, unused checkouts
 - Marking of given row ids as active and of one chat's row for its branches, keeping every other row, unless such a row lies below it, the same object
-- The id of a plugin's row, which the caller needs to mark it
 - Which project a file belongs to: the one listing it, else the one whose folder holds it
 - Whether a mount's sections are open: the row of a project whose folder it is, else its own row
 - The mounts and unmounted checkouts with their archive state, for the archive list
@@ -50,11 +51,11 @@ Facts:
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/navigation/ArchiveSelector.tsx`](ArchiveSelector.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](BranchContext.tsx.md)
+- [`src/frontend/features/navigation/itemKinds.ts`](itemKinds.ts.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useProjectActions.ts`](useProjectActions.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](useWorkspaceDocuments.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
-- [`src/frontend/lib/domain/architecturePaths.ts`](../../lib/domain/architecturePaths.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
 - [`src/frontend/lib/domain/histories.ts`](../../lib/domain/histories.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../../lib/domain/projects.ts.md)
@@ -69,17 +70,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and every checkout with sessions outside them, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:376-381` |
+| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and every checkout with sessions outside them, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:373-378` |
 | [`isMountOpen`](#interface-isMountOpen) | function | ×1 | ×1 | Whether an open row shows the sections of `mount`: the row of each project whose folder it is, else its own. | `src/frontend/features/navigation/workspaceTree.ts:91-96` |
-| [`markRows`](#interface-markRows) | function | ×1 | ×1 | `items` with the rows of `activeIds` active, and with the chat `branchedChat` holding its path as `data`. | `src/frontend/features/navigation/workspaceTree.ts:106-116` |
+| [`markRows`](#interface-markRows) | function | ×1 | ×1 | `items` with the rows of `activeIds` active, and with the chat `branchedChat` holding its path as `data`. | `src/frontend/features/navigation/workspaceTree.ts:103-113` |
 | [`owningProject`](#interface-owningProject) | function | ×1 | ×1 | The slug of the project that lists the file `path` or a folder around it, else of the one whose own folder holds it. | `src/frontend/features/navigation/workspaceTree.ts:79-83` |
-| [`pluginRowId`](#interface-pluginRowId) | constant | ×1 | ×1 | Id of the row of the project's plugin `name`. | `src/frontend/features/navigation/workspaceTree.ts:99` |
-| [`projectItems`](#interface-projectItems) | function | ×1 | ×1 | Project roots followed by the shared "general" root, none marked as active: `markRows` does that. | `src/frontend/features/navigation/workspaceTree.ts:119-148` |
-| [`workspaceItems`](#interface-workspaceItems) | function | ×1 | ×1 | The whole tree: projects, mounts without a visible project, "general", checkouts outside every mount, unused ones. | `src/frontend/features/navigation/workspaceTree.ts:254-274` |
+| [`projectItems`](#interface-projectItems) | function | ×1 | ×1 | Project roots followed by the shared "general" root, none marked as active: `markRows` does that. | `src/frontend/features/navigation/workspaceTree.ts:116-145` |
+| [`workspaceItems`](#interface-workspaceItems) | function | ×1 | ×1 | The whole tree: projects, mounts without a visible project, "general", checkouts outside every mount, unused ones. | `src/frontend/features/navigation/workspaceTree.ts:251-271` |
 
 <a id="interface-directoryEntries"></a>
 
-**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:376-381` · function · ×1 files · ×1 uses
+**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:373-378` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryEntries({ rootTreeData, unmounted, pending, archived }: CodeTreeContext): ArchiveEntry[]
@@ -99,7 +99,7 @@ Whether an open row shows the sections of `mount`: the row of each project whose
 
 <a id="interface-markRows"></a>
 
-**`markRows`** · `src/frontend/features/navigation/workspaceTree.ts:106-116` · function · ×1 files · ×1 uses
+**`markRows`** · `src/frontend/features/navigation/workspaceTree.ts:103-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function markRows(items: FileTreeItem<string>[], activeIds: ReadonlySet<string>, branchedChat: string | null): FileTreeItem<string>[]
@@ -119,19 +119,9 @@ export function owningProject(path: string, documents: Record<string, ProjectDoc
 
 The slug of the project that lists the file `path` or a folder around it, else of the one whose own folder holds it.
 
-<a id="interface-pluginRowId"></a>
-
-**`pluginRowId`** · `src/frontend/features/navigation/workspaceTree.ts:99` · constant · ×1 files · ×1 uses
-
-```ts
-export const pluginRowId
-```
-
-Id of the row of the project's plugin `name`.
-
 <a id="interface-projectItems"></a>
 
-**`projectItems`** · `src/frontend/features/navigation/workspaceTree.ts:119-148` · function · ×1 files · ×1 uses
+**`projectItems`** · `src/frontend/features/navigation/workspaceTree.ts:116-145` · function · ×1 files · ×1 uses
 
 ```ts
 export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[]
@@ -141,7 +131,7 @@ Project roots followed by the shared "general" root, none marked as active: `mar
 
 <a id="interface-workspaceItems"></a>
 
-**`workspaceItems`** · `src/frontend/features/navigation/workspaceTree.ts:254-274` · function · ×1 files · ×1 uses
+**`workspaceItems`** · `src/frontend/features/navigation/workspaceTree.ts:251-271` · function · ×1 files · ×1 uses
 
 ```ts
 export function workspaceItems(projectRoots: FileTreeItem<string>[], context: CodeTreeContext): FileTreeItem<string>[]

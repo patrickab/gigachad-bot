@@ -12,8 +12,8 @@ import { useAgentWindow } from "./agentWindow"
 import { recordOf, RefusalNotice, parkActionOf, useRecordEditing, type OverviewActions } from "./BrainstormRecords"
 import type { IdeaCard, PlanCard } from "./brainstormOverview"
 import type { FastLaneCard } from "./fastLaneCards"
-import { isPartOfGoal, planGoals } from "./planGoals"
-import { cardSummary, nodeLook, progressLabel, shortTitle, type StateLook } from "./planGraph/planGraphModel"
+import { isPartOfGoal, planGoals, workLook, type Goal } from "./planGoals"
+import { cardSummary, progressLabel, shortTitle, type StateLook } from "./planGraph/planGraphModel"
 import { StateDot } from "./planGraph/StateDot"
 import { PlanTree, type TreeWork } from "./PlanTree"
 import { UnloadedPlan } from "./UnloadedPlan"
@@ -61,8 +61,8 @@ export function NodeRow({ title, node, look, isShown = false, treeWork, onOpen }
 }
 
 /** How many goals of the plan landed and how many points are open. */
-function landedLabel({ specifications, openPointCount }: PlanCard): string {
-  const landedCount = specifications.filter(({ look }) => look.tone === "done").length
+function landedLabel({ specifications, openPointCount }: PlanCard, goals: readonly Goal[]): string {
+  const landedCount = goals.filter(({ specification, look }) => specification !== null && look.tone === "done").length
   return [`${landedCount}/${specifications.length} landed`, openPointCount > 0 && `${openPointCount} open ${openPointCount === 1 ? "point" : "points"}`].filter(Boolean).join(" · ")
 }
 
@@ -74,7 +74,7 @@ export function PlanRow({ card, treeWork, isOpenAtFirst, landedMs, nowMs, select
   const { editor, dialog, rowActions } = useRecordEditing(recordOf(card), actions, card)
   const { work, nodeById, factsById } = treeWork
   const node = nodeById.get(card.id) ?? null
-  const look = node ? nodeLook(node, factsById) : card.look
+  const look = workLook(card, nodeById, factsById)
   const { progress, note } = summaryOf(node, treeWork)
   const goals = planGoals(card, work, factsById)
   const selectedGoal = goals.find((goal) => selectedId !== null && isPartOfGoal(goal, selectedId, nodeById))
@@ -83,7 +83,7 @@ export function PlanRow({ card, treeWork, isOpenAtFirst, landedMs, nowMs, select
   // The tree below tells how far it is, and the goal that runs or is stuck says so itself
   const isToldByTree = isOpen && hasGoals
   const isToldByGoals = isToldByTree && look.tone !== "waiting" && look.tone !== "owner"
-  const shownNote = isToldByGoals ? landedLabel(card) : note
+  const shownNote = isToldByGoals ? landedLabel(card, goals) : note
   const parkAction = parkActionOf(card, actions)
   const toggle = hasGoals && (
     <button type="button" aria-expanded={isOpen} aria-label={`Goals of ${card.title}`} onClick={() => setIsOpen(!isOpen)}

@@ -39,7 +39,6 @@ Facts:
 - [`src/frontend/hooks/useFactoryNotices.ts`](../../hooks/useFactoryNotices.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
-- [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -51,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentPage`](#interface-AgentPage) | function | ×0 | ×0 | The agent `handle`. Do not key it by the handle: its wave stays read while the user steps through the tasks. | `src/frontend/features/factory/AgentPage.tsx:306-308` |
+| [`AgentPage`](#interface-AgentPage) | function | ×0 | ×0 | The agent `handle`. Do not key it by the handle: its wave stays read while the user steps through the tasks. | `src/frontend/features/factory/AgentPage.tsx:296-298` |
 
 <a id="interface-AgentPage"></a>
 
-**`AgentPage`** · `src/frontend/features/factory/AgentPage.tsx:306-308` · function · ×0 files · ×0 uses
+**`AgentPage`** · `src/frontend/features/factory/AgentPage.tsx:296-298` · function · ×0 files · ×0 uses
 
 ```tsx
 export function AgentPage({ handle, onOpenAgent }: AgentPageProps)

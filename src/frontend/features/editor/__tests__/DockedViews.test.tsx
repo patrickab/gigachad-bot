@@ -9,7 +9,8 @@ import { dockView, floatView, openViews, SIDEBAR_DOCK } from "@/components/ui/sn
 import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
 import { OpenItemProvider, SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
 import { DockedViews } from "../DockedViews"
-import { canvasView } from "../snapViews"
+import { useSavesOnMove } from "../openDocuments"
+import { canvasView, documentView } from "../snapViews"
 
 vi.mock("@/lib/client", async (original) => ({ ...await original<object>(), onFileMove: () => () => {}, onFileRemoval: () => () => {} }))
 vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => null }))
@@ -18,6 +19,12 @@ vi.mock("@/contexts/TabContext", async (original) => ({ ...await original<object
 vi.mock("../canvas/LazyCanvas", () => ({ LazyCompanionCanvas: ({ path }: { path: string }) => {
   if (path.includes("broken")) throw new Error("The canvas broke")
   return <div>drawing {path}</div>
+} }))
+
+const saveDocument = vi.fn<() => Promise<boolean>>()
+vi.mock("../LazyDocumentEditor", () => ({ LazyDocumentEditor: function Editor({ path }: { path: string }) {
+  useSavesOnMove(path, saveDocument)
+  return <div>editing {path}</div>
 } }))
 
 const PATH = "note/ideas.canvas"
@@ -64,6 +71,17 @@ it("is a tab beside an open chat, one click apart, and the chat keeps its own he
   expect(openViews.get()).toEqual([])
   expect(isShown(screen.getByText("chat body"))).toBe(true)
   expect(screen.getByRole("button", { name: "Close chat" })).toBeInTheDocument()
+})
+
+it.each([
+  { outcome: "stays when its save is refused", isSaved: false, docked: ["t1"] },
+  { outcome: "closes once its save went through", isSaved: true, docked: [] },
+])("a docked document with unsaved text $outcome", async ({ isSaved, docked }) => {
+  saveDocument.mockResolvedValue(isSaved)
+  show()
+  act(() => dockView(openSnapView(documentView, { path: "note/todo.md", projectSlug: null }), "t1"))
+  await act(async () => press("Close todo.md"))
+  expect(dockedIn()).toEqual(docked)
 })
 
 it("floats by its button, offered only while its tab shows", () => {

@@ -2,7 +2,7 @@
 
 Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 
-The desktop app's rendering of a thread's items (the phone UI has its own), used for live threads, the session picker's previews and read-only session files. It groups items into turns, folds reasoning and tool work away behind the answer, and shows where context was folded or injected. The features that draw single item types plug in through registries.
+The desktop app's rendering of a thread's items (the phone UI has its own), used for live threads, the session picker's previews and read-only session files. It groups items into turns, folds reasoning and tool work away behind the answer, and shows where context was folded, pruned or injected. The features that draw single item types plug in through registries.
 
 Consumes:
 - The harness-neutral transcript: items, the streamed item and the thread's status
@@ -12,8 +12,9 @@ Consumes:
 
 Provides:
 - The whole conversation column with search reveal, and for settled turns editing the prompt and removing the later turns
-- Registration of the Pi item, shell, widget, factory, zettelkasten and codemode renderers on import
+- Registration, on import, of the renderers it draws with, such as shell, widget, factory, zettelkasten, memory and codemode
 - Images a tool call returned stay visible when its details are closed, its turn is collapsed or the call is pruned
+- Prompts shown, labelled and searched without the agent notices the app added to them
 
 Invariants:
 - Only the newest turn receives the streamed item
@@ -28,14 +29,14 @@ State:
 Facts:
 - What a settled turn shows from outside its own items must come from a context or a subscribed store
 - The fold index is recomputed from the whole transcript on each new items array
-- Traces of pruned context are left out: a pruned call shows as an ordinary one
+- A pruned call and the reasoning of its message are hidden until their summary is opened, then shown in a dashed box
 - A call without a result gets a new run object on every render of its live turn
 - A read call is never folded into the process details
 - Neighbouring factory notices share one row
 - A merged wave's summary, taken from an injected factory notice, shows without a click also in a collapsed turn's preview, above the answer; a closed context fold still hides it with its turns
 - An unregistered harness item shows nothing, except a displayed Pi custom message
 - A fold the user closes again stays closed under a search
-- Editing a prompt that loaded a skill sends the skill block again
+- Editing a prompt sends its skill block and agent notices again, before the new text
 
 ## Directory
 
@@ -52,17 +53,16 @@ Facts:
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../conversation/TurnQuestion.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../conversation/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/conversation/tools/CodemodeTool.tsx`](../conversation/tools/CodemodeTool.tsx.md)
+- [`src/frontend/features/conversation/tools/MemoryTool.tsx`](../conversation/tools/MemoryTool.tsx.md)
 - [`src/frontend/features/conversation/tools/ProcessDetails.tsx`](../conversation/tools/ProcessDetails.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../conversation/tools/ToolCallRow.tsx.md)
 - [`src/frontend/features/conversation/tools/format.ts`](../conversation/tools/format.ts.md)
 - [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md)
 - [`src/frontend/features/pi/BrainstormDiffNotice.tsx`](BrainstormDiffNotice.tsx.md)
-- [`src/frontend/features/pi/FactoryNoticeRows.tsx`](FactoryNoticeRows.tsx.md)
 - [`src/frontend/features/pi/FactoryNotices.tsx`](FactoryNotices.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
 - [`src/frontend/features/pi/FoldedContext.tsx`](FoldedContext.tsx.md)
 - [`src/frontend/features/pi/InjectedContext.tsx`](InjectedContext.tsx.md)
-- [`src/frontend/features/pi/MemoryTool.tsx`](MemoryTool.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
 - [`src/frontend/features/pi/ShellOutput.tsx`](ShellOutput.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
@@ -72,6 +72,7 @@ Facts:
 - [`src/frontend/features/pi/factoryView.tsx`](factoryView.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](openFile.tsx.md)
 - [`src/frontend/features/pi/types.ts`](types.ts.md)
+- [`src/frontend/features/threads/FactoryNoticeRows.tsx`](../threads/FactoryNoticeRows.tsx.md)
 - [`src/frontend/features/threads/renderers.ts`](../threads/renderers.ts.md)
 - [`src/frontend/features/threads/skillText.ts`](../threads/skillText.ts.md)
 - [`src/frontend/hooks/useSmoothText.ts`](../../hooks/useSmoothText.ts.md)

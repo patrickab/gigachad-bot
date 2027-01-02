@@ -33,7 +33,7 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
                 <span className="line-clamp-2 break-words text-ink">{comment.note}</span>
                 <span className="block truncate text-ink-faint">{comment.isChanged && <span className="text-warning">text changed · </span>}{comment.text}</span>
               </button>
-              <button type="button" aria-label={`Delete comment: ${comment.note}`} onClick={() => removeComment(recipient, comment.id)} className="m-1 rounded-md p-1 text-ink-subtle opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+              <button type="button" aria-label={`Delete comment: ${comment.note}`} onClick={() => removeComment(recipient, comment.id)} className="m-1 rounded-md p-1 text-ink-subtle hidden-until-hover transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100">
                 <X size={12} aria-hidden="true" />
               </button>
             </li>

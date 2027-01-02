@@ -12,11 +12,12 @@ import { isImageAttachment } from "@/features/conversation/attachments"
 import { GitFork } from "lucide-react"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
+import { useSearchHitsBar } from "@/features/conversation/searchHits"
 import { currentRange, scrollToRange, useTextHighlights, type TextHighlight, type TextMatcher } from "@/features/conversation/useTextHighlights"
 import { TurnEditsPaused } from "@/features/conversation/TurnQuestion"
 import { useConversationRecording, useSendWatch } from "@/features/conversation/useConversationRecording"
 import { useTabActive } from "@/contexts/TabContext"
-import { answerText } from "@/lib/answerSegments"
+import { answerText, untaggedAnswer } from "@/lib/answerSegments"
 import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
 import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
@@ -34,7 +35,8 @@ export interface ChatRevealHit {
 
 /**
  * Asks the chat of `historyFile` to scroll to a pair; a new `seq` asks again.
- * With a `hit` it scrolls to the match and paints the query's matches until a reveal without one, or another chat.
+ * With a `hit` it scrolls to the match, paints the query's matches and offers to step through them, until cleared,
+ * a reveal without one, or another chat.
  */
 export interface ChatReveal {
   historyFile: string | null
@@ -54,6 +56,28 @@ const chatTextId = (globalIndex: number, role: ChatRevealHit["role"]) => `${glob
 
 function chatHighlight(hit: ChatRevealHit, globalIndex: number): TextHighlight {
   return { name: "chat-search", query: hit.query, matcher: chatMatcher, attribute: "data-chat-text", current: { value: chatTextId(globalIndex, hit.role), ordinal: hit.ordinal } }
+}
+
+/** What the chat has revealed: the turn `key`, and the match in it when a search asked. */
+interface RevealedTurn {
+  key: string
+  hit: ChatRevealHit | null
+}
+
+interface ChatMatch {
+  key: string
+  role: ChatRevealHit["role"]
+  ordinal: number
+}
+
+/** Every match of `query` in the chat, in reading order. */
+function chatMatches(turns: readonly ChatTurn[], query: string): ChatMatch[] {
+  const find = chatMatcher(query)
+  if (!find) return []
+  return turns.flatMap(({ key, pair }) => {
+    const texts = [["user", pair.user.content], ["assistant", untaggedAnswer(pair.assistant.content)]] as const
+    return texts.flatMap(([role, text]) => find(text).map((_, ordinal) => ({ key, role, ordinal })))
+  })
 }
 
 export interface AttachmentActions {
@@ -196,34 +220,50 @@ export function ChatContainer({
     pair,
   })), [pairs, keys, isStreaming])
   // A reveal is settled once, when its own chat has loaded, so it never waits for later messages
-  const [settled, setSettled] = useState<{ seq: number | null; historyFile: string | null; reveal: ConversationReveal | null; highlight: TextHighlight | null }>({ seq: null, historyFile, reveal: null, highlight: null })
+  // `jump` is new for every reveal and step, so the column scrolls once for each
+  const [settled, setSettled] = useState<{ seq: number | null; historyFile: string | null; jump: number; revealed: RevealedTurn | null }>({ seq: null, historyFile, jump: 0, revealed: null })
   if (settled.historyFile !== historyFile) {
-    setSettled({ seq: settled.seq, historyFile, reveal: null, highlight: null })
+    setSettled({ ...settled, historyFile, revealed: null })
   } else if (reveal && historyFile !== null && reveal.historyFile === historyFile && reveal.seq !== settled.seq && !historyLoading) {
-    const turn = reveal.qaIndex === null ? undefined : turns[reveal.qaIndex]
-    const highlight = turn && reveal.hit ? chatHighlight(reveal.hit, turn.pair.globalIndex) : null
-    const key = turn?.key
-    setSettled({
-      seq: reveal.seq,
-      historyFile,
-      highlight,
-      reveal: key === undefined ? null : {
-        key,
-        seq: reveal.seq,
-        scroll: highlight ? (root) => {
-          const range = currentRange(root, highlight)
-          if (!range) return scrollToTurn(root, key)
-          scrollToRange(root, range)
-          return true
-        } : undefined,
-      },
-    })
+    const key = reveal.qaIndex === null ? undefined : turns[reveal.qaIndex]?.key
+    setSettled({ seq: reveal.seq, historyFile, jump: settled.jump + 1, revealed: key === undefined ? null : { key, hit: reveal.hit ?? null } })
   }
-  const current = settled.historyFile === historyFile ? settled : null
-  const columnReveal = current?.reveal ?? null
-  const revealedTextId = current?.highlight?.current?.value
+  const revealed = settled.historyFile === historyFile ? settled.revealed : null
+  const hit = revealed?.hit ?? null
+  const revealedTurn = turns.find((turn) => turn.key === revealed?.key)
+  const highlight = hit && revealedTurn ? chatHighlight(hit, revealedTurn.pair.globalIndex) : null
+  const columnReveal: ConversationReveal | null = revealed && {
+    key: revealed.key,
+    seq: settled.jump,
+    scroll: highlight ? (root) => {
+      const range = currentRange(root, highlight)
+      if (!range) return scrollToTurn(root, revealed.key)
+      scrollToRange(root, range)
+      return true
+    } : undefined,
+  }
+  const revealedTextId = highlight?.current?.value
   const scrollRef = useRef<HTMLDivElement>(null)
-  useTextHighlights(scrollRef, current?.highlight ?? null)
+  useTextHighlights(scrollRef, highlight)
+
+  const query = hit?.query
+  const matches = useMemo(() => (query === undefined ? [] : chatMatches(turns, query)), [turns, query])
+  const matchIndex = matches.findIndex((match) => match.key === revealed?.key && match.role === hit?.role && match.ordinal === hit.ordinal)
+  const stepHit = useCallback((delta: 1 | -1) => {
+    if (query === undefined || matches.length === 0) return
+    // From a hit that is not among the matches, back means the last one
+    const from = matchIndex < 0 && delta < 0 ? 0 : matchIndex
+    const { key, role, ordinal } = matches[(from + delta + matches.length) % matches.length]
+    setSettled((previous) => ({ ...previous, jump: previous.jump + 1, revealed: { key, hit: { query, role, ordinal } } }))
+  }, [query, matches, matchIndex])
+  const clearHit = useCallback(() => setSettled((previous) => ({ ...previous, revealed: null })), [])
+  const searchHitsBar = useSearchHitsBar({
+    index: matchIndex < 0 ? null : matchIndex,
+    count: hit ? matches.length : undefined,
+    onStep: stepHit,
+    onClear: clearHit,
+    transcriptRef: scrollRef,
+  })
 
   const dock = useComposerDock(isEmpty)
   const { mountColumn } = dock
@@ -320,6 +360,7 @@ export function ChatContainer({
             searchText={searchText}
             renderBody={renderBody}
             renderAfter={renderAfter}
+            header={searchHitsBar}
             reveal={columnReveal}
             scrollRef={scrollRef}
             wide={wide}

@@ -4,7 +4,7 @@ The infinite drawing canvas: ink, diagrams, text notes, images and live document
 
 The same editing surface serves every place a canvas is edited on the desktop: a canvas in the database, one kept as a file on disk, one opened through a share link, a stored canvas beside a tab's surface in a window or side panel, and canvases nested inside others.
 
-`CanvasEditor.tsx` holds no document itself: it joins camera, ink, diagram shapes, selection and attachments and reports each edit to its owner. Local edits pass through `useCanvasHistory.ts`, which records gestures so that undo spares changes other people made afterwards. For database and shared canvases, and for nested ones that refer to a canvas in the database, the collaboration-bound editor in the same file takes the document from `useCollaborativeCanvas.ts`, which shows the edit at once, sends it as small changes and applies the server's ordered stream of accepted ones. When the network fails it retries a limited number of times and keeps the canvas editable, and the editor shows a line with Retry while the sync is interrupted or offline; edits still unsent when a canvas closes are sent on while the page stays. A canvas file opened on its own has no live sync: it is autosaved as a whole and read again when it changes on disk while nothing is unsaved; a save refused because the file changed elsewhere stops the autosave until the user replaces the file, and a drawing whose save failed or was refused is kept in the browser and restored on reopening. A failed action such as a rename or a screenshot is told in one line the user can dismiss (`canvasFailures.tsx`). The unsaved canvas that older builds kept in browser storage is stored as a canvas at app start (`oldScratch.ts`). Zoom, selection and undo steps live in the open editor and are lost when it closes. So that a large canvas shows soon, its first picture holds only the ink and text notes in view, and the rest is drawn right after.
+`CanvasEditor.tsx` holds no document itself: it joins camera, ink, diagram shapes, selection and attachments and reports each edit to its owner. Local edits pass through `useCanvasHistory.ts`, which records gestures so that undo spares changes other people made afterwards; an undo or redo that removes an attachment window first has the window's open editors save, and is not taken when that save is refused. For database and shared canvases, and for nested ones that refer to a canvas in the database, the collaboration-bound editor in the same file takes the document from `useCollaborativeCanvas.ts`, which shows the edit at once, sends it as small changes and applies the server's ordered stream of accepted ones. When the network fails it retries a limited number of times and keeps the canvas editable, and the editor shows a line with Retry while the sync is interrupted or offline; edits still unsent when a canvas closes are sent on while the page stays. A canvas file opened on its own has no live sync: it is autosaved as a whole and read again when it changes on disk while nothing is unsaved; a save refused because the file changed elsewhere stops the autosave until the user replaces the file, and a drawing whose save failed or was refused is kept in the browser and restored on reopening. A rename of the open file keeps the drawing, which is then saved to the new path (`FileCanvasEditor.tsx`). A failed action such as a rename or a screenshot is told in one line the user can dismiss (`canvasFailures.tsx`). The unsaved canvas that older builds kept in browser storage is stored as a canvas at app start (`oldScratch.ts`). Zoom, selection and undo steps live in the open editor and are lost when it closes. So that a large canvas shows soon, its first picture holds only the ink and text notes in view, and the rest is drawn right after.
 
 ## Boundaries
 
@@ -42,14 +42,14 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 | [`CanvasToolMenu.tsx`](canvas/CanvasToolMenu.tsx.md)               | The tools a pen with its buttons does not need, behind one menu, and the button that puts the chosen one away. |
 | [`CanvasToolbar.tsx`](canvas/CanvasToolbar.tsx.md)                 | The desktop canvas toolbar: add menu, ink tools, lasso and screenshot selection, undo, redo and zoom. |
 | [`CompanionCanvas.tsx`](canvas/CompanionCanvas.tsx.md)             | Shows a stored drawing canvas in a window or side panel beside the tab's main content. |
-| [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file. |
+| [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | Editor for a canvas kept as a file in a file root, autosaving back to that file. |
 | [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | Loads the canvas editors on demand, so pages that only might show a canvas stay small. |
 | [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | The canvas a visitor sees and edits after opening a share link. |
 | [`canvas.css`](canvas/canvas.css.md)                               | Styles the drawing canvas's paper surface and the title bars of the windows on it. |
 | [`canvasFailures.tsx`](canvas/canvasFailures.tsx.md)               | Keeps the latest failed action of a drawing canvas and shows it where it belongs. |
 | [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI. |
 | [`oldScratch.ts`](canvas/oldScratch.ts.md)                         | Moves the unsaved scratch canvas that older builds kept in the browser into a stored canvas. |
-| [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | Undo and redo for one canvas, built so that undoing spares the edits other people make during or after the step. |
+| [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | Undo and redo for a canvas or annotated PDF, sparing the edits other people make during or after a step. |
 | [`useCanvasPointer.ts`](canvas/useCanvasPointer.ts.md)             | Decides what a press on the canvas background does: pan, clear the selection or trigger the pen button's tools. |
 | [`useCanvasTextNotes.ts`](canvas/useCanvasTextNotes.ts.md)         | Creates and edits the canvas's text notes: typing on the bare canvas starts one at the pointer. |
 | [`useCollaborativeCanvas.ts`](canvas/useCollaborativeCanvas.ts.md) | Keeps one canvas in sync with the server, so several clients can edit it at the same time. |
@@ -78,11 +78,13 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 - [`src/frontend/app/share/`](../../app/share.md)
 - [`src/frontend/features/editor/`](../editor.md)
 - [`src/frontend/features/editor/pdf/`](pdf.md)
+- [`src/frontend/features/mobile/canvas/`](../mobile/canvas.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×2 | ×2 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:72-243` |
 | [`CanvasCaptureContext`](canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the… | `src/frontend/features/editor/canvas/LazyCanvas.ts:8` |
 | [`ERASER_RADIUS_PX`](canvas/ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:39` |
 | [`InkTools`](canvas/ink/InkTools.tsx.md#interface-InkTools) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/InkTools.tsx:126-136` |
@@ -97,9 +99,14 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 | [`pointerSample`](canvas/ink/canvasInk.ts.md#interface-pointerSample) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:48-51` |
 | [`storeOldScratch`](canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses… | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
 | [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:101-107` |
-| [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Every local write of the document goes through here. Undo and redo replay only the gesture's own changes, so what… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:34-116` |
-| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:69-240` |
+| [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Every local write of the document goes through here. Undo and redo replay only the gesture's own changes, so what… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-126` |
 | [`useInkSettings`](canvas/ink/InkTools.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:95-110` |
+
+**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:72-243` · function · ×2 files · ×2 uses
+
+```ts
+export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas
+```
 
 **`CanvasCaptureContext`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:8` · constant · ×1 files · ×2 uses
 
@@ -200,7 +207,7 @@ export function strokesAfterErase<Stroke extends StrokeData>(strokes: Stroke[], 
 
 The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units.
 
-**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:34-116` · function · ×1 files · ×1 uses
+**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-126` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocument) => void)
@@ -208,12 +215,6 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
 
 Every local write of the document goes through here. Undo and redo replay only the gesture's own changes,
 so what others changed stays, and return whether there was a step to take.
-
-**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:69-240` · function · ×1 files · ×1 uses
-
-```ts
-export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas
-```
 
 **`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:95-110` · function · ×1 files · ×1 uses
 

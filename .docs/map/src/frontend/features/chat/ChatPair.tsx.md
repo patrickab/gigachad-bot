@@ -3,11 +3,11 @@
 Draws one question and answer of a chat, open as a full card or collapsed as a short preview.
 
 Consumes:
-- A question and answer message, with the answer's tool calls and the question's attachments
+- A question and answer message, with the answer's tool calls and failure and the question's attachments
 
 Provides:
 - The open pair: question, tool calls, answer
-- The collapsed preview: question images, tools used and the answer's head
+- The collapsed preview: question images, tools used, the answer's head and why the answer failed
 - A one-line label for a pair, falling back to attachment names
 
 Invariants:
@@ -25,6 +25,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/VisualActions.tsx`](../../components/content/VisualActions.tsx.md)
+- [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/chat/messages/ChatMessage.tsx`](messages/ChatMessage.tsx.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](toolRenderers.tsx.md)
 - [`src/frontend/features/chat/tools.ts`](tools.ts.md)
@@ -43,13 +44,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatPairBody`](#interface-ChatPairBody) | function | ×2 | ×2 |  | `src/frontend/features/chat/ChatPair.tsx:83-117` |
-| [`pairLabel`](#interface-pairLabel) | function | ×2 | ×2 | The question's first line, else its attachment names. | `src/frontend/features/chat/ChatPair.tsx:18-23` |
-| [`chatPairPreview`](#interface-chatPairPreview) | function | ×1 | ×1 | A collapsed pair's preview: question images, used tools and answer head; null when it has none of them. | `src/frontend/features/chat/ChatPair.tsx:44-48` |
+| [`ChatPairBody`](#interface-ChatPairBody) | function | ×2 | ×2 |  | `src/frontend/features/chat/ChatPair.tsx:85-120` |
+| [`pairLabel`](#interface-pairLabel) | function | ×2 | ×2 | The question's first line, else its attachment names. | `src/frontend/features/chat/ChatPair.tsx:19-24` |
+| [`chatPairPreview`](#interface-chatPairPreview) | function | ×1 | ×1 | A collapsed pair's preview: question images, used tools, answer head and failure; null when it has none of them. | `src/frontend/features/chat/ChatPair.tsx:45-49` |
 
 <a id="interface-ChatPairBody"></a>
 
-**`ChatPairBody`** · `src/frontend/features/chat/ChatPair.tsx:83-117` · function · ×2 files · ×2 uses
+**`ChatPairBody`** · `src/frontend/features/chat/ChatPair.tsx:85-120` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onEdit, laterTurnsOf, onBranch, reasoningRevealSeq }: ChatPairBodyProps)
@@ -57,7 +58,7 @@ export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreamin
 
 <a id="interface-pairLabel"></a>
 
-**`pairLabel`** · `src/frontend/features/chat/ChatPair.tsx:18-23` · function · ×2 files · ×2 uses
+**`pairLabel`** · `src/frontend/features/chat/ChatPair.tsx:19-24` · function · ×2 files · ×2 uses
 
 ```tsx
 export function pairLabel(user: Message): string
@@ -67,10 +68,10 @@ The question's first line, else its attachment names.
 
 <a id="interface-chatPairPreview"></a>
 
-**`chatPairPreview`** · `src/frontend/features/chat/ChatPair.tsx:44-48` · function · ×1 files · ×1 uses
+**`chatPairPreview`** · `src/frontend/features/chat/ChatPair.tsx:45-49` · function · ×1 files · ×1 uses
 
 ```tsx
 export function chatPairPreview(props: ChatPairPreviewProps): ReactNode
 ```
 
-A collapsed pair's preview: question images, used tools and answer head; null when it has none of them.
+A collapsed pair's preview: question images, used tools, answer head and failure; null when it has none of them.

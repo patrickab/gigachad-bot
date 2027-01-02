@@ -3,27 +3,12 @@
 "use client"
 
 import { useEffect } from "react"
-import { piThreadOf, shownItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
-import { parseFactoryPath } from "@/features/factory/items"
+import { piThreadOf, shownItem, useTab } from "@/contexts/TabContext"
+import { ITEM_KINDS } from "@/features/navigation/itemKinds"
 import { liveThread } from "@/lib/client"
-import { interactionPainted, showSurface, type Surface } from "@/lib/perf"
+import { interactionPainted, showSurface } from "@/lib/perf"
 
 let isAppLoaded = false
-
-/** Null where the item's view names its surface itself. */
-function surfaceToName(item: WorkspaceItem | null, isEmptyChat: boolean): Surface | null {
-  switch (item?.kind) {
-    case undefined: return isEmptyChat ? "start" : null
-    case "pi": return item.pi?.threadId || item.pi?.sessionId ? null : "start"
-    case "canvas": case "architecture": return "canvas"
-    case "document": return "document"
-    case "workbench": return "workbench"
-    case "plugin": return "plugin"
-    case "changelog": case "view": return "other"
-    case "factory": return parseFactoryPath(item.path).taskId ? "task" : null
-    case "diff": return null
-  }
-}
 
 /** Call `report` once `isTrue`, now or after a change `subscribe` tells; returns what stops the wait. */
 function whenTrue(isTrue: () => boolean, subscribe: (listener: () => void) => () => void, report: () => void): (() => void) | undefined {
@@ -64,7 +49,8 @@ function whenContentDrawn(main: HTMLElement, report: () => void) {
 export function useTabRecording(main: HTMLElement | null, { isEmptyChat, isChatLoading }: { isEmptyChat: boolean; isChatLoading: boolean }) {
   const { tab, isActive } = useTab()
   const item = shownItem(tab)
-  const surface = surfaceToName(item, isEmptyChat)
+  const chatSurface = isEmptyChat ? "start" : null
+  const surface = item ? ITEM_KINDS[item.kind].surface(item) : chatSurface
   useEffect(() => isActive && surface ? showSurface(surface) : undefined, [isActive, surface])
 
   const threadId = piThreadOf(tab)

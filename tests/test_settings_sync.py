@@ -8,7 +8,7 @@ import yaml
 from lib.machine_sync.settings_sync import SettingChange, _apply, receive, take_stock
 from lib.model_access.model_provider_store import DEFAULT_MODEL_DEFAULTS, ModelProviderStore
 from lib.model_access.prompt_store import PromptStore, seed_prompts
-from lib.storage.changes import UserScope
+from lib.storage.changes import UserScope, head_cursor, latest_changes
 from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.user_settings import UserSettings, UserSettingsStore
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
@@ -57,6 +57,18 @@ def test_each_hosts_changes_reach_the_other_whoever_asks(hosts):
 
     assert one.settings.load().theme == "dark"
     assert one.values() == two.values()
+
+
+def test_a_setting_taken_over_from_another_host_is_told_to_open_pages(hosts):
+    one, two = hosts
+    one.settings.update(UserSettings(theme="light"))
+    two.settings.update(UserSettings(glass=True))
+    before = head_cursor(one.pool, one.user_id)
+
+    one.sync_with(two)
+
+    changes = latest_changes(one.pool, one.user_id, before)
+    assert [(change["resource_kind"], change["resource_key"]) for change in changes] == [("setting", "glass")]
 
 
 def test_the_newer_of_two_changes_wins_and_a_reset_is_a_change(hosts):

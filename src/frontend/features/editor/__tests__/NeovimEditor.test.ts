@@ -1,7 +1,7 @@
 // The Neovim session's frames against a fake socket and terminal: opening, saving, renames, notebook keys, clipboard images.
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { onFileChange } from "@/lib/client"
+import { ApiError, onFileChange } from "@/lib/client"
 import { useNeovimTerminal, type NeovimDocument } from "../NeovimEditor"
 import { FakeSocket, latestSocket } from "@/__tests__/fakeSocket"
 import { FakeTerminal } from "./fakeXterm"
@@ -14,7 +14,10 @@ vi.mock("@/lib/client/urls", () => ({ neovimSessionUrl: () => "ws://backend/neov
 const api = vi.hoisted(() => ({
   storeWorkbenchImage: vi.fn<(path: string, image: Blob) => Promise<{ path: string; placeholder_path: string; reference: string; changed: string[] }>>(),
 }))
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 
 /** Keeps the binary frames, the terminal's keys, apart from the JSON ones. */
 class NeovimSocket extends FakeSocket {
@@ -120,6 +123,32 @@ describe("useNeovimTerminal frames", () => {
 
     await waitFor(() => expect(socket.frames.at(-1)).toEqual({ type: "saved", id: 7, content: "body" }))
     expect(save).toHaveBeenCalledWith("body", "/p/chapter.tex", "stored body")
+  })
+
+  it("writes a file that is gone anew with a second :w, never with a save of the app", async () => {
+    const { save, socket, result } = await connect()
+    save.mockImplementation(async (text: string, _path: string, base: string) => {
+      if (base !== "") throw new ApiError("gone", 409, "file_gone")
+      return text
+    })
+    socket.open()
+    const write = (id: number) => socket.receive({ type: "save", id, path: "/p/main.tex", content: "body", base: "stored" })
+
+    const writeForApp = async (id: number) => {
+      const saved = result.current.saveUnsaved("/p/main.tex")
+      write(id)
+      await waitFor(() => expect(socket.frames.at(-1)).toEqual({ type: "saved", id, error: expect.stringContaining("type :w twice") }))
+      socket.receive({ type: "written", path: "/p/main.tex", error: "gone" })
+      await expect(saved).rejects.toThrow("gone")
+    }
+
+    await writeForApp(1)
+    await writeForApp(2)
+    write(3)
+    await waitFor(() => expect(socket.frames.at(-1)).toEqual({ type: "saved", id: 3, error: expect.stringContaining("Save again") }))
+    await writeForApp(4)
+    write(5)
+    await waitFor(() => expect(socket.frames.at(-1)).toEqual({ type: "saved", id: 5, content: "body" }))
   })
 
   it("copies a yank also without navigator.clipboard", async () => {

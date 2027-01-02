@@ -33,12 +33,12 @@ State:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileLinks`](#interface-FileLinks) | interface | ×11 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:5-9` |
-| [`loadMarkdownRenderer`](#interface-loadMarkdownRenderer) | function | ×4 | ×4 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:50-53` |
-| [`MarkdownProps`](#interface-MarkdownProps) | interface | ×2 | ×2 |  | `src/frontend/components/content/markdown/loadRenderer.ts:11-30` |
-| [`paddedStyle`](#interface-paddedStyle) | function | ×2 | ×2 | The root's `style` with `padding`, less above and below for the space a line has over its letters, so all sides look… | `src/frontend/components/content/markdown/loadRenderer.ts:33-37` |
-| [`currentMarkdownRenderer`](#interface-currentMarkdownRenderer) | constant | ×1 | ×2 |  | `src/frontend/components/content/markdown/loadRenderer.ts:60` |
-| [`provideMarkdownRenderer`](#interface-provideMarkdownRenderer) | function | ×1 | ×1 | Called by the renderer's module as it runs, so a page that imports it has it from the start. | `src/frontend/components/content/markdown/loadRenderer.ts:44-47` |
-| [`subscribeMarkdownRenderer`](#interface-subscribeMarkdownRenderer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/loadRenderer.ts:55-58` |
+| [`loadMarkdownRenderer`](#interface-loadMarkdownRenderer) | function | ×4 | ×4 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:52-55` |
+| [`MarkdownProps`](#interface-MarkdownProps) | interface | ×2 | ×2 |  | `src/frontend/components/content/markdown/loadRenderer.ts:11-32` |
+| [`paddedStyle`](#interface-paddedStyle) | function | ×2 | ×2 | The root's `style` with `padding`, less above and below for the space a line has over its letters, so all sides look… | `src/frontend/components/content/markdown/loadRenderer.ts:35-39` |
+| [`currentMarkdownRenderer`](#interface-currentMarkdownRenderer) | constant | ×1 | ×2 |  | `src/frontend/components/content/markdown/loadRenderer.ts:62` |
+| [`provideMarkdownRenderer`](#interface-provideMarkdownRenderer) | function | ×1 | ×1 | Called by the renderer's module as it runs, so a page that imports it has it from the start. | `src/frontend/components/content/markdown/loadRenderer.ts:46-49` |
+| [`subscribeMarkdownRenderer`](#interface-subscribeMarkdownRenderer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/loadRenderer.ts:57-60` |
 
 <a id="interface-FileLinks"></a>
 
@@ -52,7 +52,7 @@ Local file links of an agent answer: relative ones resolve against `base`, `open
 
 <a id="interface-loadMarkdownRenderer"></a>
 
-**`loadMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:50-53` · function · ×4 files · ×4 uses
+**`loadMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:52-55` · function · ×4 files · ×4 uses
 
 ```ts
 export function loadMarkdownRenderer(): void
@@ -62,7 +62,7 @@ Load the renderer unless it is there; a load that failed is tried again by the n
 
 <a id="interface-MarkdownProps"></a>
 
-**`MarkdownProps`** · `src/frontend/components/content/markdown/loadRenderer.ts:11-30` · interface · ×2 files · ×2 uses
+**`MarkdownProps`** · `src/frontend/components/content/markdown/loadRenderer.ts:11-32` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface MarkdownProps
@@ -70,7 +70,7 @@ export interface MarkdownProps
 
 <a id="interface-paddedStyle"></a>
 
-**`paddedStyle`** · `src/frontend/components/content/markdown/loadRenderer.ts:33-37` · function · ×2 files · ×2 uses
+**`paddedStyle`** · `src/frontend/components/content/markdown/loadRenderer.ts:35-39` · function · ×2 files · ×2 uses
 
 ```ts
 export function paddedStyle(style: CSSProperties | undefined, padding: number | undefined): CSSProperties | undefined
@@ -80,7 +80,7 @@ The root's `style` with `padding`, less above and below for the space a line has
 
 <a id="interface-currentMarkdownRenderer"></a>
 
-**`currentMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:60` · constant · ×1 files · ×2 uses
+**`currentMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:62` · constant · ×1 files · ×2 uses
 
 ```ts
 export const currentMarkdownRenderer
@@ -88,7 +88,7 @@ export const currentMarkdownRenderer
 
 <a id="interface-provideMarkdownRenderer"></a>
 
-**`provideMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:44-47` · function · ×1 files · ×1 uses
+**`provideMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:46-49` · function · ×1 files · ×1 uses
 
 ```ts
 export function provideMarkdownRenderer(component: ComponentType<MarkdownProps>): void
@@ -98,7 +98,7 @@ Called by the renderer's module as it runs, so a page that imports it has it fro
 
 <a id="interface-subscribeMarkdownRenderer"></a>
 
-**`subscribeMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:55-58` · function · ×1 files · ×1 uses
+**`subscribeMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:57-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeMarkdownRenderer(listener: () => void): () => void

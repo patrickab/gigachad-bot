@@ -6,11 +6,13 @@ Each kind says how a view is titled and drawn, so it can float as a window or do
 
 Consumes:
 - The snap-view system's definition of a view kind
-- The canvas, architecture, PDF, document and file viewers, loaded on demand
+- The canvas, architecture, document and file viewers, loaded on demand
+- Saving of the open editors of a path
 
 Provides:
-- The four view kinds; canvas, diagram and document views can also become tabs, a file view cannot
+- The four view kinds; canvas, diagram and document views open as tabs of their own surface, a file view as a generic `view` tab
 - A document's title as the sidebar shows it
+- Canvas, diagram and document views name a `save`, so closing one first saves what the editors of its path hold unsaved
 - A file view only shows its file, never edits it
 
 Invariants:
@@ -29,7 +31,7 @@ Invariants:
 - [`src/frontend/features/editor/RootFileView.tsx`](RootFileView.tsx.md)
 - [`src/frontend/features/editor/architecture/LazyArchitectureWindow.ts`](architecture/LazyArchitectureWindow.ts.md)
 - [`src/frontend/features/editor/canvas/LazyCanvas.ts`](canvas/LazyCanvas.ts.md)
-- [`src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts`](pdf/LazyAnnotatedPdfViewer.ts.md)
+- [`src/frontend/features/editor/openDocuments.ts`](openDocuments.ts.md)
 - [`src/frontend/lib/domain/architecturePaths.ts`](../../lib/domain/architecturePaths.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
@@ -47,15 +49,15 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`canvasView`](#interface-canvasView) | constant | ×2 | ×4 |  | `src/frontend/features/editor/snapViews.tsx:31-39` |
-| [`fileView`](#interface-fileView) | constant | ×2 | ×2 | A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown. | `src/frontend/features/editor/snapViews.tsx:77-83` |
-| [`diagramView`](#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:51-58` |
-| [`documentView`](#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:63-74` |
+| [`canvasView`](#interface-canvasView) | constant | ×2 | ×4 |  | `src/frontend/features/editor/snapViews.tsx:33-42` |
+| [`fileView`](#interface-fileView) | constant | ×2 | ×2 | A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown. | `src/frontend/features/editor/snapViews.tsx:82-88` |
+| [`diagramView`](#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:54-62` |
+| [`documentView`](#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:67-79` |
 | [`useDocumentTitle`](#interface-useDocumentTitle) | function | ×1 | ×1 | Name of a document as the sidebar shows it. | `src/frontend/features/editor/snapViews.tsx:22-25` |
 
 <a id="interface-canvasView"></a>
 
-**`canvasView`** · `src/frontend/features/editor/snapViews.tsx:31-39` · constant · ×2 files · ×4 uses
+**`canvasView`** · `src/frontend/features/editor/snapViews.tsx:33-42` · constant · ×2 files · ×4 uses
 
 ```tsx
 export const canvasView
@@ -63,7 +65,7 @@ export const canvasView
 
 <a id="interface-fileView"></a>
 
-**`fileView`** · `src/frontend/features/editor/snapViews.tsx:77-83` · constant · ×2 files · ×2 uses
+**`fileView`** · `src/frontend/features/editor/snapViews.tsx:82-88` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const fileView
@@ -73,7 +75,7 @@ A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown
 
 <a id="interface-diagramView"></a>
 
-**`diagramView`** · `src/frontend/features/editor/snapViews.tsx:51-58` · constant · ×1 files · ×1 uses
+**`diagramView`** · `src/frontend/features/editor/snapViews.tsx:54-62` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const diagramView
@@ -81,7 +83,7 @@ export const diagramView
 
 <a id="interface-documentView"></a>
 
-**`documentView`** · `src/frontend/features/editor/snapViews.tsx:63-74` · constant · ×1 files · ×1 uses
+**`documentView`** · `src/frontend/features/editor/snapViews.tsx:67-79` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const documentView

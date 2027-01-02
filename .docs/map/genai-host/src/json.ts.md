@@ -71,7 +71,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isRecord`](#interface-isRecord) | function | ×18 | ×39 | False for null and arrays. | `genai-host/src/json.ts:11-13` |
+| [`isRecord`](#interface-isRecord) | function | ×18 | ×40 | False for null and arrays. | `genai-host/src/json.ts:11-13` |
 | [`errorMessage`](#interface-errorMessage) | function | ×17 | ×33 |  | `genai-host/src/json.ts:20-22` |
 | [`asRecord`](#interface-asRecord) | function | ×7 | ×13 | `value` when `isRecord` holds for it, else an empty object. | `genai-host/src/json.ts:16-18` |
 | [`readIfPresent`](#interface-readIfPresent) | function | ×7 | ×18 |  | `genai-host/src/json.ts:24-31` |
@@ -82,7 +82,7 @@ Facts:
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `genai-host/src/json.ts:11-13` · function · ×18 files · ×39 uses
+**`isRecord`** · `genai-host/src/json.ts:11-13` · function · ×18 files · ×40 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>

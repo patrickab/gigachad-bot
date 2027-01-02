@@ -1,14 +1,16 @@
 // One agent session on the phone: its conversation, sending, stopping, the model choice and the reconnect of its live events.
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
+import type { ComponentProps } from "react"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { latestSocket } from "@/__tests__/fakeSocket"
 import {
   addThread, backend, engineEvent, installFakeThreadBackend, PI_HARNESS, resetFakeThreadBackend, socket,
 } from "@/__tests__/threadBackend"
 import { assistantItem, AT, userItem } from "@/__tests__/threadFixtures"
+import { runThreadShell } from "@/lib/client"
 import { startPageRecording } from "@/lib/perf"
 import { takeRecords } from "@/lib/perf/records"
-import type { Harness, TranscriptItem } from "@/lib/domain/threads"
+import type { Harness, TakenBackMessage, TranscriptItem } from "@/lib/domain/threads"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { ThreadConversation } from "../thread/ThreadConversation"
 import { startSessionOpening } from "../ui"
@@ -29,10 +31,12 @@ const transcript: TranscriptItem[] = [
   assistantItem("a1", "t1", "The folder holds a readme."),
 ]
 
-const TAKE_BACK = "POST /pending/p1/take-back"
-
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
+}
+
+function answerStop(...returned: TakenBackMessage[]) {
+  backend.answers.set("POST /interrupt", () => jsonResponse({ returned, failure: null }))
 }
 
 /** The writes the backend received, in order; `route` is the path below the thread. */
@@ -41,9 +45,9 @@ function writes() {
   return requests.map(({ method, path, body }) => ({ method, route: path.replace(/^\/threads\/[^/]+/, ""), body }))
 }
 
-async function openThread(threadId: string) {
+async function openThread(threadId: string, onShell?: ComponentProps<typeof ThreadConversation>["onShell"]) {
   addThread(threadId, { items: transcript })
-  render(<ThreadConversation threadId={threadId} />)
+  render(<ThreadConversation threadId={threadId} onShell={onShell} />)
   socket()
   await screen.findByText("The folder holds a readme.")
 }
@@ -67,7 +71,6 @@ beforeAll(() => {
 
 beforeEach(() => {
   resetFakeThreadBackend()
-  backend.answers.set(TAKE_BACK, () => jsonResponse({ text: "Afterwards, commit", images: [] }))
 })
 
 describe("the phone's thread session", () => {
@@ -97,7 +100,7 @@ describe("the phone's thread session", () => {
   it("sends a prompt while idle and steers into a running turn", async () => {
     await openThread("steering")
     typeAndSend("Count the files")
-    await waitFor(() => expect(sends()).toEqual([{ text: "Count the files", images: [], mode: "prompt" }]))
+    await waitFor(() => expect(sends()).toMatchObject([{ text: "Count the files", images: [], mode: "prompt" }]))
 
     socket().emit("steering", { type: "turn.started", turn: "t2" })
     expect(await screen.findByRole("radio", { name: "Steer" })).toHaveAttribute("aria-checked", "true")
@@ -126,9 +129,20 @@ describe("the phone's thread session", () => {
     await waitFor(() => expect(sends()).toEqual([{ text: "Keep the readme", images: [], mode }]))
   })
 
+  it("keeps a prompt on its way in one place for a reload, not in the draft too", async () => {
+    const { promise: sendAnswer, resolve: answer } = Promise.withResolvers<Response>()
+    backend.answers.set("POST /send", () => sendAnswer)
+    await openThread("stored-once")
+    typeAndSend("Count the files")
+    await waitFor(() => expect(sends()).toHaveLength(1))
+    const storedTexts = Array.from({ length: localStorage.length }, (_, index) => localStorage.getItem(localStorage.key(index)!)!)
+    expect(storedTexts.filter((text) => text.includes("Count the files"))).toHaveLength(1)
+    await act(async () => answer(new Response(null, { status: 204 })))
+  })
+
   it.each([
     { outcome: "succeeds", status: 204, draft: "Second thought" },
-    { outcome: "fails", status: 503, draft: "First thought\n\nSecond thought" },
+    { outcome: "is refused", status: 409, draft: "First thought\n\nSecond thought" },
   ])("keeps text typed while a send is pending when the send $outcome", async ({ outcome, status, draft }) => {
     const { promise: sendAnswer, resolve: answer } = Promise.withResolvers<Response>()
     backend.answers.set("POST /send", () => sendAnswer)
@@ -172,46 +186,104 @@ describe("the phone's thread session", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(text)
   })
 
-  it("interrupts the turn and puts waiting messages back into the draft", async () => {
+  it.each([
+    { text: "!git status", route: "/shell", body: { command: "git status", context: true } },
+    { text: "!!git status", route: "/shell", body: { command: "git status", context: false } },
+    { text: "/compact keep the plan", route: "/command", body: { name: "compact", args: "keep the plan" } },
+  ])("runs $text instead of sending it", async ({ text, route, body }) => {
+    const threadId = `typed-${text}`
+    const runShell = (command: string, context: boolean) => runThreadShell(threadId, command, context).then(() => {})
+    await openThread(threadId, runShell)
+
+    typeAndSend(text)
+
+    await waitFor(() => expect(writes()).toEqual([expect.objectContaining({ route, body })]))
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("")
+  })
+
+  it("compacts for a follow-up only once the running turn ended", async () => {
+    await openThread("compacting")
+    socket().emit("compacting", { type: "turn.started", turn: "t2" })
+    fireEvent.click(await screen.findByRole("radio", { name: "Follow up" }))
+    typeAndSend("/compact")
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(""))
+    expect(writes()).toEqual([])
+
+    socket().emit("compacting", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })
+
+    await waitFor(() => expect(writes()).toEqual([expect.objectContaining({ route: "/command", body: { name: "compact", args: "" } })]))
+  })
+
+  it("keeps a shell command in the draft where the chat has no shell", async () => {
+    await openThread("shell-less")
+
+    typeAndSend("!git status")
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Shell commands (!) are not available in this chat")
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("!git status")
+    expect(writes()).toEqual([])
+  })
+
+  it("runs the command of a notice's button", async () => {
+    await openThread("notice-action")
+    socket().emit("notice-action", {
+      type: "item.added",
+      item: {
+        id: "n1", turn: "t2", at: AT, type: "notice", origin: { kind: "harness" }, level: "warning", text: "Context almost full",
+        action: { label: "Compact", kind: "command", name: "compact", args: "keep code" },
+      },
+    })
+
+    fireEvent.click(await screen.findByRole("button", { name: "Compact" }))
+
+    await waitFor(() => expect(writes()).toEqual([expect.objectContaining({ route: "/command", body: { name: "compact", args: "keep code" } })]))
+  })
+
+  it("interrupts the turn and puts waiting messages back into the draft, also one not listed yet", async () => {
+    answerStop({ text: "Afterwards, commit", images: [] })
     await openThread("stopping")
     socket().emit("stopping", { type: "turn.started", turn: "t2" })
-    socket().emit("stopping", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "Afterwards, commit", at: AT }] })
 
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
 
-    await waitFor(() => expect(writes().map((write) => write.route)).toEqual(["/pending/p1/take-back", "/interrupt"]))
+    await waitFor(() => expect(writes().map((write) => write.route)).toEqual(["/interrupt"]))
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Afterwards, commit"))
   })
 
-  async function stopWithWaitingMessage(threadId: string) {
+  it.each([
+    { stop: "without an answer", threadId: "stopping-unanswered", answer: () => { throw new TypeError("Failed to fetch") } },
+    { stop: "on an older backend, which answers nothing,", threadId: "stopping-older", answer: () => new Response(null, { status: 204 }) },
+  ])("puts back only the message a stop $stop dropped, once the thread is read again", async ({ threadId, answer }) => {
     await openThread(threadId)
+    const [dropped, kept] = ["Drop me", "Keep me"].map((text, index) => ({ id: `p${index}`, delivery: "queue" as const, text, at: AT }))
     socket().emit(threadId, { type: "turn.started", turn: "t2" })
-    socket().emit(threadId, { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "The waiting text", at: AT }] })
+    socket().emit(threadId, { type: "pending.updated", pending: [dropped, kept] })
+    backend.answers.set("POST /interrupt", () => {
+      backend.threads.get(threadId)!.pending = [kept]
+      return answer()
+    })
+
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
-    await waitFor(() => expect(writes().map((write) => write.route)).toEqual(["/pending/p1/take-back", "/interrupt"]))
-  }
 
-  it("keeps the shown text of a waiting message whose take-back failed before the interrupt", async () => {
-    backend.answers.set(TAKE_BACK, () => new Response("{}", { status: 503 }))
-    await stopWithWaitingMessage("stopping-badly")
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("The waiting text"))
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Drop me"))
+    expect(screen.getByRole("alert")).toHaveTextContent("images they had were not restored")
   })
 
-  it("keeps the text of a message the harness has but its agent did not read", async () => {
-    backend.answers.set(TAKE_BACK, () => new Response("{}", { status: 409 }))
-    await stopWithWaitingMessage("stopping-unread")
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("The waiting text"))
-  })
+  it("shows no error for a stop an older backend answers with nothing", async () => {
+    backend.answers.set("POST /interrupt", () => new Response(null, { status: 204 }))
+    await openThread("stopping-older-empty")
+    socket().emit("stopping-older-empty", { type: "turn.started", turn: "t2" })
 
-  it("puts back nothing the agent already read", async () => {
-    backend.answers.set(TAKE_BACK, () => new Response("{}", { status: 404 }))
-    await stopWithWaitingMessage("stopping-late")
-    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("")
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
+
+    await waitFor(() => expect(writes().map((write) => write.route)).toEqual(["/interrupt"]))
+    await act(async () => {})
+    expect(screen.queryByRole("alert")).toBeNull()
   })
 
   it("shows a waiting skill message as the call the user typed, also back in the draft", async () => {
     const sent = '<skill name="review" location="/skills/review/SKILL.md">\nReferences are relative to /skills/review.\n\nRead it all.\n</skill>\n\nthe diff'
-    backend.answers.set(TAKE_BACK, () => jsonResponse({ text: sent, images: [] }))
+    answerStop({ text: sent, images: [] })
     await openThread("waiting-skill")
     socket().emit("waiting-skill", { type: "turn.started", turn: "t2" })
     socket().emit("waiting-skill", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: sent, at: AT }] })
@@ -222,8 +294,10 @@ describe("the phone's thread session", () => {
   })
 
   it("puts the images of a waiting message back into the draft with its text", async () => {
-    backend.answers.set(TAKE_BACK, () => jsonResponse({ text: "Look at this", images: [{ mimeType: "image/png", data: "AQID" }] }))
-    await stopWithWaitingMessage("stopping-images")
+    answerStop({ text: "Look at this", images: [{ mimeType: "image/png", data: "AQID" }] })
+    await openThread("stopping-images")
+    socket().emit("stopping-images", { type: "turn.started", turn: "t2" })
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Look at this"))
     expect(within(screen.getByRole("list", { name: "Attached files" })).getAllByRole("listitem")).toHaveLength(1)
   })

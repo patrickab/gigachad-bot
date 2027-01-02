@@ -10,6 +10,7 @@ from typing import Any, Literal, cast
 from pydantic import BaseModel, ValidationError
 
 from lib.foundation import perf
+from lib.foundation.heavy_jobs import MAIN_CHECKOUT_VARIABLE
 from lib.foundation.process_owner import user_program_environment
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed
 
@@ -123,6 +124,8 @@ async def _run_cli(args: list[str], stdin: str | None, extra_env: dict[str, str]
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             env=user_program_environment() | extra_env,
+            # The factory takes its repository from this folder; a preview's own code is no git checkout.
+            cwd=os.environ.get(MAIN_CHECKOUT_VARIABLE),
         )
     except OSError as exc:
         message = f"The factory is not installed ({command}: {exc}). Install it from {FACTORY_SOURCE}"

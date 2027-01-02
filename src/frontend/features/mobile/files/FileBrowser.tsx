@@ -1,5 +1,6 @@
 // The phone's files screens: the mounted folders and projects, one folder, or one project's documents, with a file search.
 // Each folder has its own address, so the phone's back gesture walks up the way the user came down.
+// A login without host access gets no new-session buttons and opens workbench documents in the file view.
 "use client"
 
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -7,10 +8,10 @@ import Link from "next/link"
 import { Bot, ChevronRight, File, FileText, Folder, Image as ImageIcon, Shapes, Sigma, type LucideIcon } from "lucide-react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { useIsHostAccessDenied } from "@/contexts/SettingsContext"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { onResourcesReset, projectDocumentsResource, projectsResource, rootTreeKey, rootTreeResource, searchRootFiles } from "@/lib/client"
-import { isArchitecturePath } from "@/lib/domain/architecturePaths"
 import { isFolderNode, type FileTreeNode, type RootFile } from "@/lib/domain/files"
 import type { ProjectListItem } from "@/lib/domain/projects"
 import { opensInWorkbench, workbenchKindOf } from "@/lib/domain/workbench"
@@ -18,24 +19,28 @@ import { baseName, dirName, isDiskPath, isInside, kindOf, PATH_COLLATOR, relativ
 import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 import { createStore } from "@/lib/store"
 import { errorMessage } from "@/lib/utils"
-import { isCanvasPath } from "../canvas/CanvasList"
 import { MobileScreen } from "../MobileScreen"
 import { canvasHref, diskFileHref, documentHref, fileHref, FILES_HREF, folderHref, newSessionHref, projectHref } from "../routes"
 import { EmptyNote, ICON_BUTTON, LinkRow, SearchField, SectionHeading, useShownSurface } from "../ui"
 
 function iconOf(path: string): LucideIcon {
-  if (isCanvasPath(path) || isArchitecturePath(path)) return Shapes
-  if (workbenchKindOf(path) === "latex") return Sigma
-  const kind = kindOf(path)
-  if (kind === "image") return ImageIcon
-  return kind === "text" ? File : FileText
+  switch (kindOf(path)) {
+    case "canvas": case "architecture": return Shapes
+    case "image": return ImageIcon
+    case "pdf": case "markdown": return FileText
+    case "plot": case "notebook": return File
+    case "text": return workbenchKindOf(path) === "latex" ? Sigma : File
+  }
 }
 
 /** Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything else in the file view. `openedFrom` is the href of the screen that lists it. */
 export function openFileHref(path: string, openedFrom: string): string {
-  if (isCanvasPath(path)) return canvasHref(path)
-  if (isArchitecturePath(path)) return fileHref("architecture", path, openedFrom)
-  return opensInWorkbench(path) ? documentHref(path) : diskFileHref(path)
+  switch (kindOf(path)) {
+    case "canvas": return canvasHref(path)
+    case "architecture": return fileHref("architecture", path, openedFrom)
+    case "image": case "pdf": case "plot": case "notebook": return diskFileHref(path)
+    case "markdown": case "text": return opensInWorkbench(path) ? documentHref(path) : diskFileHref(path)
+  }
 }
 
 export function findNode(nodes: readonly FileTreeNode[], path: string): FileTreeNode | undefined {
@@ -51,7 +56,10 @@ function byFolderThenName(left: FileTreeNode, right: FileTreeNode): number {
 }
 
 function FileRow({ path, openedFrom, label, detail, trailing }: { path: string; openedFrom: string; label: string; detail?: string; trailing?: ReactNode }) {
-  return <LinkRow href={openFileHref(path, openedFrom)} onClick={() => startInteraction("open_file", { key: path })} icon={iconOf(path)} label={label} detail={detail} trailing={trailing} />
+  // The backend refuses the workbench to a login without host access
+  const isWorkbenchRefused = useIsHostAccessDenied() && opensInWorkbench(path)
+  const href = isWorkbenchRefused ? diskFileHref(path) : openFileHref(path, openedFrom)
+  return <LinkRow href={href} onClick={() => startInteraction("open_file", { key: path })} icon={iconOf(path)} label={label} detail={detail} trailing={trailing} />
 }
 
 function FileSearch({ folder, children }: { folder: string | null; children: ReactNode }) {
@@ -154,8 +162,9 @@ function FolderEntries({ path, roots, error }: { path: string; roots: readonly F
   const folder = roots && findNode(roots, path)
   const entries = folder?.children?.toSorted(byFolderThenName)
   useShownSurface("files", { count: entries?.length, isReady: !!entries })
+  const isHostAccessDenied = useIsHostAccessDenied()
   return (
-    <MobileScreen title={baseName(path)} back={FILES_HREF} actions={
+    <MobileScreen title={baseName(path)} back={FILES_HREF} actions={!isHostAccessDenied &&
       <Link href={newSessionHref({ kind: "agent", repo: root?.path ?? path })} aria-label="New session here" className={ICON_BUTTON}><Bot className="h-5 w-5" aria-hidden="true" /></Link>
     }>
       {root && path !== root.path && <Breadcrumb root={root} path={path} />}
@@ -177,8 +186,9 @@ export function ProjectScreen({ slug }: { slug: string }) {
   const project: ProjectListItem | undefined = projects?.find((candidate) => candidate.slug === slug)
   const { value: documents, error } = useResourceOnMount(projectDocumentsResource(slug))
   useShownSurface("files", { count: documents?.length, isReady: !!documents })
+  const isHostAccessDenied = useIsHostAccessDenied()
   return (
-    <MobileScreen title={project?.name ?? slug} back={FILES_HREF} actions={project?.folder && (
+    <MobileScreen title={project?.name ?? slug} back={FILES_HREF} actions={!isHostAccessDenied && project?.folder && (
       <Link href={newSessionHref({ kind: "agent", repo: project.folder })} aria-label="New session here" className={ICON_BUTTON}><Bot className="h-5 w-5" aria-hidden="true" /></Link>
     )}>
       <ErrorText className="px-4 py-2">{error}</ErrorText>

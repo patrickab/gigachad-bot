@@ -9,10 +9,11 @@ import { StatusDot } from "@/components/ui/StatusDot"
 import { useReviewNotes } from "@/features/editor/diff/review"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { ACTION_LABELS, ACTION_REQUESTS, offeredActions, useThreadWorkspaceState, workspaceStatus } from "@/features/threads/threadWorkspace"
+import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { WorkspaceSteps } from "@/features/threads/WorkspaceSteps"
 import { workspaceSteps } from "@/features/threads/mergeSteps"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
-import { readThreadWorkspaceDiff, retryThreadWorkspace, sendToThread, threadWorkspaceResource } from "@/lib/client"
+import { readThreadWorkspaceDiff, retryThreadWorkspace, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { cancelInteraction } from "@/lib/perf"
 import { cn } from "@/lib/utils"
@@ -63,9 +64,10 @@ function WorkspaceChanges({ threadId, workspace, onPreview, isRunning }: { threa
   const readDiff = useCallback(() => readThreadWorkspaceDiff(threadId), [threadId])
   // `isRunning` reads again once a turn ended, as it changed the files
   const { files, error } = useBranchDiff(readDiff, `${reads}|${isRunning}|${workspace.state}`, true)
+  const followUps = useThreadFollowUps(threadId)
   const review = useBranchReview(useReviewNotes(`workspace-diff:${threadId}`), files, {
     canSend: true,
-    send: (text) => sendToThread(threadId, text, [], isRunning ? "steer" : "prompt"),
+    send: (text) => followUps.send(text, [], "steer"),
   })
   return (
     <>

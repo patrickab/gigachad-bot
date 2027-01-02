@@ -9,10 +9,12 @@ Provides:
 - Revision-guarded read-modify-write of the catalog and of project.json, rerun after a conflict
 - One project per linked folder, found or created
 - A name whose slug or directory is in use raises `NameTaken`
+- Deleting a project removes its chats, its own directory and its architecture diagrams, and records its chats, files and stored documents for the caller to release
 
 Facts:
 - The write that first creates a JSON file expects it to be absent, so a second first writer reruns on what the first stored
 - A stored value that is no JSON object is replaced by the default on the next change
+- A project's architecture diagrams lie outside its directory, so deleting removes them by a step of their own
 
 ## Directory
 
@@ -35,6 +37,7 @@ Facts:
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/documents.py`](../../backend/routes/documents.py.md)
 - [`src/backend/routes/file_attach.py`](../../backend/routes/file_attach.py.md)
+- [`src/backend/routes/file_roots.py`](../../backend/routes/file_roots.py.md)
 - [`src/backend/routes/plugins.py`](../../backend/routes/plugins.py.md)
 - [`src/backend/routes/projects.py`](../../backend/routes/projects.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
@@ -48,7 +51,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×11 | ×50 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×12 | ×53 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-449` |
 | [`may_move_project_folders`](#interface-may_move_project_folders) | function | ×2 | ×2 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/content/project_store.py:85-88` |
 | [`project_states`](#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, across all users but *except_user*. | `src/lib/content/project_store.py:74-82` |
 | [`ProjectFile`](#interface-ProjectFile) | class | ×0 | ×0 | What a project says about a file it references. | `src/lib/content/project_store.py:31-43` |
@@ -56,7 +59,7 @@ Facts:
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/content/project_store.py:91-451` · class · ×11 files · ×50 uses
+**`ProjectStore`** · `src/lib/content/project_store.py:91-449` · class · ×12 files · ×53 uses
 
 ```python
 class ProjectStore

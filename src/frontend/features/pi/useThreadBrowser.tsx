@@ -5,7 +5,7 @@ import { Globe } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
   openThreadBrowser, type BrowserConnection, type BrowserPageCopy, type BrowserFrame, type BrowserInput, type BrowserPage, type BrowserStatus, type LiveThreadState,
-  type ThreadBrowserSession,
+  type ThreadBrowserSession, type ThreadItem,
 } from "@/lib/client"
 import { isBrowserTool } from "@/lib/domain/threads"
 import { PanelLauncher, usePanelTabShown, usePanelView } from "@/features/editor/FilePanel"
@@ -44,8 +44,12 @@ const ACTIVE_MS = 10 * 60_000
 
 const CONNECTING: BrowserConnection = { state: "connecting", closeReason: null }
 
+/** A call of the browser tool, by the agent itself or through a script. */
+const isBrowserCall = (item: ThreadItem) =>
+  item.kind === "toolCall" && [item, ...(item.nestedCalls ?? [])].some(({ toolName }) => isBrowserTool(toolName))
+
 const selectHasBrowserCall = (state: LiveThreadState) =>
-  state.thread.transcript.items.some((item) => item.kind === "toolCall" && isBrowserTool(item.toolName))
+  state.thread.transcript.items.some(isBrowserCall)
   || (state.thread.earlier?.toolNames.some(isBrowserTool) ?? false)
 
 /** A browser call of the running turn has no result yet; read from the thread, since the stream is closed while the tab is hidden. */
@@ -55,10 +59,9 @@ const selectIsBrowserCallRunning = (state: LiveThreadState) => {
   return lastCall !== undefined && isBrowserTool(lastCall.toolName) && !lastCall.result
 }
 
-/** When the agent last called its browser, itself or through a script, null when no loaded call says so. */
+/** When the agent last called its browser, null when no loaded call says so. */
 const selectLastBrowserCallAt = (state: LiveThreadState) => {
-  const lastCall = state.thread.transcript.items.findLast((item) =>
-    item.kind === "toolCall" && [item, ...(item.nestedCalls ?? [])].some(({ toolName }) => isBrowserTool(toolName)))
+  const lastCall = state.thread.transcript.items.findLast(isBrowserCall)
   return lastCall?.kind === "toolCall" ? lastCall.calledAt ?? null : null
 }
 

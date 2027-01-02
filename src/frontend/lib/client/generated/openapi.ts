@@ -2106,6 +2106,8 @@ export interface paths {
         /**
          * Write File
          * @description Write a file. With a `base` the changes the file got since are merged in, or 409 and nothing written.
+         *
+         *     A file that is gone is written only without a `base` or with an empty one.
          */
         post: operations["write_file_api_fileroots_file_post"];
         delete?: never;
@@ -3265,6 +3267,8 @@ export interface paths {
         /**
          * Get Unmerged
          * @description The listed threads whose workspace holds work not merged into its target, also after its worktree was released.
+         *
+         *     *thread_id* asks for these alone.
          */
         get: operations["get_unmerged_api_threads_unmerged_get"];
         put?: never;
@@ -3610,7 +3614,7 @@ export interface paths {
         put?: never;
         /**
          * Post Interrupt
-         * @description Stop the running turn and decline the secrets it asked for.
+         * @description Stop the running turn, decline the secrets it asked for and answer the messages that waited, as typed.
          */
         post: operations["post_interrupt_api_threads__thread_id__interrupt_post"];
         delete?: never;
@@ -6719,6 +6723,16 @@ export interface components {
             /** Npm */
             npm: string | null;
         };
+        /**
+         * Interruption
+         * @description The messages a stop kept from being dropped, and why the turn goes on if it could not be stopped.
+         */
+        Interruption: {
+            /** Returned */
+            returned: components["schemas"]["TakenBackMessage"][];
+            /** Failure */
+            failure: string | null;
+        };
         /** ItemsAnswer */
         ItemsAnswer: {
             /** Items */
@@ -9520,6 +9534,12 @@ export interface components {
             enabled_tools?: components["schemas"]["EnabledTools"] | null;
             /** Diff Layout */
             diff_layout?: ("unified" | "split" | "auto") | null;
+            /** Downscale Images */
+            downscale_images?: boolean | null;
+            /** Search Domain */
+            search_domain?: string | null;
+            /** Search System Instructions */
+            search_system_instructions?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -16769,7 +16789,9 @@ export interface operations {
     };
     get_unmerged_api_threads_unmerged_get: {
         parameters: {
-            query?: never;
+            query?: {
+                threadId?: string[] | null;
+            };
             header?: {
                 "Tailscale-User-Login"?: string | null;
                 "Tailscale-App-Capabilities"?: string | null;
@@ -17430,11 +17452,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Interruption"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -50,6 +50,12 @@ describe("chat tool rows: sandbox plots", () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it("shows a memory call as the row agent threads show", () => {
+    render(<ChatToolCall record={{ id: "m-1", name: "memory_remember", arguments: { fact: "Likes tea", topic: "drinks" }, status: "done" }} />)
+
+    expect(screen.getByText("saved · drinks")).toBeInTheDocument()
+  })
+
   it("shows the text a tool without a view of its own answered with", () => {
     render(<ChatToolCall record={{ id: "n-1", name: "new_tool", arguments: {}, status: "done", summary: "Done", detail: { text: "two notes" } }} />)
 

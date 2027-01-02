@@ -468,6 +468,43 @@ def test_a_displaced_login_waits_for_its_name_and_holds_up_no_other(hosts: Hosts
     assert (after["anthropic"]["access"], after["anthropic@a"]["access"]) == ("access-b", "access-a+")
 
 
+def _take_over_a_switch(hosts: Hosts) -> None:
+    hosts.post("there", "switch", "b")
+    hosts.ask("here", "there")
+
+
+@pytest.mark.parametrize(
+    "act",
+    [
+        pytest.param(lambda hosts: hosts.post("here", "switch", "b"), id="switch"),
+        pytest.param(
+            lambda hosts: hosts.on(
+                "here", anyio.run, anyio.to_thread.run_sync, claude_accounts.add_login, hosts.pool, _login("d")
+            ),
+            id="add",
+        ),
+        pytest.param(lambda hosts: hosts.on("here", hosts.setup.get), id="name a parked login"),
+        pytest.param(_take_over_a_switch, id="take over a switch"),
+    ],
+)
+def test_anthropic_is_never_asked_while_pis_file_is_locked(hosts: Hosts, monkeypatch: pytest.MonkeyPatch, act) -> None:
+    # The name of a refused login is not remembered, so each need of it asks again
+    hosts.setup.ended = {"refused"}
+    unnamed = f"anthropic@{login_sync.UNNAMED} 123456"
+    logins = {"anthropic": _login("refused"), "anthropic@b": _login("b"), unnamed: _login("c")}
+    hosts.files["here"].write_text(json.dumps(logins))
+    was_locked: list[bool] = []
+
+    def profile(url: str, **options) -> httpx.Response:
+        was_locked.append(hosts.setup.file.with_name("auth.json.lock").exists())
+        return hosts.setup.profile(url, **options)
+
+    monkeypatch.setattr(login_sync.httpx, "get", profile)
+    act(hosts)
+    assert was_locked
+    assert not any(was_locked)
+
+
 @pytest.mark.parametrize("first", ["here", "there"])
 def test_a_switch_by_another_instance_on_the_same_file_is_a_choice(hosts: Hosts, first: str) -> None:
     logins = json.loads(hosts.files["here"].read_text())

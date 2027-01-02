@@ -4,6 +4,7 @@
 import { useState, type MouseEvent } from "react"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { fileContentOf } from "@/lib/domain/fileContent"
+import { kindOf } from "@/lib/paths"
 
 export type EditorView = "edit" | "preview"
 
@@ -21,12 +22,11 @@ export function followFileLink(event: MouseEvent, onNavigate: ((path: string) =>
   onNavigate?.(decodeURIComponent(href.slice("#file:".length)))
 }
 
-/** Edit or preview mode, chosen for each document when its content first loads. */
+/** Edit or preview mode, chosen when the document's content first loads. A new `path` is the same document renamed. */
 export function useEditorView(path: string, content: string | null) {
-  const [view, setView] = useState<EditorView>(() => path.endsWith(".plot.json") ? "preview" : "edit")
-  const readyPath = content !== null ? path : null
-  useResetOnChange(readyPath, (ready) => {
-    if (ready !== null) setView(isToolArtifact(ready, content!) ? "preview" : "edit")
+  const [view, setView] = useState<EditorView>(() => kindOf(path) === "plot" ? "preview" : "edit")
+  useResetOnChange(content !== null, () => {
+    if (content !== null) setView(isToolArtifact(path, content) ? "preview" : "edit")
   })
   return [view, setView] as const
 }

@@ -34,7 +34,7 @@ function WithActions({ row, actions }: { row: ReactNode; actions?: ReactNode }) 
   return (
     <div className="group/row flex min-w-0 items-center gap-1">
       {row}
-      <div className="flex shrink-0 items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover/row:opacity-100">{actions}</div>
+      <div className="flex shrink-0 items-center hidden-until-hover transition-opacity focus-within:opacity-100 group-hover/row:opacity-100">{actions}</div>
     </div>
   )
 }

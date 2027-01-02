@@ -67,6 +67,9 @@ Backend routes and other modules of the app reach models through this package, s
 | [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:172` |
 | [`UsageReset`](model_access/provider_usage.py.md#interface-UsageReset) | class | ×1 | ×1 |  | `src/lib/model_access/provider_usage.py:39-43` |
 | [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:86-87` |
+| [`ZettelkastenDone`](model_access/generated_models.py.md#interface-ZettelkastenDone) | class | ×1 | ×21 |  | `src/lib/model_access/generated_models.py:241-242` |
+| [`ZettelkastenEntry`](model_access/generated_models.py.md#interface-ZettelkastenEntry) | class | ×1 | ×3 | A note as the list shows it: `name` is its file name without `.md`, `folder` "" while it is unsorted. | `src/lib/model_access/generated_models.py:203-218` |
+| [`ZettelkastenNote`](model_access/generated_models.py.md#interface-ZettelkastenNote) | class | ×1 | ×3 | A note with its text; `source` is the whole file, YAML header included. | `src/lib/model_access/generated_models.py:221-238` |
 | [`downscale_img`](model_access/completions.py.md#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) until it costs at most *max_tokens*, as a JPEG data URI. | `src/lib/model_access/completions.py:150-169` |
 | [`forget_report`](model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:233-236` |
 | [`image_thumbnail`](model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:177-186` |
@@ -217,6 +220,28 @@ class UsageUnavailable(RuntimeError)
 ```
 
 The quota could not be read.
+
+**`ZettelkastenDone`** · `src/lib/model_access/generated_models.py:241-242` · class · ×1 files · ×21 uses
+
+```python
+class ZettelkastenDone(ContractModel)
+```
+
+**`ZettelkastenEntry`** · `src/lib/model_access/generated_models.py:203-218` · class · ×1 files · ×3 uses
+
+```python
+class ZettelkastenEntry(ContractModel)
+```
+
+A note as the list shows it: `name` is its file name without `.md`, `folder` "" while it is unsorted.
+
+**`ZettelkastenNote`** · `src/lib/model_access/generated_models.py:221-238` · class · ×1 files · ×3 uses
+
+```python
+class ZettelkastenNote(ContractModel)
+```
+
+A note with its text; `source` is the whole file, YAML header included.
 
 **`downscale_img`** · `src/lib/model_access/completions.py:150-169` · function · ×1 files · ×1 uses
 

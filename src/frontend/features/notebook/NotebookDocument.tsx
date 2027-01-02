@@ -2,31 +2,12 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import type { NotebookTextStore } from "./notebookTextStore"
-import { onFileMove, type FileMove } from "@/lib/client"
+import type { EditorPath } from "@/hooks/useEditorPath"
 
 // The notebook libraries touch `document` while they load
 const NotebookEditor = dynamic(() => import("./NotebookEditor").then((module) => module.NotebookEditor), { ssr: false, loading: () => <LoadingPlaceholder /> })
-
-/** The file a notebook tab shows: `generation` counts the other files opened in the tab, a rename keeps it. */
-export interface EditorPath {
-  path: string
-  generation: number
-}
-
-/** Tells whether a new `path` is the shown file renamed or another file. */
-export function useEditorPath(path: string): EditorPath {
-  const [current, setCurrent] = useState({ path, generation: 0 })
-  const [moves, setMoves] = useState<FileMove[]>([])
-  useEffect(() => onFileMove((move) => setMoves((seen) => [...seen.slice(-19), move])), [])
-  if (path !== current.path) {
-    const renamed = moves.some((move) => move.from === current.path && move.to === path)
-    setCurrent({ path, generation: renamed ? current.generation : current.generation + 1 })
-  }
-  return current
-}
 
 /** The editor of the notebook `editor` (from `useEditorPath`), a fresh one for another file. It is bound into `textStore` while loaded. */
 export function NotebookDocument({ editor, tabId, textStore }: { editor: EditorPath; tabId: string; textStore: NotebookTextStore }) {

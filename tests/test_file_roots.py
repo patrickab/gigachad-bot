@@ -28,6 +28,7 @@ from lib.content.attachment_materialize import sync_library_pdf
 from lib.content.chat_store import ChatStore
 from lib.content.document_service import add_extraction
 from lib.content.project_store import ProjectStore
+from lib.factory_client import mounted_repositories
 from lib.foundation import git as git_library
 from lib.foundation import git_worktree
 from lib.host_files.disk_files import DiskFiles
@@ -637,6 +638,23 @@ def test_an_unmounted_repository_is_mounted_again_by_hand_only(tmp_path, monkeyp
         assert connection.execute("SELECT path FROM removed_mounts").fetchall() == []
 
 
+def test_mounting_by_hand_gives_a_git_repository_a_project_and_another_folder_none(tmp_path, monkeypatch):
+    # Keeps the factory out of the registration that follows a mount
+    monkeypatch.setattr(mounted_repositories, "is_preview", lambda: True)
+    repository, folder = tmp_path / "repository", tmp_path / "folder"
+    repository.mkdir()
+    folder.mkdir()
+    git(repository, "init", "-q")
+    projects = ProjectStore(ChatStore(data_store=MemoryDataStore()), rename=lambda *_: None)
+    overrides = {get_file_roots: mounted_roots(), get_project_store: projects, get_request_identity: request_identity()}
+    client = route_client(file_roots_route.router, overrides=overrides)
+
+    for path in (repository, folder):
+        assert client.post("/api/fileroots/roots", json={"path": str(path)}).status_code == 204
+
+    assert [project["linked_root"] for project in projects.list_projects()] == [str(repository)]
+
+
 def test_writing_a_file_records_a_document_change_keyed_by_its_resolved_path(tmp_path):
     (tmp_path / "docs").mkdir()
     note = tmp_path / "docs" / "notes.md"
@@ -694,11 +712,18 @@ def test_a_save_over_a_crlf_file_compares_lf_text_and_keeps_crlf(tmp_path, base,
     assert note.read_bytes() == stored
 
 
-def test_a_save_over_a_file_that_is_gone_writes_it_anew(tmp_path):
+def test_a_save_over_a_file_that_is_gone_writes_it_anew_only_from_an_empty_base(tmp_path):
     note = tmp_path / "notes.md"
-    client = _save_client(tmp_path, RecordingScope())
+    scope = RecordingScope()
+    client = _save_client(tmp_path, scope)
 
-    saved = client.post("/api/fileroots/file", json={"path": str(note), "content": "mine", "base": "old"})
+    refused = client.post("/api/fileroots/file", json={"path": str(note), "content": "mine", "base": "old"})
+
+    assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "file_gone")
+    assert not note.exists()
+    assert scope.changes == []
+
+    saved = client.post("/api/fileroots/file", json={"path": str(note), "content": "mine", "base": ""})
 
     assert saved.status_code == 200
     assert note.read_text() == "mine"

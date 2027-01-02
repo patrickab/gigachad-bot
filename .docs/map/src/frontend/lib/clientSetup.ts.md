@@ -1,25 +1,27 @@
 # `src/frontend/lib/clientSetup.ts`
 
-Tells the data layer where the backend is and how to reach browser storage and page signals
+Tells the data layer where the backend is and how to get the page's frames and signals in browser or desktop app.
 
-The data layer knows nothing about the browser or the desktop app. This file supplies that platform: which backend address to use, storage, animation frames, and online, focus and storage events. Every page that talks to the backend installs it before its first request.
+The data layer knows nothing about the browser or the desktop app. This file supplies that platform: which backend address to use, animation frames, and online, offline and focus events. Every page that talks to the backend installs it before its first request.
 
 Consumes:
 - The build-time API base setting, which can be a path for factory previews
 - The local dev backend's address, which next.config.mjs inlines as `process.env.LOCAL_BACKEND_API_BASE` and vitest.config.ts sets for tests
 - The server address the user chose in the desktop app
-- The request marks and the stream message count of `lib/perf`, which do nothing until a page turns recording on
+- The request marks and the stream message count of `lib/perf`
 
 Provides:
 - The backend address: in the desktop app the chosen server's, else the configured one, else the local dev backend on a loopback page, else the page's own /api
+- The inline head script that loads the backend's theme stylesheet without holding back the page; it adds none in a desktop app without a chosen server
 - Window signals that are listened to only while someone subscribes
 
 Invariants:
-- The same address rules run inline in the page (`themeStylesheetScript`) to load the theme stylesheet before hydration, so the functions written into that script may use only their parameters and browser globals
+- The same address rules run inline in the page (`themeStylesheetScript`), so the functions written into that script may use only their parameters and browser globals
 - It has to be installed before the first request
-- What it imports must not load `@/lib/client`: vitest.setup.ts imports this file before a test's mocks are in place
+- What it imports must not load `@/lib/client` at run time: vitest.setup.ts imports this file before a test's mocks are in place
 
 Facts:
+- The theme stylesheet is linked with media `print` and switched to `all` once loaded, so a server that never answers does not block the page; the backend's colours can therefore arrive after the first paint
 - In the desktop app asking for the address throws until a server was chosen
 - No animation frame is scheduled while the page is hidden, because frames stall there
 - Importing the platform module here also installs the desktop app's external link handler
@@ -36,7 +38,6 @@ Facts:
 - [`src/frontend/lib/perf/streamMessages.ts`](perf/streamMessages.ts.md)
 - [`src/frontend/lib/platform/desktop.ts`](platform/desktop.ts.md)
 - [`src/frontend/lib/platform/index.ts`](platform/index.ts.md)
-- [`src/frontend/lib/storage.ts`](storage.ts.md)
 
 ## Imported by
 
@@ -51,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:89-100` |
-| [`themeStylesheetScript`](#interface-themeStylesheetScript) | function | ×1 | ×1 | The inline head script that loads the backend's color scheme before the first paint; nothing in a desktop app without a… | `src/frontend/lib/clientSetup.ts:47-49` |
+| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×5 |  | `src/frontend/lib/clientSetup.ts:92-102` |
+| [`themeStylesheetScript`](#interface-themeStylesheetScript) | function | ×1 | ×1 | The inline head script that loads the backend's color scheme without blocking the page; nothing in a desktop app… | `src/frontend/lib/clientSetup.ts:50-52` |
 
 <a id="interface-browserClientPlatform"></a>
 
-**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:89-100` · constant · ×5 files · ×6 uses
+**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:92-102` · constant · ×5 files · ×5 uses
 
 ```ts
 export const browserClientPlatform: ClientPlatform
@@ -64,10 +65,10 @@ export const browserClientPlatform: ClientPlatform
 
 <a id="interface-themeStylesheetScript"></a>
 
-**`themeStylesheetScript`** · `src/frontend/lib/clientSetup.ts:47-49` · function · ×1 files · ×1 uses
+**`themeStylesheetScript`** · `src/frontend/lib/clientSetup.ts:50-52` · function · ×1 files · ×1 uses
 
 ```ts
 export function themeStylesheetScript(): string
 ```
 
-The inline head script that loads the backend's color scheme before the first paint; nothing in a desktop app without a chosen server.
+The inline head script that loads the backend's color scheme without blocking the page; nothing in a desktop app without a chosen server.

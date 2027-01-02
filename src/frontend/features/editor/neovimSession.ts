@@ -1,4 +1,5 @@
 // One backend Neovim session over its socket: takes commands from the start, answers saves and pastes, reports what happens in Neovim.
+import { isFileGone, offeringToWriteAnew } from "@/hooks/useRootFileDocument"
 import { neovimSessionUrl } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 import { WAITS_FOR_OPEN, type NeovimCommand, type NeovimEvent, type NeovimReport, type NeovimSessionFrame } from "./neovimProtocol"
@@ -38,7 +39,7 @@ export interface NeovimSession {
   sendInput: (bytes: Uint8Array<ArrayBuffer>) => void
   resize: (size: TerminalSize) => void
   setBackground: (isLight: boolean) => void
-  /** Save the buffer of `path` like `:w`. Rejects with the reason when the text was not stored. A session that is not open has nothing to save. */
+  /** Save the buffer of `path` for the app, not for the user: unlike a repeated `:w` it never brings back a file that is gone. Rejects with the reason when the text was not stored. A session that is not open has nothing to save. */
   saveUnsaved: (path: string) => Promise<void>
   /** End the session. Unsaved edits and waiting commands are discarded. */
   close: () => void
@@ -55,6 +56,8 @@ export function createNeovimSession(): NeovimSession {
   let sentSize: TerminalSize | null = null
   let isBackgroundLight: boolean | null = null
   const writes = new Set<Write>()
+  // Files whose last `:w` was refused because they are gone: the next one writes them anew
+  const toldGone = new Set<string>()
 
   const isConnected = () => socket?.readyState === WebSocket.OPEN
   const isOpen = () => isOpenSent && isConnected()
@@ -81,8 +84,18 @@ export function createNeovimSession(): NeovimSession {
   }
 
   const answerSave = async ({ id, path, content, base }: Extract<NeovimReport, { type: "save" }>, save: NeovimSessionHandlers["save"]) => {
+    const isAutomatic = [...writes].some((write) => write.path === path)
+    const mayWriteAnew = !isAutomatic && toldGone.delete(path)
     try {
-      sendFrame({ type: "saved", id, content: await save(content, path, base) })
+      const stored = await save(content, path, base).catch((error: unknown) => {
+        if (!isFileGone(error)) throw error
+        // The app shows this refusal as plain text. Twice, as the first `:w` of a gone file is refused too
+        if (isAutomatic) throw new Error(`${error.message} Click into the text and type :w twice to write it anew.`)
+        if (mayWriteAnew) return save(content, path, "")
+        toldGone.add(path)
+        throw offeringToWriteAnew(error)
+      })
+      sendFrame({ type: "saved", id, content: stored })
     } catch (error) {
       sendFrame({ type: "saved", id, error: errorMessage(error, "Save failed") })
     }

@@ -15,7 +15,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Response, UploadFile, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict
 
-from backend.http_plumbing import http_errors
+from backend.http_plumbing import heartbeat, http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.routes.deps import get_thread_owners
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
@@ -149,9 +149,12 @@ async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depe
     revert = await _commit_to_revert(params) if body.action == "tasks.remove" else None
     result = await factory_result(factory_cli.factory_read(body.action, params, origin=body.origin))
     if body.action == "tasks.remove":
-        await _stop_removed_preview(factory_cli.validated(RemovedTask, result).removed)
-        if revert is not None:
-            await _revert_after_removal(revert)
+        try:
+            await _stop_removed_preview(factory_cli.validated(RemovedTask, result).removed)
+        finally:
+            # The task is gone, so no second try would take its code out.
+            if revert is not None:
+                await _revert_after_removal(revert)
     return result
 
 
@@ -194,7 +197,10 @@ def get_factory_changes() -> FactoryChanges:
 async def factory_changes_socket(
     websocket: WebSocket, changes: Annotated[FactoryChanges, Depends(get_factory_changes)],
 ) -> None:
-    """Send `{"type": "factory_changed", "topics": [...]}` on every change; without `topics` everything may have changed."""
+    """Send `{"type": "factory_changed", "topics": [...]}` on every change; without `topics` everything may have changed.
+
+    `{"type": "ping"}` is the regular heartbeat.
+    """
     # Refusals accept first: a close before the handshake becomes HTTP 403, and the browser sees 1006 for every case.
     await websocket.accept()
     if not is_allowed_websocket(websocket):
@@ -204,15 +210,16 @@ async def factory_changes_socket(
     stop_listening = changes.listen(notices.put_nowait)
     receiving = asyncio.create_task(_until_disconnect(websocket))
     try:
-        while not receiving.done():
-            notice = asyncio.create_task(notices.get())
-            await asyncio.wait({notice, receiving}, return_when=asyncio.FIRST_COMPLETED)
-            if not notice.done():
-                notice.cancel()
-                break
-            topics = notice.result()
-            named_topics = {} if topics is None else {"topics": sorted(topics)}
-            await websocket.send_json({"type": "factory_changed", **named_topics})
+        async with heartbeat(websocket):
+            while not receiving.done():
+                notice = asyncio.create_task(notices.get())
+                await asyncio.wait({notice, receiving}, return_when=asyncio.FIRST_COMPLETED)
+                if not notice.done():
+                    notice.cancel()
+                    break
+                topics = notice.result()
+                named_topics = {} if topics is None else {"topics": sorted(topics)}
+                await websocket.send_json({"type": "factory_changed", **named_topics})
     except WebSocketDisconnect:
         pass
     finally:

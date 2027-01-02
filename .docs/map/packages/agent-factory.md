@@ -31,7 +31,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | ------------------------------------------------- | --- |
 | [`.docs/`](agent-factory/.docs.md)                | Hand-written explanations of the agent factory's large features: planning, central branches and what agents start with. |
 | [`protocol/`](agent-factory/protocol.md)          | The factory's own rules for its agents as prompt texts, one file per agent role or concern that roles share. |
-| [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: sample answers and generated models, tool sizes and measurements of its work. |
+| [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: sample answers, generated types and answer checks, and work measurements. |
 | [`src/`](agent-factory/src.md)                    | Source of the agent factory, which has coding agents build changes in the background, checks them and merges them. |
 | [`.gitignore`](agent-factory/.gitignore.md)       | Keeps installed packages and local run output of the agent factory package out of git. |
 | [`AGENTS.md`](agent-factory/AGENTS.md.md)         | The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats. |

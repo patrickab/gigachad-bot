@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { fetchRootDiffFiles, fetchRootFileDiff, watchCheckouts } from "@/lib/client"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { parsePatch, type PatchLine } from "@/lib/diff"
-import { createBuildQueue as createReadQueue } from "@/lib/latexBuildQueue"
+import { readOneAtATime } from "@/lib/domain/readOneAtATime"
 import { usePageVisible, usePolling } from "@/hooks/usePolling"
 import { useTabShown } from "@/contexts/TabContext"
 
@@ -56,7 +56,7 @@ export function useRootDiff(root: string, revision: number, isInFront = true): {
   }, [root])
   // One queue for the whole mount, so a read begun before the view was hidden or `revision` changed is not overlapped either
   const readQueueRef = useRef<(() => Promise<void>) | null>(null)
-  const requestList = useCallback(() => (readQueueRef.current ??= createReadQueue(readList))(), [readList])
+  const requestList = useCallback(() => (readQueueRef.current ??= readOneAtATime(readList))(), [readList])
 
   useEffect(() => {
     if (!isShown) return

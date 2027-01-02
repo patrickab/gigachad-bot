@@ -15,18 +15,17 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](ArchitectureFileView.tsx.md)
-- [`src/frontend/features/mobile/files/PdfFileView.tsx`](PdfFileView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ViewControlButton`](#interface-ViewControlButton) | function | ×2 | ×10 |  | `src/frontend/features/mobile/files/ViewControls.tsx:14-31` |
-| [`ViewControls`](#interface-ViewControls) | function | ×2 | ×4 |  | `src/frontend/features/mobile/files/ViewControls.tsx:6-12` |
+| [`ViewControlButton`](#interface-ViewControlButton) | function | ×1 | ×6 |  | `src/frontend/features/mobile/files/ViewControls.tsx:14-31` |
+| [`ViewControls`](#interface-ViewControls) | function | ×1 | ×2 |  | `src/frontend/features/mobile/files/ViewControls.tsx:6-12` |
 
 <a id="interface-ViewControlButton"></a>
 
-**`ViewControlButton`** · `src/frontend/features/mobile/files/ViewControls.tsx:14-31` · function · ×2 files · ×10 uses
+**`ViewControlButton`** · `src/frontend/features/mobile/files/ViewControls.tsx:14-31` · function · ×1 files · ×6 uses
 
 ```tsx
 export function ViewControlButton({ label, onClick, disabled = false, children }: {
@@ -39,7 +38,7 @@ export function ViewControlButton({ label, onClick, disabled = false, children }
 
 <a id="interface-ViewControls"></a>
 
-**`ViewControls`** · `src/frontend/features/mobile/files/ViewControls.tsx:6-12` · function · ×2 files · ×4 uses
+**`ViewControls`** · `src/frontend/features/mobile/files/ViewControls.tsx:6-12` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ViewControls({ children }: { children: ReactNode })

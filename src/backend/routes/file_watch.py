@@ -6,6 +6,7 @@ The client sends `WatchMessage` frames, each replacing the socket's whole watch 
   is also reported once when its watch starts
 - `{"type": "refused", "path", "message"}`: this path is not watched, the rest of the set is
 - `{"type": "checkout_<report>", "path"}`: a `CheckoutReport` about a checkout
+- `{"type": "ping"}`: the regular heartbeat
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from typing import Literal, NamedTuple
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ValidationError
 
+from backend.http_plumbing import heartbeat
 from backend.routes.deps import get_file_roots
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.host_files.checkout_watch import CheckoutReport, CheckoutWatcher
@@ -104,6 +106,7 @@ async def watch_files(websocket: WebSocket, roots: FileRoots = Depends(get_file_
     checkout_watcher = CheckoutWatcher(report_checkout)
     try:
         with contextlib.suppress(WebSocketDisconnect):
-            await _serve(websocket, roots, watcher, checkout_watcher)
+            async with heartbeat(websocket):
+                await _serve(websocket, roots, watcher, checkout_watcher)
     finally:
         await asyncio.gather(watcher.close(), checkout_watcher.close())

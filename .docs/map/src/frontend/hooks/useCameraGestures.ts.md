@@ -12,6 +12,8 @@ Consumes:
 Provides:
 - Drag start, move and end, with coasting after a flick
 - Stopping motion, and rescaling a running glide when the host scales its camera
+- A host without a camera yet can switch wheel, two-finger and reveal handling off
+- A host is told before a wheel or two-finger gesture, or a reveal of a hit out of view, moves the camera
 
 Invariants:
 - A new gesture ends a running glide or coast
@@ -40,17 +42,19 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/diagram/PictureFrame.tsx`](../components/diagram/PictureFrame.tsx.md)
+- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../features/editor/canvas/camera/useCanvasCamera.ts.md)
+- [`src/frontend/features/settings/NetworkMap.tsx`](../features/settings/NetworkMap.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCameraGestures`](#interface-useCameraGestures) | function | ×2 | ×2 | Zooms glide to their target and a flicked drag coasts to a stop, both at once with reduced motion; a new gesture ends… | `src/frontend/hooks/useCameraGestures.ts:35-179` |
+| [`useCameraGestures`](#interface-useCameraGestures) | function | ×4 | ×4 | Zooms glide to their target and a flicked drag coasts to a stop, both at once with reduced motion; a new gesture ends… | `src/frontend/hooks/useCameraGestures.ts:39-189` |
 
 <a id="interface-useCameraGestures"></a>
 
-**`useCameraGestures`** · `src/frontend/hooks/useCameraGestures.ts:35-179` · function · ×2 files · ×2 uses
+**`useCameraGestures`** · `src/frontend/hooks/useCameraGestures.ts:39-189` · function · ×4 files · ×4 uses
 
 ```ts
 export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options: CameraGestureOptions)

@@ -40,7 +40,6 @@ Facts:
 - [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`src/backend/routes/file_roots.py`](../../backend/routes/file_roots.py.md)
 - [`src/backend/routes/pi.py`](../../backend/routes/pi.py.md)
-- [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 
 ## Interfaces

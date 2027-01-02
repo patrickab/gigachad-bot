@@ -8,9 +8,11 @@ import { SidePanel } from "@/components/ui/SidePanel"
 import { DEVICE_SETTINGS, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 import { useOutgoing } from "@/hooks/useOutgoing"
 import { useSavesOnMove } from "../openDocuments"
+import { ApiError, announceFileMove, announceFileRemoval } from "@/lib/client"
 import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, useBarePanel, useOpenFile, useRevealPanelTab } from "../FilePanel"
 
-vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
+const neovim = vi.hoisted(() => ({ isEnabled: false, saveAll: vi.fn<() => Promise<void>>() }))
+vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: neovim.isEnabled, enabled: neovim.isEnabled, setPreferred: () => {} }) }))
 vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true, useReadTabActive: () => () => true }))
 
 /** While held, every way of a panel lasts until the test ends it, else motion settles at once as in the shared setup. */
@@ -31,6 +33,7 @@ vi.mock("framer-motion", async (importOriginal) => {
 })
 
 afterEach(() => {
+  neovim.isEnabled = false
   slides.isHeld = false
   slides.underway = []
   vi.restoreAllMocks()
@@ -83,8 +86,23 @@ vi.mock("@/features/notebook/NotebookDocument", () => ({
   useEditorPath: (path: string) => ({ path, generation: 0 }),
   NotebookDocument: ({ editor }: { editor: { path: string } }) => <div>notebook view {editor.path}</div>,
 }))
+const FIGURE = vi.hoisted(() => JSON.stringify({ data: [{ y: [1, 2] }], layout: {} }))
+vi.mock("@/lib/client", async (original) => ({
+  ...await original<object>(),
+  syncCursorReady: async () => {},
+  loadFileViewerText: async (path: string) => path.endsWith(".canvas") ? JSON.stringify({ version: 1, frames: [], strokes: [], attachments: [], texts: [] }) : FIGURE,
+  writeReference: async () => { throw new ApiError("The file was deleted.", 409, "file_gone") },
+}))
+vi.mock("@/hooks/useFollowFiles", () => ({ useFollowFiles: () => {} }))
+vi.mock("@/features/editor/canvas/CanvasEditor", () => ({ CanvasEditor: () => <div>drawn canvas</div> }))
+vi.mock("@/components/content/PlotElement", () => ({ PlotElement: () => <div>drawn plot</div> }))
+vi.mock("../AssistedConsoleEditor", () => ({
+  AssistedConsoleEditor: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
+    <textarea aria-label="Document text" value={value} onChange={(event) => onChange(event.target.value)} />
+  ),
+}))
 vi.mock("../useWorkbenchEditor", () => ({
-  useWorkbenchEditor: ({ path }: { path: string }) => ({ content: `editor ${path}`, loadError: null, terminal: null, reveal: () => {} }),
+  useWorkbenchEditor: ({ path }: { path: string }) => ({ content: path.endsWith(".json") ? FIGURE : `editor ${path}`, loadError: null, terminal: null, status: { state: "running" }, reveal: () => {}, saveAll: neovim.saveAll }),
 }))
 
 function OpenButtons() {
@@ -106,6 +124,86 @@ it("opens an .ipynb link in the notebook view and other files in the editor", as
   fireEvent.click(screen.getByRole("button", { name: "open python" }))
   expect(await screen.findByText(/editor \/repo\/x\.py/)).toBeInTheDocument()
   expect(screen.queryByText(/notebook view/)).toBeNull()
+})
+
+it.each([
+  { file: "/repo/board.canvas", drawn: "drawn canvas" },
+  { file: "/repo/sales.plot.json", drawn: "drawn plot" },
+  { file: "/repo/figure.json", drawn: "drawn plot" },
+])("draws $file instead of showing its JSON", async ({ file, drawn }) => {
+  function OpenFile() {
+    const openFile = useOpenFile()
+    return <><button onClick={() => openFile(file)}>open file</button><FilePanelSlot /></>
+  }
+  render(<FilePanelProvider><OpenFile /></FilePanelProvider>)
+  press("open file")
+  expect(await screen.findByText(drawn)).toBeInTheDocument()
+})
+
+it("saves the text file's unsaved edits before a canvas takes its place, and stays when it cannot", async () => {
+  neovim.isEnabled = true
+  neovim.saveAll.mockRejectedValue(new Error("disk full"))
+  function OpenFiles() {
+    const openFile = useOpenFile()
+    return <><button onClick={() => openFile("/repo/x.py")}>open python</button><button onClick={() => openFile("/repo/board.canvas")}>open canvas</button><FilePanelSlot /></>
+  }
+  render(<FilePanelProvider><OpenFiles /></FilePanelProvider>)
+  press("open python")
+  await screen.findByRole("region", { name: "/repo/x.py" })
+  await act(async () => press("open canvas"))
+  expect(screen.getByText("disk full")).toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "/repo/x.py" })).toBeInTheDocument()
+})
+
+it.each([true, false])("the panel's X closes a file edited in Neovim only once its text is stored: %s", async (isStored) => {
+  const saving = Promise.withResolvers<void>()
+  neovim.isEnabled = true
+  neovim.saveAll.mockReturnValue(saving.promise)
+  render(<FilePanelProvider><OpenButtons /></FilePanelProvider>)
+  press("open python")
+  await screen.findByRole("region", { name: "/repo/x.py" })
+
+  press("Close panel")
+  expect(screen.getByRole("region", { name: "/repo/x.py" })).toBeInTheDocument()
+  await act(async () => isStored ? saving.resolve() : saving.reject(new Error("disk full")))
+  expect(screen.queryByRole("region", { name: "/repo/x.py" }) === null).toBe(isStored)
+})
+
+it("follows a rename of the shown file", async () => {
+  render(<FilePanelProvider><OpenButtons /></FilePanelProvider>)
+  press("open python")
+  await screen.findByRole("region", { name: "/repo/x.py" })
+  act(() => announceFileMove({ from: "/repo/x.py", to: "/repo/y.py" }))
+  expect(screen.getByRole("region", { name: "/repo/y.py" })).toBeInTheDocument()
+})
+
+it("closes when the folder of the shown file is deleted", async () => {
+  render(<FilePanelProvider><OpenButtons /></FilePanelProvider>)
+  press("open python")
+  await screen.findByRole("region", { name: "/repo/x.py" })
+  act(() => announceFileRemoval("/repo"))
+  expect(screen.queryByRole("region", { name: "/repo/x.py" })).toBeNull()
+})
+
+it.each([
+  { edits: "without edits", isEdited: false },
+  { edits: "with unsaved text", isEdited: true },
+])("closes a deleted plot unless its text is unsaved: $edits", async ({ isEdited }) => {
+  function OpenPlot() {
+    const openFile = useOpenFile()
+    return <><button onClick={() => openFile("/repo/sales.plot.json")}>open plot</button><FilePanelSlot /></>
+  }
+  render(<FilePanelProvider><OpenPlot /></FilePanelProvider>)
+  press("open plot")
+  await screen.findByText("drawn plot")
+  press("Text")
+  const text = await screen.findByRole("textbox", { name: "Document text" })
+  if (isEdited) fireEvent.change(text, { target: { value: "my edit" } })
+
+  await act(async () => announceFileRemoval("/repo/sales.plot.json"))
+  const kept = screen.queryByRole("textbox", { name: "Document text" })
+  if (isEdited) expect(kept).toHaveValue("my edit")
+  else expect(kept).toBeNull()
 })
 
 /** A held tab in front, and a chat and a preview that the user or the app opens. */

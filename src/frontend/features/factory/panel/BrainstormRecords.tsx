@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/Switch"
 import {
   EDITABLE_FIELDS, type BrainstormFields, type BrainstormItem, type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
+import { dropSentDraft, textDrafts, useDraftValue } from "@/lib/draftStore"
 import { cn } from "@/lib/utils"
 import { AgentLine } from "./AgentLine"
 import { useAgentWindow } from "./agentWindow"
@@ -207,24 +208,31 @@ export function answerQuestion(line: QuestionLine, actions: Pick<OverviewActions
   return actions.run(() => actions.brainstorm.add("decision", { ...decision, from }))
 }
 
+/** Where the unsent answer to the question of `line` is kept; null while its repository is unknown, as two number their questions alike. */
+export function answerDraftKey(line: QuestionLine, { brainstorm }: BrainstormData): string | null {
+  return brainstorm && `question:${brainstorm.repo}:${line.question.id}`
+}
+
 /**
- * Enter sends the draft, Esc clears it, leaving keeps it; it clears once `onSend` answers true.
+ * Enter sends the draft of `draftKey`, Esc clears it, leaving or closing keeps it; it clears once `onSend` answers true.
  * Each letter of `choices` is a button that sends `(<letter>)`, followed by the draft when there is one.
  */
-export function AnswerField({ onSend, label = "Answer", hasSendButton = false, choices = [] }: {
+export function AnswerField({ draftKey, onSend, label = "Answer", hasSendButton = false, choices = [] }: {
+  /** Null keeps the draft only while the field is shown. */
+  draftKey: string | null
   onSend: (answer: string) => Promise<boolean>
   label?: string
   hasSendButton?: boolean
   choices?: readonly string[]
 }) {
-  const [draft, setDraft] = useState("")
+  const { key, value: draft } = useDraftValue(textDrafts, draftKey)
   const [isSending, setIsSending] = useState(false)
   const sendText = async (answer: string) => {
     if (answer.trim() === "" || isSending) return
     setIsSending(true)
     const isSent = await onSend(answer)
     setIsSending(false)
-    if (isSent) setDraft("")
+    if (isSent) dropSentDraft(textDrafts, key, draft)
   }
   const send = () => sendText(draft)
   const choose = (letter: string) => sendText(draft.trim() === "" ? `(${letter})` : `(${letter}) ${draft.trim()}`)
@@ -232,7 +240,7 @@ export function AnswerField({ onSend, label = "Answer", hasSendButton = false, c
     if (event.key === "Escape") {
       event.preventDefault()
       event.stopPropagation()
-      setDraft("")
+      textDrafts.write(key, "")
       event.currentTarget.blur()
       return
     }
@@ -242,7 +250,7 @@ export function AnswerField({ onSend, label = "Answer", hasSendButton = false, c
   }
   const field = (
     <textarea aria-label={label} placeholder={label} value={draft} readOnly={isSending} aria-busy={isSending}
-      rows={Math.max(draft.split("\n").length, 1)} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKey}
+      rows={Math.max(draft.split("\n").length, 1)} onChange={(event) => textDrafts.write(key, event.target.value)} onKeyDown={handleKey}
       className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong aria-busy:opacity-60" />
   )
   if (hasSendButton) {
@@ -278,7 +286,7 @@ export function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: Questi
       </RecordRow>
       <div className="flex min-w-0 flex-col gap-1 pl-3">
         <RecordTexts entry={entry} actions={actions} />
-        {!actions.brainstorm.isReadOnly && <AnswerField onSend={(answer) => answerQuestion(line, actions, answer)} />}
+        {!actions.brainstorm.isReadOnly && <AnswerField draftKey={answerDraftKey(line, actions.brainstorm)} onSend={(answer) => answerQuestion(line, actions, answer)} />}
       </div>
     </div>
   )

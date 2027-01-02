@@ -1,7 +1,7 @@
 // A turn's question and answer with their actions.
 "use client"
 
-import { createContext, useContext, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 import { Pencil, Undo2 } from "lucide-react"
 import { CopyAction, ForkAction, TurnAction, TurnRegion } from "@gigachad/chat-ui"
 import { ConfirmDialog } from "@/components/ui/Dialog"
@@ -11,12 +11,17 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 // when a send starts or ends
 export const TurnEditsPaused = createContext(false)
 
+/** Keeps the card of the turn around it open until the returned release, so that a new turn does not collapse a question being edited. */
+export const HoldTurnOpen = createContext<() => () => void>(() => () => {})
+
 function turnCount(count: number): string {
   return count === 1 ? "1 later turn" : `${count} later turns`
 }
 
 function QuestionEditor({ initial, paused, onSubmit, onCancel }: { initial: string; paused: boolean; onSubmit: (text: string) => void; onCancel: () => void }) {
   const [draft, setDraft] = useState(initial)
+  const holdTurnOpen = useContext(HoldTurnOpen)
+  useEffect(() => holdTurnOpen(), [holdTurnOpen])
   // Below an open confirmation, whose own layer takes Escape
   useEscapeLayer(onCancel, !paused)
   return (
@@ -69,10 +74,13 @@ export function TurnQuestion({ text, live = false, onEdit: edit, laterTurns, ico
     onEdit?.(draft)
   }
   const confirmEdit = () => {
-    const pending = pendingEdit
+    if (pendingEdit === null) return
+    // Another device may have added turns since the question was asked: the count the user agrees to has to hold
+    const later = laterTurns?.() ?? 0
+    if (later > pendingEdit.later) return setPendingEdit({ ...pendingEdit, later })
     setPendingEdit(null)
     setEditing(false)
-    if (pending !== null) onEdit?.(pending.draft)
+    onEdit?.(pendingEdit.draft)
   }
   const canEdit = onEdit !== undefined && !live && !editing
 

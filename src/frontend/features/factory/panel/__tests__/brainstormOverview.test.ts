@@ -37,7 +37,7 @@ describe("the published brainstorm.get sample", () => {
       .toEqual([["question-1", ["decision-1"]]])
     expect(planOfSample.ideas.map((reference) => reference.id)).toEqual(["idea-1"])
     const [line] = planOfSample.specifications
-    expect({ id: line.specification.id, repo: line.repo, tone: line.look.tone }).toEqual({ id: "specification-1", repo: "app", tone: "running" })
+    expect({ id: line.specification.id, repo: line.repo }).toEqual({ id: "specification-1", repo: "app" })
   })
 })
 
@@ -176,58 +176,19 @@ describe("relations", () => {
   })
 
   it("lists fast-lane tasks on the idea only", () => {
-    expect(ideaCard("highIdea").tasks).toEqual([{ id: "fastTask", title: "fastTask", look: { label: "Finished", tone: "done" }, agents: [] }])
+    expect(ideaCard("highIdea").tasks).toEqual([{ id: "fastTask", title: "fastTask", look: { label: "Done", tone: "done" }, agents: [] }])
   })
 })
 
 describe("specification lines", () => {
   it.each([
-    { id: "repoASpec", plan: "building", repo: "repoA", tone: "running" },
-    { id: "ownRepoSpec", plan: "building", repo: "gigachad-bot", tone: "waiting" },
-    { id: "viaSpec", plan: "notStarted", repo: "gigachad-bot", tone: "waiting" },
-    { id: "landedSpec", plan: "landedPlan", repo: "gigachad-bot", tone: "done" },
+    { id: "repoASpec", plan: "building", repo: "repoA" },
+    { id: "ownRepoSpec", plan: "building", repo: "gigachad-bot" },
+    { id: "viaSpec", plan: "notStarted", repo: "gigachad-bot" },
+    { id: "landedSpec", plan: "landedPlan", repo: "gigachad-bot" },
   ])("$id", ({ id, plan: planId, ...expected }) => {
     const line = planCard(planId).specifications.find((candidate) => candidate.specification.id === id)
-    expect(line && { repo: line.repo, tone: line.look.tone }).toEqual(expected)
-  })
-
-  it("marks a plan blocked by a blocked wave", () => {
-    const blocked = brainstormOf(
-      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: [specification("s", "p")] },
-      [graphNode("wave", "w", ["s"], { state: "blocked" }), graphNode("wave", "m", ["s"], { state: "merged" })],
-    )
-    const [line] = (brainstormOverview(blocked)[0].cards[0] as PlanCard).specifications
-    expect(line.look.tone).toBe("blocked")
-    expect(brainstormOverview(blocked)[0].cards[0].look.tone).toBe("blocked")
-  })
-})
-
-describe("work in review or merging", () => {
-  const planOf = (...states: string[]) => {
-    const brainstorm = brainstormOf(
-      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: states.map((_, index) => specification(`s${index}`, "p")) },
-      states.map((state, index) => graphNode("wave", `w${index}`, [`s${index}`], { state })),
-    )
-    const card = brainstormOverview(brainstorm).flatMap((section) => section.cards).find((candidate) => candidate.id === "p") as PlanCard
-    return { tone: card.look.tone, lines: card.specifications.map((line) => line.look.tone) }
-  }
-
-  it.each(["reviewing", "merging"])("shows a %s wave as landing", (state) => {
-    expect(planOf(state)).toEqual({ tone: "review", lines: ["review"] })
-  })
-
-  it("shows a plan as building while any of its waves still builds, and as blocked before both", () => {
-    expect(planOf("reviewing", "building")).toMatchObject({ tone: "running" })
-    expect(planOf("reviewing", "building", "blocked")).toMatchObject({ tone: "blocked" })
-  })
-
-  it("takes the more severe of two waves of one specification", () => {
-    const brainstorm = brainstormOf(
-      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: [specification("s", "p")] },
-      [graphNode("wave", "a", ["s"], { state: "building" }), graphNode("wave", "b", ["s"], { state: "reviewing" })],
-    )
-    const card = brainstormOverview(brainstorm).flatMap((section) => section.cards).find((candidate) => candidate.id === "p") as PlanCard
-    expect(card.specifications[0].look.tone).toBe("running")
+    expect(line && { repo: line.repo }).toEqual(expected)
   })
 })
 

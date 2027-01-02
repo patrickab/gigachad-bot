@@ -1,3 +1,4 @@
+// Plots on a faked Plotly: formulas, layout and theme, redraws, export, and the wheel in the desktop app.
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -20,6 +21,7 @@ vi.mock("next/dynamic", async () => {
 vi.mock("plotly.js-dist-min", () => ({ default: { toImage: async () => { throw new Error("no canvas") } } }))
 
 import { hasFormula, PlotElement } from "@/components/content/PlotElement"
+import { createDesktopPlatform } from "@/lib/platform/desktop"
 
 const HOST_WIDTH_PX = 480
 
@@ -135,6 +137,17 @@ describe("PlotElement", () => {
     await act(async () => {})
 
     expect(draws).toHaveLength(1)
+  })
+
+  it("leaves the desktop app's own zoom alone under a pinch", async () => {
+    const { container } = render(<PlotElement figure={{ data: [], layout: {} }} />)
+    await act(async () => {})
+    const invoke = vi.fn(async (_command: string) => undefined)
+    vi.stubGlobal("__GIGACHAD_DESKTOP__", { mode: "prod", serverOrigin: null })
+    createDesktopPlatform(window, { invoke })
+    invoke.mockClear()
+    fireEvent.wheel(container.querySelector(".group button")!, { ctrlKey: true, deltaY: -5 })
+    expect(invoke).not.toHaveBeenCalled()
   })
 
   it("shows that a drawn plot could not be exported, and nothing before it is drawn", async () => {

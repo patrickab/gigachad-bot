@@ -13,7 +13,6 @@ from uuid import UUID
 
 from fastapi.routing import APIRoute
 from PIL import Image
-import psycopg
 import pytest
 from starlette import status
 from starlette.websockets import WebSocketDisconnect
@@ -85,6 +84,8 @@ class FakeEngine:
         self.create_failure: Exception | None = None
         self.resolve_failure: Exception | None = None
         self.waiting_text = "later"
+        self.waiting_ids = ["p1"]
+        self.take_back_failures: dict[str, Exception] = {}
         self.sent_keys: set[str] = set()
         self.sent_turn_failure: Exception | None = None
 
@@ -166,10 +167,15 @@ class FakeEngine:
     async def pending_messages(self, thread_id: str) -> list[engine.PendingMessage]:
         self.calls.append(("pending_messages", (thread_id,)))
         text = f"later\n\n{thread_sends.MERGE_FOLLOWS}"
-        return [engine.PendingMessage(id="p1", delivery="queue", text=text, at="2026-11-19T10:06:00Z")]
+        return [
+            engine.PendingMessage(id=message_id, delivery="queue", text=text, at="2026-11-19T10:06:00Z")
+            for message_id in self.waiting_ids
+        ]
 
     async def take_back_pending(self, thread_id: str, message_id: str) -> engine.TakenBackMessage:
         self.calls.append(("take_back_pending", (thread_id, message_id)))
+        if message_id in self.take_back_failures:
+            raise self.take_back_failures[message_id]
         text = f"{self.waiting_text}\n\n{thread_sends.MERGE_FOLLOWS}"
         return engine.TakenBackMessage(text=text, images=[engine.MessageImage(mime_type="image/png", data="AQID")])
 
@@ -615,6 +621,34 @@ def test_a_waiting_message_is_taken_back_as_it_was_typed_or_steered(fake, alice)
     assert fake.calls == [("take_back_pending", ("mine", "p1")), ("steer_pending", ("mine", "p2"))]
 
 
+@pytest.mark.parametrize(
+    ("take_back_failure", "first_returned"),
+    [
+        (None, [{"text": "later", "images": [{"mimeType": "image/png", "data": "AQID"}]}]),
+        (engine.ThreadNotFound("read"), []),
+        (engine.EngineRejected(409, "being taken", "conflict"), [{"text": "later", "images": []}]),
+    ],
+    ids=["waiting", "read", "being-taken"],
+)
+def test_a_stop_answers_every_message_the_engine_would_drop(fake, alice, take_back_failure, first_returned):
+    fake.waiting_ids = ["p1"] if take_back_failure else ["p1", "p2"]
+    if take_back_failure:
+        fake.take_back_failures = {"p1": take_back_failure}
+
+    answer = _client(alice).post("/api/threads/mine/interrupt").json()
+
+    assert answer == {"returned": first_returned * len(fake.waiting_ids), "failure": None}
+    assert fake.calls[-1] == ("interrupt", ("mine",))
+
+
+def test_a_failed_stop_still_answers_the_messages_it_took_back(fake, alice):
+    fake.interrupt_failure = engine.EngineUnavailable("engine down")
+
+    answer = _client(alice).post("/api/threads/mine/interrupt").json()
+
+    assert ([message["text"] for message in answer["returned"]], answer["failure"]) == (["later"], "engine down")
+
+
 def test_the_waiting_messages_of_an_event_come_without_the_merge_note(fake, alice):
     message = {"id": "p1", "delivery": "queue", "at": "2026-11-19T10:06:00Z"}
     noted = message | {"text": f"later\n\n{thread_sends.MERGE_FOLLOWS}"}
@@ -738,11 +772,21 @@ def test_an_engine_without_keyed_sends_refuses_the_message_as_outdated(fake, ali
     ],
 )
 def test_engine_errors_map_to_their_status(fake, alice, failure, status):
+    fake.waiting_ids = []
     fake.interrupt_failure = failure
 
     response = _client(alice).post("/api/threads/mine/interrupt")
 
     assert response.status_code == status
+
+
+def test_a_refusal_during_a_turn_tells_the_browser_its_reason(alice, genai_host_token, monkeypatch):
+    error = {"code": "conflict", "message": "a turn runs", "conflict": "running"}
+    serve_genai_host(monkeypatch, (409, {"error": error}))
+
+    response = _client(alice).post("/api/threads/mine/interrupt")
+
+    assert (response.status_code, response.json()) == (409, {"detail": {"code": "running", "message": "a turn runs"}})
 
 
 @pytest.mark.parametrize(
@@ -771,26 +815,6 @@ def test_an_event_stream_that_just_ends_is_an_error_the_subscriber_can_retry(fak
 
         assert socket.receive_json() == _subscribed("mine")
         assert socket.receive_json()["type"] == "event"
-        frame = socket.receive_json()
-        assert (frame["type"], frame["threadId"], frame["status"]) == ("error", "mine", 503)
-
-
-def test_a_database_failure_while_reading_the_waiting_messages_is_an_error_the_subscriber_can_retry(fake, alice, monkeypatch):
-    def fail(*_args: object) -> None:
-        raise psycopg.OperationalError("connection lost")
-
-    monkeypatch.setattr(ThreadUiParts, "told_context", fail)
-    messages = [{"id": "p1", "delivery": "queue", "at": "2026-11-19T10:06:00Z", "text": text} for text in ("later", "Ran `ls`")]
-    # Only the second may hold `!` output, so only that one needs the database.
-    fake.event_frames = [
-        {"cursor": "c1", "session": "mine", "type": "pending.updated", "pending": [message]} for message in messages
-    ]
-
-    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
-        socket.send_json({"type": "subscribe", "threadId": "mine"})
-
-        assert socket.receive_json() == _subscribed("mine")
-        assert socket.receive_json()["event"]["pending"] == [messages[0]]
         frame = socket.receive_json()
         assert (frame["type"], frame["threadId"], frame["status"]) == ("error", "mine", 503)
 

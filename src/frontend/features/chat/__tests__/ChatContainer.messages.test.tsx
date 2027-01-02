@@ -81,4 +81,29 @@ describe("a chat's question actions", () => {
     rerender(chat(false))
     expect(questionActions()).toEqual([settled, settled])
   })
+
+  it("keeps a question being edited when another device adds turns, and asks again before it removes those", async () => {
+    const onEditPair = vi.fn()
+    const chatOf = (shown: Message[]) => (
+      <ChatContainer chatId="c1" messages={shown} isStreaming={false} onSend={() => {}} onCancel={() => {}} onEditPair={onEditPair} />
+    )
+    const turn = (index: number): Message[] => [{ role: "user", content: `Question ${index}` }, { role: "assistant", content: `Answer ${index}` }]
+    const { rerender } = render(chatOf(messages))
+    fireEvent.click(screen.getByRole("button", { name: "Edit message" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "Edit question" }), { target: { value: "Half typed" } })
+
+    const continued = [...messages, ...turn(2)]
+    rerender(chatOf(continued))
+    const editor = screen.getByRole("textbox", { name: "Edit question" })
+    expect(editor).toHaveValue("Half typed")
+
+    fireEvent.keyDown(editor, { key: "Enter" })
+    await screen.findByText(/removes the 1 later turn/)
+    rerender(chatOf([...continued, ...turn(3)]))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+    await screen.findByText(/removes the 2 later turns/)
+    expect(onEditPair).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+    expect(onEditPair).toHaveBeenCalledExactlyOnceWith(2, "Half typed")
+  })
 })

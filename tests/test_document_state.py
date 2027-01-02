@@ -13,7 +13,7 @@ from lib.content import attachment_materialize
 from lib.content.chat_store import ChatStore
 from lib.content.project_rename import PostgresKeyRelocator, PostgresProjectRenamer
 from lib.content.project_store import ProjectStore
-from lib.content.references import References
+from lib.content.references import References, Released
 from lib.host_files.disk_files import DiskFiles
 from lib.storage.asset_store import AssetStore
 from lib.storage.changes import UserScope, latest_changes
@@ -102,6 +102,26 @@ def test_writing_a_project_document_registers_it_in_database(alice, documents_ro
     assert alice.projects.list_files(slug) == [f"project/{slug}/document/spec.md"]
     assert alice.docs.read_bytes(f"project/{slug}/document/spec.md")[0] == b"# spec"
     assert written_files(documents_root) == []
+
+
+@pytest.mark.parametrize("is_project_deleted", [True, False], ids=["project deleted", "unlisted there"])
+def test_a_document_only_another_project_lists_is_saved_without_returning_to_its_first(alice, is_project_deleted):
+    first = alice.projects.create_project("First")["slug"]
+    second = alice.projects.create_project("Second")["slug"]
+    key = write_document(alice, first, "data.csv", "old").path
+    alice.projects.add_file(second, key)
+    if is_project_deleted:
+        released = Released()
+        alice.projects.delete_project(first, released=released)
+        References(alice.docs, alice.assets).release(released)
+    else:
+        alice.projects.remove_file(first, key)
+
+    write_document(alice, first, "data.csv", "new")
+
+    assert alice.docs.read_bytes(key)[0] == b"new"
+    listing = {project["slug"]: alice.projects.list_files(project["slug"]) for project in alice.projects.list_projects()}
+    assert listing == ({second: [key]} if is_project_deleted else {first: [], second: [key]})
 
 
 def create_document(alice, slug, name, content=""):

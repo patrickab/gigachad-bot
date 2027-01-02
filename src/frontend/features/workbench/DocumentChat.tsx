@@ -7,12 +7,13 @@ import { History, Plus, Trash2 } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { FilePanel } from "@/features/editor/FilePanel"
+import { EnclosingDocument, useLeaveOnceSaved } from "@/features/editor/openDocuments"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { PiPanelBar, ThreadComposerUsage, type PiCatalogProps, type PiPanelHeader } from "@/features/pi/PiTopBar"
 import type { OutgoingText } from "@/hooks/useOutgoing"
 import { ThreadView, type ThreadHeaderProps } from "@/features/pi/ThreadView"
 import { OtherSessions } from "@/features/pi/OtherSessions"
-import { useThreadWork } from "@/features/pi/useThreadWork"
+import { useThreadWork } from "@/features/threads/useThreadWork"
 import { useUnmergedConfirmation } from "@/features/pi/useUnmergedConfirmation"
 import { archiveThread, fetchWorkbenchChats } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
@@ -28,8 +29,11 @@ function titleOf(thread: ThreadSummary): string {
   return withoutFileLead(thread.title ?? "").trim() || "New session"
 }
 
-/** The menu of the file's threads and of other sessions to go on with, and a New session button. Archiving the shown thread starts a new one. */
-export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => void }) {
+/** The menu of the file's threads and of other sessions to go on with, and a New session button. Archiving the shown thread starts a new one. Another thread takes the place of `shownThreadId` once the editors in that are saved. */
+export function SessionMenu({ chat, shownThreadId, onNew }: { chat: DocumentChatState; shownThreadId: string | undefined; onNew: () => void }) {
+  const leaveOnceSaved = useLeaveOnceSaved(shownThreadId)
+  const leave = (next: () => void) => shownThreadId === undefined ? next() : void leaveOnceSaved(next)
+  const select = (threadId: string) => leave(() => chat.select(threadId))
   const [threads, setThreads] = useState<ThreadSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const activeId = chat.opened?.thread.threadId ?? null
@@ -51,7 +55,7 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
       if (!await confirmRemoval(threadId, titleOf(thread), "archive", closeMenu)) return
       await archiveThread(threadId, true)
       setThreads((listed) => listed?.filter((thread) => thread.threadId !== threadId) ?? null)
-      if (threadId === activeId) onNew()
+      if (threadId === activeId) leave(onNew)
     } catch (cause) {
       setError(errorMessage(cause, "Could not archive the session"))
     }
@@ -85,7 +89,7 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
               <button
                 type="button"
                 aria-current={thread.threadId === activeId ? "true" : undefined}
-                onClick={() => { close(); chat.select(thread.threadId) }}
+                onClick={() => { close(); select(thread.threadId) }}
                 className={cn(
                   "min-w-0 flex-1 truncate rounded-xl px-2.5 py-1.5 text-left",
                   thread.threadId === activeId ? "text-ink" : "text-ink-subtle",
@@ -97,7 +101,7 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
                 type="button"
                 aria-label={`Archive ${titleOf(thread)}`}
                 onClick={() => void archive(thread, close)}
-                className={cn(ICON_BUTTON, "mr-1 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
+                className={cn(ICON_BUTTON, "mr-1 shrink-0 hidden-until-hover group-hover:opacity-100 focus-visible:opacity-100")}
               >
                 <Trash2 aria-hidden className="h-3.5 w-3.5" />
               </button>
@@ -105,11 +109,11 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
           ))}
           {error && <li><ErrorText className="px-2.5 py-1">{error}</ErrorText></li>}
         </ul>
-        {threads && <OtherSessions path={chat.path} linked={threads} onPick={(threadId) => { close(); chat.select(threadId) }} />}
+        {threads && <OtherSessions path={chat.path} linked={threads} onPick={(threadId) => { close(); select(threadId) }} />}
         </div>
       )}
     </MenuPopover>
-    <button type="button" aria-label="New session" onClick={onNew} className={ICON_BUTTON}>
+    <button type="button" aria-label="New session" onClick={() => leave(onNew)} className={ICON_BUTTON}>
       <Plus aria-hidden className="h-3.5 w-3.5" />
     </button>
   </>
@@ -142,7 +146,7 @@ function ShownThreadView({ thread, renderHeader, ...composer }: ShownThreadViewP
   const { threadId, cwd, lead, onLeadSent } = thread
   const factory = useThreadWork(threadId)
   return (
-    <ThreadView
+    <EnclosingDocument path={threadId}><ThreadView
       threadId={threadId}
       cwd={cwd}
       renderHeader={(header) => renderHeader({ ...header, factory })}
@@ -150,7 +154,7 @@ function ShownThreadView({ thread, renderHeader, ...composer }: ShownThreadViewP
       lead={lead}
       onLeadSent={onLeadSent}
       {...composer}
-    />
+    /></EnclosingDocument>
   )
 }
 
@@ -159,7 +163,7 @@ function DocumentThread({ chat, visited, bar, modelProps, insertion, onInserted,
   const { opened, error, pending } = chat
   const thread = visited ?? threadOf(chat)
   const inBar = (header: DocumentHeader | null) => bar && createPortal(
-    <PiPanelBar header={header} modelProps={modelProps} actions={<SessionMenu chat={chat} onNew={() => chat.reset(header?.summary?.model ?? null)} />} />,
+    <PiPanelBar header={header} modelProps={modelProps} actions={<SessionMenu chat={chat} shownThreadId={thread?.threadId} onNew={() => chat.reset(header?.summary?.model ?? null)} />} />,
     bar,
   )
 

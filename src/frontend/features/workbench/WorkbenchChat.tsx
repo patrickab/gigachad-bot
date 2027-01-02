@@ -157,7 +157,7 @@ export function WorkbenchChat({ state, modelProps }: { state: WorkbenchChatState
   const sessions = useTopBarSlot("sessions")
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-      {sessions && createPortal(<SessionMenu chat={chat} onNew={() => chat.reset(opened?.thread.model ?? null)} />, sessions)}
+      {sessions && createPortal(<SessionMenu chat={chat} shownThreadId={thread?.threadId} onNew={() => chat.reset(opened?.thread.model ?? null)} />, sessions)}
       {thread ? (
         <ThreadTab
           key={thread.threadId}

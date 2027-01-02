@@ -15,7 +15,7 @@ import type { Tool, ToolContext } from "harness-bridge/tools";
 import type { Answer } from "../answer-schemas";
 import { stateDir } from "../auth";
 import { errorMessage, readIfPresent, writeAtomically } from "../json";
-import { canUseUserScope, childEnv, inUserScope } from "./childEnv";
+import { canUseUserScope, commandEnvironment, inUserScope } from "./childEnv";
 import type { ToolDeps, ToolFactory } from "./deps";
 
 export type ProcessToolsOptions = {
@@ -109,7 +109,7 @@ export function registerProcessTools(deps: ToolDeps, options: ProcessToolsOption
 
 /** Ends the tmux server at `tmuxSocketPath`, if one runs, with every process in it. */
 export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void> {
-  await execFileAsync("tmux", ["-S", tmuxSocketPath, "kill-server"], { env: childEnv([]) }).catch(() => undefined);
+  await execFileAsync("tmux", ["-S", tmuxSocketPath, "kill-server"], { env: commandEnvironment() }).catch(() => undefined);
 }
 
 /** What `tmux -S <socketPath> attach -t <session>` needs. */
@@ -124,7 +124,7 @@ export async function runningTerminal(session: SessionId, socketPath = DEFAULT_O
   const tmuxSession = tmuxSessionOf(session);
   const listWindows = ["-S", socketPath, "list-windows", "-t", `=${tmuxSession}`, "-F", "#{window_name}"];
   // tmux fails when the server or the session is gone: both end with their last window
-  const windowNames = await execFileAsync("tmux", listWindows, { env: childEnv([]) }).then(({ stdout }) => stdout.split("\n"), () => []);
+  const windowNames = await execFileAsync("tmux", listWindows, { env: commandEnvironment() }).then(({ stdout }) => stdout.split("\n"), () => []);
   const isProcessRunning = windowNames.some((name) => name.startsWith(WINDOW_PREFIX));
   return isProcessRunning ? { socketPath, session: tmuxSession } : null;
 }
@@ -208,7 +208,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
   let runningPoll: Promise<void> | undefined;
 
   const tmux = async (args: string[]): Promise<string> => {
-    const { stdout } = await execFileAsync("tmux", ["-S", options.tmuxSocketPath, ...args], { env: childEnv([]) });
+    const { stdout } = await execFileAsync("tmux", ["-S", options.tmuxSocketPath, ...args], { env: commandEnvironment() });
     return stdout;
   };
   const sessionDirectory = (session: SessionId) => join(options.stateDirectory, tmuxSessionOf(session));
@@ -299,7 +299,8 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
 
   async function openWindow(session: SessionId, name: string, cwd: string): Promise<void> {
     const tmuxSession = tmuxSessionOf(session);
-    const runner = [process.execPath, import.meta.path, RUNNER_FLAG, sessionDirectory(session), name];
+    // Bun would load the working directory's `.env` files, and the command would inherit what they set
+    const runner = [process.execPath, "--no-env-file", import.meta.path, RUNNER_FLAG, sessionDirectory(session), name];
     const hasSession = await tmux(["has-session", "-t", `=${tmuxSession}`]).then(() => true, () => false);
     if (hasSession) {
       await tmux(["new-window", "-d", "-t", `=${tmuxSession}:`, "-n", `${WINDOW_PREFIX}${name}`, "-c", cwd, ...runner]);
@@ -309,7 +310,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
     const newSession = ["tmux", "-S", options.tmuxSocketPath, "new-session", "-d", "-s", tmuxSession, "-n", `${WINDOW_PREFIX}${name}`, "-c", cwd, ...runner];
     const command = options.isolateFromService ? inUserScope(newSession) : newSession;
     // The tmux server hands its environment to every shell: never genai-host's tokens and provider keys
-    await execFileAsync(command[0], command.slice(1), { env: childEnv([]) });
+    await execFileAsync(command[0], command.slice(1), { env: commandEnvironment() });
   }
 
   async function start(input: ToolInput, context: ToolContext): Promise<string> {
@@ -846,7 +847,7 @@ async function waitForFile(path: string, timeoutMs: number): Promise<void> {
 /** `rootIds` still alive, with every process in the kernel session of one or descending from one. */
 async function withDescendants(rootIds: ReadonlySet<number>): Promise<Set<number>> {
   if (rootIds.size === 0) return new Set();
-  const { stdout } = await execFileAsync("ps", ["-eo", "pid=,ppid=,sid=,stat="], { env: childEnv([]) });
+  const { stdout } = await execFileAsync("ps", ["-eo", "pid=,ppid=,sid=,stat="], { env: commandEnvironment() });
   const rows = stdout.split("\n").filter(Boolean).map((line) => line.trim().split(/\s+/));
   const liveProcesses = rows
     .filter(([, , , state]) => !state!.startsWith("Z"))
@@ -989,7 +990,7 @@ async function writeMaskedLog(paths: RunPaths, heldFifo: number, replacements: R
 }
 
 async function runCommand(command: string, values: Record<string, string>): Promise<number> {
-  const child = spawn("bash", ["-o", "pipefail", "-c", command], { stdio: "inherit", env: { ...childEnv([]), ...values } });
+  const child = spawn("bash", ["-o", "pipefail", "-c", command], { stdio: "inherit", env: { ...commandEnvironment(), ...values } });
   return new Promise((resolveExit) => {
     child.on("error", (error) => {
       process.stderr.write(`could not start bash: ${error.message}\n`);

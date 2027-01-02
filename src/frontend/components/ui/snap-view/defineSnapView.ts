@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 import type { WorkspaceItem } from "@/contexts/TabContext"
-import { openView, type OpenView, type SnapParams, type SnapRect } from "./openViews"
+import { closeView, openView, openViews, type OpenView, type SnapParams, type SnapRect } from "./openViews"
 
 export interface SnapViewKind {
   /** Unique and stable: it is stored with every open view. */
@@ -17,6 +17,8 @@ export interface SnapViewKind {
   render?: (view: OpenView) => ReactNode
   /** The tab that shows it, default a `view` tab. */
   tabItem?: (params: SnapParams) => WorkspaceItem
+  /** Stores what its content holds unsaved before the view closes, null when it holds no editor. False when it could not: the view stays and its content says why. */
+  save?: (params: SnapParams) => Promise<boolean> | null
   /** False when `path` is no file, so moved and deleted files never match it. */
   showsFile?: boolean
   /** On the stage it has no bar, Escape closes it. A touch device keeps the bar. */
@@ -46,6 +48,19 @@ const kinds = new Map<string, SnapViewKind>()
 export function defineSnapView(definition: SnapViewKind): SnapViewKind {
   kinds.set(definition.kind, definition)
   return definition
+}
+
+/** Close the view once its kind saved it, then call `onClosed`. It stays when the save is refused or it shows something else by then. */
+export async function closeSavedView(view: OpenView, kind: SnapViewKind, onClosed?: () => void): Promise<void> {
+  const saving = kind.save?.(view)
+  // Without an editor nothing is awaited: the view closes within the click
+  if (saving) {
+    const isSaved = await saving
+    const isStillShown = openViews.get().some((open) => open.id === view.id && open.path === view.path)
+    if (!isSaved || !isStillShown) return
+  }
+  closeView(view.id)
+  onClosed?.()
 }
 
 /** What a tab shows for the view, null for one only its own tab renders. */

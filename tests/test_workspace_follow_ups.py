@@ -202,6 +202,7 @@ class FakeEngine:
         self.failure: Exception | None = None
         self.outcome: engine.TurnOutcome | None = None  # how the turn of the last injection ended, None while it runs
         self.stuck_thread: str | None = None
+        self.stuck_call_started = asyncio.Event()
         self.user_outcome: engine.TurnOutcome | None = None  # how the turn of the user's message ended
         self.reading: set[str] = set()
         self.latest = TURN
@@ -234,6 +235,7 @@ class FakeEngine:
     ) -> str:
         self.keys.append(key)
         if thread_id == self.stuck_thread:
+            self.stuck_call_started.set()
             await asyncio.Event().wait()
         if self.failure is not None:
             raise self.failure
@@ -1385,8 +1387,7 @@ def test_another_worker_takes_a_claimed_step_for_dead_only_once_its_worker_is(
     async def told_while_and_after_the_first_worker_lives(other_worker_pool: ConnectionPool) -> tuple[int, int]:
         first_worker = asyncio.create_task(workspace_follow_ups.advance(pool))
         async with asyncio.timeout(10):
-            while workspace_follow_up_store.pending_follow_ups(pool)[THREAD].step != "telling":
-                await asyncio.sleep(0.01)
+            await fake_engine.stuck_call_started.wait()
         fake_engine.stuck_thread = None
         await workspace_follow_ups.advance(other_worker_pool)
         told_while_alive = len(fake_engine.told)
@@ -1600,7 +1601,7 @@ def test_shell_output_of_a_message_taken_back_goes_with_the_next_one(client, poo
     asyncio.run(thread_sends.send(pool, THREAD, "look", mode="steer"))
     [sent] = fake_engine.messages
     pending_before = ui_parts.take_pending_context(THREAD)
-    [shown] = asyncio.run(thread_sends.typed_texts(pool, THREAD, [sent]))
+    shown = thread_sends.typed_text(sent)
     taken = asyncio.run(thread_sends.take_back(pool, THREAD, "p1"))
     restored = ui_parts.take_pending_context(THREAD)
 
@@ -1761,6 +1762,28 @@ def test_a_take_back_refused_by_a_send_at_work_changes_nothing(client, pool, fac
     assert workspace_follow_up_store.pending_follow_ups(pool)[THREAD].step == "waiting"
 
 
+def test_a_stop_during_a_send_at_work_still_takes_the_waiting_message_back(client, pool, fake_engine, monkeypatch):
+    async def stop_during_a_send() -> thread_sends.Interruption:
+        async with workspace_follow_up_store.continuation_lock(pool, THREAD):
+            return await thread_sends.interrupt(pool, THREAD)
+
+    stopped: list[str] = []
+
+    async def interrupt(thread_id: str) -> None:
+        stopped.append(thread_id)
+
+    monkeypatch.setattr(engine, "interrupt", interrupt)
+    # The same lock without its wait of seconds
+    monkeypatch.setattr(workspace_follow_up_store, "awaited_continuation_lock", workspace_follow_up_store.continuation_lock)
+    fake_engine.status = "running"
+    asyncio.run(thread_sends.send(pool, THREAD, "first", mode="followUp"))
+    fake_engine.pending = [engine.PendingMessage(id="p1", delivery="queue", text="first", at="2026-11-19T10:06:00Z")]
+
+    interruption = asyncio.run(stop_during_a_send())
+
+    assert ([message.text for message in interruption.returned], stopped) == (["first"], [THREAD])
+
+
 def test_a_message_only_reads_from_the_moment_the_merge_starts(client, pool, factory, fake_engine):
     fake_engine.outcome = FIXED
     asyncio.run(thread_workspaces.merge_now(pool, THREAD))
@@ -1788,6 +1811,18 @@ def test_the_fix_of_a_failed_merge_waits_for_a_reading_turn_and_is_asked_for_in_
     assert fake_engine.reading == set()
     assert "You are back in your worktree" in fake_engine.texts[0]
     assert GATE_FAILURE in fake_engine.texts[0]
+
+
+def test_a_move_back_told_with_the_fix_of_a_failed_merge_is_not_told_again(client, pool, factory, fake_engine):
+    _click_merge(client)
+    asyncio.run(thread_sends.send(pool, THREAD, "what merges?"))
+    factory.fail_landing()
+    _advance(pool)
+    asyncio.run(thread_sends.send(pool, THREAD, "and more"))
+
+    assert "You are back in your worktree" in fake_engine.texts[0]
+    [told_before_the_move] = fake_engine.added
+    assert "You now read the main checkout" in told_before_the_move
 
 
 def test_a_reading_fork_holds_up_no_landing(client, pool, factory, fake_engine):
@@ -1910,6 +1945,35 @@ def test_a_failed_merge_is_tried_again_with_its_gates(client, pool, factory):
 
     assert (response.status_code, response.json()["workspace"]["state"]) == (200, "landing")
     assert factory.landings == [{"id": f"ws-{THREAD}"}]
+
+
+@pytest.mark.parametrize(
+    ("merge", "failure"),
+    [
+        pytest.param({"step": "landing", "fix_attempt": 2}, "gates", id="fixes-used-up"),
+        pytest.param({"step": "landing"}, "moved", id="no-fix-can-help"),
+        pytest.param({"step": "waiting"}, None, id="turn-interrupted"),
+    ],
+)
+def test_the_work_planned_for_after_a_failed_merge_follows_the_next_one(client, pool, factory, fake_engine, merge, failure):
+    _store_raw(pool, "follow_up", STORED_MERGE | merge)
+    if failure is not None:
+        factory.view_of(f"ws-{THREAD}")["state"] = "landing"
+        factory.fail_landing(failure)
+    fake_engine.outcome = engine.TurnOutcome("interrupted")
+    _advance(pool)
+    [notice] = _notices(pool)
+
+    factory.land_refusal = FactoryCallError("refused", "the target is locked")
+    assert client.post(f"/api/threads/{THREAD}/workspace/retry").status_code == 409
+    factory.land_refusal = None
+    assert client.post(f"/api/threads/{THREAD}/workspace/retry").status_code == 200
+    factory.view_of(f"ws-{THREAD}").update(state="landed", path=None)
+    _workspace(client)
+
+    assert "The agent was not woken to go on" in notice
+    assert _stored_raw(pool, "follow_up") == STORED_WAKE
+    assert _stored_raw(pool, "failed_merge_plan") is None
 
 
 def _click_merge(client) -> dict[str, Any]:

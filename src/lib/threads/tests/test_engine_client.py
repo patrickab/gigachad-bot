@@ -195,6 +195,42 @@ async def test_the_directory_follows_the_event_stream(monkeypatch):
     assert gone == []
 
 
+@pytest.mark.parametrize(
+    "overtaking",
+    [{"type": "session.updated", "summary": SESSION | {"status": "idle"}}, {"type": "turn.ended"}],
+    ids=["event with the summary", "event without it"],
+)
+@pytest.mark.parametrize("is_listed_read", [False, True], ids=["direct read", "read for a list"])
+async def test_a_read_that_an_event_overtook_does_not_bring_back_the_older_status(monkeypatch, overtaking, is_listed_read):
+    answer_dialogs = asyncio.Event()
+    status = "running"
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        if json.loads(request.content)["method"] == "getSession":
+            return httpx.Response(200, json={"result": SESSION | {"status": status}})
+        await answer_dialogs.wait()
+        return httpx.Response(200, json={"result": []})
+
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(handle))
+    events = _directory_stream(monkeypatch)
+    engine.start_directory()
+    try:
+        await engine.list_threads([])  # until the stream is connected
+        read = engine.list_threads([THREAD_ID]) if is_listed_read else engine.get_thread(THREAD_ID)
+        reading = asyncio.create_task(read)
+        await _settled()
+        status = "idle"
+        await events.put(overtaking | {"session": THREAD_ID, "cursor": "1"})
+        await _settled()
+        answer_dialogs.set()
+        await reading
+        [listed] = await engine.list_threads([THREAD_ID])
+    finally:
+        await engine.stop_directory()
+
+    assert listed.status == "idle"
+
+
 async def test_a_reconnected_stream_forgets_what_it_may_have_missed(monkeypatch):
     fake = _fake(monkeypatch, {"getSession": SESSION, "pendingDialogs": []})
     events = _directory_stream(monkeypatch)

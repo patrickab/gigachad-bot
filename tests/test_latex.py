@@ -187,6 +187,15 @@ def test_a_failed_build_is_repeated_with_the_force_flag_only_when_it_wrote_no_ne
     assert ["-g" in run.split() for run in runs.read_text(encoding="utf-8").splitlines()] == forced_runs
 
 
+def test_latexmk_gets_no_backend_variables_and_is_marked_as_the_backends(document, tmp_path, monkeypatch):
+    monkeypatch.setenv("GIGACHAD_DATABASE_URL", "postgresql://backend-only")
+    fake_latexmk(tmp_path, monkeypatch, 'echo "${GIGACHAD_DATABASE_URL-none} ${GIGACHAD_PROCESS_OWNER%%:*}" > env.txt')
+
+    asyncio.run(latex.build(document))
+
+    assert (document.parent / "env.txt").read_text().split() == ["none", str(os.getpid())]
+
+
 def test_build_runs_no_latexmkrc_of_the_documents_folder(tex_client, document, tmp_path, monkeypatch):
     marker = tmp_path / "rc-was-read"
     (document.parent / "latexmkrc").write_text(f'system("touch {marker}");\n', encoding="utf-8")

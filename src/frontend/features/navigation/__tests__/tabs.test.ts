@@ -1,7 +1,7 @@
 // The rules of the open tabs, without a view: what opening, moving, renaming and deleting an item does to them.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { newPiItem, piThreadOf, showingItem, tabSurface, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, piThreadOf, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { factoryItem } from "@/features/factory/items"
 import { nextTab, parseSavedTabs, relocatedTab, renamedTab, tabLocation, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab } from "../tabs"
 
@@ -152,7 +152,7 @@ describe("texBufferShown", () => {
   it("moves the item to the file and keeps its session, chat and folder", () => {
     const tab = { ...tabWith({ kind: "workbench", path: "/repo/paper/main.tex", projectSlug: "proj", texFolder: "/repo/paper", chat: { sessionId: "p1" } }), itemHidden: true }
     const shown = texBufferShown(tab, "/repo/paper/refs.bib")
-    expect(tabSurface(shown)).toBe("workbench")
+    expect(shownItem(shown)?.kind).toBe("workbench")
     expect(shown.workspaceItem).toEqual({
       kind: "workbench", path: "/repo/paper/refs.bib", projectSlug: "proj", texFolder: "/repo/paper", chat: { sessionId: "p1" }, sessionKey: "/repo/paper/main.tex",
     })
@@ -268,7 +268,7 @@ describe("Pi tabs", () => {
     const item = newPiItem("/home/me/git/app/", "proj")
     expect(item).toEqual({ kind: "pi", path: "app", projectSlug: "proj", pi: { threadId: null, repo: "/home/me/git/app" } })
     const tab = { ...nextTab(), ...showingItem(item) }
-    expect(tabSurface(tab)).toBe("pi")
+    expect(shownItem(tab)?.kind).toBe("pi")
     expect(tabLocation(tab, () => undefined)).toEqual({ category: "code", file: "app" })
   })
 })
@@ -276,7 +276,7 @@ describe("Pi tabs", () => {
 describe("factory tabs", () => {
   it("locates a board by its repo's folder and a task as a task, a renamed tab by its name", () => {
     const board = { ...nextTab(), ...showingItem(factoryItem("/home/me/git/app")) }
-    expect(tabSurface(board)).toBe("factory")
+    expect(shownItem(board)?.kind).toBe("factory")
     expect(tabLocation(board, () => undefined)).toEqual({ category: "factory", file: "app" })
     const task = { ...nextTab(), ...showingItem(factoryItem("/home/me/git/app", "0123456789abcdef0123456789abcdef")) }
     expect(tabLocation(task, () => undefined)).toEqual({ category: "factory", file: "task" })

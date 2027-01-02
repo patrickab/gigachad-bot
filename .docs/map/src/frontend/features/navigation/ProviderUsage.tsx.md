@@ -2,29 +2,33 @@
 
 Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset.
 
-Each account shows a meter per limit and expands to the reset times. The section also opens the usage dashboard with token and cost history. A separate poll component, mounted once by the app shell, keeps the numbers current.
+Each provider shows a meter and percentage per limit; a card with the reset times and API credits opens when a mouse rests on a percentage, or on a click, tap or Enter on the meters. The section also opens the usage dashboard with token and cost history. A separate poll component, mounted once by the app shell, keeps the numbers current.
 
 Consumes:
 - The shared provider usage resource, whose reports hold limit windows with percent and reset time
 - The sidebar's collapsed flag, host access and the device setting for whether the section is expanded
-- Claude API credits, shown as one more limit of the Anthropic row
+- Claude API keys' credits, for host access, shown as one more limit of the Anthropic row
 
 Provides:
 - A five-minute refresh of provider usage while the sidebar is open, also while the page is hidden
 - Manual refresh and the entry to the usage dashboard
-- The Claude account chooser under the Anthropic row for logins with host access
+- The Claude account chooser beside the Anthropic row's name for logins with host access
 
 Invariants:
 - The poll component must be mounted once: the section itself loads usage only through its refresh button
 
 State:
-- Whether the section is expanded is a device setting; expanded accounts and the open dashboard are local
+- Whether the section is expanded is a device setting; the open dashboard and the open reset card are local
 
 Facts:
 - Previews and agents' browsers show and poll nothing, because Anthropic refuses usage lookups that come too often
-- With host access and no Anthropic report a stand-in row is added, so an account can still be chosen
-- The section renders nothing when there are no accounts and loading did not fail
-- A failed load shows here as unavailable and not in the startup error banner
+- With host access and reports that lack Anthropic a stand-in row is added, so an account can still be chosen
+- The section renders nothing when the reports are empty and loading did not fail
+- A failed load shows here as unavailable, as the resource is read quietly
+- The API limit sums all accounts and counts only gigachad's own calls, as Anthropic does not tell the balance; an exhausted account counts as fully spent
+- The Anthropic row reloads accounts and key credits every five minutes and with each changed report, because Pi switches accounts by itself
+- The reset card is a user-approved exception to the UI guide's rule against hover tooltips
+- Refresh and dashboard buttons show on hover or focus with a mouse and stay visible without hover
 
 ## Directory
 

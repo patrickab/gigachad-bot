@@ -2,13 +2,14 @@
 // and its row then shows whether it arrived.
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useTabActive } from "@/contexts/TabContext"
 import { useNowMs } from "@/hooks/useNowMs"
 import { usePageVisible } from "@/hooks/usePolling"
+import { useAnnouncedResource } from "@/hooks/useResource"
 import {
-  isThreadSocketOpen, listDecided, NOTICE_REST_MS, observeFactoryChanges, observeThreadSocket, overruleDecided, pacedRuns,
+  decidedResource, isThreadSocketOpen, NOTICE_REST_MS, observeFactoryChanges, observeThreadSocket, overruleDecided, pacedRuns,
 } from "@/lib/client"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 import { formatAge } from "@/lib/domain/factory"
@@ -28,24 +29,10 @@ export function useDecidedForYou(origin: string, isShown: boolean): {
   readError: string | null
   refresh: () => void
 } {
-  const [entries, setEntries] = useState<readonly DecidedEntry[]>(NO_ENTRIES)
-  const [readError, setReadError] = useState<string | null>(null)
-  const latestRead = useRef(0)
+  const { value: entries = NO_ENTRIES, error: readError, readAgain: refresh } = useAnnouncedResource(decidedResource(origin))
   const isPageVisible = usePageVisible()
   const isTabActive = useTabActive()
   const isVisible = isPageVisible && isTabActive && isShown
-  const refresh = useCallback(() => {
-    const read = ++latestRead.current
-    const isCurrent = () => read === latestRead.current
-    return listDecided(origin).then(
-      (decided) => {
-        if (!isCurrent()) return
-        setEntries(decided)
-        setReadError(null)
-      },
-      (failure) => isCurrent() && setReadError(describeError(failure)),
-    )
-  }, [origin])
   useEffect(() => {
     if (!isVisible) return
     // The entries come from the factory's log and the database, each announced on its own socket
@@ -146,7 +133,7 @@ function OverruleField({ entry, onOverruled }: { entry: DecidedEntry; onOverrule
   }
   return (
     <div className="flex min-w-0 flex-col gap-1 pl-3">
-      <AnswerField label="Correction" hasSendButton onSend={overrule} />
+      <AnswerField draftKey={`overrule:${entry.id}`} label="Correction" hasSendButton onSend={overrule} />
       <ErrorText className="whitespace-pre-wrap break-words">{error}</ErrorText>
     </div>
   )

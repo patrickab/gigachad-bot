@@ -2,7 +2,6 @@
 // Importing this module registers it.
 "use client"
 
-import type { ReactNode } from "react"
 import { Factory } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { isRecord } from "@/lib/utils"
@@ -10,28 +9,8 @@ import { factoryCard } from "./factoryCard"
 import { ConventionalTitleCells } from "./FactoryCard"
 import { FactoryEvent } from "./factoryView"
 import { registerToolRenderer } from "./renderers"
-import { PairedResult } from "@/features/conversation/tools/DiffView"
 import { RowFigures } from "@/features/conversation/tools/RowFigures"
-import { runResultText, ToolRowFrame } from "@/features/conversation/tools/ToolRowFrame"
-import { WholeOutput } from "@/components/content/WholeOutput"
-import type { ToolRun } from "./types"
-
-export function RowDetails({ children }: { children: ReactNode }) {
-  return <div className="space-y-1 px-2 py-1.5 text-[11px]">{children}</div>
-}
-
-/** A finished run's result, collapsed. */
-export function ResultDisclosure({ run }: { run: ToolRun | undefined }) {
-  const text = runResultText(run)
-  if (text === null || run?.running) return null
-  return (
-    <Disclosure summary="Result">
-      <WholeOutput text={text} shortened={run?.result?.shortened}>
-        {(wholeText) => <PairedResult text={wholeText} isEmpty={text.trim() === ""} isError={run?.isError === true} />}
-      </WholeOutput>
-    </Disclosure>
-  )
-}
+import { ResultDisclosure, RowDetails, runResultText, ToolRowFrame } from "@/features/conversation/tools/ToolRowFrame"
 
 /** An action without a verb, e.g. of an old transcript, shows its raw name. */
 const VERBS: Record<string, string> = {

@@ -42,7 +42,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ChatListing`](#interface-ChatListing) | type | ×5 | ×16 | A chat of the user, project chats included. | `src/frontend/lib/client/api/chat.ts:93` |
-| [`loadChatHistory`](#interface-loadChatHistory) | function | ×4 | ×6 |  | `src/frontend/lib/client/api/chat.ts:47-51` |
+| [`loadChatHistory`](#interface-loadChatHistory) | function | ×5 | ×7 |  | `src/frontend/lib/client/api/chat.ts:47-51` |
 | [`cascadeDelete`](#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:87-90` |
 | [`listAllChats`](#interface-listAllChats) | function | ×2 | ×2 | Every chat of the user, newest first. | `src/frontend/lib/client/api/chat.ts:102-105` |
 | [`searchChats`](#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:108-111` |
@@ -73,7 +73,7 @@ A chat of the user, project chats included.
 
 <a id="interface-loadChatHistory"></a>
 
-**`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:47-51` · function · ×4 files · ×6 uses
+**`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:47-51` · function · ×5 files · ×7 uses
 
 ```ts
 export async function loadChatHistory(filename: string): Promise<ChatHistory>

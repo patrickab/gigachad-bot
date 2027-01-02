@@ -1,7 +1,7 @@
 // Composer chips: labeled text staged above a conversation's draft and appended to its next message, e.g. a file selection or a large paste.
 "use client"
 
-import { createDraftStore, useDraftValue } from "./draftStore"
+import { createDraftStore, useDraftValue } from "@/lib/draftStore"
 
 export interface ComposerChip {
   id: string

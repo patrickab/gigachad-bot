@@ -6,6 +6,8 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 
 `AppEntry.tsx` first decides whether the app may start: a desktop app without a server address asks for one, and no request is sent before that. `App.tsx` then mounts the providers that load the shared data, and `AppShell.tsx` connects the tabs, which the navigation feature's tab manager holds, with the rest: through it a request to open something from the sidebar, a picker, a link or a notification becomes a tab switch, a new tab or a change of the current tab. Some requests do not pass it: the tab picker switches tabs itself, and a view can change what its own tab shows. Inside a tab, `TabContent.tsx` runs the chat through `useTabChat.ts` and hands it to `WorkspaceSurface.tsx`, which picks the view and top bar from the tab's item. The chat keeps running while its tab shows something else, and messages stay in the tab so that a streamed reply does not redraw the rest of the app.
 
+Closing, replacing or floating what a tab shows ends its editors, so their unsaved text is stored first through the editor feature's `openDocuments`: `AppShell.tsx` hands the tab manager the function that saves, `TabContent.tsx` lets a tab's id stand for all its editors, and the surface's close buttons, `FloatViewButton.tsx` and `CanvasLedge.tsx` leave only once the save went through.
+
 ## Boundaries
 
 - Only the app's page level (`src/frontend/app/`) imports from here, and only the app entry; features never do
@@ -16,7 +18,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 
 - Let a tab show a new kind of item: `src/frontend/app/_components/WorkspaceSurface.tsx`
 - Change which tab opens when a project is chosen: `src/frontend/app/_components/AppShell.tsx`
-- Add a dialog or picker that stays open over every tab: `src/frontend/app/_components/AppChrome.tsx`
+- Change how leaving, floating or moving a tab's item treats unsaved text: `src/frontend/app/_components/CanvasLedge.tsx`, `src/frontend/app/_components/FloatViewButton.tsx`, `src/frontend/app/_components/WorkspaceSurface.tsx`
 - Change how a new chat starts an agent session in a folder: `src/frontend/app/_components/TabContent.tsx`
 - Change a chat's shortcuts, saving or loading: `src/frontend/app/_components/useTabChat.ts`
 - Allow startup links to open another kind of item: `src/frontend/app/_components/AppShell.tsx`, `src/frontend/app/_components/deepLink.ts`
@@ -30,13 +32,13 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
 | [`App.tsx`](_components/App.tsx.md)                           | The root of the desktop app: wraps the shell in the data every tab shares, such as settings and projects. |
-| [`AppChrome.tsx`](_components/AppChrome.tsx.md)               | The frame shown once around all tabs: the sidebar, the pickers, the prompt editor, the store and the machines window. |
+| [`AppChrome.tsx`](_components/AppChrome.tsx.md)               | The frame shown once around all tabs: the sidebar, the pickers and the windows the settings menu opens. |
 | [`AppEntry.dev.tsx`](_components/AppEntry.dev.tsx.md)         | Development stand-in for the app entry that renders the app in the browser only. |
 | [`AppEntry.tsx`](_components/AppEntry.tsx.md)                 | Decides at startup whether to show the app or, in a desktop app without a server, the server-address prompt. |
 | [`AppShell.tsx`](_components/AppShell.tsx.md)                 | The app's shell: holds the tabs, routes requests to open something to the right one, and runs the app-wide watchers. |
 | [`AppSidebar.tsx`](_components/AppSidebar.tsx.md)             | Connects the app's one sidebar to the tab in front, kept apart from the chat so streaming never re-renders it. |
 | [`CanvasLedge.tsx`](_components/CanvasLedge.tsx.md)           | The ledge of a canvas that fills the center: it takes the canvas into the left sidebar, and what it was opened over… |
-| [`FloatViewButton.tsx`](_components/FloatViewButton.tsx.md)   | Buttons that move what a tab shows into a floating window, by clicking or dragging them out. |
+| [`FloatViewButton.tsx`](_components/FloatViewButton.tsx.md)   | Button that moves what a tab shows into a floating window, by clicking or dragging it out. |
 | [`TabContent.tsx`](_components/TabContent.tsx.md)             | The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog. |
 | [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | Picks what a tab shows (chat, agent, document, workbench, factory, view, plugin) and the top bar to match. |
 | [`deepLink.ts`](_components/deepLink.ts.md)                   | Reads the `?open=` link parameter that tells the app which chat or workspace item to show at startup. |
@@ -75,6 +77,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 - [`src/frontend/features/schedules/`](../features/schedules.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/features/sharing/`](../features/sharing.md)
+- [`src/frontend/features/threads/`](../features/threads.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
 - [`src/frontend/features/zettelkasten/`](../features/zettelkasten.md)
 - [`src/frontend/hooks/`](../hooks.md)

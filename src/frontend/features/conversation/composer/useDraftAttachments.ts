@@ -6,8 +6,8 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { uploadFile, attachReference, objectUrlOf, releaseObjectUrl } from "@/lib/client"
 import { attachmentText, isImageAttachment, readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/conversation/attachments"
 import type { Attachment } from "@/lib/domain/types"
+import { createDraftStore, useDraftValue } from "@/lib/draftStore"
 import { describeError } from "@/lib/utils"
-import { createDraftStore, useDraftValue } from "./draftStore"
 
 export type StoreFile = (file: File) => Promise<Attachment>
 
@@ -74,6 +74,11 @@ function updateAttachments(key: string, update: (attachments: Attachment[]) => A
   fileStore.write(key, { ...files, attachments: update(files.attachments) })
 }
 
+/** Add `attachment`, replacing the draft's copy of the same file (`url`), which keeps its name. */
+export function addDraftAttachment(draftKey: string, attachment: Attachment): void {
+  updateAttachments(draftKey, (prev) => withFile(prev, attachment))
+}
+
 export function clearDraftAttachments(draftKey: string): void {
   if (fileStore.read(draftKey).attachments.length > 0) fileStore.write(draftKey, NO_FILES)
 }
@@ -90,8 +95,11 @@ export function moveDraftAttachments(from: string, to: string, fitting: (attachm
   fileStore.write(from, NO_FILES)
 }
 
-/** The attachments of the composer of `draftKey`, with their uploads and the preview of one of them; null keeps them in memory only. */
-export function useDraftAttachments(chatId: string, slug: string | null, draftKey: string | null) {
+/**
+ * The attachments of the composer of `draftKey`, with their uploads and the preview of one of them; null keeps them in memory only.
+ * `onDiscard` (a stable function) gets each stored attachment the user removes, or whose upload he cancelled.
+ */
+export function useDraftAttachments(chatId: string, slug: string | null, draftKey: string | null, onDiscard?: (attachment: Attachment) => void) {
   const { key, value: { attachments, unchosen } } = useDraftValue(fileStore, draftKey)
   // A new chat may get its file, and so another key, while an upload runs
   const currentKey = useRef(key)
@@ -105,9 +113,12 @@ export function useDraftAttachments(chatId: string, slug: string | null, draftKe
   const replaceNamed = (name: string, update: (attachment: Attachment) => Attachment) =>
     updateAttachments(key, (prev) => prev.map((a) => a.name === name ? update(a) : a))
 
-  /** Add `attachment`, replacing the draft's copy of the same file (`url`), which keeps its name. */
-  const add = useCallback((attachment: Attachment) => updateAttachments(key, (prev) => withFile(prev, attachment)), [key])
-  const remove = (name: string) => updateAttachments(key, (prev) => prev.filter((a) => a.name !== name))
+  const add = useCallback((attachment: Attachment) => addDraftAttachment(key, attachment), [key])
+  const remove = (name: string) => {
+    const removed = fileStore.read(key).attachments.find((a) => a.name === name)
+    updateAttachments(key, (prev) => prev.filter((a) => a !== removed))
+    if (removed) onDiscard?.(removed)
+  }
   const clear = () => clearDraftAttachments(key)
   /** Put `sent` back before the files attached since. */
   const restore = (sent: Attachment[]) => updateAttachments(key, (since) => since.reduce(withFile, sent))
@@ -117,8 +128,9 @@ export function useDraftAttachments(chatId: string, slug: string | null, draftKe
     const id = nextUploadId.current++
     setUploadError(null)
     setPendingUploads((prev) => [...prev, { id, attachment: { name, mime: file.type, url: objectUrlOf(file), active: true } }])
-    const settle = (apply: () => void) => {
-      if (!cancelledUploads.current.delete(id)) apply()
+    const settle = (apply: () => void, onCancelled?: () => void) => {
+      if (cancelledUploads.current.delete(id)) onCancelled?.()
+      else apply()
       setPendingUploads((prev) => prev.filter((pending) => pending.id !== id))
       releaseObjectUrl(file)
     }
@@ -130,10 +142,10 @@ export function useDraftAttachments(chatId: string, slug: string | null, draftKe
           attachments: withAttached(files.attachments, att),
           unchosen: isPdf ? [...files.unchosen, att.url] : files.unchosen,
         })
-      }),
+      }, () => onDiscard?.(att)),
       (reason: unknown) => settle(() => setUploadError(`Could not upload ${name}: ${describeError(reason)}`)),
     )
-  }, [chatId, slug])
+  }, [chatId, slug, onDiscard])
 
   const cancelUpload = (id: number) => {
     cancelledUploads.current.add(id)

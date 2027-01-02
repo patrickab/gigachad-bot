@@ -57,19 +57,20 @@ These modules are how the app works with real files on the host's disk: the fold
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](host_files/file_roots.py.md#interface-FileRoots) | class | ×20 | ×85 |  | `src/lib/host_files/file_roots.py:69-296` |
-| [`DiskFiles`](host_files/disk_files.py.md#interface-DiskFiles) | class | ×6 | ×13 |  | `src/lib/host_files/disk_files.py:44-86` |
+| [`DiskFiles`](host_files/disk_files.py.md#interface-DiskFiles) | class | ×6 | ×13 |  | `src/lib/host_files/disk_files.py:48-93` |
 | [`project_folder`](host_files/project_folder.py.md#interface-project_folder) | function | ×4 | ×4 |  | `src/lib/host_files/project_folder.py:22-25` |
 | [`FileWatcher`](host_files/file_watch.py.md#interface-FileWatcher) | class | ×2 | ×5 | Tells *on_change* the changed paths of one watch set, spelled as the caller gave them. | `src/lib/host_files/file_watch.py:122-206` |
 | [`PostgresFileRootRepository`](host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×2 | ×2 |  | `src/lib/host_files/file_roots_repository.py:40-90` |
 | [`belongs_to`](host_files/project_folder.py.md#interface-belongs_to) | function | ×2 | ×2 | Whether the project is linked to *folder*, or is unlinked and named like it. | `src/lib/host_files/project_folder.py:15-19` |
 | [`CheckoutReport`](host_files/checkout_watch.py.md#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:45-55` |
 | [`CheckoutWatcher`](host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Watches a set of checkouts and tells *on_report* about each by the path the caller gave. | `src/lib/host_files/checkout_watch.py:262-305` |
+| [`FileGoneError`](host_files/disk_files.py.md#interface-FileGoneError) | class | ×1 | ×1 | The file a text was made from is not there any more. | `src/lib/host_files/disk_files.py:21-22` |
 | [`all_mounted_folders`](host_files/file_roots_repository.py.md#interface-all_mounted_folders) | function | ×1 | ×1 | The mounted folders of every user as registered, some with `~` for the home directory. | `src/lib/host_files/file_roots_repository.py:14-18` |
 | [`build_tree`](host_files/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Nodes of the folders and files below *directory*, folders first. Folders without listed files are left out. | `src/lib/host_files/file_walk.py:173-193` |
 | [`fill_placeholder`](host_files/tex_source.py.md#interface-fill_placeholder) | function | ×1 | ×1 | *line* with *path* in place of its first image placeholder, None without one. | `src/lib/host_files/tex_source.py:71-74` |
 | [`folders_shown`](host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | The folders a tree lists: *expanded* ones and the folders directly in them, all in *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:55-66` |
 | [`frame_insertion`](host_files/tex_source.py.md#interface-frame_insertion) | function | ×1 | ×1 | Place a new beamer *frame* after the frame around the cursor, else below the cursor. | `src/lib/host_files/tex_source.py:51-68` |
-| [`holds_root_document`](host_files/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 |  | `src/lib/host_files/latex.py:394-395` |
+| [`holds_root_document`](host_files/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 |  | `src/lib/host_files/latex.py:396-397` |
 | [`list_directories`](host_files/host_access.py.md#interface-list_directories) | function | ×1 | ×1 | The resolved *path* anywhere on the host, `~` expanded, and the names of its subdirectories, hidden ones included. | `src/lib/host_files/host_access.py:93-100` |
 | [`prepare_search`](host_files/file_search.py.md#interface-prepare_search) | function | ×1 | ×1 | List the files now, so that the first search need not wait for it. | `src/lib/host_files/file_search.py:67-69` |
 | [`render_theme_css`](host_files/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS that overrides the app's own color variables, None when there is no usable palette file. | `src/lib/host_files/os_theme.py:12-24` |
@@ -82,7 +83,7 @@ These modules are how the app works with real files on the host's disk: the fold
 class FileRoots
 ```
 
-**`DiskFiles`** · `src/lib/host_files/disk_files.py:44-86` · class · ×6 files · ×13 uses
+**`DiskFiles`** · `src/lib/host_files/disk_files.py:48-93` · class · ×6 files · ×13 uses
 
 ```python
 class DiskFiles
@@ -136,6 +137,14 @@ class CheckoutWatcher
 
 Watches a set of checkouts and tells *on_report* about each by the path the caller gave.
 
+**`FileGoneError`** · `src/lib/host_files/disk_files.py:21-22` · class · ×1 files · ×1 uses
+
+```python
+class FileGoneError(Exception)
+```
+
+The file a text was made from is not there any more.
+
 **`all_mounted_folders`** · `src/lib/host_files/file_roots_repository.py:14-18` · function · ×1 files · ×1 uses
 
 ```python
@@ -183,7 +192,7 @@ Place a new beamer *frame* after the frame around the cursor, else below the cur
 From the preamble or behind the document it goes to the document's end, or right below `\begin{document}` when the end is
 missing. Blank lines part it from its neighbours, the cursor lands on its `\begin{frame}` line.
 
-**`holds_root_document`** · `src/lib/host_files/latex.py:394-395` · function · ×1 files · ×1 uses
+**`holds_root_document`** · `src/lib/host_files/latex.py:396-397` · function · ×1 files · ×1 uses
 
 ```python
 def holds_root_document(folder: Path) -> bool

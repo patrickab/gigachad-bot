@@ -124,6 +124,7 @@ function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClos
     emptyText={loading ? (words.length > 0 ? "Searching…" : "Loading…") : "No chats"}
     renderItem={(entry) => <ChatRow entry={entry} query={search.query} now={now} />}
     renderPreview={(entry) => <ChatPreview chat={entry.chat} />}
+    previewHasControls
     onPick={({ chat, match }) => {
       if (match) onOpenChat(chat.historyFile, match.qaIndex, { query: search.query, role: match.role, ordinal: match.ordinal })
       else onOpenChat(chat.historyFile)

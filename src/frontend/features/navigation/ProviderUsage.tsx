@@ -30,7 +30,7 @@ const LazyUsageDashboard = dynamic(
 const REFRESH_INTERVAL_MS = 5 * 60_000
 const HIGH_USAGE_PERCENT = 100
 
-const HEADER_ACTION_CLASS = "absolute top-0.5 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/usage:opacity-100 disabled:opacity-100 [@media(hover:none)]:opacity-100"
+const HEADER_ACTION_CLASS = "absolute top-0.5 rounded p-1 text-ink-faint hidden-until-hover transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/usage:opacity-100 disabled:opacity-100"
 
 /** Shown while Pi has no Claude login, so the owner can still choose or add an account. */
 const NO_CLAUDE_LOGIN: ProviderUsageReport = { provider: "anthropic", no_limits: true, windows: [] }

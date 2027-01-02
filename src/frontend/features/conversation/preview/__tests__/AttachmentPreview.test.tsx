@@ -1,8 +1,22 @@
 // An image preview opens outside the element that asked for it, which may clip it, yet leaves the screen with its tab.
-import { fireEvent, render, screen } from "@testing-library/react"
+// A text preview in Neovim tells why its text could not be saved.
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { Attachment } from "@/lib/domain/types"
 import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
+import type { ContentChange } from "@/features/conversation/preview/AttachmentView"
+import { NeovimAttachment } from "@/features/conversation/preview/NeovimAttachment"
+import { saveOpenDocument } from "@/features/editor/openDocuments"
+
+/** `:w` of the stubbed Neovim, which `saveUnsaved` runs too. */
+const neovim = vi.hoisted(() => ({ write: async (): Promise<unknown> => undefined }))
+vi.mock("@/features/editor/NeovimEditor", () => ({
+  NeovimEditor: () => null,
+  useNeovimTerminal: (_document: unknown, save: (text: string, path: string, base: string) => Promise<unknown>) => {
+    neovim.write = () => save("typed", "notes.md", "stored")
+    return { saveUnsaved: () => neovim.write(), terminal: null, status: { state: "running" }, restart: () => {} }
+  },
+}))
 
 const tab = vi.hoisted(() => ({ isActive: true }))
 vi.mock("@/contexts/TabContext", async (importOriginal) => ({
@@ -12,6 +26,17 @@ vi.mock("@/contexts/TabContext", async (importOriginal) => ({
 const image = { name: "plot.png", mime: "image/png", url: "/plot.png" } as Attachment
 
 beforeEach(() => { tab.isActive = true })
+
+it("drops the reason of a refused save once :w succeeds", async () => {
+  const onContentChange = vi.fn<ContentChange>().mockRejectedValueOnce(new Error("Disk full"))
+  const attachment = { name: "notes.md", mime: "text/markdown", content: "stored" } as Attachment
+  render(<NeovimAttachment editorId="preview" attachment={attachment} content="stored" onContentChange={onContentChange} onClose={vi.fn()} />)
+  await act(async () => { await saveOpenDocument("preview") })
+  expect(screen.getByRole("alert")).toHaveTextContent("Disk full")
+
+  await act(async () => { await neovim.write() })
+  expect(screen.queryByRole("alert")).toBeNull()
+})
 
 it("opens an image outside its transcript and closes it", async () => {
   const onClose = vi.fn()

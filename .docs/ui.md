@@ -12,8 +12,9 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
   - The finer state is only in the tooltip and accessible name. Unread is the weight of the title, never a dot of its own. Only what works right now moves.
   - The factory's tree, pages and graph draw plans and tasks with the same looks (`planGraph/StateDot.tsx`) and add two quiet signs: a minus for blocked, a cross for cancelled.
   - A new state joins one of the five; a sixth look needs something the user would do differently.
-- **Notifications** interrupt only for a session that needs the user or finished work he waits for; the rules live in `features/pi/notificationRules.ts`.
+- **Notifications** interrupt only for a session that needs the user or finished work he waits for; the rules live in `features/threads/notificationRules.ts`.
 - **Progressive disclosure**: secondary controls appear on hover or focus, and common actions stay one click away.
+  - A control revealed on hover is hidden with `hidden-until-hover`, not `opacity-0`, so a touch screen shows it.
 - **Consistent**: new controls copy the shape, size, colors and states of their neighbors.
 - **Stable**: adding a control must not shift or resize existing ones.
 - **Shared primitives**: reuse the components in `src/frontend/components/ui/` before writing custom markup. Extend a primitive if it falls short, rather than forking a one-off.
@@ -58,7 +59,7 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - Use consistent keybindings: Enter confirms, Esc cancels or closes, Shift+Enter inserts a newline in multiline inputs. The composer's markdown draft is the exception: Enter and Shift+Enter insert a newline, Ctrl+Enter sends. A block opened in rendered markdown is another: Enter continues the list or adds a line, Ctrl+Enter or leaving it saves; where the file is saved while typing, Esc closes it and keeps the text.
 - A shortcut of a single key without a modifier goes through `usePlainKeys`. Taken: `f` click hints, `t` terminal; in a session `d` diff, `i` findings, `b` the agent's browser, `p` preview.
 - Alt and a letter works from anywhere, also while typing: `a` sessions, `c` chats, `p` factory, `i` findings, `m` memory, `z` zettelkasten, `t` new tab, `w` close tab, `d` project dashboard, `v` factory cards, `s`, `o`, `x`, `r` for files and documents; beside a LaTeX file or notebook `1` opens and closes the chat, `2` shows the PDF or cells, `3` the editor; beside a Markdown file only `2`, which hides and shows it.
-- Every canvas that pans and zooms takes its wheel from `useWheelGestures`, or from `listenToWheelGestures` (`lib/wheelGestures.ts`) outside React: two fingers on a trackpad pan, a pinch or a mouse wheel zooms.
+- Every canvas that pans and zooms takes its wheel from `useWheelGestures`, or from `listenToWheelGestures` (`lib/wheelGestures.ts`) outside React: two fingers on a trackpad pan, a pinch or a mouse wheel zooms. Two fingers on a touch screen come from `useTwoFingerGesture`, or from `listenToTwoFingerGesture` (`lib/twoFingerGesture.ts`). `useCameraGestures` joins both and adds the glide after a wheel zoom: a new surface starts there, also one drawn with React Flow (`flowCamera`). A PDF uses the same two, but a plain wheel scrolls it: only Ctrl/Cmd + wheel, a pinch and two fingers zoom.
 - Keep accessible labels and meaningful errors, they are not instructional hints.
 - No hover tooltips, except on rendered markdown, the state dot of a session (its finer state), the composer's send button (it names the send keys) and, approved by the user, the percentages of the sidebar's usage meters (a card at the cursor with the reset times and API credits, on touch by a tap).
 - While the backend is unreachable, the composer refuses sends and new uploads and says so in a status line above the draft. One failing live stream does not block it. The sidebar foot and the mobile header show the state of the live streams.

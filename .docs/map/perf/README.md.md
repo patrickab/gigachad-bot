@@ -19,6 +19,7 @@ Facts:
 - The review and translation tables except workspace reviews, and the tool call texts, contain prompts, commands or code; deleting a session or a wave does not delete the review and translation rows
 - `python -m perf.session_cleanup` only counts; with `--delete` it removes tool output from Pi's session files for good
 - Long frames the page slept through are left out only in records from 2026-12-31 on, so a comparison across that change has to leave them out on both sides
+- Older phone records count tool calls and other transcript items in a session's size class, so their size classes do not compare with newer ones
 
 ## Directory
 

@@ -10,7 +10,7 @@ Consumes:
 Provides:
 - JSON answers validated against the adapter's model
 - Two base models that read camelCase or snake_case names and ignore unknown fields: one written in snake_case, one frozen and written in camelCase; generated answer models build on them
-- Three failures for the routes to map: unreachable (503), unknown answer shape (502), refusal with the service's own status and message
+- Three failures for the routes to map: unreachable (503), unknown answer shape (502), refusal with the service's own status, message and, where an adapter passes one, reason
 - Sending with the caller's request headers; a 304 is returned as an answer, not raised as a refusal
 - Header filtering for proxied messages, without connection-specific fields
 - Closing of all pooled connections at the app's shutdown
@@ -74,6 +74,7 @@ Facts:
 - [`src/lib/threads/scheduled_tasks.py`](../threads/scheduled_tasks.py.md)
 - [`src/lib/threads/spare_threads.py`](../threads/spare_threads.py.md)
 - [`src/lib/threads/thread_secrets.py`](../threads/thread_secrets.py.md)
+- [`src/lib/threads/thread_sends.py`](../threads/thread_sends.py.md)
 - [`src/lib/threads/thread_ui_parts.py`](../threads/thread_ui_parts.py.md)
 - [`src/lib/threads/thread_workspaces.py`](../threads/thread_workspaces.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](../threads/workspace_follow_ups.py.md)
@@ -83,36 +84,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×19 | ×33 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
-| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
-| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×18 | ×26 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
-| [`ContractModel`](#interface-ContractModel) | class | ×14 | ×154 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
-| [`validate_answer`](#interface-validate_answer) | function | ×5 | ×6 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:99-109` |
-| [`forwardable_headers`](#interface-forwardable_headers) | function | ×4 | ×4 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
-| [`tls_context`](#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:58-60` |
-| [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
-| [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:68-76` |
-| [`unreachable`](#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:86-91` |
-| [`AnswerModel`](#interface-AnswerModel) | class | ×2 | ×36 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:39-48` |
+| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×20 | ×35 | The upstream service refused the request: `status`, `message` and the `reason`, where it names one, are its own. | `src/lib/foundation/upstream.py:31-37` |
+| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×20 | ×32 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
+| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×19 | ×27 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
+| [`ContractModel`](#interface-ContractModel) | class | ×15 | ×155 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:52-55` |
+| [`validate_answer`](#interface-validate_answer) | function | ×5 | ×6 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:100-110` |
+| [`forwardable_headers`](#interface-forwardable_headers) | function | ×4 | ×4 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:80-83` |
+| [`tls_context`](#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:59-61` |
+| [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:113-179` |
+| [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:69-77` |
+| [`unreachable`](#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:87-92` |
+| [`AnswerModel`](#interface-AnswerModel) | class | ×2 | ×36 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:40-49` |
 | [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×8 |  | `src/lib/foundation/upstream.py:18` |
-| [`upstream_url`](#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:63-65` |
+| [`upstream_url`](#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:64-66` |
 | [`HOP_BY_HOP_HEADERS`](#interface-HOP_BY_HOP_HEADERS) | constant | ×0 | ×0 |  | `src/lib/foundation/upstream.py:15-17` |
 | [`MAX_NAMED_FAULTS`](#interface-MAX_NAMED_FAULTS) | constant | ×0 | ×0 |  | `src/lib/foundation/upstream.py:19` |
-| [`close_clients`](#interface-close_clients) | function | ×0 | ×0 | Close the pooled connections of every `UpstreamClient`. | `src/lib/foundation/upstream.py:181-186` |
+| [`close_clients`](#interface-close_clients) | function | ×0 | ×0 | Close the pooled connections of every `UpstreamClient`. | `src/lib/foundation/upstream.py:182-187` |
 
 <a id="interface-UpstreamRequestFailed"></a>
 
-**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:31-36` · class · ×19 files · ×33 uses
+**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:31-37` · class · ×20 files · ×35 uses
 
 ```python
 class UpstreamRequestFailed(Exception)
 ```
 
-The upstream service refused the request, `status` and `message` are its own.
+The upstream service refused the request: `status`, `message` and the `reason`, where it names one, are its own.
 
 <a id="interface-UpstreamUnavailable"></a>
 
-**`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:23-24` · class · ×19 files · ×31 uses
+**`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:23-24` · class · ×20 files · ×32 uses
 
 ```python
 class UpstreamUnavailable(Exception)
@@ -122,7 +123,7 @@ The upstream service does not answer.
 
 <a id="interface-UpstreamContractError"></a>
 
-**`UpstreamContractError`** · `src/lib/foundation/upstream.py:27-28` · class · ×18 files · ×26 uses
+**`UpstreamContractError`** · `src/lib/foundation/upstream.py:27-28` · class · ×19 files · ×27 uses
 
 ```python
 class UpstreamContractError(Exception)
@@ -132,7 +133,7 @@ The upstream service answered in an unknown shape.
 
 <a id="interface-ContractModel"></a>
 
-**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×14 files · ×154 uses
+**`ContractModel`** · `src/lib/foundation/upstream.py:52-55` · class · ×15 files · ×155 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -142,7 +143,7 @@ A frozen model in camelCase that is written in camelCase: it reads both names an
 
 <a id="interface-validate_answer"></a>
 
-**`validate_answer`** · `src/lib/foundation/upstream.py:99-109` · function · ×5 files · ×6 uses
+**`validate_answer`** · `src/lib/foundation/upstream.py:100-110` · function · ×5 files · ×6 uses
 
 ```python
 def validate_answer[Result](result: type[Result], content: bytes, *, label: str, path: str) -> Result
@@ -152,7 +153,7 @@ def validate_answer[Result](result: type[Result], content: bytes, *, label: str,
 
 <a id="interface-forwardable_headers"></a>
 
-**`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×4 files · ×4 uses
+**`forwardable_headers`** · `src/lib/foundation/upstream.py:80-83` · function · ×4 files · ×4 uses
 
 ```python
 def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[str] = frozenset()) -> list[tuple[str, str]]
@@ -162,7 +163,7 @@ def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[s
 
 <a id="interface-tls_context"></a>
 
-**`tls_context`** · `src/lib/foundation/upstream.py:58-60` · function · ×4 files · ×5 uses
+**`tls_context`** · `src/lib/foundation/upstream.py:59-61` · function · ×4 files · ×5 uses
 
 ```python
 def tls_context() -> ssl.SSLContext
@@ -172,7 +173,7 @@ The process's one TLS context. Building another reloads the CA bundle.
 
 <a id="interface-UpstreamClient"></a>
 
-**`UpstreamClient`** · `src/lib/foundation/upstream.py:112-178` · class · ×3 files · ×3 uses
+**`UpstreamClient`** · `src/lib/foundation/upstream.py:113-179` · class · ×3 files · ×3 uses
 
 ```python
 class UpstreamClient
@@ -182,7 +183,7 @@ One upstream service: its URL (from *env*, else *default*), its *label* in error
 
 <a id="interface-error_message"></a>
 
-**`error_message`** · `src/lib/foundation/upstream.py:68-76` · function · ×3 files · ×7 uses
+**`error_message`** · `src/lib/foundation/upstream.py:69-77` · function · ×3 files · ×7 uses
 
 ```python
 def error_message(response: httpx.Response) -> str
@@ -192,7 +193,7 @@ The upstream's own error text: `detail` or `error` of a JSON body, else the body
 
 <a id="interface-unreachable"></a>
 
-**`unreachable`** · `src/lib/foundation/upstream.py:86-91` · function · ×3 files · ×5 uses
+**`unreachable`** · `src/lib/foundation/upstream.py:87-92` · function · ×3 files · ×5 uses
 
 ```python
 def unreachable(service: str) -> Iterator[None]
@@ -202,7 +203,7 @@ Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *
 
 <a id="interface-AnswerModel"></a>
 
-**`AnswerModel`** · `src/lib/foundation/upstream.py:39-48` · class · ×2 files · ×36 uses
+**`AnswerModel`** · `src/lib/foundation/upstream.py:40-49` · class · ×2 files · ×36 uses
 
 ```python
 class AnswerModel(BaseModel)
@@ -220,7 +221,7 @@ TIMEOUT_SECONDS
 
 <a id="interface-upstream_url"></a>
 
-**`upstream_url`** · `src/lib/foundation/upstream.py:63-65` · function · ×1 files · ×1 uses
+**`upstream_url`** · `src/lib/foundation/upstream.py:64-66` · function · ×1 files · ×1 uses
 
 ```python
 def upstream_url(env: str, default: str) -> str
@@ -246,7 +247,7 @@ MAX_NAMED_FAULTS
 
 <a id="interface-close_clients"></a>
 
-**`close_clients`** · `src/lib/foundation/upstream.py:181-186` · function · ×0 files · ×0 uses
+**`close_clients`** · `src/lib/foundation/upstream.py:182-187` · function · ×0 files · ×0 uses
 
 ```python
 async def close_clients() -> None

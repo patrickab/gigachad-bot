@@ -1,6 +1,6 @@
 // The lead of a document chat: the lines that tell its agent which file it is about, and when a message still owes them.
 import type { OpenedWorkbenchChat, ThreadItem } from "@/lib/client"
-import { SKILL_CALL, type SendMode } from "@/lib/domain/threads"
+import { SKILL_CALL } from "@/lib/domain/threads"
 import { baseName, relativeIn } from "@/lib/paths"
 import { createStore } from "@/lib/store"
 
@@ -59,9 +59,4 @@ export function isLeadOwed(chat: OpenedWorkbenchChat, hasUserMessage: boolean): 
 export function withLead(text: string, lead: string | undefined): string {
   if (!lead || text.trimStart().startsWith("/") || SKILL_CALL.test(text)) return text
   return `${lead}\n\n${text}`
-}
-
-export function sendModeOf(queueMode: "steer" | "followUp", isRunning: boolean): SendMode {
-  if (!isRunning) return "prompt"
-  return queueMode === "followUp" ? "followUp" : "steer"
 }

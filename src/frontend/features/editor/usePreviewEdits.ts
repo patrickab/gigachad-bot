@@ -2,7 +2,7 @@
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
-import { ApiError } from "@/lib/client"
+import { isFileGone, isRefusedOverStored } from "@/hooks/useRootFileDocument"
 import { errorMessage } from "@/lib/utils"
 
 interface PreviewEditsOptions {
@@ -12,22 +12,22 @@ interface PreviewEditsOptions {
   unsaved?: string | null
   /** Hand the edit from `base` to `next` to Neovim, false when it takes none. */
   editUnsaved?: (next: string, base: string) => boolean
-  /** Store `next`, made from `base`, answering the stored text when it was merged. Rejects with an `ApiError` of status 409 when the file changed in the same lines. */
+  /** Store `next`, made from `base`, answering the stored text when it was merged. Rejects with an `ApiError` of status 409 when the file changed in the same lines or is gone. */
   write: (next: string, base: string) => Promise<string | void>
   /** Bring `text` to what the file holds now, where possible. Never rejects. */
   refresh: () => Promise<void>
   /** Why the latest edit was not saved, null once one was. */
   report: (notice: string | null) => void
-  /** Gets an edit the file refused for good. True when it tells the user, `report` then stays silent and the edit counts as settled. */
-  onRefused?: (edited: string) => boolean
+  /** Gets an edit refused for good and why. True when it tells the user, `report` then stays silent and the edit counts as settled. */
+  onRefused?: (edited: string, cause: unknown) => boolean
 }
 
 const hasNoNeovim = () => false
 
-const isRefused = (cause: unknown) => cause instanceof ApiError && cause.status === 409
+const isRefused = (cause: unknown) => isRefusedOverStored(cause) || isFileGone(cause)
 
 function failureNotice(cause: unknown): string {
-  return isRefused(cause)
+  return isRefusedOverStored(cause)
     ? "The file changed on disk in the same lines, so the edit was not saved. Make it again if you still want it."
     : errorMessage(cause, "The edit was not saved")
 }
@@ -38,7 +38,7 @@ interface OwnText { text: string; over: string; isStored: boolean }
 /**
  * The text a preview shows and its `edit` handler, which changes with the callbacks passed in.
  *
- * - An edit is stored at once, merged with changes made elsewhere meanwhile. Made in or beside Neovim's unsaved edits it goes to Neovim too, and those stay unsaved
+ * - An edit is stored at once, merged with changes made elsewhere meanwhile. Made in or beside Neovim's unsaved edits it goes to Neovim too, and those stay unsaved. So does an edit of a file that is gone
  * - The preview shows the latest edit until the file has it. An edit that could not be saved is reported and disappears
  * - `settled` waits for the edits made so far, false when the last one was not saved
  */
@@ -79,20 +79,21 @@ export function usePreviewEdits({ text: storedText, unsaved = null, editUnsaved 
           if (!isRefused(cause)) throw cause
           refusal = cause
         })
-        // The file refuses an edit of unsaved lines and sees one that removes them as no change, so Neovim gets it as well
-        const concernsNeovim = isMadeFromUnsaved || hasUnsaved.current
+        // The file refuses an edit of unsaved lines and sees one that removes them as no change, so Neovim gets it as well.
+        // The edit of a file that is gone has no other place
+        const concernsNeovim = isMadeFromUnsaved || hasUnsaved.current || isFileGone(refusal)
         const isInNeovim = concernsNeovim && editUnsaved(next, base)
         if (refusal !== null && !isInNeovim) throw refusal
         // The stored text lacks Neovim's unsaved edits, which `next` was made from
         settled = { text: concernsNeovim ? next : stored ?? next, over, isStored: true }
         failed.current = null
-        report(null)
+        report(isFileGone(refusal) ? failureNotice(refusal) : null)
       } catch (cause) {
         failed.current = { text: next, base }
         failure = cause
       }
       if (isLatest()) await refresh()
-      const isTold = isLatest() && isRefused(failure) && onRefused?.(next) === true
+      const isTold = isLatest() && isRefused(failure) && onRefused?.(next, failure) === true
       if (isTold) report(null)
       else if (failure !== null) report(failureNotice(failure))
       if (!isLatest()) return settled !== null

@@ -1,7 +1,7 @@
 // The buttons that take what a tab shows out into a floating window.
 "use client"
 
-import { useContext, useLayoutEffect, useRef } from "react"
+import { useContext, useRef } from "react"
 import { PictureInPicture2 } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { useTab } from "@/contexts/TabContext"
@@ -9,7 +9,7 @@ import { openSnapView, type SnapViewKind } from "@/components/ui/snap-view/defin
 import { useDetachDrag } from "@/components/ui/snap-view/detachDrag"
 import { floatViewsOfTab, type SnapRect } from "@/components/ui/snap-view/openViews"
 import { cn } from "@/lib/utils"
-import { saveOpenDocument } from "@/features/editor/openDocuments"
+import { useLeaveOnceSaved } from "@/features/editor/openDocuments"
 import { TabStripContext } from "@/features/navigation/tabs"
 
 /**
@@ -20,26 +20,20 @@ import { TabStripContext } from "@/features/navigation/tabs"
 export function FloatViewButton({ kind, path, title, repo, className }: { kind: SnapViewKind; path: string; title?: string; repo?: string | null; className?: string }) {
   const { tab, dropItem } = useTab()
   const strip = useContext(TabStripContext)
-  // Saving takes a moment, in which tabs can change: the move acts on what is shown after it
-  const shown = useRef<{ tab: typeof tab; dropItem: typeof dropItem; strip: typeof strip; path: string } | null>(null)
-  useLayoutEffect(() => {
-    shown.current = { tab, dropItem, strip, path }
-    return () => { shown.current = null }
-  }, [tab, dropItem, strip, path])
+  const leaveOnceSaved = useLeaveOnceSaved(path)
   const isSaving = useRef(false)
   const detach = async (rect?: SnapRect) => {
     if (isSaving.current) return null
     isSaving.current = true
-    const isSaved = await saveOpenDocument(path).finally(() => { isSaving.current = false })
-    const now = shown.current
-    if (!isSaved || now?.path !== path || now.tab.id !== tab.id) return null
-    const closesTab = Boolean(now.tab.openedFrom && now.strip)
-    if (closesTab) floatViewsOfTab(tab.id)
-    // Last, so it lies on top of them
-    const id = openSnapView(kind, { path, projectSlug: now.tab.projectSlug, title, repo }, rect)
-    if (closesTab) now.strip?.close(tab.id)
-    else now.dropItem()
-    return id
+    return leaveOnceSaved(() => {
+      const closesTab = Boolean(tab.openedFrom && strip)
+      if (closesTab) floatViewsOfTab(tab.id)
+      // Last, so it lies on top of them
+      const id = openSnapView(kind, { path, projectSlug: tab.projectSlug, title, repo }, rect)
+      if (closesTab) strip?.close(tab.id)
+      else dropItem()
+      return id
+    }).finally(() => { isSaving.current = false })
   }
   const startDrag = useDetachDrag({ subject: path }, detach)
   return (

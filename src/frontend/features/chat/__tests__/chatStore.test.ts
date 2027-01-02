@@ -1,7 +1,7 @@
 // The store of a chat's messages: a reply streamed into it, cancelled or failed.
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createChatStore, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
+import { createChatStore, type ChatStore, type ChatSnapshot } from "@/features/chat/chatStore"
 import type { ChatRequest } from "@/lib/domain/types"
 import type { SSEEvent, SSEStreamResult } from "@/lib/client"
 
@@ -17,10 +17,10 @@ function request(user_msg: string): ChatRequest {
   return { model: "provider/test-model", chat_id: "chat-1", user_msg, img_paths: [] }
 }
 
-const ignoreReply = () => {}
+const saveNothing = () => {}
 
-function ask(chat: ChatStore, user_msg: string, onReply: (reply: ChatStreamCompletion) => void = ignoreReply) {
-  return chat.appendPair({ role: "user", content: user_msg }).send(request(user_msg), onReply)
+function ask(chat: ChatStore, user_msg: string, save: (chat: ChatSnapshot) => void = saveNothing) {
+  return chat.appendPair({ role: "user", content: user_msg }).send(request(user_msg), save)
 }
 
 function stream(events: SSEEvent[]): SSEStreamResult {
@@ -88,13 +88,27 @@ describe("createChatStore", () => {
     expect(chat.get().messages).toEqual([])
   })
 
+  it("streams on into its answer when a save puts another device's turn behind it", async () => {
+    const { stream, held, release } = heldStream([{ event: "token", data: "Early" }])
+    createChatStream.mockReturnValue(stream)
+    const chat = createChatStore()
+    const sent = ask(chat, "Question")
+    await held
+
+    chat.update((current) => [...current, { role: "user", content: "Theirs" }, { role: "assistant", content: "Answer" }])
+    release()
+
+    expect(await sent).toBe(true)
+    expect(chat.get().messages.map(({ content }) => content)).toEqual(["Question", "Early late", "Theirs", "Answer"])
+  })
+
   it("a pair no longer in the chat sends nothing", async () => {
     createChatStream.mockReturnValue(stream([event("token", "Orphan"), event("done", "")]))
     const chat = createChatStore()
     const pair = chat.appendPair({ role: "user", content: "Question" })
     chat.reset()
 
-    expect(await pair.send(request("Question"), ignoreReply)).toBe(false)
+    expect(await pair.send(request("Question"), saveNothing)).toBe(false)
     expect(chat.get().messages).toEqual([])
   })
 
@@ -147,8 +161,8 @@ describe("a chat store's stream", () => {
       event("done", ""),
     ]))
     const chat = createChatStore()
-    const onReply = vi.fn()
-    await ask(chat, "Find cats", onReply)
+    const save = vi.fn()
+    await ask(chat, "Find cats", save)
 
     expect(chat.get().messages).toEqual([
       { role: "user", content: "Find cats" },
@@ -172,7 +186,7 @@ describe("a chat store's stream", () => {
       completion_tokens: 7,
       total_tokens: 18,
     })
-    expect(onReply).toHaveBeenCalledExactlyOnceWith({
+    expect(save).toHaveBeenLastCalledWith({
       messages: chat.get().messages,
       usage: chat.get().usage,
     })
@@ -331,8 +345,21 @@ describe("a chat store's stream", () => {
     await ask(chat, "Find cats")
 
     const assistant = chat.get().messages[1]
-    expect(assistant.content).toContain("upstream died")
+    expect(assistant.failure).toBe("upstream died")
     expect(assistant.tool_calls?.[0]).toMatchObject({ id: "call-1", status: "error", error: "upstream died" })
   })
 
+  it.each([
+    { ending: "failed", last: event("error", "upstream died"), isStillActive: true },
+    { ending: "completed", last: event("done", ""), isStillActive: false },
+  ])("a $ending reply leaves the sent image switched on: $isStillActive", async ({ last, isStillActive }) => {
+    createChatStream.mockReturnValue(stream([last]))
+    const chat = createChatStore()
+    const image = { name: "cat.png", mime: "image/png", url: "", active: true }
+
+    await chat.appendPair({ role: "user", content: "Look", attachments: [image] })
+      .send({ ...request("Look"), img_paths: ["cat.png"] }, saveNothing)
+
+    expect(chat.get().messages[0].attachments?.[0].active).toBe(isStillActive)
+  })
 })

@@ -4,8 +4,8 @@
 import type { PointerEvent, ReactNode } from "react"
 import { X, type LucideIcon } from "lucide-react"
 import { KeyScopeHandle } from "@/contexts/KeyScope"
-import type { SnapViewKind } from "./defineSnapView"
-import { closeView, type OpenView } from "./openViews"
+import { closeSavedView, type SnapViewKind } from "./defineSnapView"
+import type { OpenView } from "./openViews"
 
 export function BarButton({ icon: Icon, label, onClick, isPressed }: { icon: LucideIcon; label: string; onClick: () => void; isPressed?: boolean }) {
   return (
@@ -30,7 +30,7 @@ export function SnapBar({ view, kind, onPress, onClosed, leading, children }: { 
       <span className="absolute left-1/2 top-1/2 h-4 min-w-7 max-w-[calc(100%-11.5rem)] -translate-x-1/2 -translate-y-1/2 truncate rounded-full bg-ink-faint/25 px-2 text-center text-[10px] font-medium leading-4 text-ink-muted transition-colors group-hover/bar:bg-ink-faint/40 group-hover/bar:text-ink">{title}</span>
       <div className="ml-auto flex items-center">
         {children}
-        <BarButton icon={X} label={`Close ${kind.noun}`} onClick={() => { closeView(view.id); onClosed?.() }} />
+        <BarButton icon={X} label={`Close ${kind.noun}`} onClick={() => void closeSavedView(view, kind, onClosed)} />
       </div>
     </KeyScopeHandle>
   )

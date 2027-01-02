@@ -11,15 +11,17 @@ Consumes:
 
 Provides:
 - One shared read per action and parameters, whatever the parameters' order
-- A read that names topics is outdated only by notices holding one, notices without topics and reconnects
+- A single unshared read of any checked action, which throws the parser's problem line, for views that hold the answer themselves
+- Of the change notices, a read that names topics is outdated only by those holding one of them, those without topics and reconnects
 - The last good answer, kept through failed reads and while nobody watches
-- An answer equal to the held one keeps the held object and notifies no listener
+- An answer equal to the held one keeps the held object, so listeners then hear only of a cleared failure
 - A refresh that never rejects and settles once a read begun after the call has ended
 - A reread of every visibly shown read of one action, without the rest after a notice, for a change the user just made
 - The load of a part an answer left out (an ended plan of a brainstorm), which rejects to its caller alone
 
 Invariants:
-- A list is read again only through its `refresh`: loading or invalidating the resource directly bypasses the pacing and the recorded failure
+- Inside the file a list is loaded only through `refresh`, which runs one read at a time and records the failure
+- The list's resource turns off the shared cache's retry of a failed first load, which would read behind `refresh` and leave its recorded failure standing
 - Mounted readers observe notices even while hidden, so a reader that shows again knows whether it missed one
 - Wave list reads with different `parts` are different reads and never answer each other
 
@@ -27,18 +29,19 @@ State:
 - All reads asked for so far, in module-level maps per action, emptied when the resources are reset
 
 Facts:
-- `brainstorm.get` is read through its own reader, which holds loaded texts and plan parts and compares by object identity
-- A brainstorm's missing texts load after the answer is shown, and a refresh does not wait for them; their failure becomes the read's failure until the next good read
-- Loaded parts that arrive during a running read make that read run once more, since they replace the shared value
+- A failed read is retried by no timer: it waits for the next notice, a reader that shows again or a refresh
+- A read unanswered after 15 s is sent again once by the shared cache over a fresh connection, which drops the first answer; the factory call itself is not aborted
+- A first answer the cache drops this way still advances the time of the last good read when it arrives, as that time is stamped inside the read function
+- `brainstorm.get` is read through its own reader, which holds the last answer and the loaded plan parts and compares by object identity
+- After a brainstorm answer is shown, the changed parts of already loaded plans are loaded again; a refresh does not wait for them, and their failure becomes the read's failure until the next good read
+- Loaded parts that arrive during a running read make its request be sent again, since they replace the shared value
 - The time of the last good read advances with an equal answer too, but nothing renders for it, so a view that took it during a render holds the older time
 - What a view derives from the clock needs its own timer, since an unchanged list renders nothing
 - The shortest rest any visible reader asks for paces the reads after notices
 - Calls during a running read share one further read
-- A failed read is not repeated by itself: the next notice, a reader that shows again or a refresh does it
 - Each read observes the notices separately, because the stream waits per observer and a slow read would hold back the others
 - Of a listed task only its row's fields are checked, which are all its type names
 - The held answers of an action come newest read first, so an entry held by several lists is taken from the freshest
-- Each read starts a factory process on the host, so a read that bypasses `refresh` or the notices is not paced
 
 ## Directory
 
@@ -54,6 +57,7 @@ Facts:
 - [`src/frontend/lib/client/streams/factoryChanges.ts`](../streams/factoryChanges.ts.md)
 - [`src/frontend/lib/client/streams/pacedRuns.ts`](../streams/pacedRuns.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../domain/factoryAnswers.ts.md)
+- [`src/frontend/lib/domain/readOneAtATime.ts`](../../domain/readOneAtATime.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../factory-answers/answers.ts.md)
 
 ## Imported by
@@ -65,17 +69,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryRead`](#interface-factoryRead) | function | ×6 | ×7 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:178-185` |
-| [`subscribeFactoryReads`](#interface-subscribeFactoryReads) | function | ×3 | ×4 | Run `listener` when the value or failure of any factory read changed. | `src/frontend/lib/client/state/factoryReads.ts:199-202` |
-| [`FactoryReadAction`](#interface-FactoryReadAction) | type | ×2 | ×4 |  | `src/frontend/lib/client/state/factoryReads.ts:16` |
-| [`FactoryReadAnswers`](#interface-FactoryReadAnswers) | type | ×1 | ×2 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:14` |
-| [`heldFactoryAnswers`](#interface-heldFactoryAnswers) | function | ×1 | ×1 | The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. | `src/frontend/lib/client/state/factoryReads.ts:193-196` |
-| [`refreshShownFactoryReads`](#interface-refreshShownFactoryReads) | function | ×1 | ×1 | Read `action` again for every view showing it, without the rest after a notice: for a change the user just made. | `src/frontend/lib/client/state/factoryReads.ts:188-190` |
-| [`FactoryRead`](#interface-FactoryRead) | interface | ×0 | ×0 | One shared read of a factory list. | `src/frontend/lib/client/state/factoryReads.ts:19-36` |
+| [`factoryRead`](#interface-factoryRead) | function | ×6 | ×7 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:164-171` |
+| [`readFactoryAnswer`](#interface-readFactoryAnswer) | function | ×4 | ×9 | The core's answer; one the parser rejects throws its problem line. | `src/frontend/lib/client/state/factoryReads.ts:51-58` |
+| [`subscribeFactoryReads`](#interface-subscribeFactoryReads) | function | ×3 | ×4 | Run `listener` when the value or failure of any factory read changed. | `src/frontend/lib/client/state/factoryReads.ts:185-188` |
+| [`FactoryReadAction`](#interface-FactoryReadAction) | type | ×2 | ×4 |  | `src/frontend/lib/client/state/factoryReads.ts:17` |
+| [`FactoryReadAnswers`](#interface-FactoryReadAnswers) | type | ×1 | ×2 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:15` |
+| [`heldFactoryAnswers`](#interface-heldFactoryAnswers) | function | ×1 | ×1 | The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. | `src/frontend/lib/client/state/factoryReads.ts:179-182` |
+| [`refreshShownFactoryReads`](#interface-refreshShownFactoryReads) | function | ×1 | ×1 | Read `action` again for every view showing it, without the rest after a notice: for a change the user just made. | `src/frontend/lib/client/state/factoryReads.ts:174-176` |
+| [`FactoryRead`](#interface-FactoryRead) | interface | ×0 | ×0 | One shared read of a factory list. | `src/frontend/lib/client/state/factoryReads.ts:20-37` |
 
 <a id="interface-factoryRead"></a>
 
-**`factoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:178-185` · function · ×6 files · ×7 uses
+**`factoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:164-171` · function · ×6 files · ×7 uses
 
 ```ts
 export function factoryRead<A extends FactoryReadAction>({ action, params, topics }: FactoryViewRead<A>): FactoryRead<FactoryReadAnswers[A]>
@@ -83,9 +88,19 @@ export function factoryRead<A extends FactoryReadAction>({ action, params, topic
 
 The shared read of a view's declaration: equal action and params give the same one.
 
+<a id="interface-readFactoryAnswer"></a>
+
+**`readFactoryAnswer`** · `src/frontend/lib/client/state/factoryReads.ts:51-58` · function · ×4 files · ×9 uses
+
+```ts
+export async function readFactoryAnswer<A extends FactoryAnswerAction>(action: A, params: Readonly<Record<string, unknown>>): Promise<FactoryAnswers[A]>
+```
+
+The core's answer; one the parser rejects throws its problem line.
+
 <a id="interface-subscribeFactoryReads"></a>
 
-**`subscribeFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:199-202` · function · ×3 files · ×4 uses
+**`subscribeFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:185-188` · function · ×3 files · ×4 uses
 
 ```ts
 export function subscribeFactoryReads(listener: () => void): () => void
@@ -95,7 +110,7 @@ Run `listener` when the value or failure of any factory read changed.
 
 <a id="interface-FactoryReadAction"></a>
 
-**`FactoryReadAction`** · `src/frontend/lib/client/state/factoryReads.ts:16` · type · ×2 files · ×4 uses
+**`FactoryReadAction`** · `src/frontend/lib/client/state/factoryReads.ts:17` · type · ×2 files · ×4 uses
 
 ```ts
 export type FactoryReadAction
@@ -103,7 +118,7 @@ export type FactoryReadAction
 
 <a id="interface-FactoryReadAnswers"></a>
 
-**`FactoryReadAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:14` · type · ×1 files · ×2 uses
+**`FactoryReadAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:15` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryReadAnswers
@@ -113,7 +128,7 @@ The factory reads views share, by action, with the answer each gives.
 
 <a id="interface-heldFactoryAnswers"></a>
 
-**`heldFactoryAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:193-196` · function · ×1 files · ×1 uses
+**`heldFactoryAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:179-182` · function · ×1 files · ×1 uses
 
 ```ts
 export function heldFactoryAnswers<A extends FactoryReadAction>(action: A): FactoryReadAnswers[A][]
@@ -123,7 +138,7 @@ The held answers of `action`, whatever their params, the last read first: an ent
 
 <a id="interface-refreshShownFactoryReads"></a>
 
-**`refreshShownFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:188-190` · function · ×1 files · ×1 uses
+**`refreshShownFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:174-176` · function · ×1 files · ×1 uses
 
 ```ts
 export function refreshShownFactoryReads(action: FactoryReadAction): void
@@ -133,7 +148,7 @@ Read `action` again for every view showing it, without the rest after a notice: 
 
 <a id="interface-FactoryRead"></a>
 
-**`FactoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:19-36` · interface · ×0 files · ×0 uses
+**`FactoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:20-37` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FactoryRead<T>

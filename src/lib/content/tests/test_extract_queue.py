@@ -5,12 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from lib.content.attachments import AttachResult, attach_host_file, attach_library_pdf, sync_pdf
+from lib.content import attachments
+from lib.content.attachments import AttachResult, ChatUploads, attach_host_file, attach_library_pdf, sync_pdf
 import lib.content.extract_queue as extract_queue
 from lib.foundation.heavy_jobs import HeavyJobsEnvironmentError
 from lib.storage.storage_namespace import library_markdown, library_pdf
 from tests.support.database import asset_store_fixture, clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.documents import documents_root_fixture  # noqa: F401
+from tests.support.stores import MemoryAssetStore
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 
@@ -221,6 +223,34 @@ async def test_two_workers_parse_different_pdfs_one_after_the_other(monkeypatch)
     await asyncio.gather(*(queue.close() for queue in queues))
 
     assert steps == ["start", "end", "start", "end"]
+
+
+async def test_a_waiting_chat_is_parsed_next_and_alone_while_two_queues_are_full(monkeypatch):
+    steps: list[str] = []
+    is_parsing = asyncio.Event()
+
+    async def fake_parse_pdf(pdf_path: Path, output_dir: Path):
+        kind = "chat" if pdf_path.name == "chat.pdf" else "queue"
+        steps.append(f"{kind} starts")
+        is_parsing.set()
+        await asyncio.sleep(0.3)  # long enough for the chat and the other queue to wait
+        steps.append(f"{kind} ends")
+        return await _write_parse(pdf_path, output_dir)
+
+    monkeypatch.setattr(extract_queue.mineru, "parse_pdf", fake_parse_pdf)
+    monkeypatch.setattr(attachments, "parse_pdf", fake_parse_pdf)
+    uploads = ChatUploads(MemoryAssetStore(), "chat-1")
+    uploads.store("chat.pdf", b"%PDF chat", "application/pdf", overwrite=False)
+    queues = [extract_queue.ExtractionQueue() for _ in range(2)]
+    for index, queue in enumerate(queues):
+        queue.enqueue(_queued_pdf(f"{index}-first.pdf"))
+        queue.enqueue(_queued_pdf(f"{index}-second.pdf"))
+
+    await is_parsing.wait()
+    await uploads.parse(["chat.pdf"])
+    await asyncio.gather(*(queue.close() for queue in queues))
+
+    assert steps == ["queue starts", "queue ends", "chat starts", "chat ends", *["queue starts", "queue ends"] * 3]
 
 
 @pytest.mark.parametrize("first_problem", ["none", "pdf gone", "publish fails", "store fails"])

@@ -10,6 +10,7 @@ import { isSidebarTool } from "@/components/ui/snap-view/sidebarTools"
 import { sidebarTakeover, SidebarTakeoverSlot } from "@/components/ui/SidebarTakeover"
 import { Sidebar } from "@/features/navigation/Sidebar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
+import type { SettingsWindow } from "@/features/settings/LazySettings"
 import { SettingsMenu } from "@/features/settings/SettingsMenu"
 import { followPickedSession } from "@/features/pi/factory/snapFactoryView"
 import { SessionInbox } from "@/features/pi/SessionInbox"
@@ -26,18 +27,16 @@ const NO_PROMPTS: Record<string, string> = {}
 
 interface AppSidebarProps {
   onOpenProject: (slug: string) => void
+  saveProjectDocuments: (slug: string) => Promise<boolean> | null
   onProjectRenamed: (oldSlug: string, newSlug: string) => void
   onNewChat: (slug: string | null) => void
   onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void
-  onEditPrompts: () => void
-  onOpenStore: () => void
-  onOpenMachines: () => void
-  onOpenVaultAccess: () => void
+  onOpenSettingsWindow: (settingsWindow: SettingsWindow) => void
   reveal: ChatReveal
 }
 
 // Takes only stable callbacks and stores the chat stream never touches, so streamed tokens do not re-render navigation
-export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenStore, onOpenMachines, onOpenVaultAccess, reveal }: AppSidebarProps) {
+export const AppSidebar = memo(function AppSidebar({ onOpenProject, saveProjectDocuments, onProjectRenamed, onNewChat, onOpenItem, onOpenSettingsWindow, reveal }: AppSidebarProps) {
   const { tab, updateConfig } = useTab()
   const { searchEnabled } = useEnabledTools()
   const neovimEnabled = useNeovimSetting().enabled
@@ -46,8 +45,8 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   const workbenches = useMemo(() => WORKBENCH_KINDS.filter((kind) => hostAccess && (kind === "markdown" || neovimEnabled)), [hostAccess, neovimEnabled])
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS
   const renderSettings = useCallback(() => (
-    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} onOpenVaultAccess={onOpenVaultAccess} searchEnabled={searchEnabled} />
-  ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenStore, onOpenMachines, onOpenVaultAccess, searchEnabled])
+    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onOpenWindow={onOpenSettingsWindow} searchEnabled={searchEnabled} />
+  ), [prompts, tab.config, updateConfig, onOpenSettingsWindow, searchEnabled])
   // Another chat's reveal marks no question of this one
   const activeQaIndex = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null
 
@@ -73,6 +72,7 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
       cover={cover}
       coverHasHead={Boolean(takeoverHost || view && !isSidebarTool(view))}
       onProjectSelect={onOpenProject}
+      saveProjectDocuments={saveProjectDocuments}
       onProjectRenamed={onProjectRenamed}
       onNewChat={onNewChat}
       workbenches={workbenches}

@@ -27,6 +27,7 @@ from lib.foundation import git, git_worktree
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_walk import walk_files
 from lib.model_access import genai_host
+from lib.model_access.generated_models import ZettelkastenDone, ZettelkastenEntry, ZettelkastenNote
 from lib.storage.data_store import DataStore
 from lib.threads import engine, pi_pastes, repository_index, user_threads
 from lib.threads.thread_imports import ThreadImports
@@ -258,10 +259,10 @@ class ZettelkastenFolderRename(ZettelkastenFolderName):
     to: str
 
 
-@http_router.get("/zettelkasten/notes", response_model=list[genai_host.ZettelkastenEntry])
-async def get_zettelkasten_notes(query: str = "") -> list[genai_host.ZettelkastenEntry] | JSONResponse:
+@http_router.get("/zettelkasten/notes", response_model=list[ZettelkastenEntry])
+async def get_zettelkasten_notes(query: str = "") -> list[ZettelkastenEntry] | JSONResponse:
     """The zettelkasten's notes that match every regular expression in `query`, all of them without one."""
-    return await _relayed_store(genai_host.zettelkasten_notes(query))
+    return await _relayed_store(genai_host.relay("GET", "/zettelkasten/notes", list[ZettelkastenEntry], params={"query": query}))
 
 
 @http_router.post("/zettelkasten/plot", response_model=genai_host.ZettelkastenImage)
@@ -284,54 +285,54 @@ async def get_zettelkasten_image(name: str) -> Response:
     return Response(base64.b64decode(answer.data), media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
 
 
-@http_router.get("/zettelkasten/note", response_model=genai_host.ZettelkastenNote)
-async def get_zettelkasten_note(name: str) -> genai_host.ZettelkastenNote | JSONResponse:
-    return await _relayed_store(genai_host.zettelkasten_note(name))
+@http_router.get("/zettelkasten/note", response_model=ZettelkastenNote)
+async def get_zettelkasten_note(name: str) -> ZettelkastenNote | JSONResponse:
+    return await _relayed_store(genai_host.relay("GET", "/zettelkasten/note", ZettelkastenNote, params={"name": name}))
 
 
-@http_router.post("/zettelkasten/read", response_model=genai_host.ZettelkastenDone)
-async def post_zettelkasten_read(note: ZettelkastenNoteName) -> genai_host.ZettelkastenDone | JSONResponse:
-    return await _relayed_store(genai_host.zettelkasten_mark_read(note.name))
+@http_router.post("/zettelkasten/read", response_model=ZettelkastenDone)
+async def post_zettelkasten_read(note: ZettelkastenNoteName) -> ZettelkastenDone | JSONResponse:
+    return await _relayed_store(genai_host.relay("POST", "/zettelkasten/read", ZettelkastenDone, body=note))
 
 
-@http_router.post("/zettelkasten/delete", response_model=genai_host.ZettelkastenDone)
-async def post_zettelkasten_delete(note: ZettelkastenNoteName) -> genai_host.ZettelkastenDone | JSONResponse:
-    return await _relayed_store(genai_host.zettelkasten_delete(note.name))
+@http_router.post("/zettelkasten/delete", response_model=ZettelkastenDone)
+async def post_zettelkasten_delete(note: ZettelkastenNoteName) -> ZettelkastenDone | JSONResponse:
+    return await _relayed_store(genai_host.relay("POST", "/zettelkasten/delete", ZettelkastenDone, body=note))
 
 
-@http_router.post("/zettelkasten/edit", response_model=genai_host.ZettelkastenDone)
-async def post_zettelkasten_edit(edit: ZettelkastenEdit) -> genai_host.ZettelkastenDone | JSONResponse:
+@http_router.post("/zettelkasten/edit", response_model=ZettelkastenDone)
+async def post_zettelkasten_edit(edit: ZettelkastenEdit) -> ZettelkastenDone | JSONResponse:
     """Replace a note's file, header included, with what the user wrote; refused when it changed since they read it."""
-    return await _relayed_store(genai_host.zettelkasten_edit(edit.name, edit.source, edit.replaced))
+    return await _relayed_store(genai_host.relay("POST", "/zettelkasten/edit", ZettelkastenDone, body=edit))
 
 
-@http_router.post("/zettelkasten/move", response_model=genai_host.ZettelkastenDone)
-async def post_zettelkasten_move(move: ZettelkastenMove) -> genai_host.ZettelkastenDone | JSONResponse:
+@http_router.post("/zettelkasten/move", response_model=ZettelkastenDone)
+async def post_zettelkasten_move(move: ZettelkastenMove) -> ZettelkastenDone | JSONResponse:
     """Move a note into a folder, created when missing; "" leaves it unsorted."""
-    return await _relayed_store(genai_host.zettelkasten_move(move.name, move.folder))
+    return await _relayed_store(genai_host.relay("POST", "/zettelkasten/move", ZettelkastenDone, body=move))
 
 
 @http_router.get("/zettelkasten/folders", response_model=list[str])
 async def get_zettelkasten_folders() -> list[str] | JSONResponse:
     """The zettelkasten's folders, the empty ones too."""
-    return await _relayed_store(genai_host.zettelkasten_folders())
+    return await _relayed_store(genai_host.relay("GET", "/zettelkasten/folders", list[str]))
 
 
-@http_router.post("/zettelkasten/folders/create", response_model=genai_host.ZettelkastenDone)
-async def post_zettelkasten_folder(folder: ZettelkastenFolderName) -> genai_host.ZettelkastenDone | JSONResponse:
-    return await _relayed_store(genai_host.zettelkasten_create_folder(folder.folder))
+@http_router.post("/zettelkasten/folders/create", response_model=ZettelkastenDone)
+async def post_zettelkasten_folder(folder: ZettelkastenFolderName) -> ZettelkastenDone | JSONResponse:
+    return await _relayed_store(genai_host.relay("POST", "/zettelkasten/folders/create", ZettelkastenDone, body=folder))
 
 
-@http_router.post("/zettelkasten/folders/rename", response_model=genai_host.ZettelkastenDone)
-async def post_zettelkasten_folder_rename(rename: ZettelkastenFolderRename) -> genai_host.ZettelkastenDone | JSONResponse:
+@http_router.post("/zettelkasten/folders/rename", response_model=ZettelkastenDone)
+async def post_zettelkasten_folder_rename(rename: ZettelkastenFolderRename) -> ZettelkastenDone | JSONResponse:
     """Rename a folder; links to its notes keep working."""
-    return await _relayed_store(genai_host.zettelkasten_rename_folder(rename.folder, rename.to))
+    return await _relayed_store(genai_host.relay("POST", "/zettelkasten/folders/rename", ZettelkastenDone, body=rename))
 
 
-@http_router.post("/zettelkasten/folders/delete", response_model=genai_host.ZettelkastenDone)
-async def post_zettelkasten_folder_delete(folder: ZettelkastenFolderName) -> genai_host.ZettelkastenDone | JSONResponse:
+@http_router.post("/zettelkasten/folders/delete", response_model=ZettelkastenDone)
+async def post_zettelkasten_folder_delete(folder: ZettelkastenFolderName) -> ZettelkastenDone | JSONResponse:
     """Delete an empty folder."""
-    return await _relayed_store(genai_host.zettelkasten_delete_folder(folder.folder))
+    return await _relayed_store(genai_host.relay("POST", "/zettelkasten/folders/delete", ZettelkastenDone, body=folder))
 
 
 async def _primary_checkout(repo: str) -> Path:

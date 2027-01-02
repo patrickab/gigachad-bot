@@ -109,7 +109,7 @@ export function NotebookEditor({ path, textStore }: { path: string; textStore: N
   }, [])
   const hasModel = shared !== null
   useFileOpening(path, hasModel, Boolean(file.error))
-  useEffect(() => (shared ? textStore.bind(shared, () => fileRef.current.save(), (index) => runCellOf(notebookId, index)) : undefined), [shared, textStore, notebookId])
+  useEffect(() => (shared ? textStore.bind(shared, () => fileRef.current.save(), (index) => runCellOf(notebookId, index), () => fileRef.current.isRefusedAsGone()) : undefined), [shared, textStore, notebookId])
 
   const sessionRef = useRef<Session.ISessionConnection | undefined>(undefined)
   const onSession = useCallback((session: Session.ISessionConnection | undefined) => { sessionRef.current = session }, [])

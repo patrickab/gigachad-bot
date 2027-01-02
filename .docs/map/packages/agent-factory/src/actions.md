@@ -138,6 +138,7 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`factoryView`](actions/factory-call.ts.md#interface-factoryView) | function | ×1 | ×1 | The card and the agent's text of `action`'s `result`, rendered by the own CLI (`--view`); throws as… | `packages/agent-factory/src/actions/factory-call.ts:69-73` |
 | [`isToolOfRole`](actions/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/actions/agent-tools.ts:469-473` |
 | [`mapLocation`](actions/map-tools.ts.md#interface-mapLocation) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:75-77` |
+| [`namespaceNotices`](actions/namespaces.ts.md#interface-namespaceNotices) | function | ×1 | ×1 | The notices of each namespace's items in `looked` (by namespace name), in the namespaces' order. | `packages/agent-factory/src/actions/namespaces.ts:17-21` |
 | [`startEngineSessionDelivery`](actions/thread-supervisors.ts.md#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:258-297` |
 | [`startMessageReactions`](actions/thread-supervisors.ts.md#interface-startMessageReactions) | function | ×1 | ×1 | `stop` waits for a running look. | `packages/agent-factory/src/actions/thread-supervisors.ts:204-256` |
 | [`startThreadSupervisors`](actions/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:186-194` |
@@ -410,6 +411,14 @@ Whether `role`'s tool list (its factory tools and other tools) names `tool`; an 
 ```ts
 export async function mapLocation(cwd: string, commit: string): Promise<MapLocation>
 ```
+
+**`namespaceNotices`** · `packages/agent-factory/src/actions/namespaces.ts:17-21` · function · ×1 files · ×1 uses
+
+```ts
+export function namespaceNotices(looked: LookedItems): Notice[]
+```
+
+The notices of each namespace's items in `looked` (by namespace name), in the namespaces' order.
 
 **`startEngineSessionDelivery`** · `packages/agent-factory/src/actions/thread-supervisors.ts:258-297` · function · ×1 files · ×1 uses
 

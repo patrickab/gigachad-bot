@@ -48,12 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`attachReference`](#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, which is read again on every send. `path` is an absolute path or a stored… | `src/frontend/lib/client/api/references.ts:20-26` |
-| [`writeReference`](#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:36-42` |
+| [`attachReference`](#interface-attachReference) | function | ×5 | ×5 | Attach any document as a live reference, which is read again on every send. `path` is an absolute path or a stored… | `src/frontend/lib/client/api/references.ts:20-26` |
+| [`writeReference`](#interface-writeReference) | function | ×2 | ×2 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:36-42` |
 
 <a id="interface-attachReference"></a>
 
-**`attachReference`** · `src/frontend/lib/client/api/references.ts:20-26` · function · ×4 files · ×5 uses
+**`attachReference`** · `src/frontend/lib/client/api/references.ts:20-26` · function · ×5 files · ×5 uses
 
 ```ts
 export async function attachReference(path: string): Promise<Attachment>
@@ -63,7 +63,7 @@ Attach any document as a live reference, which is read again on every send. `pat
 
 <a id="interface-writeReference"></a>
 
-**`writeReference`** · `src/frontend/lib/client/api/references.ts:36-42` · function · ×1 files · ×1 uses
+**`writeReference`** · `src/frontend/lib/client/api/references.ts:36-42` · function · ×2 files · ×2 uses
 
 ```ts
 export async function writeReference(path: string, content: string, base: string | undefined): Promise<string>

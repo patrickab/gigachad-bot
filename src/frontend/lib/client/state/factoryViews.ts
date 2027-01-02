@@ -62,7 +62,8 @@ export const FACTORY_VIEWS = {
     waves: () => declareRead("waves.list", { parts: WAVE_ROW_PARTS }),
   },
   releaseIndicator: {
-    status: (repo: string) => declareRead("release.status", { repo }, RELEASE_REST_MS, ["release"]),
+    // Without a `repo` the factory takes the backend's checkout, wherever it lies on this machine.
+    status: () => declareRead("release.status", {}, RELEASE_REST_MS, ["release"]),
   },
   /** An agent's page, read on opening: the whole history of its `scope`, e.g. `{ id: waveId }`. */
   agentWindow: {

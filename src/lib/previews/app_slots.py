@@ -23,7 +23,7 @@ import urllib.error
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from lib.foundation.file_lock import path_lock, try_path_lock
-from lib.foundation.git import GitError, main_checkout, snapshot_tree
+from lib.foundation.git import DEFAULT_TIMEOUT_SECONDS, GitError, main_checkout, run_git, snapshot_tree
 from lib.foundation.machine_settings import (
     MachineFileError,
     MachineSettings,
@@ -92,6 +92,8 @@ CLAIM_EXPIRY_SECONDS = 1800
 RELEASED_MARK_SECONDS = 86_400
 RECLAIM_CHUNK_MB = 256
 SLICE_PARENT = "appslots"
+# Writing a whole work tree takes far longer than other git commands on a loaded machine.
+CHECKOUT_TIMEOUT_SECONDS = 600.0
 
 
 class SlotState(PreviewState):
@@ -432,7 +434,9 @@ def _switch(state: SlotState, commit: str, config: PreviewConfig, app: AppConfig
     _end(state, stale)
     if state.is_new_claim and not state.is_clean:
         _reset_data(state)
-    _git(checkout, "checkout", "--force", "--detach", "--quiet", commit)
+    # A checkout stopped at its time limit leaves its lock, and the slot lock keeps any other one away.
+    Path(_git(checkout, "rev-parse", "--path-format=absolute", "--git-path", "index.lock")).unlink(missing_ok=True)
+    _git(checkout, "checkout", "--force", "--detach", "--quiet", commit, timeout=CHECKOUT_TIMEOUT_SECONDS)
     state.commit = commit
     state.unsynced_files = sorted(changed.union(state.unsynced_files))
     state.is_clean = False
@@ -581,7 +585,9 @@ def _build(state: SlotState, commit: str, config: PreviewConfig) -> None:
     """Make checkout, packages and data of a new slot. A failure removes the slot."""
     try:
         _git(Path(state.repo), "worktree", "prune")
-        _git(Path(state.repo), "worktree", "add", "--detach", "--quiet", str(_checkout(state)), commit)
+        # Forced twice: an `add` stopped at its time limit leaves the folder registered and locked.
+        add = ("worktree", "add", "--force", "--force", "--detach", "--quiet", str(_checkout(state)), commit)
+        _git(Path(state.repo), *add, timeout=CHECKOUT_TIMEOUT_SECONDS)
         values = placeholder_values(state, _paths(state))
         _run(config.setup + [rule.run for rule in config.apps[state.app].sync], state, config, values)
         _reset_data(state)
@@ -870,14 +876,21 @@ def _free_slot(key: str) -> Iterator[SlotState | None]:
             yield None if state is None or (_is_held(state) and not is_released) else state
 
 
-def _git(directory: Path, *arguments: str, environment: dict[str, str] | None = None) -> str:
+def _git(
+    directory: Path,
+    *arguments: str,
+    environment: dict[str, str] | None = None,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+) -> str:
     """git's output in *directory*, with the repository's hooks off."""
-    completed = subprocess.run(
-        ["git", "-c", "core.hooksPath=/dev/null", *arguments], cwd=directory, env={**os.environ, **(environment or {})},
-        stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False,
-    )
-    if completed.returncode != 0:
-        raise PreviewError(f"git {' '.join(arguments[:2])} failed in {directory}: {completed.stderr.strip()[-600:]}")
+    try:
+        completed = run_git(
+            directory, "-c", "core.hooksPath=/dev/null", *arguments, env=environment, stdin="", timeout=timeout,
+        )
+    except (subprocess.SubprocessError, OSError) as error:
+        is_git_failure = isinstance(error, subprocess.CalledProcessError)
+        reason = error.stderr.strip() if is_git_failure else str(error)
+        raise PreviewError(f"git {' '.join(arguments[:2])} failed in {directory}: {reason[-600:]}") from error
     return completed.stdout.strip()
 
 

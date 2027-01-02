@@ -63,6 +63,14 @@ it("hands an edit of unsaved lines, which the file refuses, to Neovim", async ()
   expect(result.current.shownText).toBe("a\ntyped more\n")
 })
 
+it("hands an edit of a file that is gone to Neovim and tells why it is not in the file", async () => {
+  const { result, editUnsaved, report } = setup(() => Promise.reject(new ApiError("gone", 409, "file_gone")))
+  await act(async () => result.current.edit("b\n"))
+  expect(editUnsaved).toHaveBeenCalledExactlyOnceWith("b\n", "a\n")
+  expect(report).toHaveBeenLastCalledWith("gone")
+  expect(result.current.shownText).toBe("b\n")
+})
+
 it("tells of a refused edit when nothing is unsaved", async () => {
   const { result, editUnsaved, report } = setup(refuse)
   await act(async () => result.current.edit("b\n"))

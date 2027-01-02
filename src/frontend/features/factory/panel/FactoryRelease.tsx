@@ -12,10 +12,8 @@ import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { usePolling } from "@/hooks/usePolling"
 import { callFactory, FACTORY_VIEWS } from "@/lib/client"
-import { FACTORY_REPO, type FactoryPromotion, type FactoryReleaseStatus } from "@/lib/domain/factory"
+import type { FactoryPromotion, FactoryReleaseStatus } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
-
-const RELEASE_PARAMS = { repo: FACTORY_REPO }
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
 
@@ -40,7 +38,7 @@ function useReleaseStatus(isShown: boolean) {
   const isReadBeforeWatchedStart = (read: FactoryReleaseStatus) => lastStartOf(read) < watchedStart
   const isPromotionUnfinished = (read: FactoryReleaseStatus) => read.promoting || isReadBeforeWatchedStart(read)
   const { answer: status = null, error: problem, refresh } = useFactoryRead(
-    FACTORY_VIEWS.releaseIndicator.status(FACTORY_REPO), { isShown, isUrgent: isPromotionUnfinished },
+    FACTORY_VIEWS.releaseIndicator.status(), { isShown, isUrgent: isPromotionUnfinished },
   )
   if (status?.promoting && lastStartOf(status) > watchedStart) setWatchedStart(lastStartOf(status))
 
@@ -60,7 +58,7 @@ export function FactoryReleaseRow({ isShown, children }: {
 }) {
   const { status, problem, isStatusOutdated, hasWatchedOutcome, setWatchedStart } = useReleaseStatus(isShown)
   const promote = useCallback(async () => {
-    const started = await callFactory<FactoryPromotion>("release.promote", RELEASE_PARAMS)
+    const started = await callFactory<FactoryPromotion>("release.promote")
     setWatchedStart(started.startedAt)
   }, [setWatchedStart])
   const promotion = useAsyncAction(promote, "The promotion could not start")

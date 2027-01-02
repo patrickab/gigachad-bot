@@ -78,7 +78,7 @@ type SessionRecord = FileRecord & { scan: ScanState };
 type PersistedIndex = { version: number; sessionsDirectory: string; records: FileRecord[] };
 
 /** Raise it with any change of what a scan finds: files that did not change since are not read again otherwise. */
-const INDEX_VERSION = 9;
+const INDEX_VERSION = 10;
 const INDEX_FILE_NAME = "catalogue-index.json";
 export const INDEX_WRITE_INTERVAL_MS = 5000;
 const SESSION_FILE_EXTENSION = ".jsonl";
@@ -146,10 +146,14 @@ function textOf(content: unknown): string {
 /** An expanded skill at a prompt's start, as Pi writes it: its name, then its whole text. */
 const SKILL_BLOCK = /^<skill name="([^"]*)"[^>]*>\n[\s\S]*?\n<\/skill>\s*/;
 
+/** What the app adds to a prompt for the agent alone, such as the output of a command the user ran: the end repeats the ids. */
+const AGENT_NOTICES = /^<agent-notice parts="([^"]*)">\n[\s\S]*?\n<\/agent-notice \1>\s*/gm;
+
 /** The first line of what the user wrote; a skill called without a request gives its call. */
 function titleOf(userText: string): string {
-  const skill = SKILL_BLOCK.exec(userText);
-  const request = skill === null ? userText : userText.slice(skill[0].length) || `$${skill[1]}`;
+  const prompt = userText.replace(AGENT_NOTICES, "");
+  const skill = SKILL_BLOCK.exec(prompt);
+  const request = skill === null ? prompt : prompt.slice(skill[0].length) || `$${skill[1]}`;
   const firstLine = request.trim().split("\n")[0] ?? "";
   return firstLine.slice(0, TITLE_MAX_LENGTH).trim();
 }

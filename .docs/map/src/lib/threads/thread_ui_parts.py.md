@@ -16,7 +16,6 @@ Facts:
 - NUL characters are replaced, as PostgreSQL's `jsonb` refuses them
 - `parts` leaves out plot figures, which `figure` reads singly
 - A widget version keeps at most 3 distinct errors of 500 characters, so a failing loop cannot fill the agent's context
-- `told_context` excludes `!!` runs, whose `context` is false
 
 ## Directory
 
@@ -42,8 +41,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UiPart`](#interface-UiPart) | class | ×5 | ×12 |  | `src/lib/threads/thread_ui_parts.py:40-46` |
-| [`ThreadUiParts`](#interface-ThreadUiParts) | class | ×4 | ×8 | The parts of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_ui_parts.py:62-169` |
+| [`ThreadUiParts`](#interface-ThreadUiParts) | class | ×4 | ×7 | The parts of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_ui_parts.py:62-158` |
+| [`UiPart`](#interface-UiPart) | class | ×4 | ×7 |  | `src/lib/threads/thread_ui_parts.py:40-46` |
 | [`PENDING_CONTEXT_KEY`](#interface-PENDING_CONTEXT_KEY) | constant | ×1 | ×1 |  | `src/lib/threads/thread_ui_parts.py:28` |
 | [`WIDGET_ERROR_TOOL`](#interface-WIDGET_ERROR_TOOL) | constant | ×1 | ×1 |  | `src/lib/threads/thread_ui_parts.py:31` |
 | [`CHANNEL`](#interface-CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_ui_parts.py:27` |
@@ -52,23 +51,23 @@ Facts:
 | [`PLOT_TOOL`](#interface-PLOT_TOOL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_ui_parts.py:30` |
 | [`WIDGET_TOOL`](#interface-WIDGET_TOOL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_ui_parts.py:29` |
 
-<a id="interface-UiPart"></a>
-
-**`UiPart`** · `src/lib/threads/thread_ui_parts.py:40-46` · class · ×5 files · ×12 uses
-
-```python
-class UiPart
-```
-
 <a id="interface-ThreadUiParts"></a>
 
-**`ThreadUiParts`** · `src/lib/threads/thread_ui_parts.py:62-169` · class · ×4 files · ×8 uses
+**`ThreadUiParts`** · `src/lib/threads/thread_ui_parts.py:62-158` · class · ×4 files · ×7 uses
 
 ```python
 class ThreadUiParts
 ```
 
 The parts of every thread; whether the user owns the thread is for the caller to check.
+
+<a id="interface-UiPart"></a>
+
+**`UiPart`** · `src/lib/threads/thread_ui_parts.py:40-46` · class · ×4 files · ×7 uses
+
+```python
+class UiPart
+```
 
 <a id="interface-PENDING_CONTEXT_KEY"></a>
 

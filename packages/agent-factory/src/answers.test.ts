@@ -6,13 +6,14 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import ts from "typescript";
-import { ANSWER_SAMPLES } from "./answer-samples.ts";
+import { namespaceNotices } from "./actions/namespaces.ts";
+import { ANSWER_SAMPLES, NOTICE_SAMPLES } from "./answer-samples.ts";
 import { callAction } from "./core.ts";
 import type { TaskView } from "./answers.ts";
 import { fakePiPrompt, reply, writeFileToolCall } from "../../harness-bridge/test/support/fakePi.ts";
 import { git, until } from "./base/base-test-kit.ts";
 import { caseDir, makeRepo, recordOf, runnerEnded, stateOf, useCoreFixture } from "./task/core-test-kit.ts";
-import { answerSamples, regeneratedShapes, sampleShapes, type AnswerShapes } from "./views/view-fixtures.ts";
+import { answerSamples, noticeSamples, regeneratedShapes, sampleShapes, type AnswerShapes } from "./views/view-fixtures.ts";
 import { useFakePiModels, useInProcessAgents } from "./wave/in-process-agents-test-kit.ts";
 
 const PACKAGE_ROOT = join(import.meta.dir, "..");
@@ -58,6 +59,10 @@ function importClosure(entries: string[]): string[] {
 describe("agent-factory/answers", () => {
   test("the published samples are what the sample builder produces now (rerun `bun scripts/answer-samples.ts`)", () => {
     expect(ANSWER_SAMPLES).toEqual(JSON.parse(JSON.stringify(answerSamples())));
+  });
+
+  test("the published notices are what the notice builders word now (rerun `bun scripts/answer-samples.ts`)", () => {
+    expect(NOTICE_SAMPLES).toEqual(noticeSamples(namespaceNotices));
   });
 
   test.each([

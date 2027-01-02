@@ -154,14 +154,15 @@ it("has no flow in view mode until there is a card", () => {
   expect(renderSurface([]).handle().flow).toBeNull()
 })
 
+function wheel(init: WheelEventInit & { wheelDeltaY: number }, timeStamp: number) {
+  const surface = screen.getByRole("group", { name: "Diagram" })
+  const event = createEvent.wheel(surface, init)
+  Object.defineProperties(event, { wheelDeltaY: { value: init.wheelDeltaY }, timeStamp: { value: timeStamp } })
+  fireEvent(surface, event)
+}
+
 it("zooms a mouse wheel at the pointer and pans a trackpad", () => {
   const { viewport } = renderSurface([card("a", 0, 0)])
-  const surface = screen.getByRole("group", { name: "Diagram" })
-  const wheel = (init: WheelEventInit & { wheelDeltaY: number }, timeStamp: number) => {
-    const event = createEvent.wheel(surface, init)
-    Object.defineProperties(event, { wheelDeltaY: { value: init.wheelDeltaY }, timeStamp: { value: timeStamp } })
-    fireEvent(surface, event)
-  }
   const start = viewport()
   const pointer = { clientX: 300, clientY: 200 }
   const underPointer = () => [(pointer.clientX - viewport().x) / viewport().zoom, (pointer.clientY - viewport().y) / viewport().zoom]
@@ -177,6 +178,34 @@ it("zooms a mouse wheel at the pointer and pans a trackpad", () => {
   // The same swipe, fast enough to look like a notch
   wheel({ ...pointer, deltaY: 40, wheelDeltaY: -120 }, 2016)
   expect(viewport()).toEqual({ x: zoomed.x - 3, y: zoomed.y - 45, zoom: zoomed.zoom })
+})
+
+describe("the glide of a wheel zoom", () => {
+  beforeEach(() => vi.stubGlobal("matchMedia", () => ({ matches: false })))
+  const advance = (milliseconds: number) => act(() => { vi.advanceTimersByTime(milliseconds) })
+  const turnNotch = () => wheel({ clientX: 300, clientY: 200, deltaY: -120, wheelDeltaY: 120 }, 1000)
+
+  it("goes on after the event until it reaches its target", () => {
+    const { viewport } = renderSurface([card("a", 0, 0)])
+    const start = viewport().zoom
+    turnNotch()
+    const first = viewport().zoom
+    expect(first).toBeGreaterThan(start)
+    advance(1000)
+    const reached = viewport().zoom
+    expect(reached).toBeGreaterThan(first)
+    advance(1000)
+    expect(viewport().zoom).toBe(reached)
+  })
+
+  it("ends at a press, which may start a drag", () => {
+    const { viewport } = renderSurface([card("a", 0, 0)])
+    turnNotch()
+    fireEvent.pointerDown(screen.getByRole("group", { name: "Diagram" }))
+    const pressed = viewport()
+    advance(1000)
+    expect(viewport()).toEqual(pressed)
+  })
 })
 
 it("keeps a ctrl+wheel over the drawing from the browser, which would zoom the page", () => {

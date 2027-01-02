@@ -84,10 +84,10 @@ class EngineBadResponse(UpstreamContractError):
 
 
 class EngineRejected(UpstreamRequestFailed):
-    """The engine refused the request."""
+    """The engine refused the request; the `reason` of a conflict is e.g. `running`, while a turn runs."""
 
-    def __init__(self, status: int, message: str, code: str | None = None) -> None:
-        super().__init__(status, message)
+    def __init__(self, status: int, message: str, code: str | None = None, reason: str | None = None) -> None:
+        super().__init__(status, message, reason)
         self.code = code
 
 
@@ -355,7 +355,9 @@ class _TurnResult(ContractModel):
     message: str | None = None
 
 
-def _error(code: object, message: str, capability: object = None, status: int | None = None) -> Exception:
+def _error(
+    code: object, message: str, capability: object = None, status: int | None = None, conflict: object = None
+) -> Exception:
     status = status or ERROR_STATUS.get(str(code), UNKNOWN_ERROR_STATUS)
     if code == "not_found":
         return ThreadNotFound(message)
@@ -365,7 +367,8 @@ def _error(code: object, message: str, capability: object = None, status: int | 
         return EngineUnavailable(message)
     if code == "unsupported":
         return CapabilityUnsupported(status, message, capability if isinstance(capability, str) else None)
-    return EngineRejected(status, message, code if isinstance(code, str) else None)
+    reason = conflict if isinstance(conflict, str) else None
+    return EngineRejected(status, message, code if isinstance(code, str) else None, reason)
 
 
 def _rejection(exc: genai_host.GenaiHostRejected) -> Exception:
@@ -373,7 +376,7 @@ def _rejection(exc: genai_host.GenaiHostRejected) -> Exception:
     if not isinstance(error, dict):
         return EngineRejected(exc.status, str(exc))
     message = str(error.get("message") or exc)
-    return _error(error.get("code"), message, error.get("capability"), exc.status)
+    return _error(error.get("code"), message, error.get("capability"), exc.status, error.get("conflict"))
 
 
 async def _request(
@@ -443,9 +446,11 @@ async def _is_waiting(session: _Session) -> bool:
     return session.status == "running" and await _has_pending_dialog(session.id)
 
 
-async def _thread_summary(session: _Session) -> ThreadSummary:
+async def _thread_summary(session: _Session, read_since: int) -> ThreadSummary:
+    """The summary of a session whose read began at the directory's change count *read_since*."""
     is_waiting = await _is_waiting(session)
-    _directory.put(session, is_waiting)
+    if not _directory.is_overtaken(session.id, read_since):
+        _directory.put(session, is_waiting)
     return _summary_of(session, is_waiting)
 
 
@@ -488,8 +493,9 @@ async def create_thread(
         request["title"] = title
     if agent is not None:
         request["agent"] = agent.ref_json()
+    read_since = _directory.change_count
     session = await _call_as(_Session, "createSession", request, timeout=HARNESS_TIMEOUT_SECONDS)
-    return await _thread_summary(session)
+    return await _thread_summary(session, read_since)
 
 
 PlaceName = Literal["global", "role", "project", "agent", "thread"]
@@ -637,7 +643,8 @@ def _answer[Result](result: type[Result], response: httpx.Response, method: str)
 
 
 async def get_thread(thread_id: ThreadId) -> ThreadSummary:
-    return await _thread_summary(await _call_as(_Session, "getSession", thread_id))
+    read_since = _directory.change_count
+    return await _thread_summary(await _call_as(_Session, "getSession", thread_id), read_since)
 
 
 async def _thread_or_none(thread_id: ThreadId) -> ThreadSummary | None:
@@ -654,6 +661,10 @@ class _Directory:
         self.sessions: dict[ThreadId, _Session] = {}
         self.waiting: set[ThreadId] = set()
         self.absent: set[ThreadId] = set()
+        # Orders reads against events: a read that a later change overtook must not be stored
+        self.change_count = 0
+        self.changed_at: dict[ThreadId, int] = {}
+        self.forgotten_at = 0
         self.fetching: dict[ThreadId, asyncio.Future[None]] = {}
         self.slots = asyncio.Semaphore(LIST_CONCURRENCY)
         self.ready = asyncio.Event()
@@ -670,7 +681,14 @@ class _Directory:
         else:
             self.waiting.discard(session.id)
 
+    def is_overtaken(self, thread_id: ThreadId, read_since: int) -> bool:
+        """Whether the thread changed, or may have unseen, after the change count was *read_since*."""
+        return self.changed_at.get(thread_id, self.forgotten_at) > read_since
+
     def forget(self) -> None:
+        self.change_count += 1
+        self.forgotten_at = self.change_count
+        self.changed_at.clear()
         self.sessions.clear()
         self.waiting.clear()
         self.absent.clear()
@@ -692,11 +710,16 @@ class _Directory:
         done: asyncio.Future[None] = asyncio.get_running_loop().create_future()
         self.fetching[thread_id] = done
         try:
-            async with self.slots:
-                session = await _call_as(_Session, "getSession", thread_id)
-                is_waiting = await _is_waiting(session)
-            if thread_id not in self.sessions:  # an event that arrived meanwhile is newer
-                self.put(session, is_waiting)
+            while True:
+                async with self.slots:
+                    read_since = self.change_count
+                    session = await _call_as(_Session, "getSession", thread_id)
+                    is_waiting = await _is_waiting(session)
+                if not self.is_overtaken(thread_id, read_since):
+                    self.put(session, is_waiting)
+                    break
+                if thread_id in self.sessions or thread_id in self.absent:  # the event told us enough
+                    break
             done.set_result(None)
         except ThreadNotFound:
             self.absent.add(thread_id)
@@ -724,6 +747,10 @@ class _Directory:
                 self.waiting.add(thread_id)
             case "dialog.ended" | "turn.ended":
                 self.waiting.discard(thread_id)
+            case _:
+                return
+        self.change_count += 1
+        self.changed_at[thread_id] = self.change_count
 
     async def _run(self) -> None:
         while True:
@@ -1117,8 +1144,9 @@ async def checkpoints(thread_id: ThreadId) -> list[Checkpoint]:
 
 async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary:
     """A new thread continuing *thread_id* from *checkpoint_id*. It belongs to no user yet."""
+    read_since = _directory.change_count
     session = await _call_as(_Session, "fork", thread_id, checkpoint_id, timeout=HARNESS_TIMEOUT_SECONDS)
-    return await _thread_summary(session)
+    return await _thread_summary(session, read_since)
 
 
 async def move_thread(thread_id: ThreadId, folder: Path, *, read_only: bool = False) -> ThreadSummary:
@@ -1127,8 +1155,9 @@ async def move_thread(thread_id: ThreadId, folder: Path, *, read_only: bool = Fa
     With *read_only* they cannot change the folder, else they can again.
     """
     options: list[JsonValue] = [{"readOnly": True}] if read_only else []
+    read_since = _directory.change_count
     session = await _call_as(_Session, "moveSession", thread_id, str(folder), *options, timeout=HARNESS_TIMEOUT_SECONDS)
-    return await _thread_summary(session)
+    return await _thread_summary(session, read_since)
 
 
 async def pending_messages(thread_id: ThreadId) -> list[PendingMessage]:

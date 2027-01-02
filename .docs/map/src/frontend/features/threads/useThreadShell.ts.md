@@ -22,17 +22,18 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../mobile/thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadShell`](#interface-useThreadShell) | function | ×1 | ×1 | Run `command` in the thread's folder. With `context` (`!`) the agent gets the output with the next message. | `src/frontend/features/threads/useThreadShell.ts:6-10` |
+| [`useThreadShell`](#interface-useThreadShell) | function | ×2 | ×2 | Run `command` in the thread's folder. With `context` (`!`) the agent gets the output with the next message. | `src/frontend/features/threads/useThreadShell.ts:6-10` |
 
 <a id="interface-useThreadShell"></a>
 
-**`useThreadShell`** · `src/frontend/features/threads/useThreadShell.ts:6-10` · function · ×1 files · ×1 uses
+**`useThreadShell`** · `src/frontend/features/threads/useThreadShell.ts:6-10` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadShell(threadId: string): (command: string, context: boolean) => Promise<void>

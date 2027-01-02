@@ -3,6 +3,7 @@
 "use client"
 
 import { useCallback, useSyncExternalStore } from "react"
+import { PHONE_DRAFT_PREFIX } from "@/lib/draftStore"
 import { cancelInteraction } from "@/lib/perf"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 import { describeError } from "@/lib/utils"
@@ -22,7 +23,6 @@ export interface Draft extends DraftMessage {
   isSentOnOpen: boolean
 }
 
-const STORAGE_PREFIX = "mobile-draft:"
 const MODEL_STORAGE_PREFIX = "mobile-draft-model:"
 const NOTHING: DraftMessage = { text: "", files: [] }
 
@@ -38,7 +38,7 @@ export function readDraft(key: string): Draft {
   if (held) return held
   const draft: Draft = {
     ...NOTHING,
-    text: readStorageOrMemory(STORAGE_PREFIX + key) ?? "",
+    text: readStorageOrMemory(PHONE_DRAFT_PREFIX + key) ?? "",
     outgoing: null,
     error: null,
     model: readStorageOrMemory(MODEL_STORAGE_PREFIX + key),
@@ -51,7 +51,7 @@ export function readDraft(key: string): Draft {
 export function updateDraft(key: string, change: Partial<Draft>) {
   const draft = { ...readDraft(key), ...change }
   drafts.set(key, draft)
-  writeStorageOrMemory(STORAGE_PREFIX + key, joined(draft.outgoing?.text ?? "", draft.text) || null)
+  writeStorageOrMemory(PHONE_DRAFT_PREFIX + key, joined(draft.outgoing?.text ?? "", draft.text) || null)
   writeStorageOrMemory(MODEL_STORAGE_PREFIX + key, draft.model)
   listeners.get(key)?.forEach((listener) => listener())
 }
@@ -78,12 +78,17 @@ export function seedDraft(key: string, text: string) {
   lastSeed = text
 }
 
-/** Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason. */
+/** Send the draft unless a message is on its way. */
 export async function submitDraft(key: string, send: (message: DraftMessage) => Promise<void>) {
-  const { text, files, outgoing: earlier } = readDraft(key)
-  if (earlier) return
-  const outgoing: DraftMessage = { text: text.trim(), files }
-  updateDraft(key, { ...NOTHING, outgoing, error: null })
+  const { text, files, outgoing } = readDraft(key)
+  if (outgoing) return
+  updateDraft(key, NOTHING)
+  await submitMessage(key, { text: text.trim(), files }, send)
+}
+
+/** Send `outgoing` as the message on its way. A rejection of `send` puts it back in front of the draft, with the reason. */
+export async function submitMessage(key: string, outgoing: DraftMessage, send: (message: DraftMessage) => Promise<void>) {
+  updateDraft(key, { outgoing, error: null })
   try {
     await send(outgoing)
     updateDraft(key, { outgoing: null, model: null })

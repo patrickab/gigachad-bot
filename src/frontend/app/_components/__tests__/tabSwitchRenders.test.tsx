@@ -16,6 +16,7 @@ import { useBranches } from "@/features/navigation/BranchContext"
 import { useOpenItem } from "@/components/ui/snap-view/SnapContent"
 import { TabStripContext, type TabStripValue } from "@/features/navigation/tabs"
 import type { Resource } from "@/lib/client"
+import type { SettingsWindow } from "@/features/settings/LazySettings"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 
 const { resourceHooks, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
@@ -104,9 +105,12 @@ vi.mock("@/components/ui/file-tree/FileTree", async (importOriginal) => {
     },
   }
 })
-vi.mock("@/features/settings/SettingsMenu", () => ({
-  SettingsMenu: ({ onEditPrompts }: { onEditPrompts: () => void }) => <button onClick={onEditPrompts}>Edit prompts</button>,
-}))
+vi.mock("@/features/settings/SettingsMenu", async () => {
+  const { PROMPT_EDITOR_WINDOW } = await import("@/features/settings/LazySettings")
+  return {
+    SettingsMenu: ({ onOpenWindow }: { onOpenWindow: (settingsWindow: SettingsWindow) => void }) => <button onClick={() => onOpenWindow(PROMPT_EDITOR_WINDOW)}>Edit prompts</button>,
+  }
+})
 vi.mock("@/features/navigation/TabPicker", () => ({
   TabPicker: counted("TabPicker", () => {
     const value = useContext(TabStripContext)
@@ -174,7 +178,7 @@ vi.mock("@/contexts/ProjectContext", async (importOriginal) => ({
 vi.mock("@/contexts/UndoDeleteContext", undoDeleteContext)
 // Not shown here, and most of what this file would import
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
-vi.mock("@/features/pi/notifications", () => ({ startPiNotifications: () => () => {} }))
+vi.mock("@/features/threads/notifications", () => ({ startPiNotifications: () => () => {} }))
 vi.mock("@/features/navigation/ProviderUsage", () => ({ ProviderUsagePoll: () => null, ProviderUsage: () => null }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ ShellTerminals: () => null }))
 vi.mock("@/features/ambient/AmbientBackdrop", () => ({ AmbientBackdrop: () => null }))

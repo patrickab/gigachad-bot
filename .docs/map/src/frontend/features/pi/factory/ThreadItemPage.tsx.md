@@ -1,11 +1,11 @@
 # `src/frontend/features/pi/factory/ThreadItemPage.tsx`
 
-Shows a plan's page or the graph of all plans on behalf of a thread, whose session makes the changes.
+Shows the page of one factory entry on behalf of a thread, whose session makes the changes.
 
-Selected text on the page is asked about in a fork of the thread or commented on above the thread's composer.
+An entry is a plan, idea, goal, wave or task. Selected text on the page is asked about in a fork of the thread or commented on above the thread's composer.
 
 Consumes:
-- The page's path with its repository and thread, the thread's session ids and the shared factory item and graph pages
+- The entry with its repository and the thread it was opened from, the thread's session ids and the shared factory entry page
 
 Provides:
 - The content of a factory entry's page, with links to further entries
@@ -27,7 +27,7 @@ Facts:
 - [`src/frontend/features/pi/factory/factoryPaths.ts`](factoryPaths.ts.md)
 - [`src/frontend/features/pi/factory/openItem.ts`](openItem.ts.md)
 - [`src/frontend/features/pi/frontThread.ts`](../frontThread.ts.md)
-- [`src/frontend/features/pi/useThreadWork.ts`](../useThreadWork.ts.md)
+- [`src/frontend/features/threads/useThreadWork.ts`](../../threads/useThreadWork.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 
 ## Imported by

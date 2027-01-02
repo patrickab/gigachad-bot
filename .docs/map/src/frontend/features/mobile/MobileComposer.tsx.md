@@ -55,7 +55,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MobileComposer`](#interface-MobileComposer) | function | ×5 | ×7 |  | `src/frontend/features/mobile/MobileComposer.tsx:68-168` |
-| [`ComposerSendMode`](#interface-ComposerSendMode) | type | ×3 | ×5 | `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. | `src/frontend/features/mobile/MobileComposer.tsx:16` |
+| [`ComposerSendMode`](#interface-ComposerSendMode) | type | ×3 | ×6 | `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. | `src/frontend/features/mobile/MobileComposer.tsx:16` |
 | [`MobileComposerProps`](#interface-MobileComposerProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/MobileComposer.tsx:24-46` |
 
 <a id="interface-MobileComposer"></a>
@@ -71,7 +71,7 @@ export function MobileComposer({
 
 <a id="interface-ComposerSendMode"></a>
 
-**`ComposerSendMode`** · `src/frontend/features/mobile/MobileComposer.tsx:16` · type · ×3 files · ×5 uses
+**`ComposerSendMode`** · `src/frontend/features/mobile/MobileComposer.tsx:16` · type · ×3 files · ×6 uses
 
 ```tsx
 export type ComposerSendMode

@@ -60,8 +60,8 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 }))
 // No tab here shows an agent. The harness picks what an empty catalog gives, so no read of one lands mid-measure
 vi.mock("@/features/pi/PiTab", () => ({
-  PiTab: ({ carried, onFolder }: ComponentProps<typeof import("@/features/pi/PiTab").PiTab>) => (
-    <button onClick={() => onFolder(null, { attachments: carried?.attachments ?? [] })}>launcher</button>
+  PiTab: ({ onFolder }: ComponentProps<typeof import("@/features/pi/PiTab").PiTab>) => (
+    <button onClick={() => onFolder(null, {})}>launcher</button>
   ),
   newThreadSessionKey: (repo: string) => `new:${repo}`,
   useLaunchHarness: () => ({ choice: null, controls: null, modelRef: null }),

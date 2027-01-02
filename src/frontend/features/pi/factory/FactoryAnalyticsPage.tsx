@@ -6,7 +6,7 @@ import { WaveAnalytics } from "@/features/factory/panel/WaveAnalytics"
 import { useStore } from "@/hooks/useStore"
 import { cn } from "@/lib/utils"
 import { frontThread } from "../frontThread"
-import { useThreadWork } from "../useThreadWork"
+import { useThreadWork } from "@/features/threads/useThreadWork"
 
 function OfThread({ threadId }: { threadId: string }) {
   const { waves } = useThreadWork(threadId)

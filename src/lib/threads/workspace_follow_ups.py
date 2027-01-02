@@ -273,7 +273,7 @@ async def _take_step(
 async def _advance_review(pool: ConnectionPool, thread_id: str, pending: PendingReview) -> None:
     match pending.step:
         case "starting":
-            await _settle_interrupted_start(pool, thread_id, "reviewing", "The review was interrupted while it started.")
+            await _settle_interrupted_start(pool, thread_id, pending)
         case "reviewing" | "telling":  # `telling`: an earlier try may have reached the agent, or its worker died
             await _act_on_review_end(pool, thread_id, pending)
 
@@ -328,9 +328,9 @@ async def _hand_over_review(
             text = _review_failure(review.failure, number, is_merge_called_off=pending.is_merge_called_off)
         if conflict is not None:
             text = f"{thread_workspaces.conflict_message(conflict)}\n\n{text}"
-        text = _with_way_back(place, text)
         key = f"review-result:{place.workspace.id}:{pending.request_id}"
-        turn = await engine.inject(thread_id, text, _review_summary(review, number), outcome, key=key)
+        async with thread_workspaces.with_folder_note(pool, thread_id, place, text) as noted_text:
+            turn = await engine.inject(thread_id, noted_text, _review_summary(review, number), outcome, key=key)
     except _ENGINE_FAILURES as exc:
         if _is_undelivered(exc):
             if conflict is not None:
@@ -460,26 +460,24 @@ async def _leave_review_to_user(pool: ConnectionPool, thread_id: str, why: str) 
     await workspace_follow_up_store.end_follow_up(pool, thread_id)
 
 
-async def _settle_interrupted_start(
-    pool: ConnectionPool, thread_id: str, job: Literal["reviewing", "landing"], text: str
-) -> None:
-    """Go on with a *job* whose worker died starting it if it runs; else end it and tell the user *text*."""
+async def _settle_interrupted_start(pool: ConnectionPool, thread_id: str, pending: PendingReview | PendingMerge) -> None:
+    """Go on with a review or landing whose worker died starting it if it runs; else end it and tell the user."""
+    job: Literal["reviewing", "landing"] = "reviewing" if isinstance(pending, PendingReview) else "landing"
     workspace = await thread_workspaces.reconciled_workspace_of(pool, thread_id)
     if workspace is None or workspace.is_ended:
         return
     if workspace.state == job:
         if job == "reviewing":
             await asyncio.to_thread(workspace_reviews.ensure_started, pool, workspace.id, thread_id)
+            await workspace_follow_up_store.drop_failed_merge_plan(pool, thread_id)
         await workspace_follow_up_store.move_follow_up(pool, thread_id, "starting", job)
         return
-    if job == "reviewing":
-        await asyncio.to_thread(workspace_reviews.record_end, pool, workspace.id, None)
-    await thread_workspaces.tell(pool, thread_id, f"{text} Start it again.")
+    if isinstance(pending, PendingMerge):
+        await _end_failed_merge(pool, thread_id, pending, "The merge was interrupted while it started. Start it again.")
+        return
+    await asyncio.to_thread(workspace_reviews.record_end, pool, workspace.id, None)
+    await thread_workspaces.tell(pool, thread_id, "The review was interrupted while it started. Start it again.")
     await workspace_follow_up_store.end_follow_up(pool, thread_id)
-
-
-def _with_way_back(place: TurnPlace, text: str) -> str:
-    return f"{thread_workspaces.returned_message(place.workspace)}\n\n{text}" if place.is_moved_back else text
 
 
 async def _turn_outcome(thread_id: str, merge: PendingMerge) -> engine.TurnOutcome | None:
@@ -500,18 +498,19 @@ async def _advance_merge(
 ) -> None:
     match merge.step:
         case "starting":
-            await _settle_interrupted_start(pool, thread_id, "landing", "The merge was interrupted while it started.")
+            await _settle_interrupted_start(pool, thread_id, merge)
         case "landing":
             await _act_on_landing_end(pool, thread_id, merge)
         case "asking":  # its worker died: the agent may have the message, so it is not sent again
-            await _give_up_merge(pool, thread_id, "Asking the agent for a fix was interrupted, so the merge is not tried again.")
+            why = "Asking the agent for a fix was interrupted, so the merge is not tried again."
+            await _give_up_merge(pool, thread_id, merge, why)
         case "answering":
-            await _settle_interrupted_message(pool, thread_id)
+            await _settle_interrupted_message(pool, thread_id, merge)
         case "waiting" if turn_outcome is not None:
             await _act_on_turn_end(pool, thread_id, merge, turn_outcome)
 
 
-async def _settle_interrupted_message(pool: ConnectionPool, thread_id: str) -> None:
+async def _settle_interrupted_message(pool: ConnectionPool, thread_id: str, merge: PendingMerge) -> None:
     """End a merge whose worker died while a message paused it."""
     async with workspace_follow_up_store.continuation_lock(pool, thread_id) as is_locked:
         if not is_locked:  # by a worker still at work, which resumes the merge
@@ -520,8 +519,7 @@ async def _settle_interrupted_message(pool: ConnectionPool, thread_id: str) -> N
         follow_up = (await asyncio.to_thread(workspace_follow_up_store.pending_follow_ups, pool)).get(thread_id)
         if follow_up is None or follow_up.step != "answering":
             return
-        await thread_workspaces.tell(pool, thread_id, MESSAGE_INTERRUPTED)
-        await workspace_follow_up_store.end_follow_up(pool, thread_id)
+        await _end_failed_merge(pool, thread_id, merge, MESSAGE_INTERRUPTED)
 
 
 async def _act_on_landing_end(pool: ConnectionPool, thread_id: str, merge: PendingMerge) -> None:
@@ -531,22 +529,24 @@ async def _act_on_landing_end(pool: ConnectionPool, thread_id: str, merge: Pendi
         return
     landing = workspace.last_land
     if landing is None or not landing.is_fixable:
-        if merge.wake_notes is not None:  # the agent ended its turn counting on being woken
-            detail = "" if landing is None or landing.detail is None else f"\n\n{landing.detail}"
-            await thread_workspaces.tell(pool, thread_id, f"The merge failed, so the agent was not woken to go on.{detail}")
-        await workspace_follow_up_store.end_follow_up(pool, thread_id)
+        if merge.wake_notes is None:
+            await workspace_follow_up_store.end_follow_up(pool, thread_id)
+            return
+        detail = "" if landing is None or landing.detail is None else f"\n\n{landing.detail}"
+        await _end_failed_merge(pool, thread_id, merge, f"The merge failed.{detail}")
     elif merge.next_fix_attempt is None:
         why = f"The merge failed again after {merge.fix_attempt} fixes by the agent."
-        await _give_up_merge(pool, thread_id, why)
+        await _give_up_merge(pool, thread_id, merge, why)
     else:
         async with thread_workspaces.worktree_for_agent(pool, thread_id, workspace) as place:
             if place is not None:
-                await _ask_for_fix(pool, thread_id, place, landing, merge.next_fix_attempt)
+                await _ask_for_fix(pool, thread_id, merge, place, landing)
 
 
 async def _ask_for_fix(
-    pool: ConnectionPool, thread_id: str, place: TurnPlace, landing: WorkspaceLanding, fix_attempt: int
+    pool: ConnectionPool, thread_id: str, merge: PendingMerge, place: TurnPlace, landing: WorkspaceLanding
 ) -> None:
+    fix_attempt = merge.next_fix_attempt
     if not await workspace_follow_up_store.move_follow_up(pool, thread_id, "landing", "asking", fix_attempt=fix_attempt):
         return
     text = f"{FIX_REQUEST}\n\n{landing.detail}"
@@ -555,11 +555,12 @@ async def _ask_for_fix(
         text += f"\n\n{CONFLICT_HINT.format(merge=LANDED_HISTORY_MERGE, target=place.workspace.target)}"
         conflict = await _merge_target_in(pool, thread_id, place)
     try:
-        turn = await engine.inject(thread_id, _with_way_back(place, text), "Merge failed, a fix is requested", "error")
+        async with thread_workspaces.with_folder_note(pool, thread_id, place, text) as noted_text:
+            turn = await engine.inject(thread_id, noted_text, "Merge failed, a fix is requested", "error")
     except _ENGINE_FAILURES as exc:
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)
-        await _give_up_merge(pool, thread_id, f"The agent could not be asked to fix the failed merge: {exc}")
+        await _give_up_merge(pool, thread_id, merge, f"The agent could not be asked to fix the failed merge: {exc}")
         return
     await workspace_follow_up_store.move_follow_up(pool, thread_id, "asking", "waiting", turn=turn)
 
@@ -673,12 +674,12 @@ async def _act_on_turn_end(
             return
         outcome = latest_outcome
     if outcome.status != "completed" and merge.awaits_first_landing:
-        await thread_workspaces.tell(pool, thread_id, f"The merge was called off: the agent's turn ended {outcome.status}.")
-        await workspace_follow_up_store.end_follow_up(pool, thread_id)
+        why = f"The merge was called off: the agent's turn ended {outcome.status}."
+        await _end_failed_merge(pool, thread_id, merge, why)
         return
     if outcome.status != "completed":
         why = f"The agent's fix of the failed merge ended {outcome.status}, so the merge is not tried again."
-        await _give_up_merge(pool, thread_id, why)
+        await _give_up_merge(pool, thread_id, merge, why)
         return
     await _start_landing(pool, thread_id, merge)
 
@@ -710,17 +711,25 @@ async def _start_landing(pool: ConnectionPool, thread_id: str, merge: PendingMer
         if workspace is not None and not workspace.is_ended:
             await thread_workspaces.try_landing(pool, thread_id, merge)
     except _FACTORY_FAILURES as exc:
-        await thread_workspaces.tell(pool, thread_id, f"The merge did not start: {exc}")
-        await workspace_follow_up_store.end_follow_up(pool, thread_id)
+        await _end_failed_merge(pool, thread_id, merge, f"The merge did not start: {exc}")
 
 
-async def _give_up_merge(pool: ConnectionPool, thread_id: str, why: str) -> None:
+async def _give_up_merge(pool: ConnectionPool, thread_id: str, merge: PendingMerge, why: str) -> None:
     """End the merge and tell the user *why* and what still fails."""
     workspace = await thread_workspaces.reconciled_workspace_of(pool, thread_id)
-    if workspace is not None and not workspace.is_ended and workspace.last_land is not None:
-        text = f"{why} What fails:\n\n{workspace.last_land.detail}"
-        await thread_workspaces.tell(pool, thread_id, text)
-    await workspace_follow_up_store.end_follow_up(pool, thread_id)
+    # Reading an ended workspace already ended its follow-up.
+    if workspace is None or workspace.is_ended:
+        return
+    failure = "" if workspace.last_land is None else f" What fails:\n\n{workspace.last_land.detail}"
+    await _end_failed_merge(pool, thread_id, merge, f"{why}{failure}")
+
+
+async def _end_failed_merge(pool: ConnectionPool, thread_id: str, merge: PendingMerge, why: str) -> None:
+    """Tell the user *why* the merge ended, and keep the work planned for after it for the next merge."""
+    is_wake_missed = merge.wake_notes is not None  # the agent ended its turn counting on being woken
+    text = f"{why}\n\nThe agent was not woken to go on." if is_wake_missed else why
+    await thread_workspaces.tell(pool, thread_id, text)
+    await workspace_follow_up_store.end_failed_merge(pool, thread_id)
 
 
 # By repository and target branch: the tip last reported to the factory.
@@ -787,9 +796,11 @@ async def _tell_conflict(pool: ConnectionPool, workspace: RestingWorkspace, reco
             conflict = await thread_workspaces.untold_conflict(pool, workspace.opener, recorded)
             if conflict is None:
                 return
-            text = _with_way_back(place, f"{thread_workspaces.conflict_message(conflict)}\n\n{CONFLICT_ONLY}")
+            text = f"{thread_workspaces.conflict_message(conflict)}\n\n{CONFLICT_ONLY}"
+            summary = f"Conflict with {conflict.target}, a fix is requested"
             try:
-                await engine.inject(workspace.opener, text, f"Conflict with {conflict.target}, a fix is requested", "warning")
+                async with thread_workspaces.with_folder_note(pool, workspace.opener, place, text) as noted_text:
+                    await engine.inject(workspace.opener, noted_text, summary, "warning")
             except _ENGINE_FAILURES as exc:
                 # After any other failure the agent may have the text: telling it again would cost a second turn.
                 if _is_undelivered(exc):

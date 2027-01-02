@@ -15,7 +15,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/content/PdfViewer.tsx`](../components/content/PdfViewer.tsx.md)
-- [`src/frontend/features/mobile/files/PdfFileView.tsx`](../features/mobile/files/PdfFileView.tsx.md)
+- [`src/frontend/components/content/pdf/usePdfZoom.ts`](../components/content/pdf/usePdfZoom.ts.md)
 - [`src/frontend/features/store/StoreTabView.tsx`](../features/store/StoreTabView.tsx.md)
 - [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../features/zettelkasten/Zettelkasten.tsx.md)
 

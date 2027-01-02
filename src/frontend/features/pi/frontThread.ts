@@ -13,7 +13,7 @@ export interface FrontThread {
   tabId: string | null
   /** Null for a chat that was not started yet. */
   threadId: string | null
-  /** The folder the thread works in. */
+  /** The folder the thread is shown under: the main checkout for one in a worktree. */
   repo: string
   /** Whether it started waves or plans in its chat, null until that is known. */
   isFactorySession: boolean | null

@@ -27,6 +27,7 @@ The chat view uses these parts for its history. The model's reasoning arrives in
 
 - [`src/frontend/components/content/`](../../components/content.md)
 - [`src/frontend/components/content/markdown/`](../../components/content/markdown.md)
+- [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/features/conversation/`](../conversation.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
@@ -39,16 +40,16 @@ The chat view uses these parts for its history. The model's reasoning arrives in
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantMessageContent`](messages/ChatMessage.tsx.md#interface-AssistantMessageContent) | function | ×1 | ×1 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:85-105` |
-| [`ChatMessage`](messages/ChatMessage.tsx.md#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:158` |
+| [`AssistantMessageContent`](messages/ChatMessage.tsx.md#interface-AssistantMessageContent) | function | ×1 | ×1 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:88-108` |
+| [`ChatMessage`](messages/ChatMessage.tsx.md#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:162` |
 
-**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:85-105` · function · ×1 files · ×1 uses
+**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:88-108` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AssistantMessageContent({ content, isStreaming = false, compact, headOnly = false, reasoningRevealSeq }: AssistantMessageContentProps)
 ```
 
-**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:158` · constant · ×1 files · ×2 uses
+**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:162` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const ChatMessage

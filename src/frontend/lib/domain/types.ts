@@ -124,6 +124,8 @@ export type Message = {
   hiddenContent?: string
   tool_call_id?: string
   tool_calls?: ToolCallRecord[]
+  /** Why the answer failed or broke off; `content` is what arrived. Shown to the user, never sent to the model. */
+  failure?: string
 }
 
 type ChatRequestWire = Schemas["ChatRequest"]

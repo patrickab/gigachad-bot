@@ -1,6 +1,7 @@
 /** Registry for a tool's own row in place of, or around, the default one. After pi-web.dev's `resolve(toolName, next)` chain. */
 import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
+import { toolBaseName } from "./format"
 import type { ToolCall, ToolRun } from "./types"
 
 export type ToolRenderer = (call: ToolCall, run: ToolRun | undefined, next: () => ReactNode) => ReactNode
@@ -17,8 +18,8 @@ export function registerToolRenderer(toolName: string, render: ToolRenderer): vo
   toolRenderers.set(toolName, render)
 }
 
-/** `call` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. */
+/** `call` through the renderer of its full or else its base name, which gets `fallback` as `next`; `fallback()` without one. */
 export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallback: () => ReactNode): ReactNode {
-  const render = toolRenderers.get(call.name)
+  const render = toolRenderers.get(call.name) ?? toolRenderers.get(toolBaseName(call.name))
   return render ? render(call, run, fallback) : fallback()
 }

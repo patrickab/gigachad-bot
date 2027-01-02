@@ -75,7 +75,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`useShownSurface`](#interface-useShownSurface) | function | ×15 | ×17 | Records what a screen shows, `count` being what it lists; `isReady` once that content is painted. | `src/frontend/features/mobile/ui.tsx:26-29` |
 | [`EmptyNote`](#interface-EmptyNote) | function | ×14 | ×42 |  | `src/frontend/features/mobile/ui.tsx:236-238` |
-| [`ICON_BUTTON`](#interface-ICON_BUTTON) | constant | ×12 | ×18 |  | `src/frontend/features/mobile/ui.tsx:19` |
+| [`ICON_BUTTON`](#interface-ICON_BUTTON) | constant | ×12 | ×19 |  | `src/frontend/features/mobile/ui.tsx:19` |
 | [`AlertNote`](#interface-AlertNote) | function | ×10 | ×28 | Why a screen has nothing to show: a failed load, or a link that names nothing. | `src/frontend/features/mobile/ui.tsx:241-243` |
 | [`SectionHeading`](#interface-SectionHeading) | function | ×8 | ×34 |  | `src/frontend/features/mobile/ui.tsx:227-234` |
 | [`BottomSheet`](#interface-BottomSheet) | function | ×7 | ×18 |  | `src/frontend/features/mobile/ui.tsx:53-62` |
@@ -115,7 +115,7 @@ export function EmptyNote({ children }: { children: ReactNode })
 
 <a id="interface-ICON_BUTTON"></a>
 
-**`ICON_BUTTON`** · `src/frontend/features/mobile/ui.tsx:19` · constant · ×12 files · ×18 uses
+**`ICON_BUTTON`** · `src/frontend/features/mobile/ui.tsx:19` · constant · ×12 files · ×19 uses
 
 ```tsx
 export const ICON_BUTTON

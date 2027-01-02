@@ -128,7 +128,7 @@ def owned_thread(request: Request, thread_id: ThreadOpenToPreviews) -> str:
 
 
 def get_user_settings(identity: RequestIdentity = Depends(get_request_identity)) -> UserSettingsStore:
-    return UserSettingsStore(get_postgres_pool(), identity.user_id)
+    return UserSettingsStore(get_postgres_pool(), identity.user_id, identity.device_id)
 
 
 def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore:

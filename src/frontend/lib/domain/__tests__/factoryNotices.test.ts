@@ -1,39 +1,58 @@
+// Reads the factory's published sample notices, so that a rewording the parser does not follow fails here; texts written
+// by hand cover what no sample holds.
 import { describe, expect, it } from "vitest"
+import { NOTICE_SAMPLES } from "@/lib/factory-answers/answer-samples"
 import { factoryNoticesLabel, factoryNoticesOf, hasWaveSummary } from "../factoryNotices"
 
 const SOURCE = { kind: "toolServer", server: "factory" } as const
 const read = (text: string) => factoryNoticesOf({ source: SOURCE, text }) ?? []
 
-const MERGED = "factory: wave pools/specification-262 was merged  id 0a82c5c1  merged  16/16 done  $76.94 · open points: 36 of this wave, 36 in the plan: plans.report lists them\n  next: none, it runs"
-const QUESTION = [
-  "factory: the orchestrator of wave pools/specification-257 asks: answer it with waves.message  id ea41666d  blocked  6/6 done  $13.36",
-  "  why: gates: the gate exited 1",
-  "May the wave be retried?",
-  "Problem: It cost $13.36 so far.",
-  "Options:",
-  "- Retry (recommended)",
-  "  next: waves.message · details: waves.get id=ea41666d",
-].join("\n")
+/** The notice the factory words under `title`, as its published samples hold it. */
+function published(title: string): string {
+  const sample = NOTICE_SAMPLES.find((each) => each.title === title)
+  if (!sample) throw new Error(`the factory publishes no notice titled '${title}'`)
+  return sample.brief
+}
+
+const MERGED = published("wave done was merged")
+const QUESTION = published("the orchestrator of wave asks asks: answer it with waves.message")
 
 describe("factoryNoticesOf", () => {
+  it.each(NOTICE_SAMPLES)("reads the published '$title' with its card's tone and without the agent's lines", ({ brief, title, tone }) => {
+    const notices = read(brief)
+    expect(notices).toHaveLength(1)
+    expect(title.startsWith(notices[0].title)).toBe(true)
+    expect(notices[0].needsAttention).toBe(tone === "attention")
+    expect(notices[0].body).not.toMatch(/^ {2}(next|details): /m)
+  })
+
   it("reads title, id and facts, without what the title says already or what only the agent can use", () => {
     expect(read(MERGED)).toEqual([{
-      title: "wave pools/specification-262 was merged", id: "0a82c5c1", facts: ["16/16 done", "$76.94", "36 open points"], rows: [], body: "", needsAttention: false,
+      title: "wave done was merged", id: "done0000", facts: ["1/3 done", "$18.40", "3 open points"], rows: [], body: "", needsAttention: false,
     }])
   })
 
   it("keeps a question's reason and its text as Markdown", () => {
     const [notice] = read(QUESTION)
-    expect(notice.title).toBe("the orchestrator of wave pools/specification-257 asks")
-    expect(notice.needsAttention).toBe(true)
+    expect(notice.title).toBe("the orchestrator of wave asks asks")
     expect(notice.rows).toEqual([{ label: "why", text: "gates: the gate exited 1" }])
     expect(notice.body).toBe("May the wave be retried?\n\n**Problem:** It cost $13.36 so far.\n\n**Options:**\n\n- Retry (recommended)")
+  })
+
+  it.each([
+    ["wave lost was interrupted", "interrupted tasks", "a task (1057ed00): waves.retry retries them"],
+    ["task b10cced0 is blocked", "why", "gates · failing test: the wave merges"],
+    ["the gates of master fail", "failing", "bun test · failing test: the wave merges"],
+  ])("shows the facts of '%s' as a plain row, not as Markdown", (title, label, text) => {
+    const [notice] = read(published(title))
+    expect(notice.rows).toEqual([{ label, text }])
+    expect(notice.body).toBe("")
   })
 
   it("parts the notices of one injection and names the one that needs attention", () => {
     const notices = read(`${QUESTION}\n\n${MERGED}`)
     expect(notices).toHaveLength(2)
-    expect(factoryNoticesLabel(notices)).toBe("2 factory updates · the orchestrator of wave pools/specification-257 asks")
+    expect(factoryNoticesLabel(notices)).toBe("2 factory updates · the orchestrator of wave asks asks")
   })
 
   it("leaves code as it is: neither labels in a fence nor dollars are rewritten", () => {
@@ -51,19 +70,13 @@ describe("factoryNoticesOf", () => {
   it("does not take a paragraph of a verbatim text for a notice of its own", () => {
     const message = "factory: message from the planner to your plan x\nPlease read:\n\nfactory: task b is blocked\nis what I saw.\n  next: messages.send"
     const notices = read(`${message}\n\n${MERGED}`)
-    expect(notices.map((notice) => notice.title)).toEqual(["message from the planner to your plan x", "wave pools/specification-262 was merged"])
+    expect(notices.map((notice) => notice.title)).toEqual(["message from the planner to your plan x", "wave done was merged"])
     expect(notices[0].body).toBe("Please read:\n\nfactory: task b is blocked\nis what I saw.")
   })
 
   it("keeps a scout's report whole, whose head has no id field", () => {
     const notices = read(`factory: scout 1a2b3c4d reported  done  $0.10\nRESULT: found\n\nfactory: task b is blocked\nas quoted\n  details: scouts.get id=1a2b3c4d\n\n${MERGED}`)
-    expect(notices.map((notice) => notice.title)).toEqual(["scout 1a2b3c4d reported", "wave pools/specification-262 was merged"])
-  })
-
-  it("shows a failed gate as a plain row, not as Markdown", () => {
-    const [gate] = read("factory: the gates of master fail  id a1  failing\n  failing: frontend · failing test: src/lib/__tests__/a.test.ts\n  next: fix the branch")
-    expect(gate.rows).toEqual([{ label: "failing", text: "frontend · failing test: src/lib/__tests__/a.test.ts" }])
-    expect(gate.body).toBe("")
+    expect(notices.map((notice) => notice.title)).toEqual(["scout 1a2b3c4d reported", "wave done was merged"])
   })
 
   it("reads a merged wave's summary whole, also between other notices", () => {
@@ -94,8 +107,6 @@ describe("factoryNoticesOf", () => {
     "plans.finish of wave a's plan did not land",
     "wave a has tasks that can never start",
     "wave a waits for a wave or goal that does not go on by itself",
-    "wave a is blocked",
-    "wave a was interrupted",
     "wave a of another session is blocked (infra): disk full",
     "the reviewer of wave a silent for 25 min: waves.cancel ends the wave, or wait",
     "task 1a2b3c4d silent for 25 min: tasks.message to nudge it, tasks.cancel, tasks.retry",
@@ -117,21 +128,13 @@ describe("factoryNoticesOf", () => {
     expect(factoryNoticesLabel(notices)).toBe(`2 factory updates · ${notices[0].title}`)
   })
 
+  // Titles no published sample holds
   it.each([
-    "wave a was cancelled",
     "wave a was interrupted; retried once",
-    "wave a retried by the factory: gates failed",
     "the reviewer of wave a notes (reviewing task 1a2b3c4d)",
     "the reviewer of wave a started 2 fix tasks",
-    "contract blocked-tasks changed",
     "message from the planner to your plan x",
-    "scout 1a2b3c4d reported",
-    "the gates of master pass, flaky",
-    "the architect of repo/x wrote the contracts",
     "plan x landed",
-    "hooks.after_land of plan repo/x exited 0",
-    "master moved: fix: a failed login (3 files)",
-    "plan x: 3 notices of states before your last turn, folded (wave a, task 1a2b3c4d)",
   ])("takes '%s' for progress", (title) => {
     expect(read(`factory: ${title}`)[0].needsAttention).toBe(false)
   })

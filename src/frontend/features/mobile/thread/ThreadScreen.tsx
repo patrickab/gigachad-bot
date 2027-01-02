@@ -8,9 +8,12 @@ import { Bot, Folder, MoreHorizontal, Plus } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { SignInButton } from "@/features/sign-in/SignInControl"
 import { SessionDot } from "@/components/ui/SessionDot"
-import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
+import { selectMessageCount } from "@/features/threads/recordedContent"
+import { useWatchedStandings } from "@/features/threads/sessionStandings"
+import { sessionStatusMark, useSessionRows } from "@/features/threads/threadSessions"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadConfiguration, useThreadSelector } from "@/features/threads/useThread"
+import { useThreadShell } from "@/features/threads/useThreadShell"
 import { useNowMs } from "@/hooks/useNowMs"
 import { usePageVisible } from "@/hooks/usePolling"
 import { ApiError, markThreadRead, type LiveThreadState } from "@/lib/client"
@@ -28,9 +31,9 @@ import { replaceScreen } from "../screenTrail"
 import { OpenShownContext, useShown } from "./shown"
 import { ShownView } from "./ShownView"
 import { ThreadFactory } from "./ThreadFactory"
-import { useThreadWork } from "@/features/pi/useThreadWork"
-import { AgentList, listedSubagents } from "@/features/pi/ThreadAgents"
-import { useThreadSubagents } from "@/features/pi/ThreadSubagents"
+import { useThreadWork } from "@/features/threads/useThreadWork"
+import { AgentList, listedSubagents } from "@/features/threads/ThreadAgents"
+import { useThreadSubagents } from "@/features/threads/useThreadSubagents"
 
 type ThreadView = "chat" | "changes" | "factory" | "subagents"
 
@@ -42,11 +45,11 @@ const selectUpdatedAt = (state: LiveThreadState) => state.summary?.updatedAt ?? 
 const selectAgentName = (state: LiveThreadState) => state.summary && threadAgentName(state.summary)
 const selectHasOwnAgent = (state: LiveThreadState) => !!state.summary?.agent
 const selectIsRunning = (state: LiveThreadState) => isTurnInProgress(state.thread.transcript.status)
-const selectItemCount = (state: LiveThreadState) => state.isLoaded ? state.thread.transcript.items.length : undefined
+const selectShownCount = (state: LiveThreadState) => state.isLoaded ? selectMessageCount(state) : undefined
 
 // Apart from the screen, so that a new item re-renders only this
 function SessionSurface({ threadId }: { threadId: string }) {
-  const count = useThreadSelector(threadId, selectItemCount)
+  const count = useThreadSelector(threadId, selectShownCount)
   useShownSurface("session", { count, isReady: count !== undefined })
   return null
 }
@@ -59,6 +62,7 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
   const isRunning = useThreadSelector(threadId, selectIsRunning)
   const { state: workspaceState } = useThreadWorkspaceState(threadId)
   const work = useThreadWork(threadId)
+  const onShell = useThreadShell(threadId)
   const { rows } = useSessionRows()
   const row = rows.find((candidate) => candidate.thread.threadId === threadId)
   const [chosen, setView] = useState<ThreadView>("chat")
@@ -101,7 +105,7 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
             ...(hasSubagents ? [{ value: "subagents" as const, label: "Subagents", count: subagents.length }] : []),
           ]} />
         )}
-        <div className={cn("min-h-0 flex-1", view !== "chat" && "hidden")}><OpenShownContext value={open}><ThreadConversation threadId={threadId} /></OpenShownContext></div>
+        <div className={cn("min-h-0 flex-1", view !== "chat" && "hidden")}><OpenShownContext value={open}><ThreadConversation threadId={threadId} onShell={onShell} /></OpenShownContext></div>
         {view === "changes" && <div className="min-h-0 flex-1 overflow-y-auto"><ThreadChanges threadId={threadId} isRunning={isRunning} onPreview={() => open({ kind: "preview" })} /></div>}
         {view === "factory" && <div className="min-h-0 flex-1 overflow-y-auto"><ThreadFactory work={work} /></div>}
         {view === "subagents" && <div className="min-h-0 flex-1 overflow-y-auto p-2"><AgentList agents={listedSubagents(threadId, subagents)} /></div>}
@@ -147,11 +151,11 @@ function SessionAgent({ threadId }: { threadId: string }) {
 
 function RecentSessions({ currentId, onPick }: { currentId: string; onPick: (threadId: string) => void }) {
   const { rows } = useSessionRows()
-  const statuses = useSessionStatuses(rows)
+  const recent = rows.slice(0, RECENT_COUNT)
+  const { statusOf } = useWatchedStandings(recent)
   const nowMs = useNowMs()
-  return rows.slice(0, RECENT_COUNT).map((row) => {
-    const status = statuses.get(row.key)
-    const mark = status ? sessionStatusMark(status, nowMs) : null
+  return recent.map((row) => {
+    const mark = sessionStatusMark(statusOf(row), nowMs)
     const { threadId } = row.thread
     return <SheetRow key={row.key} label={row.title} detail={abbreviatePath(shortPath(row.cwd))} selected={threadId === currentId} onClick={() => onPick(threadId)}
       trailing={mark && <span className="flex items-center gap-1.5 text-xs text-ink-subtle"><SessionDot state={mark.state} />{mark.label}</span>} />

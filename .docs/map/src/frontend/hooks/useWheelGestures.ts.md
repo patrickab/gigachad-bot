@@ -27,8 +27,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
-- [`src/frontend/features/settings/NetworkMap.tsx`](../features/settings/NetworkMap.tsx.md)
+- [`src/frontend/components/content/pdf/usePdfZoom.ts`](../components/content/pdf/usePdfZoom.ts.md)
 - [`src/frontend/features/zettelkasten/NoteGraph.tsx`](../features/zettelkasten/NoteGraph.tsx.md)
 - [`src/frontend/hooks/useCameraGestures.ts`](useCameraGestures.ts.md)
 
@@ -36,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWheelGestures`](#interface-useWheelGestures) | function | ×4 | ×4 | `listenToWheelGestures` while the surface is mounted. The callbacks must be stable: a new one starts a new gesture. | `src/frontend/hooks/useWheelGestures.ts:6-11` |
+| [`useWheelGestures`](#interface-useWheelGestures) | function | ×3 | ×3 | `listenToWheelGestures` while the surface is mounted. The callbacks must be stable: a new one starts a new gesture. | `src/frontend/hooks/useWheelGestures.ts:6-11` |
 
 <a id="interface-useWheelGestures"></a>
 
-**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:6-11` · function · ×4 files · ×4 uses
+**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:6-11` · function · ×3 files · ×3 uses
 
 ```ts
 export function useWheelGestures(boxRef: RefObject<HTMLElement | SVGSVGElement | null>, { isEnabled = true, isZoomOnly, ignoreTarget, onPan, onZoom }: WheelGestures & { isEnabled?: boolean })

@@ -6,7 +6,7 @@ import type { CompleteDraft } from "@/features/conversation/composer/CompletionM
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchSkills } from "@/lib/client"
 import { commandNames, isCommandQuery, piCompletions, withSkills } from "./composerInput"
-import type { PiCommand } from "./types"
+import type { ThreadCommand } from "@/lib/domain/threads"
 
 const LOADING_NOTE = "Loading the thread's commands…"
 
@@ -20,7 +20,7 @@ export interface ComposerCommands {
 }
 
 /** The skill library is missing until it is read, and when that fails. */
-export function useSkillCommands(sessionCommands: readonly PiCommand[], files: readonly string[], areSessionCommandsLoading: boolean): ComposerCommands {
+export function useSkillCommands(sessionCommands: readonly ThreadCommand[], files: readonly string[], areSessionCommandsLoading: boolean): ComposerCommands {
   const skills = useLoaded("library", loadSkills).value
   const commands = useMemo(() => withSkills(sessionCommands, skills ?? []), [sessionCommands, skills])
   const complete = useMemo(() => piCompletions(commands, files), [commands, files])

@@ -1,4 +1,5 @@
-// Saving a tab's chat: save-as, quick save and autosaves once it has a history file, keeping turns another device stored.
+// Saving a tab's chat: save-as, quick save and autosaves once it has a history file, keeping turns another device stored,
+// and taking such turns into the tab without a save.
 // Every failed save rejects, and a failed save-as leaves the tab on its own file.
 "use client"
 
@@ -7,8 +8,8 @@ import type { Tab } from "@/contexts/TabContext"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { normalizeMessageAttachments } from "@/features/chat/attachments"
 import { moveComposerDraft, tabDraftKey } from "@/features/conversation/composer/useComposerDraft"
-import { ChatContinuedElsewhere, isSameConversation, saveOverBase, startsWithConversation, type ChatBase } from "@/lib/chatTurn"
-import { ApiError, saveChat } from "@/lib/client"
+import { ChatContinuedElsewhere, isSameConversation, isTheirCopyKept, isUnchanged, saveOverBase, startsWithConversation, type ChatBase } from "@/lib/chatTurn"
+import { ApiError, loadChatHistory, saveChat } from "@/lib/client"
 import { buildHistoryFile, parseHistoryFile } from "@/lib/domain/historyFile"
 import type { Message, Usage } from "@/lib/domain/types"
 import { describeError } from "@/lib/utils"
@@ -18,18 +19,32 @@ interface ChatFile { historyFile: string; title: string | null }
 /** Put other devices' turns into messages made without them; null for messages that changed what those turns follow. */
 type TurnsMerge = (messages: Message[]) => Message[] | null
 
-/** What a chat's file held when this tab last read or saved it, and the merges its saves led to, oldest first. */
-interface SavedState { base: ChatBase; merges: TurnsMerge[] }
+/** What a chat's file held when this tab last read or saved it. */
+interface SavedState { base: ChatBase }
+
+/** A requested save whose turn in the chain has not come, and the merges made since the request, oldest first. */
+interface WaitingSave { tabChatId: string; laterMerges: TurnsMerge[] }
 
 const savedUsage = (usage: Usage) => usage.total_tokens > 0 ? usage : undefined
 
-/** For a save that stored the turns added to `base` behind `foreign`, another device's messages. */
+/** Puts the turns added to `base`, the tab's messages, behind `foreign`, what another device made of them. */
 function mergeBehind(foreign: Message[], base: Message[]): TurnsMerge {
-  // The tab's own copies of the turns both hold stay: views and undo find messages by identity
-  const keptCount = startsWithConversation(foreign, base) ? base.length : 0
-  return (messages) => startsWithConversation(messages, base)
-    ? [...messages.slice(0, keptCount), ...foreign.slice(keptCount), ...messages.slice(base.length)]
-    : null
+  const firstReplaced = base.findIndex((message, index) => !startsWithConversation(foreign.slice(index), [message]))
+  const shared = firstReplaced < 0 ? base : base.slice(0, firstReplaced)
+  const foreignAdded = foreign.slice(shared.length)
+  return (messages) => {
+    if (!startsWithConversation(messages, base)) return null
+    const added = messages.slice(base.length)
+    // The tab's own copies of the turns both hold stay, as views and undo find messages by identity, unless only the other
+    // device changed them: its answer may have been stored before it was complete
+    const kept = shared.map((message, index) => {
+      const isChangedElsewhere = isTheirCopyKept(foreign[index], message, messages[index]) && !isUnchanged(foreign[index], message)
+      return isChangedElsewhere ? foreign[index] : messages[index]
+    })
+    // Turns of a save that landed although its answer was lost
+    const isOwnTurnStored = startsWithConversation(added, foreignAdded)
+    return [...kept, ...(isOwnTurnStored ? [] : foreignAdded), ...added]
+  }
 }
 
 // The backend answers 409 when the file holds another chat
@@ -61,6 +76,7 @@ export function useChatPersistence({
   // Looked up when the save is written, so a chat named while its reply streams gets the whole reply
   const chatFiles = useRef(new Map<string, ChatFile>())
   const savedStates = useRef(new Map<string, SavedState>())
+  const waitingSaves = useRef(new Set<WaitingSave>())
   const shownChatId = useRef<string | null>(null)
   const { id: tabId, chatId: tabChatId, historyFile: tabHistoryFile, title: tabTitle } = tab
 
@@ -77,8 +93,17 @@ export function useChatPersistence({
 
   /** Take `base` as what the chat's file holds, read or saved just now. */
   const setBase = useCallback((base: ChatBase) => {
-    savedStates.current.set(tabChatId, { base, merges: [] })
+    savedStates.current.set(tabChatId, { base })
   }, [tabChatId])
+
+  /** Take over `stored`, which another device made of `known`, messages of this tab. */
+  const takeOver = useCallback((stored: Message[], known: Message[], slug: string | null) => {
+    const merge = mergeBehind(stored.map((m) => normalizeMessageAttachments(m, chatId, slug)), known)
+    for (const save of waitingSaves.current) {
+      if (save.tabChatId === tabChatId) save.laterMerges.push(merge)
+    }
+    if (shownChatId.current === tabChatId) chat.update((current) => merge(current) ?? current)
+  }, [chatId, tabChatId, chat])
 
   const saveHistory = useCallback(async ({ historyFile, title }: ChatFile, state: SavedState, messagesToSave: Message[], usageToSave: Usage) => {
     const { slug, filename } = parseHistoryFile(historyFile)
@@ -88,14 +113,12 @@ export function useChatPersistence({
     state.base = saved
     if (!isSameConversation(saved.messages, messagesToSave)) {
       const addedCount = messagesToSave.length - base.messages.length
-      const foreign = saved.messages.slice(0, saved.messages.length - addedCount).map((m) => normalizeMessageAttachments(m, chatId, slug))
-      const merge = mergeBehind(foreign, base.messages)
-      state.merges.push(merge)
-      if (shownChatId.current === tabChatId) chat.update((current) => merge(current) ?? current)
+      const foreign = saved.messages.slice(0, saved.messages.length - addedCount)
+      takeOver(foreign, messagesToSave.slice(0, base.messages.length), slug)
     }
     // The file is written: a failed refresh of the lists must not read as a failed save
     await refreshAll().catch(() => {})
-  }, [projectSlug, chatId, tabChatId, chat, refreshAll])
+  }, [projectSlug, chatId, takeOver, refreshAll])
 
   // Saves are chained, so an older write never lands after a newer one
   const enqueue = useCallback((write: () => Promise<void>) => {
@@ -104,21 +127,33 @@ export function useChatPersistence({
     return queued
   }, [])
 
+  /** Read the chat's file once earlier saves are done and show what another device wrote; a no-op for an unnamed chat. */
+  const catchUp = useCallback(() => enqueue(async () => {
+    const file = chatFiles.current.get(tabChatId)
+    const state = savedStates.current.get(tabChatId)
+    if (!file || !state) return
+    const stored = await loadChatHistory(file.historyFile)
+    const isContinuedElsewhere = !isSameConversation(stored.messages, state.base.messages)
+    if (isContinuedElsewhere) takeOver(stored.messages, state.base.messages, parseHistoryFile(file.historyFile).slug)
+    state.base = { messages: stored.messages, revision: stored.revision }
+  }), [enqueue, tabChatId, takeOver])
+
   /**
    * Save to the chat's file once earlier saves are done; a no-op for an unnamed chat.
    *
    * - Call it as soon as `messages` are taken from the chat: only turns merged in after the call are added to them
-   * - `onlyUnsaved` writes nothing when the file holds the same turns as far as this tab knows
+   * - `onlyUnsaved` writes nothing when the file holds the same turns and attachments as far as this tab knows
    */
   const enqueueSave = useCallback((messages: Message[], usage: Usage, { onlyUnsaved = false }: { onlyUnsaved?: boolean } = {}) => {
-    const knownMergeCount = savedStates.current.get(tabChatId)?.merges.length ?? 0
+    const waitingSave: WaitingSave = { tabChatId, laterMerges: [] }
+    waitingSaves.current.add(waitingSave)
     return enqueue(async () => {
+      waitingSaves.current.delete(waitingSave)
       const file = chatFiles.current.get(tabChatId)
       if (!file) return
       const state = savedStates.current.get(tabChatId)
       if (!state) throw new Error("its saved history has not been read")
-      const laterMerges = state.merges.slice(knownMergeCount)
-      const merged = laterMerges.reduce<Message[] | null>((current, merge) => current && merge(current), messages)
+      const merged = waitingSave.laterMerges.reduce<Message[] | null>((current, merge) => current && merge(current), messages)
       if (!merged) throw new ChatContinuedElsewhere()
       if (onlyUnsaved && isSameConversation(merged, state.base.messages)) return
       await saveHistory(file, state, merged, usage)
@@ -133,7 +168,7 @@ export function useChatPersistence({
     return handleSave(messages, usage)
   }, [handleSave, chat])
 
-  /** Save the turns only this tab holds, such as an answer whose save failed. */
+  /** Save the turns and attachment changes only this tab holds, such as an answer whose save failed. */
   const handleSaveUnsaved = useCallback(() => {
     const { messages, usage } = chat.get()
     return enqueueSave(messages, usage, { onlyUnsaved: true })
@@ -165,6 +200,7 @@ export function useChatPersistence({
   return {
     isTitled,
     setBase,
+    catchUp,
     handleQuickSave,
     handleSave,
     handleSaveUnsaved,

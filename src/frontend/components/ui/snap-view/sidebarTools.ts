@@ -4,16 +4,18 @@
 "use client"
 
 import { useStore } from "@/hooks/useStore"
-import { sessionKey } from "@/lib/paths"
 import { DEVICE_SETTINGS, readDeviceSetting, useDeviceSetting, writeDeviceSetting } from "@/lib/settings/deviceSettings"
+import { readSessionState, writeSessionState } from "@/lib/storage"
 import { createStore } from "@/lib/store"
 import { sidebarTakeover, uncoverSidebar } from "../SidebarTakeover"
 import { rightPanel, uncoverCenter } from "../center"
 import { frontTab, stepOutOfTab, useIsContentShown } from "./content"
 import { snapViewKind, type SnapViewKind } from "./defineSnapView"
-import { closeModeViews, closeView, dockView, navigateView, openView, openViews, showOwnBeside, SIDEBAR_DOCK, type OpenView } from "./openViews"
+import { closeModeViews, closeView, dockView, floatView, navigateView, openView, openViews, PUT_AWAY, showOwnBeside, SIDEBAR_DOCK, type OpenView } from "./openViews"
 
-const STORAGE_KEY = sessionKey("gigachad:modes")
+const SAVED_MODES = "gigachad:modes"
+/** Closed tabs leave their mode behind, which must not pile up where it outlasts the app. */
+const MAX_KEPT_MODES = 100
 /** The tab of a mode opened before there is a tab. */
 const NO_TAB = ""
 
@@ -34,7 +36,7 @@ type Modes = Readonly<Record<string, Mode>>
 
 function storedModes(): Modes {
   try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "{}") as Modes
+    return JSON.parse(readSessionState(SAVED_MODES) ?? "{}") as Modes
   } catch {
     return {}
   }
@@ -43,13 +45,9 @@ function storedModes(): Modes {
 const modes = createStore<Modes>(typeof window === "undefined" ? {} : storedModes())
 
 function setMode(tabId: string, mode: Mode | null) {
-  const others = Object.fromEntries(Object.entries(modes.get()).filter(([id]) => id !== tabId))
+  const others = Object.fromEntries(Object.entries(modes.get()).filter(([id]) => id !== tabId).slice(1 - MAX_KEPT_MODES))
   modes.set(mode === null ? others : { ...others, [tabId]: mode })
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(modes.get()))
-  } catch {
-    // Unavailable or full: the modes then last until the reload
-  }
+  writeSessionState(SAVED_MODES, JSON.stringify(modes.get()))
 }
 
 const shownTabId = () => frontTab.get() ?? NO_TAB
@@ -115,7 +113,18 @@ function closeTool(view: OpenView) {
   closeView(view.id)
 }
 
-/** Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool, and for another view it floats again, or closes when it never floats. */
+/** Close a view that lost its place in the sidebar. What cannot be saved shows in a window instead, where its content says why; one the user brought back meanwhile stays where it is. */
+async function closeDisplaced(view: OpenView, kind: SnapViewKind) {
+  const saving = kind.save?.(view)
+  if (!saving) return closeView(view.id)
+  const isSaved = await saving
+  const isStillAway = openViews.get().some(({ id, dockedIn }) => id === view.id && dockedIn === PUT_AWAY)
+  if (!isStillAway) return
+  if (isSaved) closeView(view.id)
+  else floatView(view.id)
+}
+
+/** Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool, and for another view it floats again, or closes once saved when its kind has a ledge. */
 export function dockInSidebar(id: string) {
   const viewInPlace = () => openViews.get().find((view) => view.dockedIn === SIDEBAR_DOCK && view.id !== id)
   const shown = viewInPlace()
@@ -123,8 +132,11 @@ export function dockInSidebar(id: string) {
   const isCovering = openViews.get().some((view) => view.id === id && isSidebarTool(view))
   // What the tool covered is back by now
   const displaced = viewInPlace()
-  if (!isCovering && displaced && snapViewKind(displaced.kind)?.hasLedge) closeView(displaced.id)
-  dockView(id, SIDEBAR_DOCK, { isCovering })
+  const displacedKind = displaced && snapViewKind(displaced.kind)
+  if (isCovering || !displaced || !displacedKind?.hasLedge) return dockView(id, SIDEBAR_DOCK, { isCovering })
+  // It waits out of sight for its save
+  dockView(id, SIDEBAR_DOCK, { isCovering: true })
+  void closeDisplaced(displaced, displacedKind)
 }
 
 /** `dockInSidebar`, with the sidebar open and nothing over it. */

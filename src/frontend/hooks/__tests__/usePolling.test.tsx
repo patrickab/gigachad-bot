@@ -46,6 +46,16 @@ describe("usePolling", () => {
     expect(load).toHaveBeenCalledTimes(2)
   })
 
+  it("polls on once the running load has hung for 15 s", async () => {
+    const load = vi.fn(() => new Promise<void>(() => {}))
+    renderHook(() => usePolling(load, { intervalMs: INTERVAL_MS }))
+    await advance(14_999)
+    expect(load).toHaveBeenCalledTimes(1)
+
+    await advance(1)
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
   it("waits an interval after activation without `runsOnActivation`, but runs at once when the page shows again", async () => {
     const load = vi.fn(async () => {})
     const hook = renderHook(({ active }) => usePolling(load, { intervalMs: INTERVAL_MS, active, runsOnActivation: false }), { initialProps: { active: true } })

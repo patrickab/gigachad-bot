@@ -2,6 +2,7 @@
  * Fixture views for the tests of the agent view and the cards: one full view per action, as `callAction` answers it.
  * - `answerSamples` builds the published samples of `answers.ts`, most through the factory's own pure functions; the
  *   samples of workspaces, `figures.export` and `reviews.*` are typed by hand. `scripts/answer-samples.ts` writes them to `answer-samples.ts`, so a change here needs that script run again
+ * - `noticeSamples` builds the published notices through the factory's own notice builders, for readers that parse their text
  * - `regeneratedShapes` keeps `answer-shapes.json`, the samples' key paths, from losing a break unless its version was raised
  * - Every sample is deterministic (fixed ids and clock) and JSON-safe
  * - `sessionTree` alone reads the state files of the test that calls it
@@ -12,7 +13,9 @@ import { answeredFinding } from "../task/findings.ts";
 import { minorFindings } from "../task/state.ts";
 import type { TaskView } from "../answers.ts";
 import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkNode, type WorkspacesListAnswer, type WorkspaceView, type FiguresExport, type ReviewFindingsExport, type ReviewTextsExport } from "../answers.ts";
-import type { EndedFold } from "../wave/wave-record.ts";
+import type { EndedFold, WaveFile } from "../wave/wave-record.ts";
+import type { CardTone } from "../base/card.ts";
+import { foldedNotices, peerNotices, pendingNotices, type NamespaceNotices } from "../notify/notify.ts";
 import type { ProofView } from "../central-worktree/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
@@ -1011,6 +1014,57 @@ export function answerSamples(): AnswerSamples {
     "reviews.findings": reviewFindingsSample(),
     "reviews.texts": reviewTextsSample(),
   };
+}
+
+/** A notice as a thread is woken with it (`brief`), beside its card's title and tone. */
+export type NoticeSample = { brief: string; title: string; tone: CardTone };
+
+/** Notices of the shapes a reader tells apart by their text. `namespaceNotices`: the actions tier's, which this module may not import. */
+export function noticeSamples(namespaceNotices: NamespaceNotices): NoticeSample[] {
+  const at = "2025-01-02T10:30:00.000Z";
+  const merged = { at: "2025-01-02T10:30:00.000Z", from: "0ab12cd0ab12cd", to: "1a2b3c4d1a2b3c4d" };
+  const planWave = (tag: string, over: Partial<WaveView>) => wave({ id: `${tag.padEnd(8, "0")}-1111-4222-8333-944445555666`, tag, plan: PLAN, ...over });
+  const noticeWave = (view: WaveView, ...events: { kind: string; [field: string]: unknown }[]) => ({ view, events: events.map((event) => ({ at, ...event })) });
+
+  const waves = [
+    noticeWave(planWave("done", { stage: "merged", points: { fixed: 0, left: 0, open: 3, planOpen: 5 } }), { kind: "stage" }),
+    noticeWave(planWave("told", { stage: "merged", merge: merged }), { kind: "changelog", summary: "## What changed\n\nFailed logins say why." }, { kind: "stage" }),
+    noticeWave(planWave("gone", { stage: "cancelled", detail: "its goal was deleted" }), { kind: "stage" }),
+    noticeWave(
+      planWave("asks", { stage: "blocked", reason: "gates", detail: "the gate exited 1" }),
+      { kind: "stage" },
+      { kind: "note", by: "orchestrator", taskId: null, text: "May the wave be retried?\nProblem: It cost $13.36 so far.\nOptions:\n- Retry (recommended)" },
+    ),
+    noticeWave(planWave("lost", { interrupted: true }), { kind: "stage" }),
+    noticeWave(
+      planWave("news", {}),
+      { kind: "note", by: "retry", taskId: null, text: "its target passes the gates again" },
+      { kind: "note", taskId: null, text: "The docs lag behind." },
+      { kind: "tasks", by: "reviewer", tasks: [{ key: "fix", title: "fix: the docs" }] },
+      { kind: "contract", name: "login", changes: [{ path: "contracts/login", old: "one", new: "two" }], done: ["record"], paths: ["contracts/login"], by: "another-session" },
+    ),
+  ];
+  const tasks = [
+    task({ state: "waiting_answer", running: false, question: "Which parser?" }),
+    task({ id: "b10cced0-1111-4222-8333-944445555666", state: "blocked", running: false, reason: "gates", failure: "bun test (exit 1)\n(fail) the wave merges" }),
+    task({ id: "1057ed00-1111-4222-8333-944445555666", wave: "lost0000-1111-4222-8333-944445555666", interrupted: true, running: false }),
+  ];
+  const endedScout = { id: "1a2b3c4d-1111-4222-8333-944445555666", caller: { kind: "session", id: SESSION }, state: "done", interrupted: false, concern: null, report: "RESULT: found", reportPath: "/home/me/report.md", usage: null, written: [] };
+  const looked = {
+    scouts: [endedScout],
+    gates: [proof(), proof({ id: "f1a4e000-1111-4222-8333-944445555666", state: "flaky", failing: null })],
+    plans: [
+      { id: "hook-1", origin: SESSION, plan: PLAN, repo: "/home/me/git/app", branch: "master", commit: merged.to, commands: ["./deploy"], exitCode: 0, pushError: null, tail: "", log: "/home/me/hook.log" },
+      { id: "hook-2", origin: SESSION, plan: PLAN, repo: "/home/me/git/app", branch: "master", commit: merged.to, commands: [], exitCode: 0, pushError: null, tail: "", log: "/home/me/push.log" },
+    ],
+    brainstorm: [planView({ architect: { ...planView().architect!, turns: [{ id: "turn-2", at, origin: SESSION, state: "done", error: null, specifications: [], proposals: [], goalConflicts: [] }] } })],
+  };
+
+  const pending = pendingNotices(tasks, waves, looked, SESSION, namespaceNotices);
+  const peerWave = waveFold({ origin: "another-session", merge: merged, title: "fix: a failed login" });
+  const openWork = [{ repo: peerWave.repo, branch: peerWave.target, since: "2025-01-02T10:00:00.000Z" }];
+  const peers = peerNotices(SESSION, openWork, waves, { tasks: [], waves: [{ fold: peerWave, events: [] } as unknown as WaveFile] });
+  return [...pending, ...peers, ...foldedNotices(SESSION, pending.slice(0, 2))].map(({ brief, card }) => ({ brief, title: card.title, tone: card.tone }));
 }
 
 /** An answer's shape: its version and each key path (`waves[].tasks[].key`) to the JSON types seen there, sorted and joined by `|`. */

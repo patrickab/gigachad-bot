@@ -18,6 +18,10 @@ type WireMember<Engine> =
 
 export type ThreadId = string
 export type TurnId = string
+
+/** Id of a session's sidebar row. */
+export const sessionRowId = (threadId: ThreadId) => `pi:${threadId}`
+
 /** Opaque resume point of an event stream: subscribing with it replays every event after it. */
 export type Cursor = string
 
@@ -69,6 +73,9 @@ export type ThreadUsage = Schemas["TokenUsage"]
 
 /** A waiting message taken off the queue, to change and send again. */
 export type TakenBackMessage = Schemas["TakenBackMessage"]
+
+/** What a stop answers: the messages that waited, and why the turn still runs if it could not be stopped. */
+export type Interruption = Schemas["Interruption"]
 
 /** The model a thread runs; `thinking` is null for the harness's own level. */
 export type ModelRef = Schemas["ModelRef-Output"]

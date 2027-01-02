@@ -3,8 +3,9 @@
 
 import { useMemo } from "react"
 import { ListPlus } from "lucide-react"
+import { ActionMenu, ActionMenuItem } from "@/components/ui/ActionMenu"
 import type { ArchitectureElement, ArchitectureViewNode } from "@/lib/domain/architecture"
-import { ArchitectureButton, ArchitectureMenu, ArchitectureMenuItem } from "./ArchitectureMenu"
+import { ArchitectureButton } from "./ArchitectureMenu"
 
 const INDENT_BASE_PX = 8
 const INDENT_STEP_PX = 12
@@ -32,7 +33,7 @@ export function ArchitectureViewPicker({ elements, shown, onInclude, iconOnly }:
     })
   }, [elements, shown])
   return (
-    <ArchitectureMenu
+    <ActionMenu
       label="Add to view" align="left"
       trigger={(open, toggle) => <ArchitectureButton icon={ListPlus} label="Add to view" iconOnly={iconOnly} onClick={toggle} aria-haspopup="menu" aria-expanded={open} />}
     >
@@ -44,18 +45,18 @@ export function ArchitectureViewPicker({ elements, shown, onInclude, iconOnly }:
             <div key={group.file} className="py-0.5">
               <div className="flex items-center gap-2 pl-2">
                 <span className="min-w-0 flex-1 truncate text-xs text-ink-faint">{group.file}</span>
-                <ArchitectureMenuItem className="w-auto shrink-0" onClick={() => include(group.roots, true)}>Add all</ArchitectureMenuItem>
+                <ActionMenuItem className="w-auto shrink-0" onClick={() => include(group.roots, true)}>Add all</ActionMenuItem>
               </div>
               {group.rows.map(({ element, depth, visible }) => (
-                <ArchitectureMenuItem key={element.id} disabled={visible} onClick={() => include([element.id], false)} style={{ paddingLeft: INDENT_BASE_PX + depth * INDENT_STEP_PX }}>
+                <ActionMenuItem key={element.id} disabled={visible} onClick={() => include([element.id], false)} style={{ paddingLeft: INDENT_BASE_PX + depth * INDENT_STEP_PX }}>
                   <span className="min-w-0 flex-1 truncate">{element.title}</span>
                   <span className="shrink-0 text-xs text-ink-faint">{visible ? "shown" : element.kind}</span>
-                </ArchitectureMenuItem>
+                </ActionMenuItem>
               ))}
             </div>
           ))}
         </div>
       }}
-    </ArchitectureMenu>
+    </ActionMenu>
   )
 }

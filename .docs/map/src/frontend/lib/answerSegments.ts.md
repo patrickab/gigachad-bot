@@ -11,9 +11,11 @@ Consumes:
 Provides:
 - The non-empty segments of an answer, also while it streams
 - The start of an answer for a collapsed card, and the answer without its reasoning
+- The answer with its reasoning tags as line breaks, the text the chat view counts search hits in
 
 Invariants:
-- Segments keep the order of the raw answer: the chat search counts hits there and looks them up in document order
+- Segments keep the order of the raw answer, as the view looks up search hits counted over it in document order
+- The untagged text must match what the backend's chat search counts in (`src/lib/content/chat_store.py`), else hit ordinals disagree
 - While an answer streams, segments are only appended or grown, so their index can serve as a key
 
 Facts:
@@ -45,31 +47,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`answerText`](#interface-answerText) | function | ×5 | ×7 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:75-77` |
-| [`appendAnswerLine`](#interface-appendAnswerLine) | function | ×2 | ×2 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:80-85` |
+| [`answerText`](#interface-answerText) | function | ×5 | ×7 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:80-82` |
 | [`splitAnswer`](#interface-splitAnswer) | function | ×2 | ×2 | The answer's segments, none empty; reasoning blocks with nothing between them are one. A segment's index stays the same… | `src/frontend/lib/answerSegments.ts:26-55` |
 | [`segmentsHead`](#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:58-72` |
+| [`untaggedAnswer`](#interface-untaggedAnswer) | function | ×1 | ×1 | The answer with its reasoning tags as line breaks: the text the chat search counts its hits in. | `src/frontend/lib/answerSegments.ts:75-77` |
 | [`AnswerSegment`](#interface-AnswerSegment) | interface | ×0 | ×0 |  | `src/frontend/lib/answerSegments.ts:7-12` |
 
 <a id="interface-answerText"></a>
 
-**`answerText`** · `src/frontend/lib/answerSegments.ts:75-77` · function · ×5 files · ×7 uses
+**`answerText`** · `src/frontend/lib/answerSegments.ts:80-82` · function · ×5 files · ×7 uses
 
 ```ts
 export function answerText(content: string, isStreaming = false): string
 ```
 
 The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too.
-
-<a id="interface-appendAnswerLine"></a>
-
-**`appendAnswerLine`** · `src/frontend/lib/answerSegments.ts:80-85` · function · ×2 files · ×2 uses
-
-```ts
-export function appendAnswerLine(content: string, line: string): string
-```
-
-`content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as reasoning.
 
 <a id="interface-splitAnswer"></a>
 
@@ -91,6 +83,16 @@ export function segmentsHead(segments: readonly AnswerSegment[]): AnswerSegment[
 ```
 
 The first segments, up to a collapsed card's share of answer text; reasoning does not count.
+
+<a id="interface-untaggedAnswer"></a>
+
+**`untaggedAnswer`** · `src/frontend/lib/answerSegments.ts:75-77` · function · ×1 files · ×1 uses
+
+```ts
+export function untaggedAnswer(content: string): string
+```
+
+The answer with its reasoning tags as line breaks: the text the chat search counts its hits in.
 
 <a id="interface-AnswerSegment"></a>
 

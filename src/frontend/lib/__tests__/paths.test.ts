@@ -1,6 +1,25 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { isInside, relativeIn } from "../paths"
+import { isInside, kindOf, relativeIn } from "../paths"
+
+describe("kindOf", () => {
+  it.each([
+    ["/repo/Scan.PDF", "pdf"],
+    ["/repo/photo.JPG", "image"],
+    ["/repo/README.md", "markdown"],
+    ["note/board.canvas", "canvas"],
+    ["/repo/board.canvas", "canvas"],
+    ["/repo/loss.plot.json", "plot"],
+    ["/repo/loss.json", "text"],
+    ["/repo/train.ipynb", "notebook"],
+    ["project/shop/document/train.ipynb", "text"],
+    ["graph/shop/backend/api.c4", "architecture"],
+    ["/repo/graph/shop/api.c4", "text"],
+    ["/repo/.env", "text"],
+  ])("takes %s for %s", (path, kind) => {
+    expect(kindOf(path)).toBe(kind)
+  })
+})
 
 describe("isInside", () => {
   it("matches the directory and below it, never a sibling sharing its prefix", () => {

@@ -131,6 +131,7 @@ type FakePiStep =
   | ToolStep
   | ({ kind: "codemode" } & CodemodeScript)
   | { kind: "fail"; message: string }
+  | { kind: "refusedPrompt"; error: string }
   | { kind: "recoveredError"; message: string }
   | { kind: "busy"; settledHeldBy?: string }
   | { kind: "childProcess"; cpuMs: number }
@@ -235,6 +236,11 @@ export function codemodeToolCall(script: {
 /** Ends the turn with a model error: the assistant message stops with `stopReason: "error"`. */
 export function failingTurn(message: string): string {
   return directive({ kind: "fail", message });
+}
+
+/** Pi refuses the prompt, as it does without a login: no run starts. */
+export function refusedPrompt(error: string): string {
+  return directive({ kind: "refusedPrompt", error });
 }
 
 /** An assistant message that ends on a model error the turn survives: its later steps still play. */
@@ -821,6 +827,7 @@ class TurnPlayer {
         return this.streamText([step.text], 0);
       case "outsideReply":
       case "heldInput":
+      case "refusedPrompt":
         return;
       case "loadedDefinition": {
         const loaded = await readLoadedDefinition(this.setup.launchArguments);
@@ -1797,6 +1804,8 @@ class NativeFakePi {
     const heldInputStep = stepsOf(text).find((step) => step.kind === "heldInput");
     if (heldInputStep !== undefined) await untilReleased(heldInputStep.heldBy);
     if (isTurnlessCommand(request)) return reply.answer({ disposition: "handled" });
+    const refusal = stepsOf(text).find((step) => step.kind === "refusedPrompt");
+    if (refusal !== undefined) return reply.refuse(refusal.error);
     const message = userMessageOf(text, request.images);
     if (this.run === null) {
       reply.answer({ disposition: "started" });

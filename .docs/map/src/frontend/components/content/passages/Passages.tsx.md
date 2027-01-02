@@ -14,6 +14,7 @@ Provides:
 
 Facts:
 - With `isPartial` or without a `documentKey`, comments are not re-anchored to what the root shows
+- A view writes a comment's lines or changed state only when its own finding for that comment changes: tabs showing different texts of a document would otherwise overwrite each other without end
 - Highlights are no elements, so presses on them are found by their place
 
 ## Directory
@@ -52,7 +53,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Passages`](#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:60-170` |
+| [`Passages`](#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:60-175` |
 | [`AskProps`](#interface-AskProps) | interface | ×5 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:30` |
 | [`ReadPassage`](#interface-ReadPassage) | interface | ×3 | ×3 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:20-26` |
 | [`SelectedPassage`](#interface-SelectedPassage) | interface | ×2 | ×3 |  | `src/frontend/components/content/passages/Passages.tsx:28` |
@@ -60,7 +61,7 @@ Facts:
 
 <a id="interface-Passages"></a>
 
-**`Passages`** · `src/frontend/components/content/passages/Passages.tsx:60-170` · function · ×6 files · ×6 uses
+**`Passages`** · `src/frontend/components/content/passages/Passages.tsx:60-175` · function · ×6 files · ×6 uses
 
 ```tsx
 export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk }: PassagesProps)

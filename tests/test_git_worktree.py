@@ -11,12 +11,15 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes import file_git as file_git_route
 from backend.routes import file_roots as file_roots_route
+from lib.content.chat_store import ChatStore
+from lib.content.project_store import ProjectStore
 from lib.foundation import git_worktree
 from lib.foundation.git import GitError
 from lib.host_files.file_roots import FileRoots
 from tests.support.file_roots import mounted_roots
 from tests.support.git import git
 from tests.support.routes import request_identity, route_client
+from tests.support.stores import MemoryDataStore
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
@@ -369,7 +372,12 @@ def test_clone_route_mounts_the_clone_and_reports_refusals(remote):
     saved = []
     roots = FileRoots(repository=SimpleNamespace(load=lambda: [], add=saved.append))
     client = route_client(
-        file_roots_route.router, overrides={file_roots_route.get_file_roots: roots, get_request_identity: request_identity()}
+        file_roots_route.router,
+        overrides={
+            file_roots_route.get_file_roots: roots,
+            file_roots_route.get_project_store: ProjectStore(ChatStore(data_store=MemoryDataStore()), rename=lambda *_: None),
+            get_request_identity: request_identity(),
+        },
     )
 
     cloned = client.post("/api/fileroots/clone", json={"url": remote.links[1]})

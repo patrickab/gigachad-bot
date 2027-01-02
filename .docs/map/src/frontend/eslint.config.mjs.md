@@ -9,9 +9,9 @@ Consumes:
 
 Provides:
 - The list of allowed feature-to-feature imports, each limited to files at a feature's or sub-feature's root
-- The factory panel (`features/factory/panel`) as a part of its own: `app`, `features/factory` and `features/pi` may import it, and it imports shared code, packages and of the features only `features/editor`
+- The factory panel (`features/factory/panel`) as a part of its own: `app`, `features/factory`, `features/pi` and `features/threads` may import it, and it imports shared code, packages and of the features only `features/editor`
 - A data layer (`lib/client`) that app code reaches only through its entry and that stays free of React and browser globals, its tests excepted
-- Tauri reachable only from `lib/platform`, except in scripts written as text, which lint does not see: the inline theme script of `app/layout.tsx` reads Tauri's global; Jupyter libraries only from `features/notebook`
+- Tauri reachable only from `lib/platform`; Jupyter libraries only from `features/notebook`
 - Panels loaded on demand cannot be imported statically; type imports, tests, the panels themselves and `features/factory/TaskView.tsx` may
 - An accessibility check that refuses a control without a name outside tests, because screen readers and the agents' browser tool find a button by its name only; it misses some icon buttons
 
@@ -21,6 +21,7 @@ Invariants:
 - The `factory-panel` element is listed before `feature`, so the panel's files are not matched as part of `features/factory`
 
 Facts:
+- `features/mobile` may not import `features/pi`: what the phone shares with it lives in `features/threads`
 - A later block that sets the same rule for a file replaces its options instead of adding to them: a new block with import restrictions builds them with `restrictImports`, which adds the Tauri ban
 - The Jupyter and Tauri import bans use two different rules (the core one and the TypeScript one) so that neither overrides the other
 - `lib/domain` may import only the generated API schema from the data layer, and only as types
@@ -36,8 +37,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:86-234` |
+| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:86-237` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/eslint.config.mjs:86-234` · unknown · ×0 files · ×0 uses
+**`default`** · `src/frontend/eslint.config.mjs:86-237` · unknown · ×0 files · ×0 uses

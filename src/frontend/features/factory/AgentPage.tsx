@@ -7,11 +7,10 @@ import type { AgentRow } from "agent-factory/answers"
 import { LibraryPageHead } from "@/components/ui/Library"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { callFactory, factoryRead, FACTORY_VIEWS } from "@/lib/client"
+import { factoryRead, FACTORY_VIEWS, readFactoryAnswer } from "@/lib/client"
 import { RUNNING_FALLBACK_MS, useFactoryNotices } from "@/hooks/useFactoryNotices"
 import type { FactoryTopic } from "@/lib/client"
-import type { FactoryScout, FactoryTaskDetail, FactoryWaveDetail, FactoryWaveList } from "@/lib/domain/factory"
-import { parseFactoryAnswer, type FactoryAnswers } from "@/lib/domain/factoryAnswers"
+import type { FactoryScout, FactoryWaveList } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
 import { taskBrief } from "./taskBrief"
 import { TaskSession } from "./TaskSession"
@@ -46,15 +45,6 @@ async function readWaveList(scope: Record<string, string>): Promise<FactoryWaveL
   return read.answer() as FactoryWaveList
 }
 
-/** The checked answer; throws the problem of one this frontend does not understand. */
-async function readAnswer<Action extends "plans.get" | "scouts.get">(action: Action, params: Record<string, string>): Promise<FactoryAnswers[Action]> {
-  const value = await callFactory<unknown>(action, params)
-  const parsed = parseFactoryAnswer(action, value)
-  if (parsed.ok) return parsed.answer
-  console.error(parsed.problem, value)
-  throw new Error(parsed.problem)
-}
-
 function sessionsOf(rows: readonly AgentRow[], isAgent: (row: AgentRow) => boolean): AgentSessions {
   const row = rows.find(isAgent)
   return { sessionIds: row?.sessionIds ?? [], isActive: row?.active ?? false }
@@ -69,13 +59,13 @@ async function loadOrchestrator(handle: string, waveId: string): Promise<AgentDe
 }
 
 async function loadReviewer(handle: string, waveId: string): Promise<AgentDetail> {
-  const { wave, agents = [] } = await callFactory<{ wave: FactoryWaveDetail; agents?: AgentRow[] }>("waves.get", { id: waveId })
+  const { wave, agents = [] } = await readFactoryAnswer("waves.get", { id: waveId })
   const sessions = sessionsOf(agents, (row) => row.id === handle)
   return { subject: wave.tag, markdown: reviewerDetail(wave), ...sessions }
 }
 
 async function loadArchitect(handle: string, store: string): Promise<AgentDetail> {
-  const [plan, list] = await Promise.all([readAnswer("plans.get", { plan: store }), readWaveList({ plan: store })])
+  const [plan, list] = await Promise.all([readFactoryAnswer("plans.get", { plan: store }), readWaveList({ plan: store })])
   const sessions = sessionsOf(list.agents.rows, (row) => row.id === handle)
   return { subject: store, markdown: planDetail(plan), ...sessions }
 }
@@ -87,12 +77,12 @@ async function scoutRowScope(scout: Pick<FactoryScout, "caller" | "plan">): Prom
   if (kind === "plan" && scout.plan) return { plan: scout.plan }
   if (kind === "session" && id) return { origin: id }
   if (kind !== "task" || !id) return null
-  const task = await callFactory<FactoryTaskDetail>("tasks.get", { id })
+  const task = await readFactoryAnswer("tasks.get", { id })
   return task.wave ? { id: task.wave } : null
 }
 
 async function loadScout(handle: string, scoutId: string): Promise<AgentDetail> {
-  const { scout } = await readAnswer("scouts.get", { id: scoutId })
+  const { scout } = await readFactoryAnswer("scouts.get", { id: scoutId })
   const scope = await scoutRowScope(scout)
   const rows = scope ? (await readWaveList(scope)).agents.rows : []
   const { sessionIds, isActive } = sessionsOf(rows, (row) => row.id === handle)

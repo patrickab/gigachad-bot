@@ -4,11 +4,12 @@ import { useEffect, useMemo, useSyncExternalStore } from "react"
 import { useLoaded } from "@/hooks/useLoaded"
 import {
   ApiError, answerThreadDialog, interruptThread, putThreadModel,
-  fetchThreadConfiguration, removeThreadTurn, runThreadCommand, sendToThread, steerThreadMessage, takeBackThreadMessage, liveThread, type LiveThread, type LiveThreadState,
-  type Capability, type Json, type ModelRef, type OutgoingImage, type RemoveTurnOptions, type SendMode,
+  fetchThreadConfiguration, removeThreadTurn, runThreadCommand, steerThreadMessage, takeBackThreadMessage, liveThread, type LiveThread, type LiveThreadState,
+  type Capability, type Json, type ModelRef, type RemoveTurnOptions,
   type PendingMessage, type TakenBackMessage, type ThreadId, type TurnId,
 } from "@/lib/client"
 import { noteOwnInterrupt } from "./ownInterrupts"
+import { typedPrompt } from "./skillText"
 import { useHarnesses } from "./threadLists"
 
 /** The thread's configuration, not kept live: read on mount and by `readAgain`, undefined until read. */
@@ -18,9 +19,11 @@ export function useThreadConfiguration(threadId: ThreadId | null) {
 }
 
 export interface ThreadActions {
-  send: (text: string, images?: OutgoingImage[], mode?: SendMode) => Promise<void>
-  /** Stop the turn and take its waiting messages back: `returned` holds them for the composer, also when the stop failed (`error`). */
-  interrupt: () => Promise<{ returned: TakenBackMessage[]; error: unknown }>
+  /**
+   * Stop the turn and take its waiting messages back: `returned` holds them for the composer, also when the stop failed (`error`).
+   * After a stop that did not answer them, `lost` gives the messages it dropped once the thread can be read again, without their images.
+   */
+  interrupt: () => Promise<{ returned: TakenBackMessage[]; error: unknown; lost?: Promise<TakenBackMessage[]> }>
   /** Null when the agent already has the message. */
   takeBack: (messageId: string) => Promise<TakenBackMessage | null>
   /** Give a waiting follow-up to the running turn; false when the agent already has it. */
@@ -32,11 +35,8 @@ export interface ThreadActions {
   removeTurn: (turn: TurnId, opts?: RemoveTurnOptions) => Promise<TurnId[]>
 }
 
-/** Status of a message its agent has read. */
-const READ_STATUS = 404
-/** Status of a message the harness has taken, but its agent has not read yet. */
-const BEING_TAKEN_STATUS = 409
-const TAKEN_STATUSES = [READ_STATUS, BEING_TAKEN_STATUS]
+/** 404: the agent has read the message; 409: the harness has taken it, but its agent has not read it yet. */
+const TAKEN_STATUSES = [404, 409]
 
 async function unlessTaken<T>(change: Promise<T>, taken: T): Promise<T> {
   try {
@@ -47,28 +47,49 @@ async function unlessTaken<T>(change: Promise<T>, taken: T): Promise<T> {
   }
 }
 
-async function interruptKeepingPending(threadId: string, pending: readonly PendingMessage[]): ReturnType<ThreadActions["interrupt"]> {
-  const attempts = await Promise.all(pending.map(async ({ id, text }) => {
-    try {
-      return { taken: await takeBackThreadMessage(threadId, id), copy: null }
-    } catch (reason) {
-      if (reason instanceof ApiError && reason.status === READ_STATUS) return { taken: null, copy: null }
-      // The interrupt drops an unread message, so its text is kept; one read just before the stop is then there twice
-      return { taken: null, copy: { text, images: [] } }
-    }
-  }))
-  let error: unknown = null
+/** Shown with the messages of `lost`: the browser's copy of a waiting message does not tell whether it had images. */
+export const LOST_IMAGES_NOTICE = "Messages that were waiting when you stopped are back in the message box; any images they had were not restored."
+
+/** Once the thread is read again, however long that takes: those of `waiting` it neither lists as waiting nor surely holds as sent. */
+async function lostMessages(live: LiveThread, waiting: readonly PendingMessage[]): Promise<TakenBackMessage[]> {
+  const releases = [live.attach()]
+  await live.reread()
+  await new Promise<void>((resolve) => {
+    const resolveOnceRead = () => { if (live.store.get().isLoaded || live.store.get().isMissing) resolve() }
+    releases.push(live.store.subscribe(resolveOnceRead))
+    resolveOnceRead()
+  })
+  const { pending, transcript, itemTimes } = live.store.get().thread
+  releases.forEach((release) => release())
+  const sent = transcript.items.filter((item) => item.kind === "user")
+  const isLost = ({ id, text, at }: PendingMessage) => {
+    if (pending.some((message) => message.id === id)) return false
+    const index = sent.findIndex((item) => (itemTimes.get(item.itemId) ?? "") >= at && typedPrompt(item.text) === typedPrompt(text))
+    if (index >= 0) sent.splice(index, 1) // it stands for one message only
+    return index < 0
+  }
+  return waiting.filter(isLost).map(({ text }) => ({ text, images: [] }))
+}
+
+async function interrupt(threadId: string, live: LiveThread): ReturnType<ThreadActions["interrupt"]> {
+  const waiting = live.store.get().thread.pending
+  const withoutMessages = (error: unknown) => ({ returned: [], error, ...(waiting.length > 0 && { lost: lostMessages(live, waiting) }) })
   noteOwnInterrupt(threadId)
-  await interruptThread(threadId).catch((reason: unknown) => { error = reason })
-  noteOwnInterrupt(threadId) // again: the stop may have waited for a long tool call
-  const returned = attempts.map(({ taken, copy }) => taken ?? (error === null ? copy : null))
-  return { returned: returned.filter((message) => message !== null), error }
+  try {
+    const interruption = await interruptThread(threadId)
+    if (interruption === undefined) return withoutMessages(null)
+    const { returned, failure } = interruption
+    return { returned, error: failure === null ? null : new Error(failure) }
+  } catch (error) {
+    return withoutMessages(error)
+  } finally {
+    noteOwnInterrupt(threadId) // again: the stop may have waited for a long tool call
+  }
 }
 
 function threadActions(threadId: string, live: LiveThread): ThreadActions {
   return {
-    send: (text, images = [], mode = "prompt") => sendToThread(threadId, text, images, mode),
-    interrupt: () => interruptKeepingPending(threadId, live.store.get().thread.pending),
+    interrupt: () => interrupt(threadId, live),
     takeBack: (messageId) => unlessTaken(takeBackThreadMessage(threadId, messageId), null),
     steerNow: (messageId) => unlessTaken(steerThreadMessage(threadId, messageId).then(() => true), false),
     setModel: (model) => putThreadModel(threadId, model),

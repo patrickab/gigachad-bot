@@ -1,44 +1,46 @@
 # `src/frontend/hooks/useTwoFingerGesture.ts`
 
-React hook for two-finger pinch zoom and pan, shared by the drawing canvas, diagrams, plots and the phone's PDF view
+React hook that follows a two-finger pinch and pan of a surface, for the canvas, diagrams, plots and PDF viewer.
 
-It measures two touches and hands the caller a zoom ratio and the start and current centre; the caller moves its own camera from a snapshot taken when the second finger landed. Touch is ignored near pen use, so a resting palm does not move the canvas.
+It ties the listener of `lib/twoFingerGesture.ts` to a React element, which hands the caller a zoom ratio and the start and current centre of two touches. The caller moves its own camera from a snapshot taken when the second finger landed.
+
+Consumes:
+- `lib/twoFingerGesture.ts`, which does the touch handling and palm rejection without React, so that the repo map's own page can load it too
 
 Provides:
-- Frames computed from the gesture's start, so the caller applies them to its snapshot and not cumulatively
-- Palm rejection while a pen touches and for 700 ms after its last event, hover included
-
-Invariants:
-- It only observes: it never stops or prevents events, so one-finger interaction underneath keeps working
+- The gesture is followed while the surface is mounted and `enabled` is not false
+- Callbacks changed by a re-render, also during a gesture, are the ones called: the listener is not re-attached for them
 
 Facts:
-- It uses pointer events, not touch events, because some Linux browsers never deliver touch events
-- A pen hover without buttons clears the contact flag, so a missed pen release cannot disable touch for good
-- Pen events are caught in the capture phase, so stopped propagation elsewhere cannot hide them
-- Moves and releases are heard on the window, so the gesture survives fingers leaving the element
+- The effect does nothing when the ref holds no element as it runs, and runs again only when the ref object or `enabled` changes
 
 ## Directory
 
 - [`src/frontend/hooks/`](../hooks.md)
 
+## Imports
+
+- [`src/frontend/lib/twoFingerGesture.ts`](../lib/twoFingerGesture.ts.md)
+
 ## Imported by
 
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
-- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
+- [`src/frontend/components/content/pdf/usePdfZoom.ts`](../components/content/pdf/usePdfZoom.ts.md)
 - [`src/frontend/features/mobile/canvas/useTouchCamera.ts`](../features/mobile/canvas/useTouchCamera.ts.md)
-- [`src/frontend/features/mobile/files/PdfFileView.tsx`](../features/mobile/files/PdfFileView.tsx.md)
 - [`src/frontend/hooks/useCameraGestures.ts`](useCameraGestures.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTwoFingerGesture`](#interface-useTwoFingerGesture) | function | ×5 | ×5 |  | `src/frontend/hooks/useTwoFingerGesture.ts:19-87` |
+| [`useTwoFingerGesture`](#interface-useTwoFingerGesture) | function | ×4 | ×4 | `listenToTwoFingerGesture` while the surface is mounted and enabled. The callbacks may change during a gesture. | `src/frontend/hooks/useTwoFingerGesture.ts:6-20` |
 
 <a id="interface-useTwoFingerGesture"></a>
 
-**`useTwoFingerGesture`** · `src/frontend/hooks/useTwoFingerGesture.ts:19-87` · function · ×5 files · ×5 uses
+**`useTwoFingerGesture`** · `src/frontend/hooks/useTwoFingerGesture.ts:6-20` · function · ×4 files · ×4 uses
 
 ```ts
-export function useTwoFingerGesture<S>(ref: RefObject<HTMLElement | null>, options: TwoFingerOptions<S>)
+export function useTwoFingerGesture<S>(ref: RefObject<HTMLElement | null>, options: TwoFingerGesture<S> & { enabled?: boolean })
 ```
+
+`listenToTwoFingerGesture` while the surface is mounted and enabled. The callbacks may change during a gesture.

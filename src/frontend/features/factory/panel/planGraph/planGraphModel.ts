@@ -4,7 +4,8 @@
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import { formatDuration } from "@/lib/domain/factory"
 import type { AgentType, BrainstormSettledPlan, GraphCommit, WorkGraph, WorkLink, WorkNode, WorkState } from "agent-factory/answers"
-import { agentEntry, type AgentEntry } from "../brainstormOverview"
+import type { AgentEntry } from "../brainstormOverview"
+import { agentEntry } from "../planStatus"
 import type { DecisionItem } from "../decideInbox"
 
 /** `isAwaitingPart`: opened, but drawn closed until its plan is loaded. */

@@ -274,7 +274,7 @@ async def _summaries(
     ]
     read_only_ids = {imported.thread_id for imported in read_only_imports}
     engine_summaries = await engine.list_threads([thread_id for thread_id in thread_ids if thread_id not in read_only_ids])
-    engine_summaries = await _with_open_secrets(engine_summaries, secrets)
+    engine_summaries = await with_open_secrets(engine_summaries, secrets)
     engine_summaries = await asyncio.to_thread(with_supervisors, engine_summaries)
     read_only_summaries = await asyncio.to_thread(_read_only_summaries, read_only_imports)
     engine_summaries = await asyncio.to_thread(_with_imports, engine_summaries, imports_by_thread)
@@ -283,7 +283,7 @@ async def _summaries(
     return [summaries_by_id[thread_id] for thread_id in thread_ids if thread_id in summaries_by_id]
 
 
-async def _with_open_secrets(summaries: list[engine.ThreadSummary], secrets: ThreadSecrets) -> list[engine.ThreadSummary]:
+async def with_open_secrets(summaries: list[engine.ThreadSummary], secrets: ThreadSecrets) -> list[engine.ThreadSummary]:
     """The summaries, with `waiting` for a running thread that asks the user for a secret."""
     running_ids = [summary.thread_id for summary in summaries if summary.status == "running"]
     if not running_ids:

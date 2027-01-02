@@ -2,9 +2,9 @@
 "use client"
 
 import { useReportCovered } from "@/components/ui/snap-view/content"
-import { snapViewKind, type SnapViewKind } from "@/components/ui/snap-view/defineSnapView"
+import { closeSavedView, snapViewKind, type SnapViewKind } from "@/components/ui/snap-view/defineSnapView"
 import { useDetachDrag } from "@/components/ui/snap-view/detachDrag"
-import { closeView, floatView, openViews, type OpenView } from "@/components/ui/snap-view/openViews"
+import { floatView, openViews, type OpenView } from "@/components/ui/snap-view/openViews"
 import { SnapSlot } from "@/components/ui/snap-view/SnapContent"
 import { useTabId } from "@/contexts/TabContext"
 import { useStore } from "@/hooks/useStore"
@@ -18,7 +18,7 @@ function ViewTab({ view, kind }: { view: OpenView; kind: SnapViewKind }) {
   return (
     <PinnedPanel
       id={panelTab} label={title} icon={kind.icon} place="view" isHeld revealKey={String(view.shown)}
-      onClose={() => closeView(view.id)} detach={{ label: `Float ${kind.noun}`, onClick: () => floatView(view.id), onPress: drag }}
+      onClose={() => void closeSavedView(view, kind)} detach={{ label: `Float ${kind.noun}`, onClick: () => floatView(view.id), onPress: drag }}
     >
       <SnapSlot id={view.id} />
     </PinnedPanel>

@@ -48,7 +48,7 @@ export interface WorkbenchEditor {
   send: (command: NeovimCommand, refusal: string) => boolean
   /** Save the shown file's unsaved edits like `:w`. Rejects with the reason when it could not. */
   saveUnsaved: () => Promise<void>
-  /** Save every open file, for use before something ends the session. Rejects with the reason when one could not be saved. */
+  /** Save every open file, for use before something ends the session. Rejects with the reason when one could not be saved, also for unsaved edits of a deleted one. */
   saveAll: () => Promise<void>
   /** Put the cursor on 1-based `line` and 0-based UTF-8 byte `column` of the file at `path`, showing that file first through `onPathChange`. Waits for a session that is still to open, a stopped one refuses it through `onNotice`. */
   reveal: (path: string, line: number, column?: number) => void
@@ -61,6 +61,7 @@ export interface WorkbenchEditor {
  * - `:w` writes the file, merged with what others wrote since. A refused write leaves the edits unsaved in Neovim
  * - A change of an open file on disk is merged into its unsaved edits, which stay unsaved. Where both changed a line, the disk wins
  * - A renamed file keeps its buffer and unsaved edits
+ * - `saveAll` does not bring a deleted file back and rejects when it has unsaved edits, a repeated `:w` writes it anew
  */
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor {
   // Stays when the first file is renamed: another key would end the session
@@ -95,17 +96,19 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     return () => { cancelled = true }
   }, [sessionKey, updateSynced])
 
-  const saveChain = useRef<Promise<unknown>>(Promise.resolve())
-  const save = (text: string, savedPath: string, base: string) => {
-    const run = saveChain.current.then(() => writeRootFile(savedPath, text, base))
-    saveChain.current = run.catch(() => {})
-    return run.then((answered) => {
-      const stored = answered ?? text
-      updateSynced((next) => { if (next.has(savedPath)) next.set(savedPath, stored) })
-      onSaved?.(stored, savedPath)
-      return stored
-    })
-  }
+  // Saves and reads of changed files run one at a time, so no read answers with text a save has replaced meanwhile
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const enqueue = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.current.then(task)
+    queue.current = run.catch(() => {})
+    return run
+  }, [])
+  const save = (text: string, savedPath: string, base: string) => enqueue(async () => {
+    const stored = await writeRootFile(savedPath, text, base) ?? text
+    updateSynced((next) => { if (next.has(savedPath)) next.set(savedPath, stored) })
+    onSaved?.(stored, savedPath)
+    return stored
+  })
 
   const switchedTo = ({ path: target }: { path: string }) => {
     if (target === shown.current) return
@@ -163,7 +166,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     sendCommand({ type: "set_content", content: text, path: changedPath })
     updateSynced((next) => { next.set(changedPath, text) })
   }, [sendCommand, updateSynced])
-  useFollowFiles([...synced.keys()], (changedPath) => { void pull(changedPath) })
+  useFollowFiles([...synced.keys()], (changedPath) => { void enqueue(() => pull(changedPath)) })
 
   const send = (command: NeovimCommand, refusal: string) => {
     const taken = sendCommand(command)
@@ -234,7 +237,10 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     content: startText ?? null,
     loadError,
     saveUnsaved: useCallback(() => saveBuffer(path), [saveBuffer, path]),
-    saveAll: useCallback(async () => { await Promise.all([...new Set([...syncedRef.current.keys(), path])].map(saveBuffer)) }, [saveBuffer, path]),
+    saveAll: useCallback(async () => {
+      const open = new Set([...syncedRef.current.keys(), path])
+      await Promise.all([...open].map(saveBuffer))
+    }, [saveBuffer, path]),
     synced: syncedRef,
     send,
     reveal,

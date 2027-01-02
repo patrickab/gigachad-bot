@@ -49,11 +49,6 @@ afterEach(() => testStorage.clear())
 
 // Set up before the test file loads: some build backend URLs while collecting
 configureClient(browserClientPlatform)
-// Storage again once the test file is collected: this import resolves to the test's `vi.mock` of `@/lib/storage`
-beforeAll(async () => {
-  const { readStorage, writeStorage, removeStorage } = await import("@/lib/storage")
-  configureClient({ ...browserClientPlatform, storage: { get: readStorage, set: writeStorage, remove: removeStorage } })
-})
 
 // jsdom has no layout or frame clock: motion runs as under reduced motion, so entering and leaving elements settle at once.
 // Mocked, not imported here: files without motion would load the library too

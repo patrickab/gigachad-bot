@@ -7,8 +7,8 @@ import type { AgentType, FiveNumbers, InsightOutlier, RoleInsight, RoleSum, Wave
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { useLoaded } from "@/hooks/useLoaded"
-import { callFactory } from "@/lib/client"
-import { parseFactoryAnswer, type FactoryInsights } from "@/lib/domain/factoryAnswers"
+import { readFactoryAnswer } from "@/lib/client"
+import type { FactoryInsights } from "@/lib/domain/factoryAnswers"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
 import {
   DistributionChart, Figure, formatShare, NOTE, presentEntries, StackedBarChart, UNKNOWN, type ChartPoint, type ChartRow, type StackedRow,
@@ -38,15 +38,12 @@ function formatKnown(value: number | null, format: Formatter): string {
   return value === null ? UNKNOWN : format(value)
 }
 
-async function loadInsights(wave: string): Promise<FactoryInsights> {
-  const params = wave === ALL_WAVES ? {} : { wave }
-  const parsed = parseFactoryAnswer("insights", await callFactory<unknown>("insights", params))
-  if (!parsed.ok) throw new Error(parsed.problem)
-  return parsed.answer
+function loadInsights(wave: string): Promise<FactoryInsights> {
+  return readFactoryAnswer("insights", wave === ALL_WAVES ? {} : { wave })
 }
 
 function loadWaveTable(wave: string): Promise<WaveTable> {
-  return callFactory<WaveTable>("waves.table", { wave })
+  return readFactoryAnswer("waves.table", { wave })
 }
 
 function LoadedContent<T>({ loaded, children }: { loaded: Loaded<T>; children: (value: T) => ReactNode }) {

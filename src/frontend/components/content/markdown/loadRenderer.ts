@@ -23,6 +23,8 @@ export interface MarkdownProps {
   padding?: number
   /** Host folder relative image paths resolve against, the document's own. Without it they stay blocked. */
   imageDirectory?: string
+  /** Loads base64 PNG, JPEG, GIF and WebP `data:` images, as a notebook's outputs; not with `imageDirectory` or `fileLinks`. */
+  showsDataImages?: boolean
   /** Opens local file links and inline-code paths in the shell instead of navigating. */
   fileLinks?: FileLinks
   /** Shows an outline beside a text with several headings; needs a free margin at its right. */

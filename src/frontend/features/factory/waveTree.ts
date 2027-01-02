@@ -1,23 +1,16 @@
 // Where the board shows a wave: its column, and its place in the tree of tracks and milestones its tag names.
 import type { FactoryUsage, FactoryWaveRow } from "@/lib/domain/factory"
+import { isWaveFinal } from "./panel/waveTone"
 
 /** `waiting` is the Waiting block of the Working column. */
 export type WaveColumn = "waiting" | "merging" | "finished"
 
 /** Null for a wave the board does not show: one being built without a done task (`hasDone`). */
-export function waveColumn(wave: Pick<FactoryWaveRow, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null {
-  if (wave.interrupted) return "waiting"
-  switch (wave.stage) {
-    case "blocked":
-      return "waiting"
-    case "merged":
-    case "cancelled":
-      return "finished"
-    case "building":
-      return hasDone ? "merging" : null
-    default:
-      return "merging"
-  }
+export function waveColumn(wave: Pick<FactoryWaveRow, "stage" | "attention">, hasDone: boolean): WaveColumn | null {
+  if (isWaveFinal(wave)) return "finished"
+  if (wave.attention) return "waiting"
+  if (wave.stage === "building") return hasDone ? "merging" : null
+  return "merging"
 }
 
 /** The waves under one prefix of their tags: `plugin/m1/w1` is in `plugin/m1`, which is in `plugin`, which is in the root "". */

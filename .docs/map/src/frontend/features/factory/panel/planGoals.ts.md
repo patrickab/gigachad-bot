@@ -24,15 +24,16 @@ The goals of a plan as the tree, the plan's page and a goal's own page show them
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Goal`](#interface-Goal) | interface | ×2 | ×10 |  | `src/frontend/features/factory/panel/planGoals.ts:7-17` |
-| [`planGoals`](#interface-planGoals) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/planGoals.ts:30-47` |
-| [`byLook`](#interface-byLook) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGoals.ts:49-52` |
-| [`currentWaveOf`](#interface-currentWaveOf) | function | ×1 | ×1 | The newest wave that is not cancelled, else the newest: what the factory counts as the goal's current one. | `src/frontend/features/factory/panel/planGoals.ts:25-28` |
-| [`isPartOfGoal`](#interface-isPartOfGoal) | constant | ×1 | ×1 | Whether `id` names the goal or a task of its waves. | `src/frontend/features/factory/panel/planGoals.ts:55-56` |
+| [`Goal`](#interface-Goal) | interface | ×3 | ×11 |  | `src/frontend/features/factory/panel/planGoals.ts:7-17` |
+| [`planGoals`](#interface-planGoals) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/planGoals.ts:38-55` |
+| [`workLook`](#interface-workLook) | function | ×2 | ×2 | What the tree and every link show of a card: the state of its work, its own look without any. | `src/frontend/features/factory/panel/planGoals.ts:20-25` |
+| [`byLook`](#interface-byLook) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGoals.ts:57-60` |
+| [`currentWaveOf`](#interface-currentWaveOf) | function | ×1 | ×1 | The newest wave that is not cancelled, else the newest: what the factory counts as the goal's current one. | `src/frontend/features/factory/panel/planGoals.ts:33-36` |
+| [`isPartOfGoal`](#interface-isPartOfGoal) | constant | ×1 | ×1 | Whether `id` names the goal or a task of its waves. | `src/frontend/features/factory/panel/planGoals.ts:63-64` |
 
 <a id="interface-Goal"></a>
 
-**`Goal`** · `src/frontend/features/factory/panel/planGoals.ts:7-17` · interface · ×2 files · ×10 uses
+**`Goal`** · `src/frontend/features/factory/panel/planGoals.ts:7-17` · interface · ×3 files · ×11 uses
 
 ```ts
 export interface Goal
@@ -40,15 +41,27 @@ export interface Goal
 
 <a id="interface-planGoals"></a>
 
-**`planGoals`** · `src/frontend/features/factory/panel/planGoals.ts:30-47` · function · ×2 files · ×2 uses
+**`planGoals`** · `src/frontend/features/factory/panel/planGoals.ts:38-55` · function · ×2 files · ×2 uses
 
 ```ts
 export function planGoals(card: PlanCard, work: WorkGraph, factsById: ReadonlyMap<string, NodeFacts>): Goal[]
 ```
 
+<a id="interface-workLook"></a>
+
+**`workLook`** · `src/frontend/features/factory/panel/planGoals.ts:20-25` · function · ×2 files · ×2 uses
+
+```ts
+export function workLook(
+  { id, look }: Pick<CardReference, "id" | "look">, nodeById: ReadonlyMap<string, WorkNode>, factsById: ReadonlyMap<string, NodeFacts>,
+): StateLook
+```
+
+What the tree and every link show of a card: the state of its work, its own look without any.
+
 <a id="interface-byLook"></a>
 
-**`byLook`** · `src/frontend/features/factory/panel/planGoals.ts:49-52` · function · ×1 files · ×1 uses
+**`byLook`** · `src/frontend/features/factory/panel/planGoals.ts:57-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function byLook<Item>(items: readonly Item[], lookOf: (item: Item) => StateLook): Item[]
@@ -56,7 +69,7 @@ export function byLook<Item>(items: readonly Item[], lookOf: (item: Item) => Sta
 
 <a id="interface-currentWaveOf"></a>
 
-**`currentWaveOf`** · `src/frontend/features/factory/panel/planGoals.ts:25-28` · function · ×1 files · ×1 uses
+**`currentWaveOf`** · `src/frontend/features/factory/panel/planGoals.ts:33-36` · function · ×1 files · ×1 uses
 
 ```ts
 export function currentWaveOf(specification: SpecificationLine, nodeById: ReadonlyMap<string, WorkNode>): WorkNode | null
@@ -66,7 +79,7 @@ The newest wave that is not cancelled, else the newest: what the factory counts 
 
 <a id="interface-isPartOfGoal"></a>
 
-**`isPartOfGoal`** · `src/frontend/features/factory/panel/planGoals.ts:55-56` · constant · ×1 files · ×1 uses
+**`isPartOfGoal`** · `src/frontend/features/factory/panel/planGoals.ts:63-64` · constant · ×1 files · ×1 uses
 
 ```ts
 export const isPartOfGoal

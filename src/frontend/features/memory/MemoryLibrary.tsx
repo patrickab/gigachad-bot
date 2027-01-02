@@ -124,7 +124,7 @@ function Facts({ page: { facts }, library }: { page: MemoryPage; library: Return
           <li key={fact.id} className="group/fact flex items-start gap-1 py-1.5">
             <EditableText value={fact.text} label="Fact" multiline className="min-w-0 flex-1 break-words" onCommit={(text, seen) => library.update(fact.id, text, seen)} />
             <IconButton icon={Trash2} label="Delete fact" onClick={() => library.remove(fact.id)}
-              className={cn(LIBRARY_ICON_CLASS, "opacity-0 focus-visible:opacity-100 group-hover/fact:opacity-100 [@media(hover:none)]:opacity-100")} />
+              className={cn(LIBRARY_ICON_CLASS, "hidden-until-hover focus-visible:opacity-100 group-hover/fact:opacity-100")} />
           </li>
         ))}
       </ul>

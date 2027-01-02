@@ -36,10 +36,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelInteraction`](#interface-cancelInteraction) | function | ×33 | ×56 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
+| [`cancelInteraction`](#interface-cancelInteraction) | function | ×34 | ×58 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
 | [`interactionPainted`](#interface-interactionPainted) | function | ×24 | ×40 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
-| [`startInteraction`](#interface-startInteraction) | function | ×21 | ×30 | Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart. | `src/frontend/lib/perf/interactions.ts:95-104` |
-| [`InteractionName`](#interface-InteractionName) | type | ×4 | ×3 |  | `src/frontend/lib/perf/interactions.ts:10-11` |
+| [`startInteraction`](#interface-startInteraction) | function | ×21 | ×28 | Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart. | `src/frontend/lib/perf/interactions.ts:95-104` |
+| [`InteractionName`](#interface-InteractionName) | type | ×5 | ×4 |  | `src/frontend/lib/perf/interactions.ts:10-11` |
 | [`handOutTrace`](#interface-handOutTrace) | function | ×3 | ×2 | Let the running `name` mark the requests from now on, in place of one started after it. | `src/frontend/lib/perf/interactions.ts:107-115` |
 | [`PickerKind`](#interface-PickerKind) | type | ×2 | ×3 |  | `src/frontend/lib/perf/interactions.ts:8` |
 | [`SearchKind`](#interface-SearchKind) | type | ×2 | ×1 |  | `src/frontend/lib/perf/interactions.ts:9` |
@@ -52,7 +52,7 @@ Facts:
 
 <a id="interface-cancelInteraction"></a>
 
-**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:168-170` · function · ×33 files · ×56 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:168-170` · function · ×34 files · ×58 uses
 
 ```ts
 export function cancelInteraction(name: InteractionName): void
@@ -72,7 +72,7 @@ Record `step` of a running `name` after the next paint, once; call it from an ef
 
 <a id="interface-startInteraction"></a>
 
-**`startInteraction`** · `src/frontend/lib/perf/interactions.ts:95-104` · function · ×21 files · ×30 uses
+**`startInteraction`** · `src/frontend/lib/perf/interactions.ts:95-104` · function · ×21 files · ×28 uses
 
 ```ts
 export function startInteraction(name: InteractionName, { key }: { key?: string } = {}): void
@@ -82,7 +82,7 @@ Start `name` at the press being handled, else now, in place of a running one; `k
 
 <a id="interface-InteractionName"></a>
 
-**`InteractionName`** · `src/frontend/lib/perf/interactions.ts:10-11` · type · ×4 files · ×3 uses
+**`InteractionName`** · `src/frontend/lib/perf/interactions.ts:10-11` · type · ×5 files · ×4 uses
 
 ```ts
 export type InteractionName

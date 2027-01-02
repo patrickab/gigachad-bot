@@ -28,14 +28,15 @@ Facts:
 - [`src/lib/content/attachments.py`](../content/attachments.py.md)
 - [`src/lib/content/extract_queue.py`](../content/extract_queue.py.md)
 - [`src/lib/content/mineru.py`](../content/mineru.py.md)
+- [`src/lib/factory_client/factory_cli.py`](../factory_client/factory_cli.py.md)
 - [`src/lib/previews/preview_runtime.py`](../previews/preview_runtime.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`MAIN_CHECKOUT_VARIABLE`](#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×2 | ×2 |  | `src/lib/foundation/heavy_jobs.py:27` |
 | [`HeavyJobsEnvironmentError`](#interface-HeavyJobsEnvironmentError) | class | ×1 | ×1 | The environment of the heavy jobs is missing or outdated, the message says how to install it. | `src/lib/foundation/heavy_jobs.py:38-39` |
-| [`MAIN_CHECKOUT_VARIABLE`](#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:27` |
 | [`cancel_jobs`](#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:54-59` |
 | [`reset_cancel`](#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:62-63` |
 | [`run_heavy_job`](#interface-run_heavy_job) | function | ×1 | ×1 | Run *program* of `src/heavy_jobs/`, `HeavyJobFailedError` when it fails or does not write the file *result*. | `src/lib/foundation/heavy_jobs.py:125-162` |
@@ -48,6 +49,14 @@ Facts:
 | [`heavy_jobs_python`](#interface-heavy_jobs_python) | function | ×0 | ×0 | The Python that runs the heavy jobs, `HeavyJobsEnvironmentError` without a current environment. | `src/lib/foundation/heavy_jobs.py:97-111` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/foundation/heavy_jobs.py:21` |
 
+<a id="interface-MAIN_CHECKOUT_VARIABLE"></a>
+
+**`MAIN_CHECKOUT_VARIABLE`** · `src/lib/foundation/heavy_jobs.py:27` · constant · ×2 files · ×2 uses
+
+```python
+MAIN_CHECKOUT_VARIABLE
+```
+
 <a id="interface-HeavyJobsEnvironmentError"></a>
 
 **`HeavyJobsEnvironmentError`** · `src/lib/foundation/heavy_jobs.py:38-39` · class · ×1 files · ×1 uses
@@ -57,14 +66,6 @@ class HeavyJobsEnvironmentError(RuntimeError)
 ```
 
 The environment of the heavy jobs is missing or outdated, the message says how to install it.
-
-<a id="interface-MAIN_CHECKOUT_VARIABLE"></a>
-
-**`MAIN_CHECKOUT_VARIABLE`** · `src/lib/foundation/heavy_jobs.py:27` · constant · ×1 files · ×1 uses
-
-```python
-MAIN_CHECKOUT_VARIABLE
-```
 
 <a id="interface-cancel_jobs"></a>
 

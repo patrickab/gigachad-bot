@@ -14,17 +14,18 @@ The tone of a wave's dot, and whether the wave has ended.
 ## Imported by
 
 - [`src/frontend/features/factory/states.ts`](../states.ts.md)
+- [`src/frontend/features/factory/waveTree.ts`](../waveTree.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isWaveFinal`](#interface-isWaveFinal) | constant | ×4 | ×6 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
+| [`isWaveFinal`](#interface-isWaveFinal) | constant | ×5 | ×7 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
 | [`waveTone`](#interface-waveTone) | function | ×3 | ×2 |  | `src/frontend/features/factory/panel/waveTone.ts:7-12` |
 
 <a id="interface-isWaveFinal"></a>
 
-**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×4 files · ×6 uses
+**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×5 files · ×7 uses
 
 ```ts
 export const isWaveFinal

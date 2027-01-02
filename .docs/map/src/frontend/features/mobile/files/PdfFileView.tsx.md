@@ -1,26 +1,22 @@
 # `src/frontend/features/mobile/files/PdfFileView.tsx`
 
-Shows a PDF on the phone at screen width, zoomed by pinch or touch buttons.
+Shows a PDF file on the phone in the shared PDF viewer and records when the file has appeared.
 
-The shared PDF viewer offers its zoom controls only on mouse hover, so the phone zooms by widening the frame the viewer lays out in, which redraws the pages sharply at the new width.
+The phone has no zoom of its own for PDFs: pinch and zoom buttons are the shared viewer's.
 
 Consumes:
-- The shared PDF viewer, which fits pages to its container's width and scrolls vertically itself
+- The shared PDF viewer, loaded on first use, which owns scrolling and zoom
+- The backend's raw address of the file
 
 Provides:
-- The spot between the fingers stays in place horizontally while zooming
-- A new path under the same document key swaps in behind the shown pages and keeps zoom and scroll position; without a key the path identifies the document
-
-Invariants:
-- Zoom stops where pages reach the viewer's largest render width; a wider frame only adds margin
+- A new path under the same document key keeps page and zoom; without a key the path identifies the document
 
 State:
-- Zoom, its settled value and the zoom anchor, in component state
+- Whether a page has drawn, in component state
 
 Facts:
-- During a pinch the frame is only CSS-scaled; the real width follows 150 ms after the zoom rests, because each width change re-renders the pages
-- Horizontal scrolling belongs to this file's frame, vertical scrolling to the viewer
-- It ends `open_file` and `app_load` once a first page has drawn
+- It ends the measured `open_file` and `app_load` interactions once the viewer reports a drawn page
+- It reports no failure, so a PDF that never draws leaves the `open_file` measurement uncancelled by this view
 
 ## Directory
 
@@ -29,12 +25,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LazyPdfViewer.tsx`](../../../components/content/LazyPdfViewer.tsx.md)
-- [`src/frontend/components/content/pdf/pdfLayout.ts`](../../../components/content/pdf/pdfLayout.ts.md)
-- [`src/frontend/features/mobile/files/ViewControls.tsx`](ViewControls.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
-- [`src/frontend/hooks/useDebouncedValue.ts`](../../../hooks/useDebouncedValue.ts.md)
-- [`src/frontend/hooks/useElementSize.ts`](../../../hooks/useElementSize.ts.md)
-- [`src/frontend/hooks/useTwoFingerGesture.ts`](../../../hooks/useTwoFingerGesture.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 
 ## Imported by
@@ -46,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfFileView`](#interface-PdfFileView) | function | ×4 | ×3 | `documentKey` names the document when its `path` changes with its content: page and zoom are kept. | `src/frontend/features/mobile/files/PdfFileView.tsx:22-77` |
+| [`PdfFileView`](#interface-PdfFileView) | function | ×4 | ×3 | `documentKey` names the document when its `path` changes with its content: page and zoom are kept. | `src/frontend/features/mobile/files/PdfFileView.tsx:10-14` |
 
 <a id="interface-PdfFileView"></a>
 
-**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:22-77` · function · ×4 files · ×3 uses
+**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:10-14` · function · ×4 files · ×3 uses
 
 ```tsx
 export function PdfFileView({ path, documentKey = path }: { path: string; documentKey?: string })

@@ -1,19 +1,18 @@
 # `src/frontend/lib/client/setup.ts`
 
-Defines what the data layer needs from its platform (API address, storage, network signals) and holds the installed one.
+Defines what the data layer needs from its platform (API address, page signals, frames) and holds the installed one.
 
-The data layer reaches storage, display frames, network signals and the server address through an adapter the app hands it once at start, not through the browser or desktop API itself. This lets the same layer run in the browser, the desktop app and tests.
+The data layer reaches display frames, network signals and the server address through an adapter the app hands it once at start, not through the browser or desktop API itself. This lets the same layer run in the browser, the desktop app and tests.
 
 Consumes:
 - One platform adapter from the app, installed before the first request; the browser and desktop one is `lib/clientSetup.ts`
 
 Provides:
-- The backend's API base address, storage, display-frame scheduling and online, offline, foreground and storage-change signals for the whole layer
+- The backend's API base address, display-frame scheduling and online, offline, foreground and hidden-page signals for the whole layer
 - Optional hooks through which performance recording marks requests and hears of stream messages, so the layer never imports it
 
 Invariants:
-- Storage implementations never throw; persistence is best effort
-- The layer reads the API base at call time and never caches it, because the desktop app's chosen server can change; an open notebook's Jupyter connection keeps the address it was created with
+- The layer reads the API base at call time and does not cache it, because the desktop app's chosen server can change; an open notebook's Jupyter connection keeps the address it was created with
 
 State:
 - The installed platform, on `globalThis` under a registered symbol
@@ -31,7 +30,6 @@ Facts:
 
 - [`src/frontend/lib/client/api/shareLinks.ts`](api/shareLinks.ts.md)
 - [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md)
-- [`src/frontend/lib/client/http/deviceId.ts`](http/deviceId.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](http/request.ts.md)
 - [`src/frontend/lib/client/http/sse.ts`](http/sse.ts.md)
 - [`src/frontend/lib/client/index.ts`](index.ts.md)
@@ -48,21 +46,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`getApiBase`](#interface-getApiBase) | function | ×6 | ×15 |  | `src/frontend/lib/client/setup.ts:49-51` |
-| [`configureClient`](#interface-configureClient) | function | ×5 | ×6 |  | `src/frontend/lib/client/setup.ts:39-41` |
-| [`onForeground`](#interface-onForeground) | function | ×5 | ×5 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:78-80` |
-| [`clientPlatform`](#interface-clientPlatform) | function | ×3 | ×3 |  | `src/frontend/lib/client/setup.ts:43-47` |
-| [`isHidden`](#interface-isHidden) | function | ×2 | ×3 | Whether the app is out of sight; false when the platform cannot tell. | `src/frontend/lib/client/setup.ts:83-85` |
-| [`onOnline`](#interface-onOnline) | function | ×2 | ×3 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:68-70` |
-| [`reportStreamMessage`](#interface-reportStreamMessage) | function | ×2 | ×3 |  | `src/frontend/lib/client/setup.ts:53-55` |
-| [`scheduleFrame`](#interface-scheduleFrame) | function | ×2 | ×4 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:58-63` |
-| [`ClientPlatform`](#interface-ClientPlatform) | interface | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:11-31` |
-| [`onOffline`](#interface-onOffline) | function | ×1 | ×1 | `listener` on every network loss; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:73-75` |
-| [`ClientStorage`](#interface-ClientStorage) | interface | ×0 | ×0 | Persistent key-value storage; best effort, never throws. | `src/frontend/lib/client/setup.ts:5-9` |
+| [`getApiBase`](#interface-getApiBase) | function | ×6 | ×15 |  | `src/frontend/lib/client/setup.ts:41-43` |
+| [`configureClient`](#interface-configureClient) | function | ×5 | ×5 |  | `src/frontend/lib/client/setup.ts:31-33` |
+| [`onForeground`](#interface-onForeground) | function | ×5 | ×5 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:70-72` |
+| [`clientPlatform`](#interface-clientPlatform) | function | ×2 | ×2 |  | `src/frontend/lib/client/setup.ts:35-39` |
+| [`isHidden`](#interface-isHidden) | function | ×2 | ×3 | Whether the app is out of sight; false when the platform cannot tell. | `src/frontend/lib/client/setup.ts:75-77` |
+| [`onOnline`](#interface-onOnline) | function | ×2 | ×3 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:60-62` |
+| [`reportStreamMessage`](#interface-reportStreamMessage) | function | ×2 | ×3 |  | `src/frontend/lib/client/setup.ts:45-47` |
+| [`scheduleFrame`](#interface-scheduleFrame) | function | ×2 | ×4 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:50-55` |
+| [`ClientPlatform`](#interface-ClientPlatform) | interface | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:4-23` |
+| [`onOffline`](#interface-onOffline) | function | ×1 | ×1 | `listener` on every network loss; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:65-67` |
 
 <a id="interface-getApiBase"></a>
 
-**`getApiBase`** · `src/frontend/lib/client/setup.ts:49-51` · function · ×6 files · ×15 uses
+**`getApiBase`** · `src/frontend/lib/client/setup.ts:41-43` · function · ×6 files · ×15 uses
 
 ```ts
 export function getApiBase(): string
@@ -70,7 +67,7 @@ export function getApiBase(): string
 
 <a id="interface-configureClient"></a>
 
-**`configureClient`** · `src/frontend/lib/client/setup.ts:39-41` · function · ×5 files · ×6 uses
+**`configureClient`** · `src/frontend/lib/client/setup.ts:31-33` · function · ×5 files · ×5 uses
 
 ```ts
 export function configureClient(platform: ClientPlatform): void
@@ -78,7 +75,7 @@ export function configureClient(platform: ClientPlatform): void
 
 <a id="interface-onForeground"></a>
 
-**`onForeground`** · `src/frontend/lib/client/setup.ts:78-80` · function · ×5 files · ×5 uses
+**`onForeground`** · `src/frontend/lib/client/setup.ts:70-72` · function · ×5 files · ×5 uses
 
 ```ts
 export function onForeground(listener: () => void): () => void
@@ -88,7 +85,7 @@ export function onForeground(listener: () => void): () => void
 
 <a id="interface-clientPlatform"></a>
 
-**`clientPlatform`** · `src/frontend/lib/client/setup.ts:43-47` · function · ×3 files · ×3 uses
+**`clientPlatform`** · `src/frontend/lib/client/setup.ts:35-39` · function · ×2 files · ×2 uses
 
 ```ts
 export function clientPlatform(): ClientPlatform
@@ -96,7 +93,7 @@ export function clientPlatform(): ClientPlatform
 
 <a id="interface-isHidden"></a>
 
-**`isHidden`** · `src/frontend/lib/client/setup.ts:83-85` · function · ×2 files · ×3 uses
+**`isHidden`** · `src/frontend/lib/client/setup.ts:75-77` · function · ×2 files · ×3 uses
 
 ```ts
 export function isHidden(): boolean
@@ -106,7 +103,7 @@ Whether the app is out of sight; false when the platform cannot tell.
 
 <a id="interface-onOnline"></a>
 
-**`onOnline`** · `src/frontend/lib/client/setup.ts:68-70` · function · ×2 files · ×3 uses
+**`onOnline`** · `src/frontend/lib/client/setup.ts:60-62` · function · ×2 files · ×3 uses
 
 ```ts
 export function onOnline(listener: () => void): () => void
@@ -116,7 +113,7 @@ export function onOnline(listener: () => void): () => void
 
 <a id="interface-reportStreamMessage"></a>
 
-**`reportStreamMessage`** · `src/frontend/lib/client/setup.ts:53-55` · function · ×2 files · ×3 uses
+**`reportStreamMessage`** · `src/frontend/lib/client/setup.ts:45-47` · function · ×2 files · ×3 uses
 
 ```ts
 export function reportStreamMessage(data: string | ArrayBuffer, type?: string): void
@@ -124,7 +121,7 @@ export function reportStreamMessage(data: string | ArrayBuffer, type?: string): 
 
 <a id="interface-scheduleFrame"></a>
 
-**`scheduleFrame`** · `src/frontend/lib/client/setup.ts:58-63` · function · ×2 files · ×4 uses
+**`scheduleFrame`** · `src/frontend/lib/client/setup.ts:50-55` · function · ×2 files · ×4 uses
 
 ```ts
 export function scheduleFrame(callback: () => void): () => void
@@ -134,7 +131,7 @@ Run `callback` at the next display frame, or after a short timer when the platfo
 
 <a id="interface-ClientPlatform"></a>
 
-**`ClientPlatform`** · `src/frontend/lib/client/setup.ts:11-31` · interface · ×1 files · ×1 uses
+**`ClientPlatform`** · `src/frontend/lib/client/setup.ts:4-23` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ClientPlatform
@@ -142,20 +139,10 @@ export interface ClientPlatform
 
 <a id="interface-onOffline"></a>
 
-**`onOffline`** · `src/frontend/lib/client/setup.ts:73-75` · function · ×1 files · ×1 uses
+**`onOffline`** · `src/frontend/lib/client/setup.ts:65-67` · function · ×1 files · ×1 uses
 
 ```ts
 export function onOffline(listener: () => void): () => void
 ```
 
 `listener` on every network loss; a no-op stop when the platform reports none.
-
-<a id="interface-ClientStorage"></a>
-
-**`ClientStorage`** · `src/frontend/lib/client/setup.ts:5-9` · interface · ×0 files · ×0 uses
-
-```ts
-export interface ClientStorage
-```
-
-Persistent key-value storage; best effort, never throws.

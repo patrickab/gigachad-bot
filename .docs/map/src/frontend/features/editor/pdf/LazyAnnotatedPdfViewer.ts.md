@@ -22,8 +22,8 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/features/editor/DocumentEditor.tsx`](../DocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../canvas/attachments/CanvasAttachmentWindow.tsx.md)
-- [`src/frontend/features/editor/snapViews.tsx`](../snapViews.tsx.md)
 
 ## Interfaces
 

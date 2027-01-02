@@ -5,8 +5,8 @@ The factory's analytics page: where money and time went, for all waves or a sing
 A wave is one batch of tasks the agent factory builds, reviews and merges together. The page loads the factory's computed insights for the chosen scope and lays them out as a summary and details; with one wave selected, its per-agent table can be opened below.
 
 Consumes:
-- The factory's `insights` answer, checked by the shared factory answer parser; a rejected shape is shown as an error
-- The factory's `waves.table` answer for the per-agent table, loaded only when it is opened
+- The factory's `insights` answer through the checking factory read; a rejected shape is shown as an error
+- The factory's `waves.table` answer for the per-agent table, checked the same way and loaded only when it is opened
 - The agent window host, to open an outlier's or a row's agent; inert without a host
 
 Provides:
@@ -21,7 +21,6 @@ State:
 
 Facts:
 - The load functions passed to `useLoaded` are module level on purpose: they have to keep their identity
-- `waves.table` is not run through the answer parser, unlike `insights`
 - The factory summarizes only all waves together: for a single wave the details show directly instead of behind a fold
 - Reasoning tokens are part of the output tokens, so they are left out of the token stack
 - The per-task bars show the median, because the answer gives no mean
@@ -62,11 +61,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` |
+| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:55-85` |
 
 <a id="interface-WaveAnalytics"></a>
 
-**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` · function · ×1 files · ×2 uses
+**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:55-85` · function · ×1 files · ×2 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

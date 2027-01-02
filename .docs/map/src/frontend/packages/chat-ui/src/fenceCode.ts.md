@@ -11,6 +11,7 @@ Provides:
 
 ## Imported by
 
+- [`src/frontend/lib/domain/fileContent.ts`](../../../lib/domain/fileContent.ts.md)
 - [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](MarkmapDiagram.tsx.md)
 - [`src/frontend/packages/chat-ui/src/MermaidDiagram.tsx`](MermaidDiagram.tsx.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](index.ts.md)
@@ -19,11 +20,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fenceCode`](#interface-fenceCode) | function | ×9 | ×9 |  | `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` |
+| [`fenceCode`](#interface-fenceCode) | function | ×10 | ×11 |  | `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` |
 
 <a id="interface-fenceCode"></a>
 
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` · function · ×9 files · ×9 uses
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` · function · ×10 files · ×11 uses
 
 ```ts
 export function fenceCode(language: string, code: string): string

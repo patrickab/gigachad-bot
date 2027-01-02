@@ -3,12 +3,12 @@
 
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
-import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { NeovimEditor, NeovimStopped, useNeovimTerminal } from "@/features/editor/NeovimEditor"
-import { useSavesOnMove } from "@/features/editor/openDocuments"
-import { NotebookDocument, useEditorPath } from "@/features/notebook/NotebookDocument"
+import { useNeovimInEditor, useSavesOnMove } from "@/features/editor/openDocuments"
+import { NotebookDocument } from "@/features/notebook/NotebookDocument"
 import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
+import { useEditorPath } from "@/hooks/useEditorPath"
 import { baseName, dirName, extOf } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { fileLead } from "@/lib/workbenchLead"
@@ -32,7 +32,7 @@ type NotebookWorkbenchProps = WorkbenchChatProps & { path: string; tabId: string
  * `:q` shows the cells and leaves a button in the editor that opens a fresh buffer.
  */
 export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkbenchProps) {
-  const neovim = useNeovimSetting()
+  const isNeovimOn = useNeovimInEditor(path)
   useTabWorkingDirectory(dirName(path))
   const editor = useEditorPath(path)
   const sessionKey = `${tabId}:${editor.generation}`
@@ -48,7 +48,7 @@ export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkben
   const [closedKey, setClosedKey] = useState<string | null>(null)
   const closed = closedKey === sessionKey
   // The render that renews the store still reads the previous one, it never opens the new key's session on that text
-  const open = held.key === sessionKey && neovim.enabled && !closed && textState !== null
+  const open = held.key === sessionKey && isNeovimOn && !closed && textState !== null
 
   const buffer = open ? { key: sessionKey, path: editor.path + textState.extension, filename: baseName(editor.path) + textState.extension, content: textState.text, notebook: true } : null
   const session = useNeovimTerminal(
@@ -71,6 +71,8 @@ export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkben
       report("editor", null)
       return true
     } catch (cause) {
+      // The closed notebook offers the text to copy, staying open would only trap it
+      if (textStore.isHoldingTextOfGoneFile()) return true
       report("editor", errorMessage(cause, "The text could not be saved, so the notebook stays open"))
       return false
     }
@@ -92,7 +94,7 @@ export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkben
         if (next === "editor") session.terminal?.focus()
       }}
       renderName="Notebook"
-      editor={!neovim.enabled ? null
+      editor={!isNeovimOn ? null
         : closed ? <div className={cn("relative min-h-0 flex-1", EDITOR_PAGE)}><NeovimStopped action="Start Neovim" onAction={() => setClosedKey(null)} /></div>
         : textState === null ? <EditorNote>Loading…</EditorNote>
         : <NeovimEditor terminal={session.terminal} status={session.status} onRestart={session.restart} className={EDITOR_PAGE} />}

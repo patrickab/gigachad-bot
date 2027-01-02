@@ -1,9 +1,9 @@
 // The phone's sessions page against a fake backend at a phone viewport.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { stubFakeSocket } from "@/__tests__/fakeSocket"
-import { threadSummary } from "@/__tests__/threadFixtures"
-import type { ThreadSummary } from "@/lib/domain/threads"
+import { openWorkspace, threadSummary } from "@/__tests__/threadFixtures"
+import type { ThreadSummary, ThreadWorkspace } from "@/lib/domain/threads"
 import type { ChatListing } from "@/lib/client"
 import { chatDraftKey } from "@/features/mobile/chat/newChat"
 import { forgetDraft, readDraft, threadDraftKey, updateDraft } from "@/features/mobile/drafts"
@@ -11,6 +11,9 @@ import { chatHref, threadHref } from "@/features/mobile/routes"
 import { SessionsScreen } from "@/features/mobile/sessions/SessionsScreen"
 
 const router = vi.hoisted(() => ({ push: vi.fn() }))
+
+const { announceChatWrite, changeFeed } = await vi.hoisted(() => import("@/__tests__/fakeChangeFeed"))
+vi.mock("@/lib/client/streams/changes", changeFeed)
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
@@ -36,6 +39,9 @@ const backend = {
   threadSearch: new Map<string, string[]>(),
   chatSearch: new Map<string, ChatListing[]>(),
   unmerged: [] as string[],
+  workspaces: {} as Record<string, ThreadWorkspace>,
+  workspaceReads: [] as string[],
+  waves: [] as object[],
   archived: [] as string[],
   failsDelete: false,
 }
@@ -58,6 +64,12 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (url.pathname.endsWith("/api/projects")) return json({ projects: backend.projects })
   if (url.pathname.endsWith("/pi/repos")) return json(backend.repositories)
   if (url.pathname.endsWith("/threads/unmerged")) return json(backend.unmerged)
+  if (url.pathname.endsWith("/workspace")) {
+    const threadId = url.pathname.split("/").at(-2)!
+    backend.workspaceReads.push(threadId)
+    return json({ workspace: backend.workspaces[threadId] ?? null, preview: null })
+  }
+  if (url.pathname.endsWith("/factory/read")) return json({ version: 1, waveRows: backend.waves })
   if (url.pathname.endsWith("/archive")) {
     backend.archived.push(url.pathname.split("/").at(-2)!)
     return new Response(null, { status: 204 })
@@ -94,6 +106,9 @@ afterEach(() => {
   backend.threadSearch.clear()
   backend.chatSearch.clear()
   backend.unmerged = []
+  backend.workspaces = {}
+  backend.workspaceReads = []
+  backend.waves = []
   backend.archived = []
   backend.failsDelete = false
   router.push.mockReset()
@@ -112,6 +127,38 @@ describe("mobile sessions list", () => {
     const busyRow = screen.getByRole("link", { name: /Thread busy/ })
     expect(within(busyRow).getByText("Running")).toBeInTheDocument()
     expect(screen.getAllByText("Running")).toHaveLength(1)
+  })
+
+  it("shows a chat another device started while the list is open", async () => {
+    render(<SessionsScreen />)
+    await rowTitles(4)
+    backend.chats = [chat("c3.json", "2026-01-05T00:00:00Z"), ...backend.chats]
+    act(() => announceChatWrite("c3.json"))
+    expect(await rowTitles(5)).toContain("Chat c3.json")
+  })
+
+  it("groups sessions by their merges and waves, and reads the workspaces of unmerged work only", async () => {
+    backend.threads = [
+      thread("idle", "2026-01-06T00:00:00Z"), thread("lead", "2026-01-05T00:00:00Z", { isSupervisor: true }),
+      thread("landing", "2026-01-04T00:00:00Z"), thread("stuck", "2026-01-03T00:00:00Z"),
+    ]
+    backend.chats = []
+    backend.unmerged = ["landing", "stuck"]
+    backend.workspaces = {
+      landing: openWorkspace({ state: "landing" }),
+      stuck: openWorkspace({ last_land: { ok: false, commit: null, reason: "gates", detail: null } }),
+    }
+    backend.waves = [{
+      id: "wave", tag: "plan/wave", repo: "/work/repo", title: "wave", stage: "building", reason: null, running: true, interrupted: false, attention: false,
+      createdAt: "2026-01-05T00:00:00Z", usage: null, endedAt: null, counts: { done: 0, total: 1 }, origin: "lead", tasks: [],
+    }]
+    render(<SessionsScreen />)
+    await screen.findByText("Merge failed")
+    await screen.findByText("Merging")
+    await screen.findByText("Running waves")
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(expect.arrayContaining(["Needs you", "Working"]))
+    expect(await rowTitles(4)).toEqual(["Thread stuck", "Thread lead", "Thread landing", "Thread idle"])
+    expect(backend.workspaceReads.sort()).toEqual(["landing", "stuck"])
   })
 
   it("filters both kinds by the server search while text is entered", async () => {

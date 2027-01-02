@@ -1,7 +1,8 @@
 // A chat message's attachments: their URLs, the text the model reads of them, the send request and deleting uploads.
 import type { Attachment, ChatRequest, Message } from "@/lib/domain/types"
-import { apiRoot, chatFileUrl, deleteAttachment, fileViewerRawUrl, ApiError } from "@/lib/client"
-import { isImageAttachment, withReferenceRead, type ReferenceReads } from "@/features/conversation/attachments"
+import { composeUserMessage } from "@/lib/chatTurn"
+import { apiRoot, attachReference, chatFileUrl, deleteAttachment, fileViewerRawUrl, ApiError } from "@/lib/client"
+import { isImageAttachment, liveReferencePaths, readReferences, storedUpload, uploadKey, withReferenceRead, type ReferenceReads } from "@/features/conversation/attachments"
 
 const isActiveImage = (a: Attachment) => a.active && isImageAttachment(a)
 
@@ -63,20 +64,6 @@ export function withAttachment(msg: Message, name: string, update: (attachment: 
   return withAttachments(msg, msg.attachments.flatMap((a) => a.name === name ? (update(a) ?? []) : [a]))
 }
 
-const ATTACHMENT_ONLY_PROMPT = "Please review the attached document and provide a summary."
-
-export function composeUserMessage(text: string, hiddenContent = ""): string {
-  const prompt = text.trim() ? text : ATTACHMENT_ONLY_PROMPT
-  return hiddenContent ? `${hiddenContent}\n\n${prompt}` : prompt
-}
-
-const UPLOAD_KEY_IN_URL = /\/api\/assets\/(attachment\/[^?#]+)/
-
-function uploadKey(attachment: Attachment): string | null {
-  const encodedKey = UPLOAD_KEY_IN_URL.exec(attachment.url)?.[1]
-  return encodedKey ? decodeURIComponent(encodedKey) : null
-}
-
 // `img_paths` names an upload by its storage key, as names like `img-01.png` repeat in every chat. Without an upload URL the
 // backend looks the name up in the open chat; a live reference has none, its name could be another image there
 function imagePath(image: Attachment): string | null {
@@ -111,6 +98,11 @@ export async function withParsedAttachments(attachments: Attachment[], chatId: s
   })
 }
 
+/** What the live references of the chat and of `draft` hold now: every send reads them again. */
+export function readLiveReferences(messages: Message[], draft: Attachment[] = []): Promise<ReferenceReads> {
+  return readReferences(liveReferencePaths([...messages.flatMap((m) => m.attachments ?? []), ...draft]), attachReference)
+}
+
 /** Untouched messages keep their identity. */
 export function applyReferenceReads(messages: Message[], reads: ReferenceReads): Message[] {
   if (reads.size === 0) return messages
@@ -119,22 +111,18 @@ export function applyReferenceReads(messages: Message[], reads: ReferenceReads):
     : m)
 }
 
-const CHAT_UPLOAD_KEY = /^attachment\/(?:project\/([^/]+)\/)?chat\/([^/]+)\/(.+)$/
-
 /**
  * Delete the stored upload of an attachment removed from chat `chatId`, if that chat owns it.
  * The source of a live reference stays, as does another chat's upload, which a branch shows.
  */
 export async function deleteOwnUpload(attachment: Attachment, chatId: string, projectSlug: string | null): Promise<void> {
   if (attachment.vaultPath) return
-  const key = uploadKey(attachment)
   // Then it is the chat's own upload of that name
-  if (key === null) return deleteAttachment(chatId, attachment.name, projectSlug)
+  if (uploadKey(attachment) === null) return deleteAttachment(chatId, attachment.name, projectSlug)
 
-  const upload = CHAT_UPLOAD_KEY.exec(key)
-  if (!upload) return
-  const [, uploadSlug = null, uploadChatId, uploadName] = upload
-  if (uploadChatId !== chatId) return
+  const upload = storedUpload(attachment)
+  if (upload?.chatId !== chatId) return
+  const { name: uploadName, slug: uploadSlug } = upload
   try {
     await deleteAttachment(chatId, uploadName, uploadSlug)
   } catch (error) {

@@ -5,7 +5,7 @@ Streams the accepted edits of canvases to their editors, without gaps after a re
 An owner's canvases share one WebSocket per page, so open canvases do not use up the browser's connections per host. A share link's guest follows its canvas by server-sent events.
 
 Consumes:
-- The backend's canvas socket, and a share link's canvas stream route
+- The backend's canvas socket and its heartbeat, and a share link's canvas stream route
 - The revision of the snapshot the caller loaded
 
 Provides:
@@ -21,7 +21,9 @@ State:
 
 Facts:
 - Each subscription is its own stream of the shared core, also two to one canvas; on the socket it is a channel
-- An `error` frame or a closed socket drops the channel, which subscribes again from its last revision under a new id with backoff
+- An `error` frame drops its channel, which subscribes again from its last revision under a new id with backoff
+- A closed or silent socket is closed and every channel on it is dropped: a channel left on it would keep the dead socket in use for the others' reconnects
+- Every frame on the socket, the heartbeat included, counts as a sign of life for all its channels
 
 ## Directory
 
@@ -43,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`subscribeToCanvasMutationBatches`](#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Receive every batch of a canvas after `sinceRevision` (the snapshot's revision) once and in order. Returns the… | `src/frontend/lib/client/streams/canvas.ts:113-142` |
+| [`subscribeToCanvasMutationBatches`](#interface-subscribeToCanvasMutationBatches) | function | ×1 | ×1 | Receive every batch of a canvas after `sinceRevision` (the snapshot's revision) once and in order. Returns the… | `src/frontend/lib/client/streams/canvas.ts:117-146` |
 
 <a id="interface-subscribeToCanvasMutationBatches"></a>
 
-**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:113-142` · function · ×2 files · ×2 uses
+**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:117-146` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeToCanvasMutationBatches(

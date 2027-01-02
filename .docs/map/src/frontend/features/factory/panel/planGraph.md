@@ -54,28 +54,35 @@ The panel loads the graph through LazyPlanGraph.ts when it is first shown; PlanG
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`shortTitle`](planGraph/planGraphModel.ts.md#interface-shortTitle) | function | ×7 | ×10 | `plan/wave: feat(scope): what` is `What`. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:362-366` |
+| [`StateLook`](planGraph/planGraphModel.ts.md#interface-StateLook) | interface | ×7 | ×19 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:182` |
+| [`shortTitle`](planGraph/planGraphModel.ts.md#interface-shortTitle) | function | ×7 | ×10 | `plan/wave: feat(scope): what` is `What`. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:363-367` |
 | [`StateDot`](planGraph/StateDot.tsx.md#interface-StateDot) | function | ×6 | ×8 | `label` says the state where no text beside the dot does. | `src/frontend/features/factory/panel/planGraph/StateDot.tsx:18-23` |
-| [`StateLook`](planGraph/planGraphModel.ts.md#interface-StateLook) | interface | ×6 | ×17 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:181` |
-| [`nodeLook`](planGraph/planGraphModel.ts.md#interface-nodeLook) | function | ×5 | ×8 | A node's state in words and tone, which the raw `state` does not give. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:422-430` |
-| [`NodeFacts`](planGraph/planGraphModel.ts.md#interface-NodeFacts) | interface | ×3 | ×7 | What is known of a node beside `work`; times in ms since the epoch, null while unknown. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:218-244` |
-| [`StateTone`](planGraph/planGraphModel.ts.md#interface-StateTone) | type | ×3 | ×4 | `owner`: the owner has to decide. `blocked`: does not go on by itself. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:180` |
-| [`progressLabel`](planGraph/planGraphModel.ts.md#interface-progressLabel) | constant | ×3 | ×4 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:481` |
-| [`WorkAgent`](planGraph/planGraphModel.ts.md#interface-WorkAgent) | interface | ×2 | ×3 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:209-213` |
-| [`cardSummary`](planGraph/planGraphModel.ts.md#interface-cardSummary) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:392-408` |
-| [`GraphRelation`](planGraph/planGraphModel.ts.md#interface-GraphRelation) | interface | ×1 | ×1 | `otherPlan` is null when `node` lies in the asked node's own plan or is a plan itself. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:160` |
+| [`StateTone`](planGraph/planGraphModel.ts.md#interface-StateTone) | type | ×4 | ×5 | `owner`: the owner has to decide. `blocked`: does not go on by itself. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:181` |
+| [`nodeLook`](planGraph/planGraphModel.ts.md#interface-nodeLook) | function | ×4 | ×8 | A node's state in words and tone, which the raw `state` does not give. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:423-431` |
+| [`NodeFacts`](planGraph/planGraphModel.ts.md#interface-NodeFacts) | interface | ×3 | ×8 | What is known of a node beside `work`; times in ms since the epoch, null while unknown. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:219-245` |
+| [`progressLabel`](planGraph/planGraphModel.ts.md#interface-progressLabel) | constant | ×3 | ×4 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:482` |
+| [`WorkAgent`](planGraph/planGraphModel.ts.md#interface-WorkAgent) | interface | ×2 | ×3 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:210-214` |
+| [`cardSummary`](planGraph/planGraphModel.ts.md#interface-cardSummary) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:393-409` |
+| [`GraphRelation`](planGraph/planGraphModel.ts.md#interface-GraphRelation) | interface | ×1 | ×1 | `otherPlan` is null when `node` lies in the asked node's own plan or is a plan itself. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:161` |
 | [`LazyPlanGraph`](planGraph/LazyPlanGraph.ts.md#interface-LazyPlanGraph) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:6-9` |
-| [`NodeIssue`](planGraph/planGraphModel.ts.md#interface-NodeIssue) | interface | ×1 | ×2 | `decision`: waits for the owner. `blocked`: stuck, and itself the cause. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:215` |
-| [`Progress`](planGraph/planGraphModel.ts.md#interface-Progress) | interface | ×1 | ×2 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:245` |
-| [`blockersOf`](planGraph/planGraphModel.ts.md#interface-blockersOf) | function | ×1 | ×1 | The blocked nodes that hold up a node stuck only behind others, over any number of nodes between; none for any other… | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:439-448` |
-| [`capitalized`](planGraph/planGraphModel.ts.md#interface-capitalized) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:368` |
-| [`nodeFacts`](planGraph/planGraphModel.ts.md#interface-nodeFacts) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:249-293` |
-| [`pathTo`](planGraph/planGraphModel.ts.md#interface-pathTo) | function | ×1 | ×1 | The item and all that hold it, the outermost first. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:76-80` |
-| [`relationsOf`](planGraph/planGraphModel.ts.md#interface-relationsOf) | function | ×1 | ×1 | A node's direct links in both directions, also to plans not shown. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:163-177` |
-| [`roleLabels`](planGraph/planGraphModel.ts.md#interface-roleLabels) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:470-471` |
-| [`runningTime`](planGraph/planGraphModel.ts.md#interface-runningTime) | function | ×1 | ×1 | How long the work runs or ran, null while unknown. In finished words, as `CardSummary`. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:474-479` |
+| [`NodeIssue`](planGraph/planGraphModel.ts.md#interface-NodeIssue) | interface | ×1 | ×2 | `decision`: waits for the owner. `blocked`: stuck, and itself the cause. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:216` |
+| [`Progress`](planGraph/planGraphModel.ts.md#interface-Progress) | interface | ×1 | ×2 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:246` |
+| [`blockersOf`](planGraph/planGraphModel.ts.md#interface-blockersOf) | function | ×1 | ×1 | The blocked nodes that hold up a node stuck only behind others, over any number of nodes between; none for any other… | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:440-449` |
+| [`capitalized`](planGraph/planGraphModel.ts.md#interface-capitalized) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:369` |
+| [`nodeFacts`](planGraph/planGraphModel.ts.md#interface-nodeFacts) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:250-294` |
+| [`pathTo`](planGraph/planGraphModel.ts.md#interface-pathTo) | function | ×1 | ×1 | The item and all that hold it, the outermost first. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:77-81` |
+| [`relationsOf`](planGraph/planGraphModel.ts.md#interface-relationsOf) | function | ×1 | ×1 | A node's direct links in both directions, also to plans not shown. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:164-178` |
+| [`roleLabels`](planGraph/planGraphModel.ts.md#interface-roleLabels) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:471-472` |
+| [`runningTime`](planGraph/planGraphModel.ts.md#interface-runningTime) | function | ×1 | ×1 | How long the work runs or ran, null while unknown. In finished words, as `CardSummary`. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:475-480` |
+| [`stateLook`](planGraph/planGraphModel.ts.md#interface-stateLook) | function | ×1 | ×1 | A state's words and tone; a newer factory's unknown state is shown as its own text. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:197-199` |
 
-**`shortTitle`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:362-366` · function · ×7 files · ×10 uses
+**`StateLook`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:182` · interface · ×7 files · ×19 uses
+
+```ts
+export interface StateLook
+```
+
+**`shortTitle`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:363-367` · function · ×7 files · ×10 uses
 
 ```ts
 export function shortTitle({ kind, title }: Pick<WorkNode, "kind" | "title">): string
@@ -91,13 +98,15 @@ export function StateDot({ tone, label, className }: { tone: StateTone; label?: 
 
 `label` says the state where no text beside the dot does.
 
-**`StateLook`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:181` · interface · ×6 files · ×17 uses
+**`StateTone`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:181` · type · ×4 files · ×5 uses
 
 ```ts
-export interface StateLook
+export type StateTone
 ```
 
-**`nodeLook`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:422-430` · function · ×5 files · ×8 uses
+`owner`: the owner has to decide. `blocked`: does not go on by itself.
+
+**`nodeLook`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:423-431` · function · ×4 files · ×8 uses
 
 ```ts
 export function nodeLook(node: WorkNode, factsById: ReadonlyMap<string, NodeFacts>): StateLook
@@ -109,7 +118,7 @@ A node's state in words and tone, which the raw `state` does not give.
 - A node stuck only behind another blocked one waits
 - A draft plan needs the owner only while a decision of his is open on it
 
-**`NodeFacts`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:218-244` · interface · ×3 files · ×7 uses
+**`NodeFacts`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:219-245` · interface · ×3 files · ×8 uses
 
 ```ts
 export interface NodeFacts
@@ -117,27 +126,19 @@ export interface NodeFacts
 
 What is known of a node beside `work`; times in ms since the epoch, null while unknown.
 
-**`StateTone`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:180` · type · ×3 files · ×4 uses
-
-```ts
-export type StateTone
-```
-
-`owner`: the owner has to decide. `blocked`: does not go on by itself.
-
-**`progressLabel`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:481` · constant · ×3 files · ×4 uses
+**`progressLabel`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:482` · constant · ×3 files · ×4 uses
 
 ```ts
 export const progressLabel
 ```
 
-**`WorkAgent`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:209-213` · interface · ×2 files · ×3 uses
+**`WorkAgent`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:210-214` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface WorkAgent extends AgentEntry
 ```
 
-**`cardSummary`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:392-408` · function · ×2 files · ×2 uses
+**`cardSummary`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:393-409` · function · ×2 files · ×2 uses
 
 ```ts
 export function cardSummary(
@@ -145,7 +146,7 @@ export function cardSummary(
 ): CardSummary
 ```
 
-**`GraphRelation`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:160` · interface · ×1 files · ×1 uses
+**`GraphRelation`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:161` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface GraphRelation
@@ -159,7 +160,7 @@ export interface GraphRelation
 export const LazyPlanGraph
 ```
 
-**`NodeIssue`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:215` · interface · ×1 files · ×2 uses
+**`NodeIssue`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:216` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface NodeIssue
@@ -167,13 +168,13 @@ export interface NodeIssue
 
 `decision`: waits for the owner. `blocked`: stuck, and itself the cause.
 
-**`Progress`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:245` · interface · ×1 files · ×2 uses
+**`Progress`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:246` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface Progress
 ```
 
-**`blockersOf`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:439-448` · function · ×1 files · ×1 uses
+**`blockersOf`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:440-449` · function · ×1 files · ×1 uses
 
 ```ts
 export function blockersOf(work: WorkGraph, node: WorkNode, factsById: ReadonlyMap<string, NodeFacts>): WorkNode[]
@@ -181,13 +182,13 @@ export function blockersOf(work: WorkGraph, node: WorkNode, factsById: ReadonlyM
 
 The blocked nodes that hold up a node stuck only behind others, over any number of nodes between; none for any other node.
 
-**`capitalized`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:368` · constant · ×1 files · ×1 uses
+**`capitalized`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:369` · constant · ×1 files · ×1 uses
 
 ```ts
 export const capitalized
 ```
 
-**`nodeFacts`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:249-293` · function · ×1 files · ×1 uses
+**`nodeFacts`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:250-294` · function · ×1 files · ×1 uses
 
 ```ts
 export function nodeFacts(
@@ -196,7 +197,7 @@ export function nodeFacts(
 ): ReadonlyMap<string, NodeFacts>
 ```
 
-**`pathTo`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:76-80` · function · ×1 files · ×1 uses
+**`pathTo`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:77-81` · function · ×1 files · ×1 uses
 
 ```ts
 export function pathTo<Item extends Nested>(id: string | null, itemById: ReadonlyMap<string, Item>): Item[]
@@ -204,7 +205,7 @@ export function pathTo<Item extends Nested>(id: string | null, itemById: Readonl
 
 The item and all that hold it, the outermost first.
 
-**`relationsOf`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:163-177` · function · ×1 files · ×1 uses
+**`relationsOf`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:164-178` · function · ×1 files · ×1 uses
 
 ```ts
 export function relationsOf(work: WorkGraph, id: string): { waitsFor: GraphRelation[]; neededBy: GraphRelation[] }
@@ -212,16 +213,24 @@ export function relationsOf(work: WorkGraph, id: string): { waitsFor: GraphRelat
 
 A node's direct links in both directions, also to plans not shown.
 
-**`roleLabels`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:470-471` · constant · ×1 files · ×1 uses
+**`roleLabels`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:471-472` · constant · ×1 files · ×1 uses
 
 ```ts
 export const roleLabels
 ```
 
-**`runningTime`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:474-479` · function · ×1 files · ×1 uses
+**`runningTime`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:475-480` · function · ×1 files · ×1 uses
 
 ```ts
 export function runningTime(node: WorkNode, facts: NodeFacts | undefined, nowMs: number): string | null
 ```
 
 How long the work runs or ran, null while unknown. In finished words, as `CardSummary`.
+
+**`stateLook`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:197-199` · function · ×1 files · ×1 uses
+
+```ts
+export function stateLook(state: string): StateLook
+```
+
+A state's words and tone; a newer factory's unknown state is shown as its own text.

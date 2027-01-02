@@ -9,13 +9,13 @@ async function loadGetApiBase() {
   return (await import("../clientSetup")).browserClientPlatform.apiBase
 }
 
-/** The address of the theme stylesheet that the page's inline script writes, null when it writes none. */
-async function writtenStylesheet(page: object): Promise<string | null> {
+/** The theme stylesheet link that the page's inline script adds to the head, undefined when it adds none. */
+async function addedStylesheet(page: object): Promise<HTMLLinkElement | undefined> {
   const { themeStylesheetScript } = await import("../clientSetup")
-  const written: string[] = []
-  const head = { createElement: (name: string) => document.createElement(name), write: (html: string) => { written.push(html) } }
-  new Function("window", "location", "document", themeStylesheetScript())(page, (page as Window).location, head)
-  return written.length === 0 ? null : new DOMParser().parseFromString(written.join(""), "text/html").querySelector("link")!.getAttribute("href")
+  const added: HTMLLinkElement[] = []
+  const pageDocument = { createElement: (name: string) => document.createElement(name), head: { append: (link: HTMLLinkElement) => { added.push(link) } } }
+  new Function("window", "location", "document", themeStylesheetScript())(page, (page as Window).location, pageDocument)
+  return added[0]
 }
 
 /** A browser page at `url`: the modules read `window.location`, and find no Tauri globals. */
@@ -99,13 +99,20 @@ describe("the page's theme stylesheet", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE", configured)
     const page = stubPage(url, globals)
     const getApiBase = await loadGetApiBase()
-    expect(await writtenStylesheet(page)).toBe(`${getApiBase()}/theme.css`)
+    expect((await addedStylesheet(page))?.getAttribute("href")).toBe(`${getApiBase()}/theme.css`)
+  })
+
+  it("applies only once it has loaded, so that a silent server holds back nothing", async () => {
+    const link = (await addedStylesheet(stubPage(TAILNET_PAGE, {})))!
+    expect(link.media).toBe("print")
+    link.dispatchEvent(new Event("load"))
+    expect(link.media).toBe("all")
   })
 
   it("is left out in the desktop app without a server, where the data layer refuses", async () => {
     const page = stubPage("http://tauri.localhost/", desktop(null))
     const getApiBase = await loadGetApiBase()
-    expect(await writtenStylesheet(page)).toBeNull()
+    expect(await addedStylesheet(page)).toBeUndefined()
     expect(() => getApiBase()).toThrow()
   })
 })

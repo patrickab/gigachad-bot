@@ -6,6 +6,7 @@ An agent starts servers, builds or watchers here, and the user can attach to the
 
 Consumes:
 - tmux, mkfifo, bash and ps, and systemd user scopes where available
+- The command environment of childEnv.ts: what agents' shells find, without genai-host's own settings
 - Secrets resolved by name or handle for the calling role
 - The engine's context injection, with a wake line as fallback
 
@@ -23,6 +24,7 @@ Invariants:
 - The runner is the only reader of a process's output and masks secrets before a byte reaches the log on disk
 - Secret values reach the runner only over a one-shot owner-only socket, never through argv, files or tmux's environment
 - tmux and the commands get a child environment without genai-host's tokens and provider keys
+- The runner starts with `--no-env-file`: Bun would load the working directory's `.env` files and the command would inherit what they set
 - A run is complete only when its `.exit` file exists, not because output went quiet
 - `stop` writes `.reported` before the process ends, else a pass reports the exit too; a stop that cannot close the window removes it again
 - Text injected or woken into the agent does not hold process output; the output of an exit goes only into the user's `processExit` part
@@ -85,7 +87,7 @@ Facts:
 | [`ProcessTools`](#interface-ProcessTools) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:33-41` |
 | [`ProcessToolsOptions`](#interface-ProcessToolsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:21-31` |
 | [`RunningTerminal`](#interface-RunningTerminal) | type | ×0 | ×0 | What `tmux -S &lt;socketPath> attach -t &lt;session>` needs. | `genai-host/src/tools/process.ts:116` |
-| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`; exits and `notify` matches are reported from `canReport` on. | `genai-host/src/tools/process.ts:196-715` |
+| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`; exits and `notify` matches are reported from `canReport` on. | `genai-host/src/tools/process.ts:196-716` |
 | [`endTerminals`](#interface-endTerminals) | function | ×0 | ×0 | Ends the tmux server at `tmuxSocketPath`, if one runs, with every process in it. | `genai-host/src/tools/process.ts:111-113` |
 | [`registerProcessTools`](#interface-registerProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`; its processes end with their session and, without a user scope to outlive it, with… | `genai-host/src/tools/process.ts:98-108` |
 | [`tmuxSocketPathIn`](#interface-tmuxSocketPathIn) | function | ×0 | ×0 | tmux's socket in `directory`, else, as in a review preview's long state folder, in a short folder of its own. | `genai-host/src/tools/process.ts:49-54` |
@@ -144,7 +146,7 @@ What `tmux -S <socketPath> attach -t <session>` needs.
 
 <a id="interface-createProcessTools"></a>
 
-**`createProcessTools`** · `genai-host/src/tools/process.ts:196-715` · function · ×0 files · ×0 uses
+**`createProcessTools`** · `genai-host/src/tools/process.ts:196-716` · function · ×0 files · ×0 uses
 
 ```ts
 export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions, canReport: Promise<void> = Promise.resolve()): ProcessTools

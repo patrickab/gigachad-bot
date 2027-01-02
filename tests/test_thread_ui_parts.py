@@ -145,7 +145,7 @@ def test_a_widgets_script_error_goes_to_the_agent_once_per_version(pool, alice):
     message = thread_shell.with_context(ui_parts.take_pending_context("mine"), "go on")
 
     assert message.count("x is not defined") == 1
-    assert message.startswith('Script error in widget w1 ("Costs")')
+    assert '\nScript error in widget w1 ("Costs")' in message
     assert message.endswith("go on")
     client.post("/api/threads/mine/widgets/w1/errors", json=report)
     assert ui_parts.take_pending_context("mine") == []

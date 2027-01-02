@@ -25,7 +25,7 @@ import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
 import { openAgent } from "@/features/factory/snapAgentView"
 import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
-import { saveOpenDocument } from "@/features/editor/openDocuments"
+import { EnclosingDocument, useLeaveOnceSaved } from "@/features/editor/openDocuments"
 import { stepOutOfTab } from "@/components/ui/snap-view/content"
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
 import { canvasLead } from "@/lib/workbenchLead"
@@ -38,9 +38,10 @@ import { CenterCard } from "@/components/ui/CenterCard"
 import { isSidebarBeside } from "@/components/ui/center"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/components/ui/top-bar/TopBar"
 import { ITEM_KINDS } from "@/features/navigation/itemKinds"
+import { savedItemId } from "@/features/navigation/tabs"
 import { SidebarToggleButton } from "@/features/navigation/SidebarToggleButton"
 import { InTopBar, TopBarSlot, useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
-import { fileItem, shownItem, tabSurface, useMarkTabActivity, useReadTabActive, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { fileItem, shownItem, useMarkTabActivity, useReadTabActive, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { CanvasLedge, useLeaveItem } from "./CanvasLedge"
 import { FloatViewButton } from "./FloatViewButton"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -60,7 +61,7 @@ import { pluginView } from "@/features/plugins/snapPluginView"
 import { architectureSlug } from "@/lib/domain/architecturePaths"
 import type { EdgeStyle } from "@/lib/domain/edgeRouting"
 import type { PiView } from "@/lib/domain/types"
-import { isDiskPath, isNotebookPath } from "@/lib/paths"
+import { isDiskPath, kindOf } from "@/lib/paths"
 import { cancelInteraction, type InteractionName } from "@/lib/perf"
 
 export type ModelProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect">
@@ -105,10 +106,11 @@ function DocumentTools() {
 }
 
 /** The LaTeX or Markdown workbench of the tab's item. A stored document is moved to disk first, and the item takes its new path. */
-function WorkbenchItemBody({ item, onItemChange, onItemMoved, modelProps }: {
+function WorkbenchItemBody({ item, onItemChange, onItemMoved, onLinkFollowed, modelProps }: {
   item: WorkspaceItem
   onItemChange: (item: WorkspaceItem) => void
   onItemMoved: (item: WorkspaceItem) => void
+  onLinkFollowed: (item: WorkspaceItem) => void
   modelProps: ModelProps
 }) {
   const { ready, error, retry } = usePreparedWorkbench(item.path, (path) => onItemMoved({ ...item, path }), item.sessionKey)
@@ -123,7 +125,7 @@ function WorkbenchItemBody({ item, onItemChange, onItemMoved, modelProps }: {
     onChatSessionChange: (sessionId: string) => onItemChange({ ...item, chat: { sessionId } }),
     modelProps,
   }
-  const navigate = (path: string) => onItemChange(fileItem(path, item.projectSlug))
+  const navigate = (path: string) => onLinkFollowed(fileItem(path, item.projectSlug))
   return workbenchKindOf(item.path) === "latex"
     ? <LazyLatexWorkbench key={sessionKey} {...chatProps} onPathChange={(path) => onItemChange({ ...item, path, sessionKey })} projectSlug={item.projectSlug} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
     : <LazyMarkdownWorkbench key={sessionKey} {...chatProps} projectSlug={item.projectSlug} onNavigate={navigate} />
@@ -173,15 +175,18 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   const hostAccess = useHostAccess()
   const shown = shownItem(tab)
   const isWorkbench = shown?.kind === "workbench"
-  const isNotebook = shown?.kind === "document" && isNotebookPath(shown.path)
+  const documentKind = shown?.kind === "document" ? kindOf(shown.path) : null
+  const isNotebook = documentKind === "notebook"
   const isMarkdown = isWorkbench && workbenchKindOf(shown.path) === "markdown"
   const { config } = tab
   const launchPicking = useHarnessModelPicking(launchHarness?.controls, launchHarness?.choice ?? undefined, modelProps.models)
   const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage") }
   const filePanelToggle = <TopBarTransparent><FilePanelToggle /></TopBarTransparent>
+  const savedId = shown ? savedItemId(tab.id, shown) : undefined
+  const leaveOnceSaved = useLeaveOnceSaved(savedId)
   const closeFile = <TopBarTransparent>
     <ThemeToggle />
-    <button aria-label="Close file" onClick={hideItem} className="rounded p-1 text-ink-subtle hover:text-ink hover:bg-hover">
+    <button aria-label="Close file" onClick={() => void leaveOnceSaved(hideItem)} className="rounded p-1 text-ink-subtle hover:text-ink hover:bg-hover">
       <X className="h-4 w-4" />
     </button>
   </TopBarTransparent>
@@ -252,26 +257,20 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     hideItem()
     returnToDefaultView()
   }
-  const closeSaved = useEffectEvent((path: string) => {
-    // Saving takes a moment, in which the tab may have moved on
-    if (hasWorkbenchToLeave && shown?.path === path) closeWorkbench()
-  })
+  const closeDiff = () => void leaveOnceSaved(hideItem)
   const hasDiffToLeave = isActive && shown?.kind === "diff"
-  const closeSavedDiff = useEffectEvent((path: string) => {
-    if (hasDiffToLeave && shown?.path === path) hideItem()
+  const leaveShown = useEffectEvent(() => {
+    // Saving takes a moment, in which another tab may have come to the front
+    if (hasDiffToLeave) hideItem()
+    else if (hasWorkbenchToLeave) closeWorkbench()
   })
-  const stepOut = useEffectEvent(async () => {
-    // Closing ends the editor's session. A key pressed by reflex must not drop unsaved text, the X does
-    const path = shown?.path
-    if (path === undefined || !await saveOpenDocument(path)) return
-    if (hasDiffToLeave) closeSavedDiff(path)
-    else closeSaved(path)
-  })
+  const followLink = (next: WorkspaceItem) => void leaveOnceSaved(() => setWorkspaceItem(next))
   useEffect(() => {
     if (!hasWorkbenchToLeave && !hasDiffToLeave) return
-    stepOutOfTab.set(() => void stepOut())
+    // Closing ends the editor's session. A key pressed by reflex must not drop unsaved text
+    stepOutOfTab.set(() => void leaveOnceSaved(() => leaveShown()))
     return () => stepOutOfTab.set(null)
-  }, [hasWorkbenchToLeave, hasDiffToLeave])
+  }, [hasWorkbenchToLeave, hasDiffToLeave, leaveOnceSaved])
   /** A Markdown file's bar is its chat's, with the file's sessions. */
   const markdownBar = (actions: ReactNode) => ({
     left: <>
@@ -281,7 +280,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     // Without a middle the model name gets the bar's free room
     center: <TopBarPill>
       {actions}
-      <IconButton icon={X} label="Close file" onClick={closeWorkbench} />
+      <IconButton icon={X} label="Close file" onClick={() => void leaveOnceSaved(closeWorkbench)} />
     </TopBarPill>,
     right: <>
       <TopBarPill><TopBarSlot name="sessions">{(ref) => <div ref={ref} className="flex items-center" />}</TopBarSlot></TopBarPill>
@@ -299,7 +298,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     center: <TopBarSlot name="documentView">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
     right: <>
       <TopBarPill>{isNotebook ? <ThemeToggle /> : <DocumentTools />}</TopBarPill>
-      <TopBarTransparent><IconButton icon={X} label="Close file" onClick={closeWorkbench} /></TopBarTransparent>
+      <TopBarTransparent><IconButton icon={X} label="Close file" onClick={() => void leaveOnceSaved(closeWorkbench)} /></TopBarTransparent>
       <TopBarSlot name="openChat">{(ref) => <TopBarTransparent ref={ref} />}</TopBarSlot>
       {filePanelToggle}
     </>,
@@ -335,7 +334,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
         runsUnderSidebars: true,
         body: <CanvasCaptureContext.Provider value={canvasChatPath ? attachCapture : null}>
           <LazyDocumentEditor
-            key={shown.path}
             path={shown.path}
             slug={shown.projectSlug ?? ""}
             onClose={leaveItem}
@@ -369,10 +367,10 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
         left: null,
         right: hasSidebarBeside ? null : filePanelToggle,
         runsUnderTopBar: hasSidebarBeside,
-        body: <CenterCard label="Diff" isOpen onShut={hideItem}><LazyDiffViewer key={shown.path} root={shown.path} onClose={hideItem} /></CenterCard>,
+        body: <CenterCard label="Diff" isOpen onShut={closeDiff}><LazyDiffViewer key={shown.path} root={shown.path} onClose={closeDiff} /></CenterCard>,
       }
       case "document": case "changelog": {
-        const isPdfDocument = shown.kind === "document" && shown.path.toLowerCase().endsWith(".pdf")
+        const isPdfDocument = documentKind === "pdf"
         if (isNotebook) return {
           ...documentBar,
           runsUnderTopBar: true,
@@ -389,7 +387,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
             <ModelDropdown selectedModel={config.selectedModel} onSelect={(model) => updateConfig({ selectedModel: model })} {...modelProps} />
           </TopBarPill>,
           // Shown on hover or keyboard focus, pinned while an ink tool is selected (`data-ink-tool`) or a notice shows (`data-pdf-notice`)
-          center: isPdfDocument ? <div className="flex opacity-0 transition-opacity hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-ink-tool]]:opacity-100 has-[[data-pdf-notice]]:opacity-100">
+          center: isPdfDocument ? <div className="flex hidden-until-hover transition-opacity hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-ink-tool]]:opacity-100 has-[[data-pdf-notice]]:opacity-100">
             <TopBarSlot name="pdf">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
           </div> : undefined,
           right: <>
@@ -419,7 +417,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
                 path={shown.path}
                 slug={shown.projectSlug ?? ""}
                 onClose={hideItem}
-                onNavigate={(path) => setWorkspaceItem({ ...shown, path })}
+                onNavigate={(path) => followLink({ ...shown, path })}
                 model={config.selectedModel}
               />
             ),
@@ -447,6 +445,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
             item={shown}
             onItemChange={setWorkspaceItem}
             onItemMoved={followItem}
+            onLinkFollowed={followLink}
             modelProps={modelProps}
           />
         ),
@@ -478,6 +477,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   // Beside the sidebar with its files a diff needs no bar above it, as in a session
   const hasSidebarBeside = useStore(isSidebarBeside, (isBeside) => shown?.kind === "diff" && isBeside)
   const surface = surfaceFor()
+  const isDrawing = shown?.kind === "canvas" || shown?.kind === "architecture"
   // These have a chat column for the bar to fit against
   const conversation = shown?.kind === undefined || shown.kind === "pi" || isMarkdown
   // The tab picker's order: a keystroke on a canvas, an edit in a document, notebook or workbench (agent turns mark it in `ThreadView`)
@@ -502,9 +502,9 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       data-workspace-surface
       // `isolate` keeps the surface's z-indices under the left sidebar card (z-10)
       // A card bar covers the column, so the conversation starts below it
-      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : BARRIER_TOP} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
+      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : BARRIER_TOP} ${isDrawing ? "overflow-hidden" : ""}`}
     >
-      {surface.body}
+      <EnclosingDocument path={savedId ?? tab.id}>{surface.body}</EnclosingDocument>
     </div>
     {shareableCanvasKey && <CanvasLedge path={shareableCanvasKey} projectSlug={shown?.projectSlug ?? null} />}
   </AgentWindowContext.Provider></TopBarFitContext.Provider>

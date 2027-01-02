@@ -84,12 +84,12 @@ Facts:
 | [`FloatingPicker`](#interface-FloatingPicker) | function | ×4 | ×4 | Picker without a trigger, open while mounted: the list docks under the top bar's left end, or beside its preview. | `src/frontend/components/ui/CommandPicker.tsx:479-487` |
 | [`useReportPreview`](#interface-useReportPreview) | function | ×4 | ×4 | Tell the picker around a preview that loads by itself that the preview shows its content. | `src/frontend/components/ui/CommandPicker.tsx:74-77` |
 | [`useProjectFilter`](#interface-useProjectFilter) | function | ×3 | ×3 | Filter of a picker that Tab / Shift+Tab cycles through "All", `projects` and `extras`, views that are no project. | `src/frontend/components/ui/CommandPicker.tsx:434-457` |
+| [`PreviewControls`](#interface-PreviewControls) | function | ×2 | ×4 | The clickable part of a picker's preview: a press on it keeps the picker open and its search focused. | `src/frontend/components/ui/CommandPicker.tsx:194-197` |
 | [`isRemoveRowKey`](#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:141-145` |
 | [`neighbourKey`](#interface-neighbourKey) | function | ×2 | ×2 | The row after `key`, for the last one the row before it: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:148-151` |
 | [`useAltKeyPicker`](#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker` that Alt+`key` toggles in the active tab, except from a terminal. Another tab coming… | `src/frontend/components/ui/CommandPicker.tsx:463-476` |
 | [`PICKER_PANEL_RADIUS_PX`](#interface-PICKER_PANEL_RADIUS_PX) | constant | ×1 | ×1 | Corner radius of the preview window. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`PickerRowState`](#interface-PickerRowState) | type | ×1 | ×1 | Whether a picker shows every row of its query. After a failed search it may still show rows found without it. | `src/frontend/components/ui/CommandPicker.tsx:33` |
-| [`PreviewControls`](#interface-PreviewControls) | function | ×1 | ×2 | The clickable part of a picker's preview: a press on it keeps the picker open and its search focused. | `src/frontend/components/ui/CommandPicker.tsx:194-197` |
 | [`Box`](#interface-Box) | interface | ×0 | ×0 |  | `src/frontend/components/ui/CommandPicker.tsx:166` |
 | [`PickerKeyContext`](#interface-PickerKeyContext) | interface | ×0 | ×0 | The shown rows of a picker for a key handler: their `keys` in order. | `src/frontend/components/ui/CommandPicker.tsx:138` |
 | [`pickerLayout`](#interface-pickerLayout) | function | ×0 | ×0 | Where a picker with a preview goes: the preview of `aspect` centered in the window, the finder left of it and as tall. | `src/frontend/components/ui/CommandPicker.tsx:169-180` |
@@ -157,6 +157,16 @@ Filter of a picker that Tab / Shift+Tab cycles through "All", `projects` and `ex
 - `bar`: for the picker's `header`, null while there is nothing to choose
 - `onKeyDown`: call it first in the picker's `onKeyDown`, true when it took the key
 
+<a id="interface-PreviewControls"></a>
+
+**`PreviewControls`** · `src/frontend/components/ui/CommandPicker.tsx:194-197` · function · ×2 files · ×4 uses
+
+```tsx
+export function PreviewControls({ children }: { children: ReactNode })
+```
+
+The clickable part of a picker's preview: a press on it keeps the picker open and its search focused.
+
 <a id="interface-isRemoveRowKey"></a>
 
 **`isRemoveRowKey`** · `src/frontend/components/ui/CommandPicker.tsx:141-145` · function · ×2 files · ×2 uses
@@ -207,16 +217,6 @@ export type PickerRowState
 ```
 
 Whether a picker shows every row of its query. After a failed search it may still show rows found without it.
-
-<a id="interface-PreviewControls"></a>
-
-**`PreviewControls`** · `src/frontend/components/ui/CommandPicker.tsx:194-197` · function · ×1 files · ×2 uses
-
-```tsx
-export function PreviewControls({ children }: { children: ReactNode })
-```
-
-The clickable part of a picker's preview: a press on it keeps the picker open and its search focused.
 
 <a id="interface-Box"></a>
 

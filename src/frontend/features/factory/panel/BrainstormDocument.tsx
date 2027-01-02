@@ -26,7 +26,7 @@ import type { CardReference, IdeaCard, PlanCard, QuestionLine, SpecificationLine
 import { NodeRow } from "./FactoryTree"
 import type { TreeWork } from "./PlanTree"
 import { changelogOfPlan } from "./planChangelog"
-import { byLook, type Goal } from "./planGoals"
+import { byLook, workLook, type Goal } from "./planGoals"
 import { nodeLook, shortTitle } from "./planGraph/planGraphModel"
 import { StateDot } from "./planGraph/StateDot"
 
@@ -75,10 +75,10 @@ function QuestionEntry({ line, isWaitingOnOwner, actions }: { line: QuestionLine
   return <AnsweredQuestion line={line} actions={actions} />
 }
 
-function DocumentLinks({ references, actions }: { references: readonly CardReference[]; actions: OverviewActions }) {
+function DocumentLinks({ references, treeWork, actions }: { references: readonly CardReference[]; treeWork: TreeWork; actions: OverviewActions }) {
   return references.map((reference) => (
     <div key={reference.id} className={ROW_CLASS}>
-      <StateDot {...reference.look} />
+      <StateDot {...workLook(reference, treeWork.nodeById, treeWork.factsById)} />
       <ItemLink id={reference.id} title={reference.title} actions={actions} />
     </div>
   ))
@@ -117,12 +117,12 @@ const PointNote = ({ point }: { point: BrainstormPoint }) =>
 const FeedbackNote = ({ feedback }: { feedback: BrainstormItem<"feedback"> }) =>
   <Note kind={feedback.kind} text={feedback.what} detail={feedback.suggestion} />
 
-function planOverviewContents(document: PlanDocument, actions: OverviewActions): SectionContents {
+function planOverviewContents(document: PlanDocument, treeWork: TreeWork, actions: OverviewActions): SectionContents {
   const { card } = document
   const isPlanWaitingOnOwner = card.look.tone === "owner"
   const ownOpenQuestionIds = new Set(card.openQuestions.map((line) => line.question.id))
   return {
-    ideas: <DocumentLinks references={card.ideas} actions={actions} />,
+    ideas: <DocumentLinks references={card.ideas} treeWork={treeWork} actions={actions} />,
     questions: document.questions.map((line) => (
       <QuestionEntry key={line.question.id} line={line}
         isWaitingOnOwner={isPlanWaitingOnOwner && ownOpenQuestionIds.has(line.question.id)} actions={actions} />
@@ -134,7 +134,7 @@ function planOverviewContents(document: PlanDocument, actions: OverviewActions):
   }
 }
 
-function ideaContents(document: IdeaDocument, actions: OverviewActions): SectionContents {
+function ideaContents(document: IdeaDocument, treeWork: TreeWork, actions: OverviewActions): SectionContents {
   const { card } = document
   const isWaitingOnOwner = card.look.tone === "owner"
   return {
@@ -143,7 +143,7 @@ function ideaContents(document: IdeaDocument, actions: OverviewActions): Section
     )),
     answeredQuestions: card.answeredQuestions.map((line) => <AnsweredQuestion key={line.question.id} line={line} actions={actions} />),
     decisions: card.decisions.map((decision) => <DecisionEntry key={decision.id} decision={decision} actions={actions} />),
-    plans: <DocumentLinks references={card.plans} actions={actions} />,
+    plans: <DocumentLinks references={card.plans} treeWork={treeWork} actions={actions} />,
     tasks: card.tasks.map((task) => <TaskLineView key={task.id} task={task} />),
   }
 }
@@ -283,7 +283,7 @@ export function BrainstormDocument({ document, repo, goals, actions, treeWork, s
   const idPrefix = useId()
   const { card } = document
   const headings = documentHeadings(document)
-  const contents = document.kind === "idea" ? ideaContents(document, actions) : planOverviewContents(document, actions)
+  const contents = document.kind === "idea" ? ideaContents(document, treeWork, actions) : planOverviewContents(document, treeWork, actions)
   const idOf = (key: DocumentSectionKey) => `${idPrefix}-heading-${key}`
   const isLanded = card.kind === "plan" && card.hasStarted && !card.isBuilding && !card.isCancelled
   const goalRows = <Goals goals={goals} treeWork={treeWork} actions={actions} />

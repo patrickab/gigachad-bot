@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - The calls on one thread's workspace and preview answer the whole workspace state, ready to replace the caller's; the diff answers code changes
 - A batch read that answers only the states differing from the versions the caller names
-- The thread ids with unmerged work or working subagents, one thread's subagents and a subagent's report
+- The thread ids with unmerged work, of all or of one named thread, and with working subagents, one thread's subagents and a subagent's report
 
 Facts:
 - Reading the state never starts a preview, selecting it does
@@ -45,9 +45,9 @@ Facts:
 | [`readSubagentReport`](#interface-readSubagentReport) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threadWorkspace.ts:40-43` |
 | [`readSubagentThreads`](#interface-readSubagentThreads) | function | ×1 | ×1 | The ids of the user's threads whose background subagents still work, also while the thread itself is idle. | `src/frontend/lib/client/api/threadWorkspace.ts:31-33` |
 | [`readThreadSubagents`](#interface-readThreadSubagents) | function | ×1 | ×1 | The subagents the thread started, oldest first, ended ones included. | `src/frontend/lib/client/api/threadWorkspace.ts:36-38` |
-| [`readThreadWorkspace`](#interface-readThreadWorkspace) | function | ×1 | ×2 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:14-16` |
+| [`readThreadWorkspace`](#interface-readThreadWorkspace) | function | ×1 | ×3 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:14-16` |
 | [`readThreadWorkspaceChanges`](#interface-readThreadWorkspaceChanges) | function | ×1 | ×1 | Read the workspaces of many threads; `versions` names by thread the version of the state the caller holds, null for an… | `src/frontend/lib/client/api/threadWorkspace.ts:19-23` |
-| [`readUnmergedThreads`](#interface-readUnmergedThreads) | function | ×1 | ×1 | The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included. | `src/frontend/lib/client/api/threadWorkspace.ts:26-28` |
+| [`readUnmergedThreads`](#interface-readUnmergedThreads) | function | ×1 | ×2 | The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included; `threadId`… | `src/frontend/lib/client/api/threadWorkspace.ts:26-28` |
 | [`renameThreadWorkspace`](#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:60-62` |
 | [`reviewThreadWorkspace`](#interface-reviewThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threadWorkspace.ts:45-47` |
 | [`selectThreadPreview`](#interface-selectThreadPreview) | function | ×1 | ×2 | Start the preview of the thread's workspace because the user opens it; `hasFreshData` restarts it on a new copy of the… | `src/frontend/lib/client/api/threadWorkspace.ts:65-68` |
@@ -133,7 +133,7 @@ The subagents the thread started, oldest first, ended ones included.
 
 <a id="interface-readThreadWorkspace"></a>
 
-**`readThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:14-16` · function · ×1 files · ×2 uses
+**`readThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:14-16` · function · ×1 files · ×3 uses
 
 ```ts
 export function readThreadWorkspace(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadWorkspaceState>
@@ -153,13 +153,13 @@ Read the workspaces of many threads; `versions` names by thread the version of t
 
 <a id="interface-readUnmergedThreads"></a>
 
-**`readUnmergedThreads`** · `src/frontend/lib/client/api/threadWorkspace.ts:26-28` · function · ×1 files · ×1 uses
+**`readUnmergedThreads`** · `src/frontend/lib/client/api/threadWorkspace.ts:26-28` · function · ×1 files · ×2 uses
 
 ```ts
-export function readUnmergedThreads(signal?: AbortSignal): Promise<ThreadId[]>
+export function readUnmergedThreads(signal?: AbortSignal, threadId?: ThreadId): Promise<ThreadId[]>
 ```
 
-The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included.
+The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included; `threadId` asks for that one alone.
 
 <a id="interface-renameThreadWorkspace"></a>
 

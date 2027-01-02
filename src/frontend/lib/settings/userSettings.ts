@@ -1,9 +1,9 @@
 // The registry of the settings that follow the user to every device, with their defaults; the server stores what the user changed.
-// An open page follows changes from other tabs at once and from other devices when it becomes visible.
+// An open page follows changes from other tabs, devices and hosts by itself, and reads the settings again when it becomes visible.
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { fetchUserSettings, updateUserSettings, type UserSettingsData } from "@/lib/client"
+import { fetchUserSettings, subscribeToChanges, syncCursorReady, updateUserSettings, type ChangeEvent, type UserSettingsData } from "@/lib/client"
 import { applyCustomTheme, rememberCustomTheme, type CustomTheme } from "@/lib/theme/customTheme"
 import { LEGACY_THEME_KEYS, USER_SETTINGS_CACHE_KEY } from "@/lib/theme/startupTheme"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
@@ -27,6 +27,11 @@ export interface UserSettings {
   /** The chat tools last enabled and the tools known then; null keeps each tool's default. */
   enabled_tools: Stored<"enabled_tools"> | null
   diff_layout: Stored<"diff_layout">
+  /** Shrink a chat's images before the model sees them. */
+  downscale_images: boolean
+  /** The sites a chat's web search is limited to or leaves out, e.g. `site:nature.com -reddit.com`. */
+  search_domain: string
+  search_system_instructions: string
 }
 
 export type UserSettingName = keyof UserSettings
@@ -42,6 +47,9 @@ export const USER_SETTING_DEFAULTS: UserSettings = {
   harness_models: {},
   enabled_tools: null,
   diff_layout: "auto",
+  downscale_images: true,
+  search_domain: "",
+  search_system_instructions: "",
 }
 
 interface State {
@@ -61,6 +69,7 @@ const unansweredStores: (keyof UserSettingsData)[] = []
 let loading: Promise<void> | null = null
 let hasLoadedAtStart = false
 let isThemeShown = false
+let stopFollowingChanges: (() => void) | null = null
 const listeners = new Set<() => void>()
 
 const SERVER_STATE: State = { stored: {}, ready: false }
@@ -118,18 +127,26 @@ function keepingHeld(incoming: UserSettingsData, names: Iterable<keyof UserSetti
   return { ...incoming, ...Object.fromEntries([...names].map((name) => [name, held[name]])) }
 }
 
-/** Reads the user's settings from the server; a change made meanwhile stays. */
+function loadAfterChange(event: ChangeEvent) {
+  if (event.resource_kind !== "setting") return
+  // A load in flight may answer from before this change
+  void Promise.resolve(loading).catch(() => {}).then(loadUserSettings).catch(() => {})
+}
+
+/** Reads the user's settings from the server and follows their changes from then on; a change made meanwhile stays. */
 export function loadUserSettings(): Promise<void> {
   if (!isThemeShown) {
     // The startup script showed the colors as an earlier version of the app may have derived them
     isThemeShown = true
     showCustomTheme(current().stored)
   }
+  stopFollowingChanges ??= subscribeToChanges(loadAfterChange)
   loading ??= (async () => {
     changedDuringLoad.clear()
     // The server may answer this load from before it applies these
     unansweredStores.forEach((name) => changedDuringLoad.add(name))
     try {
+      await syncCursorReady()
       let server = await fetchUserSettings()
       const imported = legacyImport && unsetIn(server, legacyImport)
       if (imported) server = await updateUserSettings(imported)
@@ -177,6 +194,8 @@ export function resetUserSettings() {
   loading = null
   hasLoadedAtStart = false
   isThemeShown = false
+  stopFollowingChanges?.()
+  stopFollowingChanges = null
   changedDuringLoad.clear()
   unansweredStores.length = 0
 }

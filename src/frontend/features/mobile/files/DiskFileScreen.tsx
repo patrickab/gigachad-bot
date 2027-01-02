@@ -1,9 +1,11 @@
-// The phone's page of one mounted file: shows it and, for text, edits its source; a button starts an agent session on it.
+// The phone's page of one mounted file: shows it and, for text, edits its source; a button starts an agent session on it,
+// absent for a login without host access.
 "use client"
 
 import Link from "next/link"
 import { useState } from "react"
 import { Bot } from "lucide-react"
+import { useIsHostAccessDenied } from "@/contexts/SettingsContext"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { rootTreeKey, rootTreeResource } from "@/lib/client"
 import { baseName, dirName, isDiskPath, isInside, kindOf, relativeIn, shortPath } from "@/lib/paths"
@@ -21,10 +23,11 @@ export function DiskFileScreen({ path }: { path: string }) {
   const folder = roots?.find((root) => isInside(path, root.path))?.path ?? dirName(path)
   const kind = kindOf(path)
   const isText = isDiskPath(path) && kind !== "image" && kind !== "pdf"
+  const isAgentOffered = !useIsHostAccessDenied() && isDiskPath(path)
   // Not ready here: the views that draw the content mark its paint
   useShownSurface("document", { isReady: false })
   return (
-    <MobileScreen title={baseName(path)} subtitle={shortPath(dirName(path))} back={isDiskPath(path) ? folderHref(dirName(path)) : FILES_HREF} actions={isDiskPath(path) &&
+    <MobileScreen title={baseName(path)} subtitle={shortPath(dirName(path))} back={isDiskPath(path) ? folderHref(dirName(path)) : FILES_HREF} actions={isAgentOffered &&
       <Link href={newSessionHref({ kind: "agent", repo: folder, text: `${relativeIn(folder, path)}: ` })} aria-label="Ask an agent about this file" className={ICON_BUTTON}><Bot className="h-5 w-5" aria-hidden="true" /></Link>
     }>
       <div className="flex h-full flex-col">

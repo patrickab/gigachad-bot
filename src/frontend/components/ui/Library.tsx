@@ -15,7 +15,7 @@ export const LIBRARY_CARD_CLASS = "rounded-lg bg-surface-elevated"
 /** Icon buttons on a card or a section's row. */
 export const LIBRARY_ICON_CLASS = "h-6 w-6"
 
-const QUIET_CLASS = "opacity-0 transition-opacity focus-within:opacity-100 group-hover/card:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100"
+const QUIET_CLASS = "hidden-until-hover transition-opacity focus-within:opacity-100 group-hover/card:opacity-100 has-[[aria-expanded=true]]:opacity-100"
 
 /** Takes no space until its card is hovered or in use, but stays reachable by keyboard. */
 const NO_WIDTH_CLASS = "w-0 overflow-hidden group-hover/card:w-auto group-has-[:focus-visible]/card:w-auto group-has-[[aria-expanded=true]]/card:w-auto [@media(hover:none)]:w-auto group-hover/card:overflow-visible group-has-[:focus-visible]/card:overflow-visible group-has-[[aria-expanded=true]]/card:overflow-visible [@media(hover:none)]:overflow-visible"

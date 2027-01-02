@@ -1,19 +1,11 @@
 // What the data layer needs from the platform it runs on. The app installs one `ClientPlatform` through `configureClient`
 // before its first request; a request or stream before that throws.
 
-/** Persistent key-value storage; best effort, never throws. */
-export interface ClientStorage {
-  get(key: string): string | null
-  set(key: string, value: string): void
-  remove(key: string): void
-}
-
 export interface ClientPlatform {
   /** The backend's API base (`<origin>/api`), read at call time: the desktop app's chosen server can change. */
   apiBase(): string
   /** The origin the app's own pages are served from. */
   appOrigin(): string
-  storage: ClientStorage
   /** Run `callback` at the next display frame; returns the cancel, or undefined when no frame comes (hidden page). */
   scheduleFrame?(callback: () => void): (() => void) | undefined
   /** Call `listener` whenever the network comes back; returns the stop. */

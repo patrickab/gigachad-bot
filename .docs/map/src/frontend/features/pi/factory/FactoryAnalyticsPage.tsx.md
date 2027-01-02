@@ -11,7 +11,7 @@ The factory's analytics, with the waves of the session in front to pick from.
 - [`src/frontend/components/ui/Library.tsx`](../../../components/ui/Library.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../../factory/panel/WaveAnalytics.tsx.md)
 - [`src/frontend/features/pi/frontThread.ts`](../frontThread.ts.md)
-- [`src/frontend/features/pi/useThreadWork.ts`](../useThreadWork.ts.md)
+- [`src/frontend/features/threads/useThreadWork.ts`](../../threads/useThreadWork.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 

@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest"
 
 vi.mock("@/features/factory/panel/FactoryGraphPage", () => ({ FactoryGraphPage: () => "graph" }))
 const work = vi.hoisted(() => ({ isFactorySession: null as boolean | null }))
-vi.mock("../../useThreadWork", () => ({ useThreadWork: () => ({ origin: "t", otherOwnIds: [], brainstorm: null, ...work }) }))
+vi.mock("@/features/threads/useThreadWork", () => ({ useThreadWork: () => ({ origin: "t", otherOwnIds: [], brainstorm: null, ...work }) }))
 
 import { frontThread } from "../../frontThread"
 import { FactoryPage } from "../FactoryPage"
