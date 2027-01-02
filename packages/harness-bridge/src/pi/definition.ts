@@ -132,7 +132,7 @@ type ResolvedPiExtras = Pick<
 
 function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
   if (extras === undefined) {
-    return { extensions: [], isCodemodeEnabled: false, withholdsSecrets: false, agentDirEntries: [], agentDirFiles: {} };
+    return { extensions: [], isCodemodeEnabled: false, withholdsSecrets: true, agentDirEntries: [], agentDirFiles: {} };
   }
   if (!isPlainObject(extras)) {
     throw new EngineError("invalid_input", `extras must be a mapping of PiExtras fields, got ${JSON.stringify(extras)}`);
@@ -140,8 +140,8 @@ function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
   const agentDirEntries = validAgentDirEntries(extras.agentDirEntries);
   const resolved: ResolvedPiExtras = {
     extensions: validExtensions(extras.extensions),
-    isCodemodeEnabled: validSwitch("codemode", extras.codemode),
-    withholdsSecrets: validSwitch("withholdsSecrets", extras.withholdsSecrets),
+    isCodemodeEnabled: validSwitch("codemode", extras.codemode, false),
+    withholdsSecrets: validSwitch("withholdsSecrets", extras.withholdsSecrets, true),
     agentDirEntries,
     agentDirFiles: validAgentDirFiles(extras.agentDirFiles, agentDirEntries),
   };
@@ -157,9 +157,9 @@ function validExtensions(extensions: Json | undefined): string[] {
   return extensions.map((extension) => absolutePath(extension, "extension"));
 }
 
-/** An extras field that is off when left out. */
-function validSwitch(field: keyof PiExtras, value: Json | undefined): boolean {
-  if (value === undefined) return false;
+/** A boolean extras field, `isOnByDefault` when left out. */
+function validSwitch(field: keyof PiExtras, value: Json | undefined, isOnByDefault: boolean): boolean {
+  if (value === undefined) return isOnByDefault;
   if (typeof value !== "boolean") {
     throw new EngineError("invalid_input", `extras.${field} must be a boolean, got ${JSON.stringify(value)}`);
   }

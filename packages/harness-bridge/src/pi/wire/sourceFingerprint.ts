@@ -10,7 +10,7 @@ const SOURCE_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 /** Reads the sources anew at each call; throws when one cannot be read. */
 export function readSourceFingerprint(extraModules: readonly string[] = []): string {
   const sourceFiles = readdirSync(SOURCE_ROOT, { recursive: true, encoding: "utf8" })
-    .filter((name) => name.endsWith(".ts"))
+    .filter((name) => name.endsWith(".ts") || name.endsWith(".json"))
     .sort();
 
   const fingerprint = createHash("sha256");

@@ -1,5 +1,6 @@
 // Describes how to start the Pi process of one session: command, arguments, environment and working directory.
 // A session with an agent definition loads exactly that definition, one without loads what a terminal Pi loads.
+// Shell commands get no secret-like or unlisted environment variable unless the definition switches that off.
 import { execFile } from "node:child_process";
 import { copyFile, mkdir, realpath, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -75,6 +76,8 @@ export type PiLaunchInput = {
   piCommand: string[];
   /** Absolute paths, loaded in addition to the definition's extensions. */
   extensions: string[];
+  /** Like `extensions`, but loaded before the definition's, so that their tools win over those of the same name. */
+  leadingExtensions?: string[];
   /** `undefined` for a session created without `beforeTool`. */
   toolGate?: ToolGate;
   /** Answers a server with `signIn` as the session reaches it. */
@@ -140,23 +143,33 @@ export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
   const sessionArguments = ["--mode", "rpc", "--session", input.sessionFile];
   const setup =
     input.setup === undefined
-      ? { args: ["--agent-dir", input.userAgentDir], slice: undefined, withholdsSecrets: false }
+      ? { args: ["--agent-dir", input.userAgentDir], slice: undefined, withholdsSecrets: true }
       : await preparedSetup(input, input.setup);
   const gateExtensions = input.toolGate === undefined ? [] : [engineExtensionPaths(input.stateDir).toolHook];
-  const extensionArguments = [...input.extensions, ...gateExtensions].flatMap((extension) => ["--extension", extension]);
-  // An inherited list would withhold from a session that does not ask for it.
+  // An inherited list would withhold from a session that switched withholding off.
   const { [WITHHELD_NAMES_VARIABLE]: _inherited, ...environment } = definedValues(process.env);
   const gateEnvironment: Record<string, string> =
     input.toolGate === undefined ? {} : { [ALSO_TOOLS_VARIABLE]: JSON.stringify(input.toolGate.alsoTools) };
   const env = { ...environment, ...gateEnvironment };
   const launch: PiLaunch = {
     command,
-    args: [...commandArguments, ...sessionArguments, ...modelArguments(input), ...setup.args, ...extensionArguments],
+    args: [
+      ...commandArguments,
+      ...sessionArguments,
+      ...modelArguments(input),
+      ...extensionArguments(input.leadingExtensions ?? []),
+      ...setup.args,
+      ...extensionArguments([...input.extensions, ...gateExtensions]),
+    ],
     env: setup.withholdsSecrets ? withWithheldNames(env) : env,
     cwd: input.workspace,
     slice: setup.slice,
   };
   return input.isReadOnly === true ? withReadOnlyWorkspace(launch) : launch;
+}
+
+function extensionArguments(extensions: string[]): string[] {
+  return extensions.flatMap((extension) => ["--extension", extension]);
 }
 
 /** `environment` plus the list of its variables that the session's shell commands must not find. */
@@ -225,7 +238,7 @@ async function preparedSetup(
     "",
     "--no-extensions",
     ...definition.skills.flatMap((skill) => ["--skill", skill]),
-    ...definitionExtensions(definition).flatMap((extension) => ["--extension", extension]),
+    ...extensionArguments(definitionExtensions(definition)),
     ...toolArguments(definition),
   ];
   return { args, slice: definition.slice, withholdsSecrets: definition.withholdsSecrets };
