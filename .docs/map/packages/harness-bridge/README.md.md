@@ -25,6 +25,7 @@ Provides:
 - What `sendOnce` and `sentTurn` guarantee a sender that got no answer: how long a key is held, what a fork does with it and when a call rejects
 - The tool server's optional listing per thread (role and session) and ordered calls within a thread, with what the order relies on and how long a call waits
 - The systemd slice a session's Pi process can be put in, and its default
+- That Pi sessions' `bash` commands find only allow-listed environment variables unless `withholdsSecrets` is switched off, that the engine's `bash` then replaces another extension's `bash` tool, and why that is no sandbox
 - Who may start the Pi service: a consumer whose systemd unit ends its whole cgroup connects with `runningServiceOnly` and leaves the start to a long-lived process
 - How a consumer gets an engine apart from the user's Pi sessions (`sessionsDir`) and a service that ends with its process group (`ownService`)
 - That one Pi service serves a state dir until its shutdown is complete, and the limits of that: Linux only, one network namespace, a hanging shutdown, also on a disk that does not answer, blocks the state dir

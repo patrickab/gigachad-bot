@@ -669,6 +669,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── serverSignIn.ts               Asks a remote MCP server who it is and whether a client without a login is refused.
 │   │   │   ├── contract.ts                       Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions.
 │   │   │   ├── files.ts                          File helpers of harness-bridge: replace-by-rename writes, reads that accept a missing file, and change detection.
+│   │   │   ├── handedOnEnvironment.json          ?
 │   │   │   ├── handedOnEnvironment.ts            The allow-list of environment variables that reach agents' shell commands and the factory's detached runners. A…
 │   │   │   ├── index.ts                          Main entry of harness-bridge: what apps import to describe, configure and run agents, without any engine.
 │   │   │   ├── library/                          Keeps the agents, skills and connectors the owner installed, in every version, and offers them to agent threads.

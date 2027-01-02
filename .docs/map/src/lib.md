@@ -102,7 +102,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×11 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
 | [`forwardable_headers`](lib/foundation/upstream.py.md#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`record`](../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
-| [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:153-156` |
+| [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:173-176` |
 | [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:101-102` |
 | [`ArchitectureNotFound`](lib/content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:49-50` |
 | [`Asset`](lib/storage/asset_store.py.md#interface-Asset) | class | ×2 | ×3 |  | `src/lib/storage/asset_store.py:34-42` |
@@ -151,7 +151,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`is_recording`](../perf/recorder.py.md#interface-is_recording) | re-export | ×2 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:21` |
 | [`kind_of`](lib/content/attachments.py.md#interface-kind_of) | function | ×2 | ×5 | The kind of an attachment by its *mime* and suffix. An image is only known by its *mime*. | `src/lib/content/attachments.py:69-78` |
 | [`machine_settings`](lib/foundation/machine_settings.py.md#interface-machine_settings) | function | ×2 | ×2 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
-| [`reap_orphans`](lib/foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL this user's marked processes whose owner no longer runs, return their pids. | `src/lib/foundation/process_owner.py:159-161` |
+| [`reap_orphans`](lib/foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL this user's marked processes whose owner no longer runs, return their pids. | `src/lib/foundation/process_owner.py:179-181` |
 | [`repeat`](lib/foundation/background.py.md#interface-repeat) | function | ×2 | ×3 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
 | [`resolve_user`](lib/storage/identity_store.py.md#interface-resolve_user) | function | ×2 | ×2 | The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`. | `src/lib/storage/identity_store.py:16-47` |
 | [`sync_pdf`](lib/content/attachments.py.md#interface-sync_pdf) | function | ×2 | ×3 | Store a PDF in the library and return its markdown, or None and its extraction is queued. | `src/lib/content/attachments.py:81-87` |
@@ -344,7 +344,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`new_folder`](lib/content/workbench.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, what was created goes again with everything inside. | `src/lib/content/workbench.py:54-63` |
 | [`normalize_canvas_key`](lib/content/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | The canonical form of *canvas_key*; raises `CanvasNotFound` for a key that cannot name a canvas. | `src/lib/content/canvas_store.py:92-100` |
 | [`offered_tools`](lib/assistant/chat_tools.py.md#interface-offered_tools) | function | ×1 | ×1 | Every tool a chat may call, fewer without host access. | `src/lib/assistant/chat_tools.py:95-101` |
-| [`owned_environment`](lib/foundation/process_owner.py.md#interface-owned_environment) | function | ×1 | ×1 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:92-94` |
+| [`owned_environment`](lib/foundation/process_owner.py.md#interface-owned_environment) | function | ×1 | ×1 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:112-114` |
 | [`prepare_search`](lib/host_files/file_search.py.md#interface-prepare_search) | function | ×1 | ×1 | List the files now, so that the first search need not wait for it. | `src/lib/host_files/file_search.py:67-69` |
 | [`project_folder`](lib/host_files/project_folder.py.md#interface-project_folder) | function | ×1 | ×1 |  | `src/lib/host_files/project_folder.py:22-25` |
 | [`project_states`](lib/content/project_store.py.md#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, across all users but *except_user*. | `src/lib/content/project_store.py:74-82` |
@@ -666,7 +666,7 @@ def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[s
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-record)
 
-**`stop_owned`** · `src/lib/foundation/process_owner.py:153-156` · function · ×3 files · ×3 uses
+**`stop_owned`** · `src/lib/foundation/process_owner.py:173-176` · function · ×3 files · ×3 uses
 
 ```python
 def stop_owned() -> list[int]
@@ -1018,7 +1018,7 @@ def machine_settings() -> MachineSettings
 
 Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`.
 
-**`reap_orphans`** · `src/lib/foundation/process_owner.py:159-161` · function · ×2 files · ×2 uses
+**`reap_orphans`** · `src/lib/foundation/process_owner.py:179-181` · function · ×2 files · ×2 uses
 
 ```python
 def reap_orphans() -> list[int]
@@ -2493,7 +2493,7 @@ async def offered_tools(chat_id: str = "", *, has_host_access: bool) -> list[Too
 
 Every tool a chat may call, fewer without host access.
 
-**`owned_environment`** · `src/lib/foundation/process_owner.py:92-94` · function · ×1 files · ×1 uses
+**`owned_environment`** · `src/lib/foundation/process_owner.py:112-114` · function · ×1 files · ×1 uses
 
 ```python
 def owned_environment(environment: Mapping[str, str]) -> dict[str, str]

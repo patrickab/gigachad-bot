@@ -103,7 +103,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveSession`](#interface-LiveSession) | class | ×15 | ×56 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:142-709` |
+| [`LiveSession`](#interface-LiveSession) | class | ×15 | ×56 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:142-710` |
 | [`TurnPrompt`](#interface-TurnPrompt) | type | ×4 | ×17 | `messageKey` goes into the turn's marker, never to the model. | `packages/harness-bridge/src/pi/service/liveSession.ts:67` |
 | [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt; `handled`: an extension took it, which may have started a run. | `packages/harness-bridge/src/pi/service/liveSession.ts:64` |
 | [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:75-84` |
@@ -114,7 +114,7 @@ Facts:
 
 <a id="interface-LiveSession"></a>
 
-**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:142-709` · class · ×15 files · ×56 uses
+**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:142-710` · class · ×15 files · ×56 uses
 
 ```ts
 export class LiveSession

@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - A resolved definition with the context files appended to the system prompt
+- Secret withholding switched on unless `extras.withholdsSecrets` is `false`, also when `extras` is left out
 - The labelled block of one context file, which the context breakdown also sizes
 - The harness id and built-in tool list of Pi, which the package entry also publishes for the agent layers
 - Refusals: `unsupported` for a built-in tool Pi lacks, `invalid_input` for everything else

@@ -2,6 +2,25 @@
 
 # 2027-01-02
 
+## fix(security): keep secrets out of chat sessions' shells
+
+*Brainstorm plan chat-shells-without-secrets*
+
+- Shell commands in your agent threads, their subagents and child sessions no longer find provider keys, the gateway token, database passwords or database URLs. The same holds for terminal sessions you continue in the app
+- `!` and `!!` commands in a thread no longer find them either, so they cannot reach the model through the output
+- A script that needs a key has to read it from `~/.secrets`
+- Variables that are not on the allow-list no longer arrive, such as terminal colours (`GUM_*`) and those of systemd and uwsm. Desktop, graphics and toolkit variables still do
+- Agent threads get this once the Pi engine service was replaced in an idle moment, `!` commands with the backend's restart
+
+<details><summary>What changed</summary>
+
+- `withholdsSecrets` is now on when absent, also for sessions without an agent definition; `withholdsSecrets: false` switches it off
+- While variables are withheld, the engine's `bash` replaces one that another extension registers
+- The allow-list lies in `packages/harness-bridge/src/handedOnEnvironment.json`, read by harness-bridge and the backend. An edit of it replaces a running engine service once idle and runs the Python tests
+- This is no sandbox: a command can still read secret files or `/proc`
+
+</details>
+
 ## style(frontend): keep all colours unchanged while typing
 
 *Interactive session*

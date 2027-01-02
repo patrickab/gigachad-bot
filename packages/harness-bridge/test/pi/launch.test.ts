@@ -1,3 +1,4 @@
+// Which command line, environment and agent dir a session's Pi launch gets, and which agent definitions it refuses.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { lstat, mkdir, mkdtemp, readFile, readlink, rm, writeFile } from "node:fs/promises";
@@ -178,7 +179,9 @@ describe("launch with a setup", () => {
     expect(launch.command).toBe("bun");
     expect(launch.args[0]).toBe("fakePi.ts");
     expect(launch.cwd).toBe(world.workspace);
-    expect(launch.env).toEqual(process.env as Record<string, string>);
+    const { [WITHHELD_NAMES_VARIABLE]: _withheldList, ...environment } = launch.env;
+    // Compared as a boolean, so a failure prints no environment.
+    expect(Bun.deepEquals(environment, { ...process.env })).toBe(true);
     expect(valuesOf(launch.args, "--mode")).toEqual(["rpc"]);
     expect(valuesOf(launch.args, "--session")).toEqual([world.sessionFile]);
     expect(valuesOf(launch.args, "--provider")).toEqual(["anthropic"]);
@@ -425,14 +428,14 @@ describe("launch with extras.withholdsSecrets", () => {
     }
   });
 
-  test("a session without the switch inherits no list of withheld variables", async () => {
+  test("a session that switches it off gets no list of withheld variables, not even an inherited one", async () => {
     const world = await launchWorld("inherited-list");
     const own = process.env[WITHHELD_NAMES_VARIABLE];
     process.env[WITHHELD_NAMES_VARIABLE] = '["MADE_UP_API_KEY"]';
     try {
-      const launch = await buildPiLaunch(launchInput(world, withExtras({})));
+      const launch = await buildPiLaunch(launchInput(world, withExtras({ withholdsSecrets: false })));
 
-      expect(launch.env).not.toHaveProperty(WITHHELD_NAMES_VARIABLE);
+      expect(Object.keys(launch.env)).not.toContain(WITHHELD_NAMES_VARIABLE);
     } finally {
       if (own === undefined) delete process.env[WITHHELD_NAMES_VARIABLE];
       else process.env[WITHHELD_NAMES_VARIABLE] = own;
@@ -446,6 +449,15 @@ describe("launch with extras.withholdsSecrets", () => {
       expect(rejection, JSON.stringify(withholdsSecrets)).toMatchObject({ code: "invalid_input" });
     }
   });
+});
+
+test("leading extensions load before the definition's, so that their tools win", async () => {
+  const world = await launchWorld("leading-extensions");
+  const definition = withExtras({ extensions: ["/extensions/prune.ts"] });
+
+  const launch = await buildPiLaunch({ ...launchInput(world, definition), leadingExtensions: ["/engine/shell.ts"] });
+
+  expect(valuesOf(launch.args, "--extension")).toEqual(["/engine/shell.ts", "/extensions/prune.ts", ENGINE_EXTENSION]);
 });
 
 describe("launch without a setup", () => {

@@ -111,7 +111,8 @@ export type PiExtras = {
   codemode?: boolean;
   /**
    * Runs the session's shell commands without the launch environment's variables that `handedOnEnvironment` withholds.
-   * The Pi process keeps them, so this is no sandbox. Default: off.
+   * The Pi process keeps them, so this is no sandbox. Default: on, for all agent threads, also those without `extras`
+   * or an agent definition, from the next start of the engine service on.
    */
   withholdsSecrets?: boolean;
   /**

@@ -87,25 +87,25 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×5 | ×7 | The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree. | `src/lib/foundation/git.py:121-132` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | The MIME type *path*'s suffix stands for, plain text for an unknown one. | `src/lib/foundation/mime.py:9-18` |
 | [`repeat`](foundation/background.py.md#interface-repeat) | function | ×5 | ×6 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
-| [`user_program_environment`](foundation/process_owner.py.md#interface-user_program_environment) | function | ×5 | ×6 | This process's environment without `BACKEND_ONLY_ENV` and without its virtualenv on PATH. | `src/lib/foundation/process_owner.py:76-81` |
 | [`validate_answer`](foundation/upstream.py.md#interface-validate_answer) | function | ×5 | ×6 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:99-109` |
 | [`MachineFileError`](foundation/machine_settings.py.md#interface-MachineFileError) | class | ×4 | ×4 | The machine file is refused, the message names the file and the entry at fault, if there is one. | `src/lib/foundation/machine_settings.py:13-14` |
 | [`MachineSettingsUnavailable`](foundation/machine_settings.py.md#interface-MachineSettingsUnavailable) | class | ×4 | ×4 | The settings could not be read, e.g. without `bun` on PATH. Nothing is known about the machine file. | `src/lib/foundation/machine_settings.py:17-18` |
 | [`TextMergeError`](foundation/text_merge.py.md#interface-TextMergeError) | class | ×4 | ×5 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
 | [`address`](foundation/addresses.py.md#interface-address) | function | ×4 | ×4 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:33-35` |
 | [`forwardable_headers`](foundation/upstream.py.md#interface-forwardable_headers) | function | ×4 | ×4 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
-| [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:92-94` |
+| [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:112-114` |
 | [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×4 | ×4 | `main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir. | `src/lib/foundation/git.py:139-164` |
 | [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:58-60` |
+| [`user_program_environment`](foundation/process_owner.py.md#interface-user_program_environment) | function | ×4 | ×5 | This process's environment without `BACKEND_ONLY_ENV` and without its virtualenv on PATH. | `src/lib/foundation/process_owner.py:80-85` |
 | [`TextMergeConflict`](foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
 | [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
 | [`dump_json`](foundation/json_io.py.md#interface-dump_json) | function | ×3 | ×7 | *data* as compact UTF-8, ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:18-24` |
 | [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:68-76` |
 | [`file_lock`](foundation/file_lock.py.md#interface-file_lock) | function | ×3 | ×3 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:25-28` |
 | [`load_json`](foundation/json_io.py.md#interface-load_json) | function | ×3 | ×7 | Parse *content*, ValueError when it is malformed. | `src/lib/foundation/json_io.py:9-15` |
-| [`process_stat`](foundation/process_owner.py.md#interface-process_stat) | function | ×3 | ×7 | The `ProcessStat` of *pid*, None when there is no such process. | `src/lib/foundation/process_owner.py:56-67` |
+| [`process_stat`](foundation/process_owner.py.md#interface-process_stat) | function | ×3 | ×7 | The `ProcessStat` of *pid*, None when there is no such process. | `src/lib/foundation/process_owner.py:60-71` |
 | [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
-| [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:153-156` |
+| [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:173-176` |
 | [`text_over`](foundation/text_merge.py.md#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:26-36` |
 | [`unreachable`](foundation/upstream.py.md#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:86-91` |
 | [`AnswerModel`](foundation/upstream.py.md#interface-AnswerModel) | class | ×2 | ×36 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:39-48` |
@@ -118,7 +118,7 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×2 | ×2 |  | `src/lib/foundation/git.py:113-118` |
 | [`is_recording`](../../perf/recorder.py.md#interface-is_recording) | re-export | ×2 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:21` |
 | [`path_lock`](foundation/file_lock.py.md#interface-path_lock) | function | ×2 | ×3 | Hold the lock file *path*, made when missing. Blocks the thread while another holds it. | `src/lib/foundation/file_lock.py:42-46` |
-| [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL this user's marked processes whose owner no longer runs, return their pids. | `src/lib/foundation/process_owner.py:159-161` |
+| [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL this user's marked processes whose owner no longer runs, return their pids. | `src/lib/foundation/process_owner.py:179-181` |
 | [`repository_top`](foundation/git.py.md#interface-repository_top) | function | ×2 | ×4 | The top of the work tree that holds *directory*, None outside one. | `src/lib/foundation/git.py:178-183` |
 | [`snapshot_tree`](foundation/git.py.md#interface-snapshot_tree) | function | ×2 | ×2 | The git tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:82-97` |
 | [`utc_now_iso`](foundation/clock.py.md#interface-utc_now_iso) | function | ×2 | ×3 |  | `src/lib/foundation/clock.py:6-7` |
@@ -136,6 +136,7 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`cancel_jobs`](foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:54-59` |
 | [`data_dir`](../../perf/recorder.py.md#interface-data_dir) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:20` |
 | [`extract_json_from_llm`](foundation/llm_json.py.md#interface-extract_json_from_llm) | function | ×1 | ×1 | The first JSON object in *text*, without the prose or code fence around it. ValueError when none parses. | `src/lib/foundation/llm_json.py:7-13` |
+| [`handed_on_environment`](foundation/process_owner.py.md#interface-handed_on_environment) | function | ×1 | ×1 | The part of `user_program_environment` that agents' shell commands get: the listed variables, so no secrets. | `src/lib/foundation/process_owner.py:88-101` |
 | [`is_machine_scarce`](foundation/machine_settings.py.md#interface-is_machine_scarce) | function | ×1 | ×1 | Whether CPU or memory is scarce now; raises as `machine_settings` does. | `src/lib/foundation/machine_settings.py:46-48` |
 | [`is_same_text`](foundation/text_merge.py.md#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines. A missing final newline does not count. | `src/lib/foundation/text_merge.py:39-41` |
 | [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:103-118` |
@@ -281,14 +282,6 @@ Run now and *every_seconds* after each run's end, until cancelled.
 
 A run that fails is logged with *failure_message*; the next one then comes after *retry_seconds*, if given.
 
-**`user_program_environment`** · `src/lib/foundation/process_owner.py:76-81` · function · ×5 files · ×6 uses
-
-```python
-def user_program_environment() -> dict[str, str]
-```
-
-This process's environment without `BACKEND_ONLY_ENV` and without its virtualenv on PATH.
-
 **`validate_answer`** · `src/lib/foundation/upstream.py:99-109` · function · ×5 files · ×6 uses
 
 ```python
@@ -337,7 +330,7 @@ def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[s
 
 *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
 
-**`owned_environment`** · `src/lib/foundation/process_owner.py:92-94` · function · ×4 files · ×4 uses
+**`owned_environment`** · `src/lib/foundation/process_owner.py:112-114` · function · ×4 files · ×4 uses
 
 ```python
 def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
@@ -362,6 +355,14 @@ def tls_context() -> ssl.SSLContext
 ```
 
 The process's one TLS context. Building another reloads the CA bundle.
+
+**`user_program_environment`** · `src/lib/foundation/process_owner.py:80-85` · function · ×4 files · ×5 uses
+
+```python
+def user_program_environment() -> dict[str, str]
+```
+
+This process's environment without `BACKEND_ONLY_ENV` and without its virtualenv on PATH.
 
 **`TextMergeConflict`** · `src/lib/foundation/text_merge.py:22-23` · class · ×3 files · ×3 uses
 
@@ -411,7 +412,7 @@ def load_json(content: bytes) -> Any
 
 Parse *content*, ValueError when it is malformed.
 
-**`process_stat`** · `src/lib/foundation/process_owner.py:56-67` · function · ×3 files · ×7 uses
+**`process_stat`** · `src/lib/foundation/process_owner.py:60-71` · function · ×3 files · ×7 uses
 
 ```python
 def process_stat(pid: int) -> ProcessStat | None
@@ -423,7 +424,7 @@ The `ProcessStat` of *pid*, None when there is no such process.
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-record)
 
-**`stop_owned`** · `src/lib/foundation/process_owner.py:153-156` · function · ×3 files · ×3 uses
+**`stop_owned`** · `src/lib/foundation/process_owner.py:173-176` · function · ×3 files · ×3 uses
 
 ```python
 def stop_owned() -> list[int]
@@ -516,7 +517,7 @@ def path_lock(path: Path) -> Iterator[None]
 
 Hold the lock file *path*, made when missing. Blocks the thread while another holds it.
 
-**`reap_orphans`** · `src/lib/foundation/process_owner.py:159-161` · function · ×2 files · ×2 uses
+**`reap_orphans`** · `src/lib/foundation/process_owner.py:179-181` · function · ×2 files · ×2 uses
 
 ```python
 def reap_orphans() -> list[int]
@@ -636,6 +637,14 @@ def extract_json_from_llm(text: str) -> dict[str, Any]
 ```
 
 The first JSON object in *text*, without the prose or code fence around it. ValueError when none parses.
+
+**`handed_on_environment`** · `src/lib/foundation/process_owner.py:88-101` · function · ×1 files · ×1 uses
+
+```python
+def handed_on_environment() -> dict[str, str]
+```
+
+The part of `user_program_environment` that agents' shell commands get: the listed variables, so no secrets.
 
 **`is_machine_scarce`** · `src/lib/foundation/machine_settings.py:46-48` · function · ×1 files · ×1 uses
 

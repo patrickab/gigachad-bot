@@ -269,7 +269,7 @@ Every coder, documenter, reviewer, orchestrator, architect and scout is a thread
 
 - the factory's composed system prompt, not Pi's default one, and no place file, chat extensions, user skills or `AGENTS.md` of yours
 - the extensions and tools of `agents.yaml` and its role; of the `builtin:` extensions only codemode, so no `tool_search`
-- a shell that finds only the environment variables listed in `packages/harness-bridge/src/handedOnEnvironment.ts`, so no secret. The same list holds for the factory's runners and thus for gates and hooks: one that needs a secret reads that one from its file
+- a shell that finds only the environment variables listed in `packages/harness-bridge/src/handedOnEnvironment.json`, so no secret. The same list holds for the factory's runners and thus for gates and hooks: one that needs a secret reads that one from its file
 - provider keys from Pi's logins, not from the environment, where the engine is configured under `engine` and a runner was the first to start it: that engine has the runner's environment
 - a `factory` tool answer above 20 KB with its middle removed and the full text in a file the result names
 - as a reviewer, a fresh thread for every review, with earlier verdicts as text

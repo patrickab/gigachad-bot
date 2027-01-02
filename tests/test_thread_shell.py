@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Callable
+import os
 from pathlib import Path
 import shutil
 from typing import Any
@@ -195,6 +196,22 @@ def _is_gone(process_id: int) -> bool:
 async def _wait_until_gone(process_ids: str) -> None:
     for process_id in process_ids.split():
         await _wait_until(lambda process_id=int(process_id): _is_gone(process_id))
+
+
+async def test_a_command_finds_only_the_handed_on_variables(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", os.environ["PATH"] + ":/made-up/bin")
+    monkeypatch.setenv("FACTORY_TASK", "made-up-task")
+    monkeypatch.setenv("OPENAI_API_KEY", "made-up-key")
+    monkeypatch.setenv("MADE_UP_VARIABLE", "made-up-value")
+    monkeypatch.setenv("GIGACHAD_DATABASE_URL", "postgresql://made-up")
+    withheld = "${OPENAI_API_KEY-unset} ${MADE_UP_VARIABLE-unset} ${GIGACHAD_DATABASE_URL-unset}"
+
+    run = await thread_shell.run_shell(f'echo "{withheld} $FACTORY_TASK $HOME"; echo "$PATH"', tmp_path)
+
+    variables, path = run.output.splitlines()
+    assert variables == f"unset unset unset made-up-task {tmp_path}"
+    assert "/made-up/bin" in path.split(":")
 
 
 async def test_a_background_child_holds_up_no_answer_and_outlives_it(tmp_path):
