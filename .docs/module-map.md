@@ -264,10 +264,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── scripts/                              Developer commands of the agent factory: sample answers and generated models, tool sizes and measurements of its work.
 │   │   │   ├── answer-samples.ts                 Regenerates the published sample answers of the factory and the record of their shapes.
 │   │   │   ├── generate-models.ts                Generates Python models and published TypeScript types from the schemas of agent and service answers.
-│   │   │   ├── measure-follow.ts                 Benchmark of what following an agent thread costs per new transcript entry as the transcript grows.
 │   │   │   ├── measure-looks.ts                  Benchmark of what a supervising session costs with a factory of real size, or with one running task when idle.
-│   │   │   ├── quality-baseline.ts               Command that prints the factory's quality figures for a time window: releases, rejections, rounds, cost, hand-overs.
-│   │   │   └── tool-sizes.ts                     Prints how much text each agent role's tool definitions take up, as a markdown report.
+│   │   │   └── quality-baseline.ts               Command that prints the factory's quality figures for a time window: releases, rejections, rounds, cost, hand-overs.
 │   │   ├── src/                                  Source of the agent factory, which has coding agents build changes in the background, checks them and merges them.
 │   │   │   ├── actions/                          Defines the agent factory's commands and the tools through which agents call them and do their work.
 │   │   │   │   ├── action-loading.ts             Loads a factory action by name and runs it with its parameters checked against the action's schema.
@@ -2681,7 +2679,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`packages/agent-factory/scripts/answer-samples.ts`](map/packages/agent-factory/scripts/answer-samples.ts.md) — Command that regenerates the published sample answers
 - [`packages/agent-factory/scripts/generate-models.ts`](map/packages/agent-factory/scripts/generate-models.ts.md) — Run by `scripts/sync-factory-answers.sh`, or with `--check` to find stale generated files
 - [`packages/agent-factory/scripts/quality-baseline.ts`](map/packages/agent-factory/scripts/quality-baseline.ts.md) — Run by hand: `bun scripts/quality-baseline.ts --from <ISO time> --to <ISO time>`
-- [`packages/agent-factory/scripts/tool-sizes.ts`](map/packages/agent-factory/scripts/tool-sizes.ts.md) — Command that reports the size of the tool definitions per agent role
 - [`packages/agent-factory/src/actions/factory-tool.ts`](map/packages/agent-factory/src/actions/factory-tool.ts.md) — The `factory` tool call of the supervisor and of every agent role with factory actions, such as coder or orchestrator
 - [`packages/agent-factory/src/actions/namespaces.ts`](map/packages/agent-factory/src/actions/namespaces.ts.md) — Every factory action as one table, callable by name with JSON parameters
 - [`packages/agent-factory/src/agent-call.ts`](map/packages/agent-factory/src/agent-call.ts.md) — One factory tool call of an engine thread, started by the tool server

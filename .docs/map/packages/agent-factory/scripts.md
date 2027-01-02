@@ -29,17 +29,14 @@ One regenerates the published sample answers of the factory, the samples of the 
 | ------------------------------------------------------- | --- |
 | [`answer-samples.ts`](scripts/answer-samples.ts.md)     | Regenerates the published sample answers of the factory and the record of their shapes. |
 | [`generate-models.ts`](scripts/generate-models.ts.md)   | Generates Python models and published TypeScript types from the schemas of agent and service answers. |
-| [`measure-follow.ts`](scripts/measure-follow.ts.md)     | Benchmark of what following an agent thread costs per new transcript entry as the transcript grows. |
 | [`measure-looks.ts`](scripts/measure-looks.ts.md)       | Benchmark of what a supervising session costs with a factory of real size, or with one running task when idle. |
 | [`quality-baseline.ts`](scripts/quality-baseline.ts.md) | Command that prints the factory's quality figures for a time window: releases, rejections, rounds, cost, hand-overs. |
-| [`tool-sizes.ts`](scripts/tool-sizes.ts.md)             | Prints how much text each agent role's tool definitions take up, as a markdown report. |
 
 ## Entry points
 
 - [`packages/agent-factory/scripts/answer-samples.ts`](scripts/answer-samples.ts.md) — Command that regenerates the published sample answers
 - [`packages/agent-factory/scripts/generate-models.ts`](scripts/generate-models.ts.md) — Run by `scripts/sync-factory-answers.sh`, or with `--check` to find stale generated files
 - [`packages/agent-factory/scripts/quality-baseline.ts`](scripts/quality-baseline.ts.md) — Run by hand: `bun scripts/quality-baseline.ts --from <ISO time> --to <ISO time>`
-- [`packages/agent-factory/scripts/tool-sizes.ts`](scripts/tool-sizes.ts.md) — Command that reports the size of the tool definitions per agent role
 
 ## Imports from
 
@@ -47,11 +44,9 @@ One regenerates the published sample answers of the factory, the samples of the 
 - [`packages/agent-factory/src/actions/`](src/actions.md)
 - [`packages/agent-factory/src/agents/`](src/agents.md)
 - [`packages/agent-factory/src/base/`](src/base.md)
-- [`packages/agent-factory/src/pi/`](src/pi.md)
 - [`packages/agent-factory/src/stats/`](src/stats.md)
 - [`packages/agent-factory/src/task/`](src/task.md)
 - [`packages/agent-factory/src/views/`](src/views.md)
 - [`packages/agent-factory/src/wave/`](src/wave.md)
 - [`packages/harness-bridge/src/`](../harness-bridge/src.md)
-- [`packages/harness-bridge/src/pi/`](../harness-bridge/src/pi.md)
 - [`packages/harness-bridge/src/pi/wire/`](../harness-bridge/src/pi/wire.md)

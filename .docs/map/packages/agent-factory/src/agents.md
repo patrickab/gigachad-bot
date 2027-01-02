@@ -102,7 +102,6 @@ For the factory's message pools, through which agents and supervisors write to e
 | [`readAgentRecords`](agents/agent-runs.ts.md#interface-readAgentRecords) | function | ×6 | ×8 | The caller's records in file order; none without a log. | `packages/agent-factory/src/agents/agent-runs.ts:45-47` |
 | [`recordMapUse`](agents/map-use.ts.md#interface-recordMapUse) | function | ×6 | ×9 | Append `uses` to `plan`'s log, or to today's file without a plan or its store folder; never throws. | `packages/agent-factory/src/agents/map-use.ts:82-89` |
 | [`AgentCaller`](answers.ts.md#interface-AgentCaller) | re-export | ×5 | ×8 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/agents/agent-runs.ts:26` |
-| [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×5 | ×5 |  | `packages/agent-factory/src/agents/agent-roles.ts:240` |
 | [`MESSAGE_TOOL_NAME`](agents/session-figures.ts.md#interface-MESSAGE_TOOL_NAME) | constant | ×5 | ×6 | The message pools' tool in the threads of every role. | `packages/agent-factory/src/agents/session-figures.ts:25` |
 | [`ToolFailure`](agents/tool-failures.ts.md#interface-ToolFailure) | type | ×5 | ×14 |  | `packages/agent-factory/src/agents/tool-failures.ts:23` |
 | [`agentSessionEntries`](agents/thread-transcript.ts.md#interface-agentSessionEntries) | function | ×5 | ×6 | The session's entries (`readSessionEntries`); its file's only while the engine is unreachable. | `packages/agent-factory/src/agents/thread-transcript.ts:293-295` |
@@ -111,6 +110,7 @@ For the factory's message pools, through which agents and supervisors write to e
 | [`pendingMessages`](agents/message-client.ts.md#interface-pendingMessages) | function | ×5 | ×6 | Undelivered messages of `post`, oldest first, each with what its agent reads. | `packages/agent-factory/src/agents/message-client.ts:32-34` |
 | [`unknownRuns`](agents/metrics.ts.md#interface-unknownRuns) | function | ×5 | ×5 | The runs whose usage is unknown, named. | `packages/agent-factory/src/agents/metrics.ts:83-85` |
 | [`AgentRecord`](agents/agent-runs.ts.md#interface-AgentRecord) | type | ×4 | ×10 | `handle`: `&lt;type>:&lt;id>` (`contexts.get`'s handle); `at`: the launch, ISO. | `packages/agent-factory/src/agents/agent-runs.ts:28` |
+| [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×4 | ×4 |  | `packages/agent-factory/src/agents/agent-roles.ts:240` |
 | [`FORMER_AGENT_ROLES`](agents/agent-roles.ts.md#interface-FORMER_AGENT_ROLES) | constant | ×4 | ×5 | The roles that no longer run, for readers of stored records alone: those keep the names as they were written. | `packages/agent-factory/src/agents/agent-roles.ts:243` |
 | [`MapReport`](agents/map-use.ts.md#interface-MapReport) | type | ×4 | ×8 | The plan's use of the repository map (contract plans-report). | `packages/agent-factory/src/agents/map-use.ts:128-136` |
 | [`SPAWN_SUBAGENT_TOOL_NAME`](agents/subagents.ts.md#interface-SPAWN_SUBAGENT_TOOL_NAME) | constant | ×4 | ×4 |  | `packages/agent-factory/src/agents/subagents.ts:107` |
@@ -452,12 +452,6 @@ Append `uses` to `plan`'s log, or to today's file without a plan or its store fo
 
 Defined in [`packages/agent-factory/src/answers.ts`](answers.ts.md#interface-AgentCaller)
 
-**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:240` · type · ×5 files · ×5 uses
-
-```ts
-export type AgentRole
-```
-
 **`MESSAGE_TOOL_NAME`** · `packages/agent-factory/src/agents/session-figures.ts:25` · constant · ×5 files · ×6 uses
 
 ```ts
@@ -519,6 +513,12 @@ export type AgentRecord
 ```
 
 `handle`: `<type>:<id>` (`contexts.get`'s handle); `at`: the launch, ISO.
+
+**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:240` · type · ×4 files · ×4 uses
+
+```ts
+export type AgentRole
+```
 
 **`FORMER_AGENT_ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:243` · constant · ×4 files · ×5 uses
 

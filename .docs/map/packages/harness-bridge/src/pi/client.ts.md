@@ -66,7 +66,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/measure-follow.ts`](../../../agent-factory/scripts/measure-follow.ts.md)
 - [`packages/agent-factory/src/base/base-test-kit.ts`](../../../agent-factory/src/base/base-test-kit.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../../../agent-factory/src/scenarios/scenario-kit.ts.md)
 - [`packages/harness-bridge/src/pi/engine.ts`](engine.ts.md)
@@ -77,23 +76,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](#interface-stopService) | function | ×3 | ×3 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:239-250` |
 | [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:82-151` |
+| [`stopService`](#interface-stopService) | function | ×2 | ×2 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:239-250` |
 | [`ServiceOptions`](#interface-ServiceOptions) | type | ×1 | ×1 | By default a client starts a service that outlives it when none runs, and replaces an older idle one. | `packages/harness-bridge/src/pi/client.ts:44-54` |
 | [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`. | `packages/harness-bridge/src/pi/client.ts:57-69` |
 | [`OwnService`](#interface-OwnService) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:41` |
 | [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:39` |
 | [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:272-408` |
-
-<a id="interface-stopService"></a>
-
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:239-250` · function · ×3 files · ×3 uses
-
-```ts
-export async function stopService(stateDir: string): Promise<void>
-```
-
-Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already.
 
 <a id="interface-ServiceClient"></a>
 
@@ -104,6 +93,16 @@ export class ServiceClient
 ```
 
 A client's connection to the service of its state dir, moved to a newer service once the older one is idle.
+
+<a id="interface-stopService"></a>
+
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:239-250` · function · ×2 files · ×2 uses
+
+```ts
+export async function stopService(stateDir: string): Promise<void>
+```
+
+Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already.
 
 <a id="interface-ServiceOptions"></a>
 

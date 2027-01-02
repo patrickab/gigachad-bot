@@ -47,7 +47,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/tool-sizes.ts`](../../scripts/tool-sizes.ts.md)
 - [`packages/agent-factory/src/agents/message-host.ts`](message-host.ts.md)
 - [`packages/agent-factory/src/agents/tool-failures.ts`](tool-failures.ts.md)
 - [`packages/agent-factory/src/pi/pool-tool.ts`](../pi/pool-tool.ts.md)

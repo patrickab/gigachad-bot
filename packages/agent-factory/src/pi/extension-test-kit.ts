@@ -7,7 +7,7 @@
  * - The type checker compares every member here with Pi's own types. It cannot see one the extension newly calls: that call
  *   fails as "not a function", and adding the member to `PiApi` or `PiContext` then gives it to every test
  * - It ends no session: a test that starts one emits `session_shutdown`
- * - Free of the test runner and of other kits, as `scripts/tool-sizes.ts` uses it too
+ * - Free of the test runner and of other kits
  */
 import type { ExtensionAPI, ExtensionContext, RegisteredCommand, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import factory from "./index.ts";

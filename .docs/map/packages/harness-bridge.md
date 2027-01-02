@@ -47,7 +47,7 @@ For a thread, the package merges global, role, project, agent and per-thread set
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:239-250` |
+| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×2 | ×2 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:239-250` |
 | [`CORE_METHODS`](harness-bridge/src/pi/wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×1 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:33-39` |
 | [`ClientFrame`](harness-bridge/src/pi/wire/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:62-65` |
 | [`LineSplitter`](harness-bridge/src/pi/wire/protocol.ts.md#interface-LineSplitter) | class | ×1 | ×1 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:117-127` |
@@ -62,7 +62,7 @@ For a thread, the package merges global, role, project, agent and per-thread set
 | [`pageOf`](harness-bridge/src/values.ts.md#interface-pageOf) | function | ×1 | ×2 | One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`. | `packages/harness-bridge/src/values.ts:41-47` |
 | [`servicePaths`](harness-bridge/src/pi/wire/paths.ts.md#interface-servicePaths) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:30-39` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:239-250` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:239-250` · function · ×2 files · ×2 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>

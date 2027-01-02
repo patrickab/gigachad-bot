@@ -70,7 +70,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/measure-follow.ts`](../../scripts/measure-follow.ts.md)
 - [`packages/agent-factory/scripts/quality-baseline.ts`](../../scripts/quality-baseline.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
